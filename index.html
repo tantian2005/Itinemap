@@ -1036,13 +1036,43 @@ li.stop.fresh .st-node i{animation:ring .9s ease-out 2}
 .mk.sel{transform:scale(1.2);box-shadow:0 0 0 2px var(--panel),0 0 0 4.5px var(--accent),0 2px 8px rgba(0,0,0,.3)}
 .leaflet-marker-icon.ring-out{opacity:.35}
 #panel .msel{background:color-mix(in srgb,var(--accent) 14%,transparent);border-radius:var(--r-s);box-shadow:inset 3px 0 0 var(--accent)}
-.sel-hint #selN,#ringN{font-weight:600;font-variant-numeric:tabular-nums}
+#ringN{font-weight:600;font-variant-numeric:tabular-nums;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:220px}
+.sel-hint #selN{display:flex;flex-direction:column;min-width:0;flex:1 1 auto;overflow:hidden;line-height:1.2}
+@media (max-width:600px){.sel-hint{max-width:calc(100% - 20px)}.sel-hint .hx{width:36px;height:36px}}
+@media (max-width:820px){.ms-res.rl{max-height:40vh;overflow-y:auto}.ms-res.rl:not(.rl-open) .rl-rows{display:none}}
+.rl-tg{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:4px;width:100%;cursor:default}
+.rl-tg .ico{display:none;width:16px;height:16px;transition:rotate var(--dur-1)}
+@media (max-width:820px){.rl-tg{cursor:pointer;min-height:36px}.rl-tg .ico{display:block}.ms-res.rl-open .rl-tg .ico{rotate:180deg}}
+.sel-hint{gap:6px}
+.pick-hint.sel-hint,.pick-hint.ring-hint{width:max-content;max-width:calc(100% - 20px);box-sizing:border-box}
+.sel-hint #selN b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sel-hint #selN small{overflow:hidden;text-overflow:ellipsis;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.lasso{position:absolute;inset:0;width:100%;height:100%;z-index:900;pointer-events:none;overflow:visible}
+.lasso path{fill:color-mix(in srgb,var(--accent) 12%,transparent);stroke:var(--accent);stroke-width:1.6;stroke-dasharray:5 4;stroke-linejoin:round}
+.leaflet-marker-icon .rw{position:absolute;left:50%;top:100%;transform:translate(-50%,2px);padding:1px 5px;border-radius:var(--r-pill);background:var(--accent);color:var(--accent-ink);font:700 10.5px/1.35 var(--font-ui);font-variant-numeric:tabular-nums;white-space:nowrap;pointer-events:none;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.sel-menu{min-width:240px}
+.sel-menu .mi .mt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sel-menu .mk2{margin-left:10px;color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
+.sel-menu .best .mk2{color:var(--accent);font-weight:700}
+.ms-item .km.way{color:var(--muted)}.ms-item .km.way.on{color:var(--accent);font-weight:600}
+.rl-row{display:flex;align-items:center;gap:2px}.rl-row .ms-item{flex:1;min-width:0}
+.rl-add{all:unset;box-sizing:border-box;flex:none;width:36px;height:36px;display:grid;place-items:center;border-radius:50%;color:var(--accent);cursor:pointer}
+.rl-add:hover{background:color-mix(in srgb,var(--accent) 12%,transparent)}.rl-add:focus-visible{outline:2px solid var(--accent)}
+.rl-add .ico{width:20px;height:20px}
+.pv-slot{display:flex;align-items:center;gap:10px;margin-top:10px;padding:8px 8px 8px 10px;border-radius:var(--r-m);background:color-mix(in srgb,var(--accent) 8%,transparent)}
+.pv-slot>.ico{flex:none;width:18px;height:18px;color:var(--accent)}
+.pv-slot>span{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;font-size:13.5px;line-height:1.3}
+.pv-slot small{color:var(--muted);font-size:12px}
+.pv-slt{all:unset;box-sizing:border-box;flex:none;height:30px;padding:0 11px;border-radius:var(--r-pill);font:600 12.5px/30px var(--font-ui);color:var(--accent);cursor:pointer;background:color-mix(in srgb,var(--panel) 70%,transparent)}
+.pv-slt:focus-visible{outline:2px solid var(--accent)}
+@media (pointer:coarse){.pv-slt{height:36px;line-height:36px}}
 .ring{stroke:var(--accent);stroke-width:1.5;stroke-dasharray:5 5;fill:none}
 .ring-main{stroke-width:2;stroke-dasharray:none;fill:var(--accent);fill-opacity:.1}
 .ring-lw{overflow:visible}
 .ring-l{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;padding:2px 7px;border-radius:var(--r-pill);background:var(--panel);color:var(--accent);border:1px solid color-mix(in srgb,var(--accent) 45%,transparent);font:700 11px/1.3 var(--font-ui);font-variant-numeric:tabular-nums}
 .ring-c{position:absolute;width:12px;height:12px;transform:translate(-50%,-50%);border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px var(--panel)}
 .ring-hint{padding-left:5px;gap:8px}
+@media (min-width:821px){.ring-hint{left:auto;right:64px;transform:none;translate:none}}
 .rg-seg{display:flex;gap:2px;padding:2px;border-radius:var(--r-pill);background:color-mix(in srgb,var(--ink) 7%,transparent)}
 .rg-seg .rg{all:unset;box-sizing:border-box;min-width:32px;height:28px;padding:0 8px;border-radius:var(--r-pill);display:grid;place-items:center;cursor:pointer;font:600 12.5px/1 var(--font-ui);font-variant-numeric:tabular-nums;color:var(--ink);transition:background var(--dur-1)}
 .rg-seg .rg[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
@@ -1826,6 +1856,16 @@ input.t24.tpk-on{background:var(--field);outline:1px solid var(--accent)}
 @media (max-width:820px){.lc-t,.dc-title,.dc-notes,.dc-date input{font-size:16px}}
 #panel [data-lm]{cursor:pointer}
 @media (hover:hover){#panel [data-lm]:hover{background:color-mix(in srgb,var(--ink) 8%,transparent)}}
+/* clearer glass (Tian, Dec 13): the floating controls let more of the map through. The fill is thinner, the blur a
+   little stronger and the colour a little richer, so the text on it stays as easy to read in light and dark. */
+:root{--lg-tab:rgba(255,255,255,.3);--lg-ctl:rgba(255,255,255,.36);--lg-pop:rgba(255,255,255,.62);--lg-bar:rgba(255,255,255,.5);
+  --lg-mat:blur(24px) saturate(1.9) brightness(var(--lg-tbr))}
+:root[data-theme="dark"]{--lg-tab:rgba(0,0,0,.06);--lg-ctl:rgba(20,26,34,.34);--lg-pop:rgba(24,30,38,.64);--lg-bar:rgba(14,19,26,.48)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--lg-tab:rgba(0,0,0,.06);--lg-ctl:rgba(20,26,34,.34);--lg-pop:rgba(24,30,38,.64);--lg-bar:rgba(14,19,26,.48)}}
+@media (max-width:820px){:root{--lg-mat:blur(18px) saturate(1.8) brightness(var(--lg-tbr))}}
+:root[data-theme="dark"] #app .tbar{--lg-dock:rgba(14,19,26,.34)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) #app .tbar{--lg-dock:rgba(14,19,26,.34)}}
+@media (max-width:820px){#app .tbar,:root[data-theme="dark"] #app .tbar{--lg-dock:var(--lg-bar)}}
 </style>
 </head>
 <body>
@@ -1916,7 +1956,7 @@ input.t24.tpk-on{background:var(--field);outline:1px solid var(--accent)}
     </div>
     <div class="pick-hint link-hint" id="linkHint" hidden><select id="linkDay" data-tal="连到哪一天|Day to add to"></select><span data-t="依次点击地点|Click places in order"></span><button type="button" id="linkDone" class="hx ok" data-tt="完成|Done"><svg class="ico" viewBox="0 0 24 24"><path d="M5.5 12.5l4 4 9-9.5"/></svg></button></div>
     <div class="pick-hint" id="pickHint" hidden><span data-t="点击地图上的位置|Click a spot on the map"></span><button type="button" id="pickCancel" class="hx" data-tt="取消|Cancel"><svg class="ico" viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg></button></div>
-    <div class="pick-hint sel-hint" id="selHint" hidden><span id="selN"></span><button type="button" id="selMv" class="hx" data-tt="移到另一天|Move to another day" aria-haspopup="menu"><svg class="ico" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M9 15h6M13 12.8l2.2 2.2-2.2 2.2"/></svg></button><button type="button" id="selBk" class="hx" data-tt="放回备选|Move to backups"><svg class="ico" viewBox="0 0 24 24"><path d="M7 4h10v16l-5-3.6L7 20z"/></svg></button><button type="button" id="selRm" class="hx" data-tt="从行程移除|Remove from the trip"><svg class="ico" viewBox="0 0 24 24"><path d="M5 7h14M10 7V5h4v2M7 7l1 13h8l1-13"/></svg></button><button type="button" id="selDone" class="hx ok" data-tt="完成|Done"><svg class="ico" viewBox="0 0 24 24"><path d="M5.5 12.5l4 4 9-9.5"/></svg></button></div>
+    <div class="pick-hint sel-hint" id="selHint" hidden><span id="selN"></span><button type="button" id="selMv" class="hx" data-tt="排进某一天或新的一天|Move to a day or a new day" aria-haspopup="menu"><svg class="ico" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M9 15h6M13 12.8l2.2 2.2-2.2 2.2"/></svg></button><button type="button" id="selOpt" class="hx" data-tt="这几站按顺路重排|Reorder these the shortest way" hidden><svg class="ico" viewBox="0 0 24 24"><circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M8 18h6.5a3.5 3.5 0 0 0 0-7h-5a3.5 3.5 0 0 1 0-7H16"/></svg></button><button type="button" id="selBk" class="hx" data-tt="放回备选|Move to backups"><svg class="ico" viewBox="0 0 24 24"><path d="M7 4h10v16l-5-3.6L7 20z"/></svg></button><button type="button" id="selRm" class="hx" data-tt="从行程移除|Remove from the trip"><svg class="ico" viewBox="0 0 24 24"><path d="M5 7h14M10 7V5h4v2M7 7l1 13h8l1-13"/></svg></button><button type="button" id="selDone" class="hx ok" data-tt="完成|Done"><svg class="ico" viewBox="0 0 24 24"><path d="M5.5 12.5l4 4 9-9.5"/></svg></button></div>
     <div class="pick-hint ring-hint" id="ringHint" hidden><span class="rg-seg" role="group" data-tal="步行几分钟|Minutes on foot"><button type="button" class="rg" data-rm="10" aria-pressed="false">10</button><button type="button" class="rg" data-rm="15" aria-pressed="false">15</button><button type="button" class="rg" data-rm="20" aria-pressed="false">20</button><button type="button" class="rg" data-rm="30" aria-pressed="false">30</button></span><span class="rg-u" data-t="分钟|min"></span><span id="ringN" aria-live="polite"></span><button type="button" id="ringDone" class="hx ok" data-tt="完成|Done"><svg class="ico" viewBox="0 0 24 24"><path d="M5.5 12.5l4 4 9-9.5"/></svg></button></div>
     <div class="legend glass" id="legend">
       <button type="button" class="xbtn lx" id="lgx" data-tt="关闭图例|Close legend">✕</button>
@@ -1930,7 +1970,7 @@ input.t24.tpk-on{background:var(--field);outline:1px solid var(--accent)}
       <span class="lg-attr" id="lgAttr"></span>
     </div>
     <div class="drag-hint" id="dragHint" hidden><span data-t="拖动标记调整位置|Drag a marker to move it"></span><button type="button" id="dragDone" class="hx ok" data-tt="完成|Done"><svg class="ico" viewBox="0 0 24 24"><path d="M5.5 12.5l4 4 9-9.5"/></svg></button></div>
-    <div class="tbar glass" id="tbar" role="toolbar"><button type="button" id="undo" data-tt="撤销（Ctrl+Z），按住看历史|Undo (Ctrl+Z), hold for history" disabled><svg class="ico" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg><span class="l" data-t="撤销|Undo"></span><span class="s" data-t="撤销|Undo"></span></button><button type="button" id="redo" data-tt="重做（Ctrl+Shift+Z）|Redo (Ctrl+Shift+Z)" disabled><svg class="ico" viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg><span class="l" data-t="重做|Redo"></span><span class="s" data-t="重做|Redo"></span></button><span class="tsep"></span><button type="button" id="pick" data-tt="点击地图添加地点|Click the map to add a place" aria-pressed="false"><svg class="ico" viewBox="0 0 24 24"><path d="M12 21.5s-6.5-6-6.5-11.5a6.5 6.5 0 0 1 13 0c0 5.5-6.5 11.5-6.5 11.5z"/><path d="M12 7v6M9 10h6"/></svg><span class="l" data-t="添加|Add"></span><span class="s" data-t="添加|Add"></span></button><button type="button" id="moveBtn" data-tt="拖动地图上的地点调整位置|Drag places on the map" aria-pressed="false"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg><span class="l" data-t="移动|Move"></span><span class="s" data-t="移动|Move"></span></button><button type="button" id="linkBtn" data-tt="选一天，依次点地点连成路线|Pick a day, then click places in order" aria-pressed="false"><svg class="ico" viewBox="0 0 24 24"><circle cx="5" cy="18" r="2.2"/><circle cx="12" cy="7" r="2.2"/><circle cx="19" cy="15" r="2.2"/><path d="M6.3 16.2l4.4-7.4M13.6 8.6l4 4.8"/></svg><span class="l" data-t="连线|Connect"></span><span class="s" data-t="连线|Connect"></span></button><button type="button" id="boxBtn" data-tt="框选多站，一起移到别的天（电脑上也可以按住 Shift 拖）|Select several places with a box (or Shift + drag)" aria-pressed="false"><svg class="ico" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="13" height="13" rx="1.5" stroke-dasharray="2.6 2.4"/><path d="M12.5 12.5l8 3.2-3.4 1.4-1.4 3.4z"/></svg><span class="l" data-t="框选|Select"></span><span class="s" data-t="框选|Select"></span></button><button type="button" id="ringBtn" data-tt="步行范围|Walking range" aria-pressed="false"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" stroke-dasharray="2.4 2.6"/><circle cx="12" cy="7.6" r="1.5"/><path d="M12 10.2v4.2l-2 3.2M12 14.4l2 3.2M9.6 12.2h4.8"/></svg><span class="l" data-t="范围|Range"></span><span class="s" data-t="范围|Range"></span></button><span class="tsep"></span><button type="button" id="shareBtn" data-tt="分享图片、导出到日历、打印|Image, calendar or print" ><svg class="ico" viewBox="0 0 24 24"><path d="M12 3.5v11M8 7.5l4-4 4 4"/><path d="M8.5 10.5H6.5a1.5 1.5 0 0 0-1.5 1.5v7a1.5 1.5 0 0 0 1.5 1.5h11a1.5 1.5 0 0 0 1.5-1.5v-7a1.5 1.5 0 0 0-1.5-1.5h-2"/></svg><span class="l" data-t="分享|Share"></span><span class="s" data-t="分享|Share"></span></button><button type="button" id="exportBtn" data-tt="备份 JSON|Back up as JSON" aria-haspopup="menu"><svg class="ico" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg><span class="l" data-t="备份|Backup"></span><span class="s" data-t="备份|Backup"></span></button></div>
+    <div class="tbar glass" id="tbar" role="toolbar"><button type="button" id="undo" data-tt="撤销（Ctrl+Z），按住看历史|Undo (Ctrl+Z), hold for history" disabled><svg class="ico" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg><span class="l" data-t="撤销|Undo"></span><span class="s" data-t="撤销|Undo"></span></button><button type="button" id="redo" data-tt="重做（Ctrl+Shift+Z）|Redo (Ctrl+Shift+Z)" disabled><svg class="ico" viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg><span class="l" data-t="重做|Redo"></span><span class="s" data-t="重做|Redo"></span></button><span class="tsep"></span><button type="button" id="pick" data-tt="点击地图添加地点|Click the map to add a place" aria-pressed="false"><svg class="ico" viewBox="0 0 24 24"><path d="M12 21.5s-6.5-6-6.5-11.5a6.5 6.5 0 0 1 13 0c0 5.5-6.5 11.5-6.5 11.5z"/><path d="M12 7v6M9 10h6"/></svg><span class="l" data-t="添加|Add"></span><span class="s" data-t="添加|Add"></span></button><button type="button" id="moveBtn" data-tt="拖动地图上的地点调整位置|Drag places on the map" aria-pressed="false"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg><span class="l" data-t="移动|Move"></span><span class="s" data-t="移动|Move"></span></button><button type="button" id="linkBtn" data-tt="选一天，依次点地点连成路线|Pick a day, then click places in order" aria-pressed="false"><svg class="ico" viewBox="0 0 24 24"><circle cx="5" cy="18" r="2.2"/><circle cx="12" cy="7" r="2.2"/><circle cx="19" cy="15" r="2.2"/><path d="M6.3 16.2l4.4-7.4M13.6 8.6l4 4.8"/></svg><span class="l" data-t="连线|Connect"></span><span class="s" data-t="连线|Connect"></span></button><button type="button" id="boxBtn" data-tt="圈选几站，一起排进某一天、排成新的一天或按顺路重排（电脑上也可以按住 Shift 拖）|Circle several places to move them, make a day of them or reorder them (or Shift + drag)" aria-pressed="false"><svg class="ico" viewBox="0 0 24 24"><path d="M14.5 15.8c3.6-.9 6-3 6-5.6 0-3.6-3.8-6.2-8.5-6.2S3.5 6.6 3.5 10.2c0 2.2 1.6 4.1 4 5.2" stroke-dasharray="2.6 2.3"/><path d="M11 12.5l8.5 3.4-3.6 1.4-1.4 3.6z"/></svg><span class="l" data-t="圈选|Select"></span><span class="s" data-t="圈选|Select"></span></button><button type="button" id="ringBtn" data-tt="步行能到哪：圈里的地点标出分钟，也在圈里找吃的和超市|What is within walking distance" aria-pressed="false"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" stroke-dasharray="2.4 2.6"/><circle cx="12" cy="7.6" r="1.5"/><path d="M12 10.2v4.2l-2 3.2M12 14.4l2 3.2M9.6 12.2h4.8"/></svg><span class="l" data-t="周边|Nearby"></span><span class="s" data-t="周边|Nearby"></span></button><span class="tsep"></span><button type="button" id="shareBtn" data-tt="分享图片、导出到日历、打印|Image, calendar or print" ><svg class="ico" viewBox="0 0 24 24"><path d="M12 3.5v11M8 7.5l4-4 4 4"/><path d="M8.5 10.5H6.5a1.5 1.5 0 0 0-1.5 1.5v7a1.5 1.5 0 0 0 1.5 1.5h11a1.5 1.5 0 0 0 1.5-1.5v-7a1.5 1.5 0 0 0-1.5-1.5h-2"/></svg><span class="l" data-t="分享|Share"></span><span class="s" data-t="分享|Share"></span></button><button type="button" id="exportBtn" data-tt="备份 JSON|Back up as JSON" aria-haspopup="menu"><svg class="ico" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg><span class="l" data-t="备份|Backup"></span><span class="s" data-t="备份|Backup"></span></button></div>
     <button type="button" class="dockx glass" id="dockX" hidden><svg class="ico" viewBox="0 0 24 24"><path class="i-x" d="M6.5 6.5l11 11M17.5 6.5l-11 11"/><path class="i-in" d="M9.5 6l6 6-6 6"/><path class="i-out" d="M14.5 6l-6 6 6 6"/></svg></button>
   </div>
 </div>
@@ -4246,6 +4286,7 @@ panel.addEventListener('click',e=>{
     openMenu(b,`<div class="mh">${tr('移到','Move to')}</div>${dayItems(di)}<hr><button type="button" role="menuitem" class="danger" data-m="rm">${tr('从这一天移除','Remove from this day')}</button>`,v=>moveVisit(di,i,v));return;}
   if(b.id==='addToBtn'){e.stopPropagation();const isB=backupIds().includes(selected);
     openMenu(b,`<div class="mh">${tr('加入','Add to')}</div>${dayItems(-1)}${isB?'':`<hr><button type="button" role="menuitem" class="mi" data-m="b"><i class="mdot" style="--c:var(--backup)"></i>${tr('备选地点','Backup places')}</button>`}`,addSelectedTo,true);return;}
+  if(b.dataset.ringat!=null){if(ringMode&&ringId===selected)setRing(false);else if(ringMode)ringAt([p.lat,p.lng],selected);else setRing(true,{ll:[p.lat,p.lng],id:selected});b.setAttribute('aria-pressed',ringMode);return;}
   if(b.dataset.gmap!=null){e.stopPropagation();
     openMenu(b,`<div class="mh">${tr('用 Google 地图搜索','Search in Google Maps')}</div>`+gmapLinks(p).map(([t,u])=>`<a role="menuitem" href="${u}" target="_blank" rel="noopener">${t}</a>`).join(''),()=>{});
     if(menuEl)menuEl.addEventListener('click',ev=>{if(ev.target.closest('a'))closeMenu();});return;}
@@ -4343,6 +4384,7 @@ function renderDetail(id){
       <button type="button" class="act" data-gmap aria-haspopup="menu">${DI.map}<span>Google</span></button>
       ${link?`<a class="act" href="${esc(link)}" target="_blank" rel="noopener">${DI.globe}<span>${tr('官网','Website')}</span></a>`:''}
       <button type="button" class="act" id="addToBtn" aria-haspopup="menu">${DI.add}<span>${tr('加入','Add')}</span></button>
+      <button type="button" class="act" data-ringat aria-pressed="${ringMode&&ringId===id}">${RING_ICO}<span>${tr('周边','Nearby')}</span></button>
     </div>
     ${warn}
     <div class="seg kinds" role="group" aria-label="${tr('类型','Kind')}">${KINDS.map(k=>`<button type="button" data-kind="${k}" aria-pressed="${p.kind===k}">${kindName(k)}</button>`).join('')}</div>
@@ -4690,6 +4732,7 @@ function defaultAddDay(t,pending,active,last){
   if(pending!=null)return String(pending);if(typeof active==='number')return String(active);
   if(last!=null&&(last==='b'||t.days[+last]))return String(last);return t.days.length===1?'0':'';
 }
+const RING_ICO='<svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" stroke-dasharray="2.4 2.6"/><circle cx="12" cy="7.6" r="1.5"/><path d="M12 10.2v4.2l-2 3.2M12 14.4l2 3.2M9.6 12.2h4.8"/></svg>',LASSO_ICO='<svg class="ico" viewBox="0 0 24 24"><path d="M14.5 15.8c3.6-.9 6-3 6-5.6 0-3.6-3.8-6.2-8.5-6.2S3.5 6.6 3.5 10.2c0 2.2 1.6 4.1 4 5.2" stroke-dasharray="2.6 2.3"/><path d="M11 12.5l8.5 3.4-3.6 1.4-1.4 3.6z"/></svg>';
 const BED='<svg class="bed" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19V6M3 15h18v4M21 15v-2.5A3.5 3.5 0 0 0 17.5 9H11v6"/><circle cx="7" cy="11.5" r="2"/></svg>';
 const KIND_MARK={sight:['景','S','var(--d3)'],food:['食','F','var(--d2)'],hotel:['宿','H','var(--d1)'],transport:['交','T','var(--d4)'],backup:['备','B','var(--backup)']};
 const fmtKm=d=>d<1?`${Math.round(d*1000)} m`:d<100?`${d.toFixed(1)} km`:`${Math.round(d)} km`;
@@ -4754,7 +4797,7 @@ async function nomSearch(q,box,live=()=>true,bounded=false){
   let vb='';
   if(box)vb=`&viewbox=${box.w.toFixed(4)},${box.n.toFixed(4)},${box.e.toFixed(4)},${box.s.toFixed(4)}${bounded?'&bounded=1':''}`;
   else if(map.getZoom()>=5){const b=map.getBounds().pad(1.5);vb=`&viewbox=${b.getWest().toFixed(3)},${b.getNorth().toFixed(3)},${b.getEast().toFixed(3)},${b.getSouth().toFixed(3)}`;}
-  const u=`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=10&namedetails=1&accept-language=${NOM_LANG()}${vb}&q=${encodeURIComponent(q)}`;
+  const u=`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=10&namedetails=1&extratags=1&accept-language=${NOM_LANG()}${vb}&q=${encodeURIComponent(q)}`;
   let pr=srCache.get(u);
   if(!pr){
     /* now and then one request hangs: give it 2.5 s, then ask once more with a little longer */
@@ -4763,7 +4806,7 @@ async function nomSearch(q,box,live=()=>true,bounded=false){
     const again=e=>{if(!/timeout|abort/i.test(e.name+e.message)||!live())throw e;return run(4000);};
     pr=nomQ.then(()=>run(),()=>run()).catch(again);nomQ=pr.catch(()=>{});
   }
-  return (await pr).map(x=>{const z=nomItem(x);nameCache.set(lang+z.ref,z);return {...z,lat:+x.lat,lng:+x.lon,kind:kindFromOsm(x.category,x.type)};}).filter(x=>x.name);
+  return (await pr).map(x=>{const z=nomItem(x);nameCache.set(lang+z.ref,z);const xt=x.extratags||{};return {...z,lat:+x.lat,lng:+x.lon,kind:kindFromOsm(x.category,x.type),wd:xt.wikidata||'',oh:xt.opening_hours||'',cuisine:xt.cuisine||'',imp:+x.importance||0};}).filter(x=>x.name);
 }
 /* the part of the map the user can see: on a phone the bottom sheet covers its lower part */
 function visBox(){
@@ -4972,8 +5015,8 @@ function quickBox(){
   const la=c.map(p=>p.lat),lo=c.map(p=>p.lng),pad=.012;
   return {w:Math.min(...lo)-pad,e:Math.max(...lo)+pad,n:Math.max(...la)+pad,s:Math.min(...la)-pad};
 }
-const itemHTML=(it,attr,c)=>{const k=KIND_MARK[it.kind]||KIND_MARK.sight,sub=[it.local&&it.local!==it.name?it.local:'',it.addr].filter(Boolean).join(' · ');
-  return `<button type="button" class="ms-item" ${attr}><span class="ki" style="--c:${k[2]}">${it.kind==='hotel'?BED:tr(k[0],k[1])}</span><b>${esc(it.name)}</b>${c?`<span class="km">${fmtKm(km(c,it))}</span>`:''}${sub?`<small>${esc(sub)}</small>`:''}</button>`;};
+const itemHTML=(it,attr,c)=>{const k=KIND_MARK[it.kind]||KIND_MARK.sight,sub=[cuisineTxt(it.cuisine),it.local&&it.local!==it.name?it.local:'',it.addr].filter(Boolean).join(' · ');
+  return `<button type="button" class="ms-item" ${attr}><span class="ki" style="--c:${k[2]}">${it.kind==='hotel'?BED:tr(k[0],k[1])}</span><b>${esc(it.name)}</b>${it.lab?`<span class="km way${it.add!=null&&it.add<.05?' on':''}">${esc(it.lab)}</span>`:c?`<span class="km">${fmtKm(km(c,it))}</span>`:''}${sub?`<small>${esc(sub)}</small>`:''}</button>`;};
 function showTips(){
   if(pv)return;
   ms.res.hidden=false;ms.items=[];ms.near=null;
@@ -4987,6 +5030,7 @@ const LASTRES='itinmap.lastres';
 function lastResGet(q){try{const o=JSON.parse(localStorage.getItem(LASTRES)||'{}');return o[q]||null;}catch(e){return null;}}
 function lastResPut(q,items,c){if(!items.length)return;try{const o=JSON.parse(localStorage.getItem(LASTRES)||'{}');delete o[q];o[q]={at:Date.now(),c,items:items.slice(0,10)};const ks=Object.keys(o);ks.slice(0,Math.max(0,ks.length-10)).forEach(k=>delete o[k]);localStorage.setItem(LASTRES,JSON.stringify(o));}catch(e){}}
 async function runSearch(near){
+  if(near===undefined&&ringMode&&ringC)near=ringBox();
   if(near!==undefined)ms.near=near;else ms.near=null;
   const v=ms.q.value.trim();
   if(!v){showTips();return;}
@@ -5003,7 +5047,7 @@ async function runSearch(near){
   try{
     const live=()=>seq===ms.seq&&!pv;
     const show=({items,c},done)=>{
-      if(!live())return;
+      if(!live())return;items=planRank(items,q);
       ms.items=items;pinsSet(items);ms.active=-1;ms.res.hidden=false;
       const draw=()=>{ms.res.innerHTML=ownH+(items.length?list(items,c)+(done?'':skel(1,'ms-sk more'))
         :!done?skel(3,'ms-sk'):own.length?'':`<div class="ms-msg">${inMainland(c.lat,c.lng)?tr('没有找到。国内的店名和小区可以在高德地图搜，再把链接粘贴到这里。','Nothing found. For places in mainland China, search in Amap and paste the link here.'):tr('没有找到','Nothing found')}</div>`)+resFoot(q);};
@@ -5084,10 +5128,29 @@ function renderCard(){
       <button type="button" class="pv-ic" data-ms="cancel" aria-label="${tr('取消','Cancel')}" title="${tr('取消','Cancel')}"><svg class="ico" viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg></button></div>
     ${dupHTML()}<div class="seg kinds" role="group" aria-label="${tr('类型','Kind')}">${KINDS.map(k=>`<button type="button" data-pvk="${k}" aria-pressed="${pv.kind===k}">${kindName(k)}</button>`).join('')}</div>
     <div class="pv-days" role="group" aria-label="${tr('加入哪一天','Add to which day')}">${dc('',tr('先不安排','Later'))}${T.days.map((d,i)=>dc(String(i),dayName(d,i),dvar(i),dayName(d,i)+(d.title?' '+d.title:''))).join('')}${dc('b',tr('备选地点','Backup list'),'var(--backup)')}</div>
-    <div class="pv-go">${inMainland(pv.lat,pv.lng)?mapA(amapMarker(pv.lat,pv.lng,pv.name),tr('在高德地图查看','View in Amap')):''}${mapA(gmapAt(pv.lat,pv.lng),tr('在 Google 地图查看','View in Google Maps'))}<button type="button" class="pv-add" id="pvAdd">${DI.add}${tr('添加','Add')}</button></div>
+    ${slotHTML()}<div class="pv-go">${inMainland(pv.lat,pv.lng)?mapA(amapMarker(pv.lat,pv.lng,pv.name),tr('在高德地图查看','View in Amap')):''}${mapA(gmapAt(pv.lat,pv.lng),tr('在 Google 地图查看','View in Google Maps'))}<button type="button" class="pv-add" id="pvAdd">${DI.add}${tr('添加','Add')}</button></div>
   </div>`;
   {const on=ms.res.querySelector('.pvd[aria-pressed="true"]');if(on)on.scrollIntoView({block:'nearest',inline:'nearest'});}
   if(keep){const n=$('#pvName');n.focus();n.setSelectionRange(n.value.length,n.value.length);}
+}
+/* where the place will go in the chosen day: the spot that adds the least walking, or after the last stop */
+function slotHTML(){
+  const di=pv&&pv.day!==''&&pv.day!=='b'?+pv.day:null,D=di!=null&&T.days[di];if(!D||!realStops(D).some(s=>T.places[s.place]))return '';
+  const b=bestSlot(D,pv),o=pv.slot==='end'?b.end:b,nm=id=>`「${esc(T.places[id].name)}」`,en=id=>`"${esc(T.places[id].name)}"`;
+  const txt=!o.tail&&o.a?tr(`插在${nm(o.a)}和${nm(o.b)}之间`,`Between ${en(o.a)} and ${en(o.b)}`):!o.tail?tr(`放在${nm(o.b)}之前`,`Before ${en(o.b)}`):o.a?tr(`接在${nm(o.a)}之后`,`After ${en(o.a)}`):tr('排在最前','First');
+  const sub=o.add<.05?tr('顺路','On the way'):tr(`多走约 ${walkMin(o.add)} 分钟`,`About ${walkMin(o.add)} min more walking`);
+  const tog=b.tail?'':`<button type="button" class="pv-slt" data-ms="slot">${pv.slot==='end'?tr('顺路','Best spot'):tr('放最后','At the end')}</button>`;
+  return `<div class="pv-slot"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M8 18h6.5a3.5 3.5 0 0 0 0-7h-5a3.5 3.5 0 0 1 0-7H16"/></svg><span><span class="t">${txt}</span><small>${sub}</small></span>${tog}</div>`;
+}
+/* a search result (or a pin, or a recent place) opened in the add card, with what it knows */
+function pvItem(it){recentAdd(it);previewAt([it.lat,it.lng],it.name,it.addr,it.kind,true);pv.names={local:it.local,en:it.en,zh:it.zh};pv.facts=itemFacts(it);renderCard();}
+/* what a search result knows that is worth keeping: opening hours that are the same every day, and the cuisine */
+const CUISINE_ZH={italian:'意大利菜',french:'法餐',japanese:'日料',chinese:'中餐',korean:'韩餐',thai:'泰餐',vietnamese:'越南菜',indian:'印度菜',mexican:'墨西哥菜',spanish:'西班牙菜',greek:'希腊菜',turkish:'土耳其菜',pizza:'披萨',burger:'汉堡',sushi:'寿司',ramen:'拉面',seafood:'海鲜',steak_house:'牛排',coffee_shop:'咖啡',bakery:'面包',vegetarian:'素食',vegan:'纯素',regional:'当地菜',local:'当地菜',asian:'亚洲菜',american:'美式',german:'德国菜',kebab:'烤肉',noodle:'面食',tapas:'小吃',crepe:'可丽饼',ice_cream:'冰淇淋',sandwich:'三明治',international:'各国菜',portuguese:'葡萄牙菜',middle_eastern:'中东菜',lebanese:'黎巴嫩菜',dim_sum:'点心',hot_pot:'火锅',bbq:'烧烤',barbecue:'烧烤',tea:'茶'};
+const cuisineTxt=v=>String(v||'').split(/[;,]/).map(x=>x.trim().toLowerCase()).filter(Boolean).slice(0,2).map(x=>lang==='en'?x.replace(/_/g,' '):CUISINE_ZH[x]||'').filter(Boolean).join(' · ');
+function itemFacts(it){
+  const f=[],h=String((it&&it.oh)||'').trim().replace(/^Mo-Su\s+/i,'');
+  if(/^\d{1,2}:\d{2}-\d{1,2}:\d{2}(\s*,\s*\d{1,2}:\d{2}-\d{1,2}:\d{2})*$/.test(h))f.push([tr('开放','Hours'),h.replace(/-/g,'–')]);
+  const c=cuisineTxt(it&&it.cuisine);if(c)f.push([tr('菜系','Cuisine'),c]);return f;
 }
 function clearPreview(){pv=null;if(pvMarker){pvMarker.remove();pvMarker=null;}ms.res.hidden=true;syncHint();pinsDraw();areaSync();}
 function addFromPreview(){
@@ -5100,11 +5163,11 @@ function addFromPreview(){
   recentAdd({...(x.names||{}),name,lat:x.lat,lng:x.lng,kind:x.kind,addr:x.addr});
   commit(()=>{
     curVisit=null;const nm=x.names||{},loc=nm.local&&nm.local!==name?nm.local:x.addr&&x.addr!==name?x.addr:'';
-    T.places[id]={name,nameLocal:loc,lat:x.lat,lng:x.lng,approx:false,kind:x.kind,desc:'',facts:[],link:''};
+    T.places[id]={name,nameLocal:loc,lat:x.lat,lng:x.lng,approx:false,kind:x.kind,desc:'',facts:(x.facts||[]).map(f=>f.slice()),link:''};
     if(nm.en&&nm.en!==name&&lang!=='en')T.places[id].nameEn=nm.en;
     if(nm.zh&&nm.zh!==name&&lang==='en')T.places[id].nameZh=nm.zh;
     if(day==='b'){if(!T.backups.includes(id))T.backups.push(id);}
-    else if(day!==''&&T.days[+day])curVisit={di:+day,i:insertStop(T.days[+day],{place:id,time:'',leg:''})};
+    else if(day!==''&&T.days[+day]){const D=T.days[+day],st={place:id,time:'',leg:''};curVisit={di:+day,i:x.slot==='end'?insertStop(D,st):insertBest(D,st)};}
   },day!==''&&day!=='b'?tr(`已把「${name}」加入 ${dayName(T.days[+day],+day)}`,`Added "${name}" to ${dayName(T.days[+day],+day)}`):tr(`已添加「${name}」`,`Added "${name}"`));
   lastAddDay=day===''?null:day;clearPreview();pendingDay=null;ms.q.value='';ms.x.hidden=true;
   if(editTrip&&document.activeElement!==$('#tTitle')){editTrip=false;renderHead();}
@@ -5165,11 +5228,13 @@ ms.res.addEventListener('click',e=>{
   if(b.dataset.own!=null){const id=b.dataset.own;if(!T.places[id])return;hideRes();ms.q.blur();if(mealToOwn(id))return;openPlace(id,true);return;}
   if(Date.now()-rdEnd<400)return;
   if(b.dataset.qk){const x=QUICK.find(q=>q[0]===b.dataset.qk);if(!x)return;ms.q.value=tr(x[1][0],x[1][1]);ms.x.hidden=false;runSearch(quickBox());return;}
-  if(b.dataset.i!=null||b.dataset.rc!=null){const it=b.dataset.i!=null?ms.items[+b.dataset.i]:(ms.rc||[])[+b.dataset.rc];if(it){recentAdd(it);previewAt([it.lat,it.lng],it.name,it.addr,it.kind,true);pv.names={local:it.local,en:it.en,zh:it.zh};}return;}
+  if(b.dataset.i!=null||b.dataset.rc!=null){const it=b.dataset.i!=null?ms.items[+b.dataset.i]:(ms.rc||[])[+b.dataset.rc];if(it)pvItem(it);return;}
   if(b.dataset.ms==='pick'){setPick(true);return;}
   if(b.dataset.ms==='cancel'){clearPreview();if(pendingMeal){pendingMeal=null;mealPh(null);}return;}
   if(b.dataset.pvk){pv.kind=b.dataset.pvk;pv.kindTouched=true;renderCard();return;}
-  if(b.dataset.pvd!=null){pv.day=b.dataset.pvd;ms.res.querySelectorAll('.pvd').forEach(x=>x.setAttribute('aria-pressed',x===b));return;}
+  if(b.dataset.pvd!=null){pv.day=b.dataset.pvd;ms.res.querySelectorAll('.pvd').forEach(x=>x.setAttribute('aria-pressed',x===b));
+    const o=ms.res.querySelector('.pv-slot'),h=slotHTML();if(o)o.outerHTML=h||'';else if(h)ms.res.querySelector('.pv-go').insertAdjacentHTML('beforebegin',h);return;}
+  if(b.dataset.ms==='slot'){pv.slot=pv.slot==='end'?null:'end';const o=ms.res.querySelector('.pv-slot');if(o)o.outerHTML=slotHTML();return;}
   if(b.id==='pvAdd')addFromPreview();
 });
 /* a result (or a recent place) dragged onto a day's chip, or onto a day in the list, goes straight into that day.
@@ -5178,14 +5243,14 @@ let rdrag=null,rdEnd=0;
 function placeFromItem(it){
   const own=nearOwn(+it.lat,+it.lng);if(own&&[T.places[own].name,T.places[own].nameLocal,T.places[own].nameEn,T.places[own].nameZh].includes(it.name))return own;
   const name=it.name||tr('新地点','New place'),id=slug(name,T.places),loc=it.local&&it.local!==name?it.local:it.addr&&it.addr!==name?it.addr:'';
-  T.places[id]={name,nameLocal:loc,lat:+(+it.lat).toFixed(6),lng:+(+it.lng).toFixed(6),approx:false,kind:it.kind||'sight',desc:'',facts:[],link:''};
+  T.places[id]={name,nameLocal:loc,lat:+(+it.lat).toFixed(6),lng:+(+it.lng).toFixed(6),approx:false,kind:it.kind||'sight',desc:'',facts:itemFacts(it),link:''};
   if(it.en&&it.en!==name&&lang!=='en')T.places[id].nameEn=it.en;
   if(it.zh&&it.zh!==name&&lang==='en')T.places[id].nameZh=it.zh;
   return id;
 }
 function addItemTo(it,day){
   const D=T.days[+day];if(!D&&day!=='b')return false;let id=null;recentAdd(it);
-  commit(()=>{id=placeFromItem(it);if(day==='b'){if(!T.backups.includes(id))T.backups.push(id);}else insertStop(D,{place:id,time:'',leg:''});},
+  commit(()=>{id=placeFromItem(it);if(day==='b'){if(!T.backups.includes(id))T.backups.push(id);}else insertBest(D,{place:id,time:'',leg:''});},
     day==='b'?tr(`已把「${it.name}」加入备选`,`Added "${it.name}" to backups`):tr(`已把「${it.name}」加入 ${dayName(D,+day)}`,`Added "${it.name}" to ${dayName(D,+day)}`));
   lastAddDay=String(day);return true;
 }
@@ -5403,7 +5468,7 @@ addEventListener('scroll',()=>{if(IOSAPP&&scrollY&&document.body.classList.conta
 const side=$('#side');let sheet='half';
 function sheetPx(st){const h=VH();return st==='peek'?Math.max(150,Math.round(h*.27))+40:st==='full'?h-64:Math.round(h*.5);}
 const sheetNow=()=>side.getBoundingClientRect().height;
-function setSheet(st){sheet=st;labelGrab();if(!mob.matches){side.style.removeProperty('--sh');return;}side.style.setProperty('--sh',sheetPx(st)+'px');document.documentElement.style.setProperty('--sh',sheetPx(st)+'px');}
+function setSheet(st){sheet=st;labelGrab();if(typeof ringPlace==="function"&&(ringMode||selMode))setTimeout(ringPlace,0);if(!mob.matches){side.style.removeProperty('--sh');return;}side.style.setProperty('--sh',sheetPx(st)+'px');document.documentElement.style.setProperty('--sh',sheetPx(st)+'px');}
 /* the handle is a button too: a tap or Enter cycles low → middle → high, the arrow keys raise and lower, and a screen reader hears the height */
 var SHEET_NAME={peek:['低','low'],half:['中','middle'],full:['高','high']};
 const grabEl=$('#grab');
@@ -5646,8 +5711,8 @@ function glassSelect(sel){
 const PICK_ICO='<svg class="ico" viewBox="0 0 24 24"><path d="M12 21.5s-6.5-6-6.5-11.5a6.5 6.5 0 0 1 13 0c0 5.5-6.5 11.5-6.5 11.5z"/><path d="M12 7v6M9 10h6"/></svg>',SHARE_ICO='<svg class="ico" viewBox="0 0 24 24"><path d="M12 3.5v11M8 7.5l4-4 4 4"/><path d="M8.5 10.5H6.5a1.5 1.5 0 0 0-1.5 1.5v7a1.5 1.5 0 0 0 1.5 1.5h11a1.5 1.5 0 0 0 1.5-1.5v-7a1.5 1.5 0 0 0-1.5-1.5h-2"/></svg>',MOVE_ICO='<svg class="ico" viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg>',LINK_ICO='<svg class="ico" viewBox="0 0 24 24"><circle cx="5" cy="18" r="2.2"/><circle cx="12" cy="7" r="2.2"/><circle cx="19" cy="15" r="2.2"/><path d="M6.3 16.2l4.4-7.4M13.6 8.6l4 4.8"/></svg>';
 /* tools left out of the dock (setting) stay reachable from the trip menu, as a row of tiles */
 function dockMenuItems(){
-  const L=[['pick','pick',PICK_ICO,tr('添加','Add'),tr('点地图添加地点','Add a place on the map')],['moveBtn','move',MOVE_ICO,tr('移动','Move'),tr('移动地图标记','Move map markers')],['linkBtn','link',LINK_ICO,tr('连线','Connect'),tr('连线','Connect places')],['boxBtn','box','<svg class="ico" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="13" height="13" rx="1.5" stroke-dasharray="2.6 2.4"/><path d="M12.5 12.5l8 3.2-3.4 1.4-1.4 3.4z"/></svg>',tr('框选','Select'),tr('框选多站','Select several places')]].filter(()=>!readOnly);
-  L.push(['ringBtn','ring','<svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" stroke-dasharray="2.4 2.6"/><circle cx="12" cy="7.6" r="1.5"/><path d="M12 10.2v4.2l-2 3.2M12 14.4l2 3.2M9.6 12.2h4.8"/></svg>',tr('范围','Range'),tr('步行范围','Walking range')]);
+  const L=[['pick','pick',PICK_ICO,tr('添加','Add'),tr('点地图添加地点','Add a place on the map')],['moveBtn','move',MOVE_ICO,tr('移动','Move'),tr('移动地图标记','Move map markers')],['linkBtn','link',LINK_ICO,tr('连线','Connect'),tr('连线','Connect places')],['boxBtn','box',LASSO_ICO,tr('圈选','Select'),tr('圈选多站','Select several places')]].filter(()=>!readOnly);
+  L.push(['ringBtn','ring',RING_ICO,tr('周边','Nearby'),tr('步行能到哪','Within walking distance')]);
   L.push(['shareBtn','share',SHARE_ICO,tr('分享','Share'),dockOn('exportBtn')?tr('分享…','Share…'):tr('分享与备份…','Share and back up…')]);
   const H=L.filter(x=>!dockOn(x[0]));if(!H.length)return '';
   /* two or more: a row of tiles; just one: an ordinary item */
@@ -5770,7 +5835,7 @@ placeToolbar();mob.addEventListener('change',placeToolbar);
 /* which buttons the dock shows (Settings → Toolbar), kept apart for phones and wide screens: wide screens show the first seven, phones leave out Move too; Select and Range are off until turned on; tools left out move to the trip menu, backup into the share menu */
 const DOCK_ALL=['undo','redo','pick','moveBtn','linkBtn','boxBtn','ringBtn','shareBtn','exportBtn'];
 let DOCK_KEY,DOCK_DEF;function dockMode(){DOCK_KEY=mob.matches?'itinmap.dockBtnsM':'itinmap.dockBtns';DOCK_DEF=DOCK_ALL.filter(k=>k!=='boxBtn'&&k!=='ringBtn'&&!(mob.matches&&k==='moveBtn'));}dockMode();
-const DOCK_LBL={undo:['撤销','Undo'],redo:['重做','Redo'],pick:['添加','Add'],moveBtn:['移动','Move'],linkBtn:['连线','Connect'],boxBtn:['框选','Select'],ringBtn:['范围','Range'],shareBtn:['分享','Share'],exportBtn:['备份','Backup']};
+const DOCK_LBL={undo:['撤销','Undo'],redo:['重做','Redo'],pick:['添加','Add'],moveBtn:['移动','Move'],linkBtn:['连线','Connect'],boxBtn:['圈选','Select'],ringBtn:['周边','Nearby'],shareBtn:['分享','Share'],exportBtn:['备份','Backup']};
 function dockBtns(){try{const v=JSON.parse(localStorage.getItem(DOCK_KEY));if(Array.isArray(v))return DOCK_ALL.filter(k=>v.includes(k));}catch(_){}return DOCK_DEF;}
 function dockOn(k){return dockBtns().includes(k);}
 function applyDock(){const on=dockBtns(),tb=$('#tbar');
@@ -5782,30 +5847,93 @@ function applyDock(){const on=dockBtns(),tb=$('#tbar');
   tb.classList.toggle('none',!on.length);}
 applyDock();mob.addEventListener('change',()=>{dockMode();applyDock();renderSettings();});
 
-/* ================= map tools: box select, walking rings, search results on the map ================= */
+/* ================= map tools: select several stops, walking reach, search along the plan ================= */
 /* (var, not let: renderMap runs before this block on the first draw) */
 var selMode=false,msel=new Set(),ringMode=false,ringC=null,ringId=null,ringLayer=null,pinLayer=null,pinItems=[],pinAt=null,boxJust=0;
 const WALK_KMH=4.6,WALK_DETOUR=1.3,RING_STEPS=[5,10,15,20,30],RING_OPTS=[10,15,20,30];
-/* how far a walk of m minutes reaches in a straight line (the same pace and detour as the time planner) */
-const ringKm=m=>m/60*WALK_KMH/WALK_DETOUR;
-const ringMin=()=>{const v=+lsGet('itinmap.ringMin');return RING_OPTS.includes(v)?v:15;};
+/* how far a walk of m minutes reaches in a straight line (the same pace and detour as the time planner), and back */
+function ringKm(m){return m/60*WALK_KMH/WALK_DETOUR;}
+function walkMin(d){return Math.max(1,Math.round(d*WALK_DETOUR/WALK_KMH*60));}
+function ringMin(){const v=+lsGet('itinmap.ringMin');return RING_OPTS.includes(v)?v:15;}
+const fmtHM=m=>m<60?tr(`${m} 分钟`,`${m} min`):tr(`${Math.floor(m/60)} 小时${m%60?` ${m%60} 分`:''}`,`${Math.floor(m/60)} h${m%60?` ${m%60} min`:''}`);
 function offTools(keep){if(keep!=='box'&&selMode)setBox(false);if(keep!=='ring'&&ringMode)setRing(false);}
+
+/* ---- where a place fits into a day ----
+   The slot that adds the least walking: between two stops, or after the last one (before the return to where you
+   sleep, as a plain add does). A day keeps its start at the stay, the station or the airport. Pure: reads stops only. */
+function slotIn(stops,x){
+  const P=i=>T.places[stops[i].place],R=[];stops.forEach((s,i)=>{if(!isMeal(s)&&P(i))R.push(i);});
+  const n=stops.length,last=stops[n-1],lp=last&&P(n-1),kd=j=>{const p=stops[j]&&!isMeal(stops[j])&&P(j);return p&&p.kind;};
+  const tail=n>1&&lp&&lp.kind==='hotel'?n-1:n>2&&lp&&lp.kind==='transport'&&kd(n-2)==='hotel'?n-2:n;
+  if(!R.length||!x)return {i:tail,a:null,b:null,add:0,tail:true};
+  const before=R.filter(i=>i<tail),A=before[before.length-1];
+  let best={i:tail,a:A!=null?stops[A].place:null,b:tail<n?stops[tail].place:null,tail:true,
+    add:A==null?0:km(P(A),x)+(tail<n&&P(tail)?km(x,P(tail))-km(P(A),P(tail)):0)};const t0=best;
+  for(let k=0;k+1<R.length;k++){const a=R[k],b=R[k+1];if(b>tail||b===tail)continue;
+    /* across a walk the place is a small bend; across a ride (or a long gap) it is a walk there and back from the nearer end */
+    const ab=km(P(a),P(b)),md=stops[a].mode,walked=ab<=1.5&&(!md||md==='walk'||md==='route');
+    const add=walked?km(P(a),x)+km(x,P(b))-ab:2*Math.min(km(P(a),x),km(x,P(b)));
+    /* a plain add stays at the end unless the middle saves real walking (50 m) */
+    if(add<best.add-.05)best={i:b,a:stops[a].place,b:stops[b].place,add,tail:false};}
+  {const f=R[0],k=kd(f);if(k!=='hotel'&&k!=='transport'){const add=km(x,P(f));if(add<best.add-.05)best={i:f,a:null,b:stops[f].place,add,tail:false};}}
+  best.add=Math.max(0,best.add);t0.add=Math.max(0,t0.add);best.end={...t0};return best;
+}
+function bestSlot(D,x){return slotIn(D.stops,x);}
+/* add stop st to day D where it fits best; the ride that ran across the gap is cleared (it no longer goes there) */
+function insertBest(D,st,slot){
+  const p=T.places[st.place];if(isMeal(st)||!p)return insertStop(D,st);
+  const b=slot||bestSlot(D,p);if(b.tail)return insertStop(D,st);
+  T.backups=T.backups.filter(x=>x!==st.place);if(p.kind==='backup')p.kind='sight';
+  const j=prevReal(D,b.i);if(j>=0){D.stops[j].leg='';delete D.stops[j].mode;}
+  st.leg='';delete st.mode;D.stops.splice(b.i,0,st);freshStop={di:T.days.indexOf(D),i:b.i};return b.i;
+}
+/* the day a new place is meant for: the one picked in the add card, else the day being added to or shown */
+function targetDay(){const v=pv?pv.day:defaultAddDay(T,pendingDay,activeDay,lastAddDay);const D=v!==''&&v!=='b'&&v!=null&&T.days[+v];
+  return D&&realStops(D).some(s=>T.places[s.place])?+v:null;}
+/* "on the way": how much walking a place adds to that day */
+function wayNote(it,di){if(di==null||!it||it.lat==null)return null;const s=bestSlot(T.days[di],it);
+  return {s,txt:s.add<.05?tr('顺路','On the way'):s.add<2.5?tr(`绕 ${walkMin(s.add)} 分`,`+${walkMin(s.add)} min`):'+'+fmtKm(s.add)};}
+
 /* marks on markers and list rows for the two tools; called after every map draw */
 function toolMarks(){
   if(!msel||typeof markers!=='object'||!markers)return;
   const R=ringMode&&ringC?ringKm(ringMin()):0;
   for(const id in markers){const el=markers[id].getElement();if(!el)continue;const mk=el.querySelector('.mk'),p=T.places[id];
     if(mk)mk.classList.toggle('sel',msel.has(id));
-    el.classList.toggle('ring-out',!!R&&id!==ringId&&km(p,ringC)>R);}
+    const d=R&&id!==ringId?km(p,ringC):null,out=d!=null&&d>R;
+    el.classList.toggle('ring-out',out);
+    let w=el.querySelector('.rw');if(d!=null&&!out){if(!w){w=document.createElement('span');w.className='rw';el.append(w);}w.textContent=walkMin(d)+tr('′','′');}else if(w)w.remove();}
   panel.querySelectorAll('.place[data-id],.bk[data-id]').forEach(x=>x.classList.toggle('msel',msel.has(x.dataset.id)));
 }
 
-/* ---- box select ---- */
-function selStops(){const out=[];T.days.forEach((d,di)=>{if(typeof activeDay==='number'&&di!==activeDay)return;d.stops.forEach((s,i)=>{if(s.place!=null&&msel.has(s.place))out.push({di,i});});});return out;}
+/* ---- select several stops: draw a loop (or drag a box), or tap places; then act on them all ---- */
+function selStops(){const out=[];T.days.forEach((d,di)=>{if(typeof activeDay==='number'&&di!==activeDay)return;d.stops.forEach((s,i)=>{if(s.place!=null&&!isMeal(s)&&msel.has(s.place))out.push({di,i});});});return out;}
+/* the shortest walk through some places (open path, nearest neighbour from each end, then 2-opt), as place ids */
+function shortPath(ids){
+  const P=id=>T.places[id];ids=ids.filter(P);if(ids.length<3)return ids.slice();
+  const len=a=>{let t=0;for(let i=1;i<a.length;i++)t+=km(P(a[i-1]),P(a[i]));return t;};let best=null;
+  for(const s of ids){const rest=ids.filter(x=>x!==s),p=[s];while(rest.length){let bi=0;const c=P(p[p.length-1]);for(let i=1;i<rest.length;i++)if(km(c,P(rest[i]))<km(c,P(rest[bi])))bi=i;p.push(rest.splice(bi,1)[0]);}
+    for(let ok=true,g=0;ok&&g<40;g++){ok=false;for(let i=1;i<p.length-1;i++)for(let j=i+1;j<p.length;j++){const a=P(p[i-1]),b=P(p[i]),c=P(p[j]),d=p[j+1]&&P(p[j+1]);
+      if(km(a,c)+(d?km(b,d):0)<km(a,b)+(d?km(c,d):0)-1e-9){p.splice(i,j-i+1,...p.slice(i,j+1).reverse());ok=true;}}}
+    if(!best||len(p)<len(best))best=p;}
+  return best;
+}
+/* what the selection adds up to: visits (stays set on the stops, else the usual length) and the walk through them */
+function selInfo(){
+  const ids=[...msel].filter(id=>T.places[id]),st=selStops();let min=0;
+  ids.forEach(id=>{const s=st.map(x=>T.days[x.di].stops[x.i]).find(s=>s.place===id),p=T.places[id];
+    min+=s&&stayOf(s)?stayOf(s):p.kind==='hotel'||p.kind==='transport'?0:p.kind==='food'?(visitFact(p)||60):visitGuess(p);});
+  const path=shortPath(ids);let d=0;for(let i=1;i<path.length;i++)d+=km(T.places[path[i-1]],T.places[path[i]]);
+  return {n:ids.length,min:Math.round(min/15)*15,km:d,path};
+}
+/* the day the selected stops are all in (and more than one of them), for reordering them */
+function selOneDay(){const st=selStops();if(st.length<2)return null;const di=st[0].di;return st.every(x=>x.di===di)&&realStops(T.days[di]).length>=3?di:null;}
 function selSync(){
-  const n=msel.size,h=$('#selHint');if(!h)return;
-  h.hidden=!selMode;$('#selN').textContent=n?tr(`已选 ${n} 站`,`${n} selected`):COARSE?tr('拖出一个框，或点地点','Drag a box or tap places'):tr('拖出一个框，或点地点','Drag a box or click places');
-  ['selMv','selBk','selRm'].forEach(k=>{$('#'+k).hidden=!n;});
+  const h=$('#selHint');if(!h)return;h.hidden=!selMode;
+  const x=selInfo(),n=x.n;
+  $('#selN').innerHTML=n?`<b>${tr(`已选 ${n} 站`,`${n} selected`)}</b>${n>1||x.min?`<small>${[x.min?tr('约 ','~')+fmtHM(x.min):'',n>1?tr('走 ',' ')+fmtKm(x.km)+tr('',' walk'):''].filter(Boolean).join(' · ')}</small>`:''}`
+    :`<b>${COARSE?tr('圈出几站，或点地点','Circle places or tap them'):tr('圈出几站，或点地点','Circle places or click them')}</b>`;
+  ['selMv','selBk','selRm'].forEach(k=>{$('#'+k).hidden=!n;});$('#selOpt').hidden=selOneDay()==null;ringPlace();
   toolMarks();
 }
 function setBox(on){
@@ -5817,46 +5945,122 @@ function setBox(on){
   selSync();
 }
 function selTap(id){if(!selMode)setBox(true);if(msel.has(id))msel.delete(id);else msel.add(id);selSync();}
+/* the day stops after taking the selected ones out (when they move elsewhere) */
+function selWithout(di,st){return T.days[di].stops.filter((s,i)=>!st.some(x=>x.di===di&&x.i===i));}
+/* how much walking the selection adds to each day, put where each one fits best */
+function selCost(j,ids,st){let stops=st.some(x=>x.di!==j)?T.days[j].stops.slice():T.days[j].stops.slice();let add=0;
+  const here=new Set(st.filter(x=>x.di===j).map(x=>T.days[j].stops[x.i].place));
+  if(ids.every(id=>here.has(id)))return 'here';
+  for(const id of ids){if(here.has(id))continue;const b=slotIn(stops,T.places[id]);add+=b.add;stops=[...stops.slice(0,b.i),{place:id,time:'',leg:''},...stops.slice(b.i)];}
+  return add;}
+function selMenu(anchor){
+  const x=selInfo(),st=selStops(),skip=typeof activeDay==='number'?activeDay:-1;
+  const cost=T.days.map((d,j)=>j===skip||!realStops(d).length?null:selCost(j,x.path,st)),c=cost.filter(v=>typeof v==='number'),lo=c.length>1?Math.min(...c):null;
+  const items=T.days.map((d,j)=>j===skip?'':`<button type="button" role="menuitem" class="mi${cost[j]!=null&&cost[j]===lo?' best':''}" data-m="${j}"><i class="mdot" style="--c:${dvar(j)}"></i><span class="mt">${esc([dayName(d,j),wdShow(d),d.title].filter(Boolean).join(' '))}</span>${cost[j]==='here'?`<span class="mk2">${tr('已在这天','Already there')}</span>`:cost[j]!=null?`<span class="mk2">+${fmtKm(cost[j])}</span>`:''}</button>`).join('');
+  openMenu(anchor,`<div class="mh">${tr('排进','Move to')}</div>${items}<hr><button type="button" role="menuitem" class="mi" data-m="new"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M12 12.5v5M9.5 15h5"/></svg>${tr('新的一天','A new day')}</button>`,selMoveTo,true,'sel-menu');
+}
+/* move, park or remove the selected stops (all undoable). Moved stops go where each fits best, in the shortest order
+   through them; their times stay behind (they were for the old day), their stays, notes and costs go along */
 function selMoveTo(v){
-  const ids=[...msel],st=selStops(),n=ids.length;if(!n||v==null||v==='')return;
+  const ids=[...msel].filter(id=>T.places[id]),st=selStops(),n=ids.length;if(!n||v==null||v==='')return;
   const has=new Set(st.map(x=>T.days[x.di].stops[x.i].place)),free=ids.filter(id=>!has.has(id));
   if(v==='b'){commit(()=>{st.slice().reverse().forEach(x=>T.days[x.di].stops.splice(x.i,1));ids.forEach(id=>{if(!T.backups.includes(id))T.backups.push(id);});},tr(`已把 ${n} 站放回备选`,`Moved ${n} to backups`));setBox(false);return;}
   if(v==='rm'){commit(()=>{st.slice().reverse().forEach(x=>T.days[x.di].stops.splice(x.i,1));T.backups=T.backups.filter(id=>!free.includes(id));},tr(`已移除 ${n} 站`,`Removed ${n}`));setBox(false);return;}
-  const j=+v,E=T.days[j];if(!E)return;
-  commit(()=>{const mv=[];st.slice().reverse().forEach(x=>{if(x.di===j)return;const [s]=T.days[x.di].stops.splice(x.i,1);mv.unshift(s);});
-    mv.forEach(s=>{const c={...s,leg:''};delete c.mode;insertStop(E,c);});
-    free.forEach(id=>insertStop(E,{place:id,time:'',leg:''}));},tr(`已把 ${n} 站移到 ${dayName(E,j)}`,`Moved ${n} to ${dayName(E,j)}`));
-  setBox(false);
+  const order=shortPath(ids);let j=v==='new'?null:+v;if(v!=='new'&&!T.days[j])return;
+  const src=[...new Set(st.map(x=>x.di))];let shift=0;
+  commit(()=>{
+    if(v==='new'){const after=src.length===1?src[0]:T.days.length-1;shift=insertDayAfter(T.days,after);j=after+1;
 }
-/* drag a box: the button's mode on any screen, or Shift + drag on a computer; one finger draws, two still pinch */
-{const mw=$('#map');let st=null,box=null;const pts=new Set();
+    const E=T.days[j],mv=new Map(),stay=new Set();
+    st.slice().reverse().forEach(x=>{const di=v==='new'&&x.di>=j?x.di+1:x.di;if(di===j){stay.add(T.days[di].stops[x.i].place);return;}
+      const D=T.days[di],[s]=D.stops.splice(x.i,1),pj=prevReal(D,x.i);if(pj>=0){D.stops[pj].leg='';delete D.stops[pj].mode;}
+      if(!mv.has(s.place))mv.set(s.place,s);});
+    for(const id of order){if(stay.has(id))continue;const s=mv.get(id),c=s?{...s,leg:''}:{place:id,time:'',leg:''};
+      delete c.mode;delete c.ta;delete c.ea;c.time='';delete c.end;insertBest(E,c);}
+  },v==='new'?tr(`已把 ${n} 站排成新的一天`,`Made a new day of ${n} places`)+(shift?tr(`，后面 ${shift} 天顺延`,`; ${shift} later days moved on`):''):tr(`已把 ${n} 站排进${dayName(T.days[j],j)}`,`Moved ${n} to ${dayName(T.days[j],j)}`));
+  setBox(false);if(v==='new'&&typeof activeDay==='number')setDay(j);
+}
+/* the selected stops of one day, reordered among their own places in the day to walk the least; the others stay */
+function selReorder(){
+  const di=selOneDay();if(di==null)return;const D=T.days[di],idx=selStops().map(x=>x.i),P=s=>T.places[s.place];
+  const cost=a=>routeKm(a,T.places),put=(perm)=>{const a=D.stops.slice();idx.forEach((k,m)=>{a[k]=D.stops[perm[m]];});return a;};
+  let best=idx.slice(),bc=cost(D.stops);const base=bc;
+  if(idx.length<=7){const go=(pre,rest)=>{if(!rest.length){const c=cost(put(pre));if(c<bc-1e-9){bc=c;best=pre;}return;}rest.forEach((r,k)=>go([...pre,r],rest.filter((_,q)=>q!==k)));};go([],idx);}
+  else for(let ok=true,g=0;ok&&g<80;g++){ok=false;for(let a=0;a<best.length;a++)for(let b=a+1;b<best.length;b++){const t=best.slice();[t[a],t[b]]=[t[b],t[a]];const c=cost(put(t));if(c<bc-1e-9){bc=c;best=t;ok=true;}}}
+  if(base-bc<.01){toast(tr('这几站已经是最顺路的顺序','These are already in the shortest order'));return;}
+  const slots=D.stops.map(s=>({time:s.time,end:s.end}));
+  const was=new Map(D.stops.map((s,i)=>{const k=nextReal(D,i);return [s,k>=0?D.stops[k].place:null];}));
+  commit(()=>{const raw=put(best),A={stops:raw};
+    D.stops=raw.map((s,i)=>{const o={...s};if(idx.includes(i)){o.time=slots[i].time||'';if(slots[i].end)o.end=slots[i].end;else delete o.end;}
+      const k=nextReal(A,i);if(!isMeal(s)&&was.get(s)!==(k>=0?raw[k].place:null)){o.leg='';delete o.mode;}return o;});},tr(`已按顺路重排这几站，少走 ${fmtKm(base-bc)}`,`Reordered them, ${fmtKm(base-bc)} shorter`));
+  selSync();
+}
+/* draw a loop to select: a drag that is nearly straight selects the box it spans. The button's mode on any screen,
+   or Shift + drag on a computer; one finger draws, two still pinch */
+{const mw=$('#map');let st=null,svg=null,path=[];const pts=new Set();
   const local=e=>{const r=mw.getBoundingClientRect();return L.point(e.clientX-r.left,e.clientY-r.top);};
-  const end=()=>{if(box){box.remove();box=null;}if(st&&st.shift&&!selMode&&map)map.dragging.enable();st=null;};
+  const end=()=>{if(svg){svg.remove();svg=null;}if(st&&st.shift&&!selMode&&map)map.dragging.enable();st=null;path=[];};
+  const inPoly=(p,poly)=>{let c=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=poly[i],b=poly[j];if((a.y>p.y)!==(b.y>p.y)&&p.x<(b.x-a.x)*(p.y-a.y)/(b.y-a.y)+a.x)c=!c;}return c;};
+  const area=poly=>{let s=0;for(let i=0,j=poly.length-1;i<poly.length;j=i++)s+=(poly[j].x+poly[i].x)*(poly[j].y-poly[i].y);return Math.abs(s/2);};
   mw.addEventListener('pointerdown',e=>{pts.add(e.pointerId);
     if(pts.size>1){end();return;}
     if(!T||readOnly||e.button>0||!(selMode||(e.shiftKey&&e.pointerType==='mouse')))return;
     if(e.target.closest('.leaflet-control,.pick-hint'))return;
-    st={p:local(e),shift:!selMode};if(st.shift&&map)map.dragging.disable();},true);
-  addEventListener('pointermove',e=>{if(!st||!pts.has(e.pointerId))return;const q=local(e),p=st.p;
-    if(!box){if(p.distanceTo(q)<8)return;box=document.createElement('div');box.className='selbox';mw.append(box);}
-    box.style.left=Math.min(p.x,q.x)+'px';box.style.top=Math.min(p.y,q.y)+'px';box.style.width=Math.abs(q.x-p.x)+'px';box.style.height=Math.abs(q.y-p.y)+'px';});
+    st={shift:!selMode};path=[local(e)];if(st.shift&&map)map.dragging.disable();},true);
+  addEventListener('pointermove',e=>{if(!st||!pts.has(e.pointerId))return;const q=local(e),l=path[path.length-1];
+    if(!svg&&path[0].distanceTo(q)<8)return;if(l.distanceTo(q)<3&&svg)return;path.push(q);
+    if(!svg){svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('class','lasso');svg.innerHTML='<path/>';mw.append(svg);}
+    svg.firstChild.setAttribute('d','M'+path.map(p=>p.x.toFixed(1)+' '+p.y.toFixed(1)).join('L')+'Z');});
   const up=e=>{pts.delete(e.pointerId);if(!st)return;
-    if(box&&map){const q=local(e),b=L.latLngBounds(map.containerPointToLatLng(st.p),map.containerPointToLatLng(q));
-      const hit=Object.keys(markers).filter(id=>{const p=T.places[id];return p&&p.kind!=='hotel'&&!dimmed(id)&&b.contains([p.lat,p.lng]);});
+    if(svg&&map){const q=local(e);if(path[path.length-1].distanceTo(q)>=3)path.push(q);
+      const xs=path.map(p=>p.x),ys=path.map(p=>p.y),bx=L.bounds([Math.min(...xs),Math.min(...ys)],[Math.max(...xs),Math.max(...ys)]),bs=bx.getSize();
+      const loop=path.length>=4&&area(path)>=.35*bs.x*bs.y;
+      const hit=Object.keys(markers).filter(id=>{const p=T.places[id];if(!p||p.kind==='hotel'||dimmed(id))return false;const c=map.latLngToContainerPoint([p.lat,p.lng]);return loop?inPoly(c,path):bx.contains(c);});
       if(!selMode)setBox(true);hit.forEach(id=>msel.add(id));selSync();boxJust=Date.now();}
     end();};
   addEventListener('pointerup',up);addEventListener('pointercancel',e=>{pts.delete(e.pointerId);end();});
-  /* the click a box drag ends with is not a tap on the map */
+  /* the click a drag ends with is not a tap on the map */
   mw.addEventListener('click',e=>{if(Date.now()-boxJust<350){e.stopPropagation();e.preventDefault();}},true);}
 $('#boxBtn').onclick=()=>setBox(!selMode);
 $('#selDone').onclick=()=>setBox(false);
-$('#selMv').onclick=e=>{e.stopPropagation();openMenu(e.currentTarget,`<div class="mh">${tr('移到','Move to')}</div>${dayItems(typeof activeDay==='number'?activeDay:-1)}`,selMoveTo,true);};
+$('#selMv').onclick=e=>{e.stopPropagation();selMenu(e.currentTarget);};
+$('#selOpt').onclick=()=>selReorder();
 $('#selBk').onclick=()=>selMoveTo('b');
 $('#selRm').onclick=()=>selMoveTo('rm');
 /* while selecting, a tap on a row in the list adds or drops it too */
 panel.addEventListener('click',e=>{if(!selMode)return;const b=e.target.closest('.place[data-id],.bk[data-id]');if(!b)return;e.stopPropagation();e.preventDefault();selTap(b.dataset.id);},true);
 
-/* ---- walking rings ---- */
+/* ---- walking reach: rings around a place, minutes on every place inside, and what to find within them ---- */
+/* where the rings start: the open place; else where the day on screen sleeps or starts; else the middle of the map */
+function ringHome(){
+  if(selected&&T.places[selected])return {ll:[T.places[selected].lat,T.places[selected].lng],id:selected};
+  const D=typeof activeDay==='number'&&T.days[activeDay];
+  if(D){const r=realStops(D).filter(s=>T.places[s.place]),h=r.find(s=>T.places[s.place].kind==='hotel')||r.find(s=>T.places[s.place].kind!=='transport');
+    if(h){const p=T.places[h.place];return {ll:[p.lat,p.lng],id:h.place};}}
+  const s=map.getSize();return {ll:map.containerPointToLatLng([s.x/2,Math.max(40,(s.y-sheetOffset())/2)]),id:null};
+}
+/* the places of the trip within the walk, nearest first: {id, d (km), m (minutes), days, free (not on any day)} */
+function ringPlaces(){
+  if(!ringC)return [];const R=ringKm(ringMin()),bk=backupIds();
+  return Object.keys(T.places).filter(id=>id!==ringId&&T.places[id].lat!=null).map(id=>{const d=km(T.places[id],ringC);return {id,d,m:walkMin(d),days:pdays[id]||[],free:!(pdays[id]||[]).length,bk:bk.includes(id)};})
+    .filter(x=>x.d<=R).sort((a,b)=>a.d-b.d);
+}
+/* the day a place found near the centre would go into: the day on screen, else the centre's own day */
+function ringDay(){if(typeof activeDay==='number')return activeDay;const ds=ringId&&pdays[ringId];return ds&&ds.length===1?ds[0]:null;}
+const ringBox=()=>{const r=ringKm(ringMin()),dl=r/111.32,dg=r/(111.32*Math.cos(ringC.lat*Math.PI/180));return {w:ringC.lng-dg,e:ringC.lng+dg,n:ringC.lat+dl,s:ringC.lat-dl};};
+const RING_Q=[...QUICK,['shop',['超市','Groceries'],'<path d="M4 5h2l2.2 10.5h9.6L20 8H7.3"/><circle cx="9.5" cy="19" r="1.4"/><circle cx="16.5" cy="19" r="1.4"/>']];
+const RING_QW={shop:['超市','supermarket']};
+/* the list under the search box while the rings are on: quick finds inside the walk, then the trip's places in it */
+function ringList(){
+  if(!ringMode||!ringC||pv||ms.q.value.trim())return;
+  const M=ringMin(),L2=ringPlaces(),dj=ringDay(),D=dj!=null&&T.days[dj];
+  const row=x=>{const p=T.places[x.id],k=KIND_MARK[p.kind]||KIND_MARK.sight,tag=x.days.length?x.days.map(di=>dayName(T.days[di],di)).join(' '):x.bk?tr('备选','Backup'):tr('未安排','Unscheduled');
+    return `<div class="rl-row"><button type="button" class="ms-item own" data-own="${esc(x.id)}"><span class="ki" style="--c:${k[2]}">${p.kind==='hotel'?BED:tr(k[0],k[1])}</span><b>${esc(p.name)}</b><span class="km">${tr(`${x.m} 分`,`${x.m} min`)}</span><small>${esc(tag)}</small></button>`
+      +(D&&!x.days.includes(dj)?`<button type="button" class="rl-add" data-radd="${esc(x.id)}" aria-label="${esc(tr(`加入${dayName(D,dj)}`,`Add to ${dayName(D,dj)}`))}" title="${esc(tr(`加入${dayName(D,dj)}`,`Add to ${dayName(D,dj)}`))}">${DI.add}</button>`:'')+'</div>';};
+  ms.res.hidden=false;ms.items=[];ms.near=null;ms.res.classList.add('rl');
+  ms.res.innerHTML=`<div class="ms-quick" role="group" aria-label="${tr(`步行 ${M} 分钟内`,`Within ${M} min on foot`)}">${RING_Q.map(([k,l,ic])=>`<button type="button" class="qk" data-rq="${k}"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ic}</svg>${tr(l[0],l[1])}</button>`).join('')}</div>`
+    +(L2.length?`<button type="button" class="ms-sec rl-tg" aria-expanded="${ms.res.classList.contains('rl-open')}">${tr(`行程里 · 步行 ${M} 分钟内 ${L2.length} 处`,`In this trip · ${L2.length} within ${M} min`)}<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><div class="rl-rows">${L2.map(row).join('')}</div>`:`<div class="ms-sec">${tr(`行程里 · 步行 ${M} 分钟内`,`In this trip · within ${M} min`)}</div><div class="ms-msg">${tr('没有','None')}</div>`);
+}
 function ringDraw(){
   if(!map)return;if(!ringLayer)ringLayer=L.layerGroup().addTo(map);ringLayer.clearLayers();
   if(!ringMode||!ringC){toolMarks();return;}
@@ -5866,44 +6070,62 @@ function ringDraw(){
     const top=L.latLng(ringC.lat+r/111320,ringC.lng);
     L.marker(top,{icon:L.divIcon({className:'ring-lw',html:`<span class="ring-l">${tr(`${m} 分`,`${m} min`)}</span>`,iconSize:[0,0]}),interactive:false,keyboard:false}).addTo(ringLayer);});
   if(!ringId)L.marker(ringC,{icon:L.divIcon({className:'ring-lw',html:'<i class="ring-c"></i>',iconSize:[0,0]}),interactive:false,keyboard:false}).addTo(ringLayer);
-  const R=ringKm(M),n=Object.keys(markers).filter(id=>id!==ringId&&!dimmed(id)&&km(T.places[id],ringC)<=R).length;
-  $('#ringN').textContent=tr(`${n} 站`,`${n} place${n===1?'':'s'}`);
+  const n=ringPlaces().length,ct=ringId&&T.places[ringId];
+  $('#ringN').textContent=(ct?ct.name+' · ':'')+tr(`${n} 站`,`${n} place${n===1?'':'s'}`);
   $('#ringHint').querySelectorAll('[data-rm]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.rm===M));
-  toolMarks();
+  toolMarks();ringList();ringPlace();
 }
 /* keep the whole ring in view, a little zoomed in if it is tiny */
+/* on a phone the list of finds sits under the search box, so the minutes go to the foot of the map, above the sheet */
+function ringPlace(){[['#ringHint',ringMode],['#selHint',selMode]].forEach(([k,on])=>{const h=$(k);if(!h)return;if(mob.matches&&on){h.style.top='auto';h.style.bottom=(sheetOffset()+14)+'px';}else{h.style.top='';h.style.bottom='';}});}
 function ringFit(){if(!map||!ringC)return;const r=ringKm(ringMin())*1000,b=L.latLng(ringC).toBounds(r*2.3),v=map.getBounds(),px=map.latLngToContainerPoint(b.getNorthEast()).x-map.latLngToContainerPoint(b.getSouthWest()).x;
   const s=map.getSize();if(s.x<80||s.y<80)return;
-  if(!v.contains(b)||px<120)try{map.fitBounds(b,{paddingTopLeft:[20,mob.matches?130:80],paddingBottomRight:[20,20+(mob.matches?sheetOffset():0)],maxZoom:17});}catch(e){}}
-function ringAt(ll,id){ringC=L.latLng(ll);ringId=id||null;ringDraw();ringFit();}
-function setRing(on){
+  const mr=$('#map').getBoundingClientRect(),lb=!ms.res.hidden?ms.res.getBoundingClientRect().bottom-mr.top+12:0,top=mob.matches?Math.max(130,lb):80,bot=mob.matches?sheetOffset()+70:20;
+  if(!v.contains(b)||px<120||mob.matches)try{map.fitBounds(b,{paddingTopLeft:[20,top],paddingBottomRight:[20,bot],maxZoom:17});}catch(e){}}
+function ringAt(ll,id){ringC=L.latLng(ll);ringId=id||null;if(ringMode&&ms.q.value.trim()){ms.q.value='';ms.x.hidden=true;pinsSet([]);}ringDraw();ringFit();}
+function setRing(on,at){
   if(on){if(pickMode)setPick(false);if(moveMode)setMove(false);if(linkMode)setLink(false);offTools('ring');clearPreview();if(mob.matches)setSheet('peek');}
   ringMode=on;$('#ringBtn').setAttribute('aria-pressed',on);$('#ringHint').hidden=!on;$('#map').classList.toggle('ringing',on);
-  if(on){const p=selected&&T.places[selected];if(p)ringAt([p.lat,p.lng],selected);else{const s=map.getSize();ringAt(map.containerPointToLatLng([s.x/2,Math.max(40,(s.y-sheetOffset())/2)]));}}
-  else{ringC=null;ringId=null;ringDraw();}
+  if(on){const h=at||ringHome();ringAt(h.ll,h.id);}
+  else{ringC=null;ringId=null;ringDraw();ms.res.classList.remove('rl');if(!pv&&!ms.q.value.trim())hideRes();}
 }
 $('#ringBtn').onclick=()=>setRing(!ringMode);
 $('#ringDone').onclick=()=>setRing(false);
-$('#ringHint').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(!b)return;lsSet('itinmap.ringMin',b.dataset.rm);ringDraw();ringFit();});
+$('#ringHint').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(!b)return;lsSet('itinmap.ringMin',b.dataset.rm);ringDraw();ringFit();if(ms.q.value.trim()&&!pv)runSearch(ringBox());});
+ms.res.addEventListener('click',e=>{const t=e.target.closest('.rl-tg');if(t){e.stopPropagation();const o=ms.res.classList.toggle('rl-open');t.setAttribute('aria-expanded',o);return;}
+  const b=e.target.closest('[data-rq],[data-radd]');if(!b)return;e.stopPropagation();
+  if(b.dataset.rq){const x=RING_Q.find(q=>q[0]===b.dataset.rq);if(!x||!ringC)return;ms.q.value=tr(x[1][0],x[1][1]);ms.x.hidden=false;runSearch(ringBox());return;}
+  const id=b.dataset.radd,dj=ringDay(),D=dj!=null&&T.days[dj];if(!D||!T.places[id])return;
+  commit(()=>{insertBest(D,{place:id,time:'',leg:''});},tr(`已把「${T.places[id].name}」加入${dayName(D,dj)}`,`Added "${T.places[id].name}" to ${dayName(D,dj)}`));},true);
 
-/* ---- search results on the map: numbered pins that match the list; after moving the map, search this area again ---- */
+/* ---- search results: on the map, ranked by how well they fit the plan ---- */
+/* Results inside the walking rings: only those within the walk, nearest first, with minutes. Otherwise, with a day to add
+   to, each result says how much walking it adds to that day; searches for a kind of place (cafe, museum) put the ones
+   on the way first, and well-known ones (Wikidata) a little ahead. */
+function planRank(items,q){
+  if(ringMode&&ringC){const R=ringKm(ringMin())*1.15;return items.filter(it=>km(it,ringC)<=R).sort((a,b)=>km(a,ringC)-km(b,ringC)).map(it=>({...it,lab:tr(`${walkMin(km(it,ringC))} 分`,`${walkMin(km(it,ringC))} min`)}));}
+  const di=targetDay();if(di==null)return items;
+  const out=items.map(it=>{const w=wayNote(it,di);return w?{...it,lab:w.txt,add:w.s.add}:it;});
+  if(catOf(q))out.sort((a,b)=>(a.add-(a.wd?.25:0)-(a.imp||0)*.3)-(b.add-(b.wd?.25:0)-(b.imp||0)*.3));
+  return out;
+}
 function pinsSet(items){pinItems=(items||[]).filter(it=>it&&it.lat!=null&&it.lng!=null);pinAt=map&&pinItems.length?{c:map.getCenter(),z:map.getZoom()}:null;pinsDraw();areaSync();}
 function pinsDraw(){
   if(!map)return;if(!pinLayer)pinLayer=L.layerGroup().addTo(map);pinLayer.clearLayers();
   if(pv||!pinItems||!pinItems.length)return;
   pinItems.forEach((it,i)=>{const m=L.marker([it.lat,it.lng],{icon:L.divIcon({className:'mkw',html:`<div class="rp" data-pi="${i}">${i+1}</div>`,iconSize:[24,24],iconAnchor:[12,12]}),keyboard:true,alt:it.name,zIndexOffset:60000,riseOnHover:true});
-    m.on('click',e=>{L.DomEvent.stopPropagation(e);if(selMode||ringMode)return;recentAdd(it);previewAt([it.lat,it.lng],it.name,it.addr,it.kind,true);pv.names={local:it.local,en:it.en,zh:it.zh};});
-    if(!mob.matches)m.bindTooltip(esc(it.name),{direction:'top',offset:[0,-12]});
+    m.on('click',e=>{L.DomEvent.stopPropagation(e);if(selMode)return;pvItem(it);});
+    if(!mob.matches)m.bindTooltip(esc(it.name)+(it.lab?` · ${esc(it.lab)}`:''),{direction:'top',offset:[0,-12]});
     m.addTo(pinLayer);});
 }
 function areaSync(){const a=$('#msArea');if(!a)return;let on=false;
-  if(map&&pinAt&&!pv&&pinItems&&pinItems.length&&ms.q.value.trim()){const s=map.getSize(),c=map.latLngToContainerPoint(pinAt.c);
+  if(map&&pinAt&&!pv&&!ringMode&&pinItems&&pinItems.length&&ms.q.value.trim()){const s=map.getSize(),c=map.latLngToContainerPoint(pinAt.c);
     on=Math.abs(map.getZoom()-pinAt.z)>=.75||Math.abs(c.x-s.x/2)>s.x*.35||Math.abs(c.y-s.y/2)>s.y*.35;}
   a.hidden=!on;}
 $('#msArea').onclick=()=>{$('#msArea').hidden=true;runSearch(visBox());};
 ms.res.addEventListener('mouseover',e=>{const b=e.target.closest('.ms-item[data-i]');document.querySelectorAll('.rp.on').forEach(x=>x.classList.remove('on'));if(b){const p=document.querySelector(`.rp[data-pi="${b.dataset.i}"]`);if(p)p.classList.add('on');}});
 ms.res.addEventListener('mouseleave',()=>document.querySelectorAll('.rp.on').forEach(x=>x.classList.remove('on')));
-ms.q.addEventListener('input',()=>{if(!ms.q.value.trim())pinsSet([]);});
+ms.q.addEventListener('input',()=>{if(!ms.q.value.trim()){pinsSet([]);if(ringMode)setTimeout(ringList,0);}});
 
 /* ================= share image ================= */
 const POSTER_C=['#7A4E93','#C2410C','#0F766E','#2563EB','#A16207','#BE123C','#4B5563'];
@@ -6742,7 +6964,7 @@ document.addEventListener('langchange',()=>renderSettings());
 
 /* ================= start ================= */
 /* for tests.html: the state that lives in let/const */
-window.__itinera={isMeal,realStops,catOf,get undoStack(){return undoStack;},get redoStack(){return redoStack;},get issOpen(){return issOpen;},get saveIssue(){return saveIssue;},get map(){initMap();return map;},get T(){return T;},set T(v){T=v;},get store(){return store;},set store(v){store=v;},get issues(){return issues;},get flags(){return flags;},get SAMPLES(){return SAMPLES;},MODE_KEYS,MODE_ICON,MODE_EMOJI,modeName,KINDS,get activeDay(){return activeDay;},isBackup:x=>isBackup(x),untouchedBlank:t=>untouchedBlank(t),defaultAddDay:(...a)=>defaultAddDay(...a),timeProblems:d=>timeProblems(d),shiftDay:(d,m)=>shiftDay(d,m),swapDays:(...a)=>swapDays(...a),insertDayAfter:(...a)=>insertDayAfter(...a),sortByTime:a=>sortByTime(a),removeDay:(...a)=>removeDay(...a),nextDay:d=>nextDay(d),fillDates:(a,b)=>fillDates(a,b),autoRange:d=>autoRange(d),tripPlaceName:t=>tripPlaceName(t),grip:(...a)=>grip(...a),optimizeOrder:(a,b)=>optimizeOrder(a,b),routeKm:(a,b)=>routeKm(a,b),packTrip:t=>packTrip(t),unpackTrip:c=>unpackTrip(c),ownMatches:q=>ownMatches(q),exportObj:t=>exportObj(t)};
+window.__itinera={get pv(){return pv;},isMeal,realStops,catOf,get undoStack(){return undoStack;},get redoStack(){return redoStack;},get issOpen(){return issOpen;},get saveIssue(){return saveIssue;},get map(){initMap();return map;},get T(){return T;},set T(v){T=v;},get store(){return store;},set store(v){store=v;},get issues(){return issues;},get flags(){return flags;},get SAMPLES(){return SAMPLES;},MODE_KEYS,MODE_ICON,MODE_EMOJI,modeName,KINDS,get activeDay(){return activeDay;},isBackup:x=>isBackup(x),untouchedBlank:t=>untouchedBlank(t),defaultAddDay:(...a)=>defaultAddDay(...a),timeProblems:d=>timeProblems(d),shiftDay:(d,m)=>shiftDay(d,m),swapDays:(...a)=>swapDays(...a),insertDayAfter:(...a)=>insertDayAfter(...a),sortByTime:a=>sortByTime(a),removeDay:(...a)=>removeDay(...a),nextDay:d=>nextDay(d),fillDates:(a,b)=>fillDates(a,b),autoRange:d=>autoRange(d),tripPlaceName:t=>tripPlaceName(t),grip:(...a)=>grip(...a),optimizeOrder:(a,b)=>optimizeOrder(a,b),routeKm:(a,b)=>routeKm(a,b),packTrip:t=>packTrip(t),unpackTrip:c=>unpackTrip(c),ownMatches:q=>ownMatches(q),exportObj:t=>exportObj(t)};
 loadStore();applyI18n();renderTrips();$('#ver').textContent=VERSION;setHomeTab(store.trips.length?'gallery':'import');applyTheme();openSharedLink();
 /* phones: typing in the sheet opens it fully so the keyboard does not cover the field */
 $('#side').addEventListener('focusin',e=>{

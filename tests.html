@@ -976,6 +976,54 @@ async function run(W){
     ok(doc.querySelectorAll('#map .rp').length===0&&doc.getElementById('pvName'),'点地图上的点打开添加卡片，其他点先收起');
     W.clearPreview();eq(doc.querySelectorAll('#map .rp').length,2,'关掉卡片后点回来');
     ms.value='';ms.dispatchEvent(new W.Event('input'));eq(doc.querySelectorAll('#map .rp').length,0,'清空搜索后点去掉');
+    /* where a new place fits: the spot that adds the least walking (a day that walks round a square) */
+    {const keep0=I.T.days[0].stops;Object.assign(I.T.places,{q1:P('Q1',48.86,2.35),q2:P('Q2',48.868,2.35),q3:P('Q3',48.868,2.34)});
+      I.T.days[0].stops=['h','q1','q2','q3','h'].map(x=>({place:x,time:'',leg:''}));W.renderAll();const day=I.T.days[0],mid={lat:48.864,lng:2.3503};let o=W.bestSlot(day,mid);
+      ok(!o.tail&&o.a==='q1'&&o.b==='q2'&&o.i===2,'新地点放在多走最少的地方：两站之间',JSON.stringify(o));
+      o=W.bestSlot(day,{lat:48.8685,lng:2.3395});ok(o.tail&&o.a==='q3'&&o.i===4,'在最后一站旁边就接在最后（回住处之前）',JSON.stringify(o));
+      ok(o.end&&o.end.tail,'也给出放最后的位置');
+      {I.T.days[0].stops[1].mode='subway';const far=W.bestSlot(day,mid);ok(far.add>.3,'坐车的一段不算顺路：算成从近的一头走过去再回来',JSON.stringify(far));delete I.T.days[0].stops[1].mode;}
+      I.T.days[0].stops[1].leg='10:00 步行';W.commit(()=>{I.T.places.m=P('M',48.864,2.3503);W.insertBest(I.T.days[0],{place:'m',time:'',leg:''});});
+      eq(D(0),['h','q1','m','q2','q3','h'],'按顺路插进去');eq(I.T.days[0].stops[1].leg,'','原来跨过去的那段交通清掉');W.undo();delete I.T.places.m;I.T.days[0].stops[1].leg='';
+      {const f=W.itemFacts({oh:'Mo-Su 09:00-18:00',cuisine:'italian;pizza'});ok(f.length===2&&f[0][1]==='09:00–18:00'&&/意大利菜 · 披萨|italian · pizza/.test(f[1][1]),'搜索结果的每天营业时间和菜系存进地点',JSON.stringify(f));}
+      eq(W.itemFacts({oh:'Mo-Fr 09:00-18:00'}),[],'每天不一样的营业时间不存（免得误报）');
+      /* the add card says where the place will go, and can put it at the end instead */
+      W.setDay(null);W.previewAt([48.864,2.3503],'新咖啡馆','','food',true);I.pv.day='0';W.renderCard();const sl=()=>doc.querySelector('.pv-slot');
+      ok(sl()&&/Q1.*Q2/.test(sl().textContent),'添加卡片写出插在哪两站之间',sl()&&sl().textContent);
+      sl().querySelector('[data-ms="slot"]').click();ok(/之后|After/.test(sl().textContent)&&/Q3/.test(sl().textContent),'可以改成放最后',sl().textContent);
+      sl().querySelector('[data-ms="slot"]').click();doc.getElementById('pvAdd').click();
+      eq(D(0).slice(0,3),['h','q1',Object.keys(I.T.places).find(k=>I.T.places[k].name==='新咖啡馆')],'添加后在卡片说的位置');W.undo();W.closePlace();
+      I.T.days[0].stops=keep0;['q1','q2','q3'].forEach(k=>delete I.T.places[k]);Object.keys(I.T.places).filter(k=>I.T.places[k].name==='新咖啡馆').forEach(k=>delete I.T.places[k]);W.renderAll();}
+    /* search results ranked by the day they would go into */
+    {W.setDay(0);const its=[{name:'远',lat:48.9,lng:2.3,kind:'food'},{name:'顺',lat:48.86175,lng:2.3431,kind:'food'},{name:'绕',lat:48.858,lng:2.36,kind:'food'}];
+      const r=W.planRank(its,'cafe');eq(r.map(x=>x.name),['顺','绕','远'],'找一类地点时，顺路的排前面');ok(/^(顺路|On the way)$/.test(r[0].lab)&&/绕 \d+ 分|\+\d+ min/.test(r[1].lab),'每个结果写出多绕几分钟',JSON.stringify(r.map(x=>x.lab)));
+      eq(W.planRank(its,'Louvre').map(x=>x.name),['远','顺','绕'],'搜名字时不改顺序，只标注');
+      W.setDay(null);}
+    /* select: a loop, the summary, a new day, reordering */
+    {map.setView([48.862,2.343],16,{animate:false});W.setBox(true);const mw=$d('map'),r=mw.getBoundingClientRect(),pa=map.latLngToContainerPoint([48.8610,2.3420]),pb=map.latLngToContainerPoint([48.8625,2.3440]),c={x:(pa.x+pb.x)/2,y:(pa.y+pb.y)/2},rx=Math.abs(pa.x-pb.x)*.75+8,ry=Math.abs(pa.y-pb.y)*.75+8;
+      const ev=(type,x,y)=>new W.PointerEvent(type,{bubbles:true,pointerId:9,pointerType:'touch',button:0,clientX:r.left+x,clientY:r.top+y});
+      const pts=[];for(let k=0;k<=24;k++){const t=k/24*2*Math.PI;pts.push([c.x+Math.cos(t)*rx,c.y+Math.sin(t)*ry]);}
+      mw.dispatchEvent(ev('pointerdown',...pts[0]));pts.slice(1).forEach(q=>W.dispatchEvent(ev('pointermove',...q)));ok(doc.querySelector('svg.lasso path'),'拖动时画出圈');W.dispatchEvent(ev('pointerup',...pts[pts.length-1]));
+      ok(W.msel.has('a')&&W.msel.has('b')&&W.msel.size===2&&!doc.querySelector('svg.lasso'),'圈里的站选中，松手后圈消失',JSON.stringify([...W.msel]));
+      ok(/已选 2 站|2 selected/.test($d('selN').textContent)&&/(约|~).*(小时|分钟|h|min).*(走 \d+ m|\d+ m walk)/.test($d('selN').textContent),'写出选了几站、大约要多久、串起来走多远',$d('selN').textContent);
+      ok(!$d('selOpt').hidden,'同一天的几站可以按顺路重排');
+      $d('selMv').click();const m=doc.querySelector('.menu.sel-menu');ok(m&&m.querySelector('[data-m="new"]')&&m.querySelector('[data-m="1"] .mk2'),'排进菜单：每天写出多走多远，最后是「新的一天」');W.closeMenu();
+      W.selMoveTo('new');eq(I.T.days.length,3,'排成新的一天');eq(D(1).filter(x=>x!=='h'),['a','b'],'新的一天里是这几站',JSON.stringify(D(1)));eq(D(0),['h','c','h'],'原来那天去掉');W.undo();eq(I.T.days.length,2,'可以撤销');}
+    {I.T.days[0].stops=['h','c','a','b'].map(x=>({place:x,time:'',leg:''}));I.T.days[0].stops[1].time='10:00';W.renderAll();W.setBox(true);['a','b','c'].forEach(W.selTap);
+      W.selReorder();eq(D(0),['h','a','b','c'],'按顺路重排选中的几站');eq(I.T.days[0].stops[1].time,'10:00','时间留在原来的位置');W.undo();W.setBox(false);
+      I.T.days[0].stops=['h','a','b','c','h'].map(x=>({place:x,time:'',leg:''}));W.renderAll();}
+    /* nearby: rings from the day's stay, minutes on places, the list with finds and adds */
+    {I.T.backups=['e'];I.T.places.e=P('E',48.8612,2.3395);W.renderAll();W.setDay(0);W.setRing(true);
+      eq(W.ringId,'h','只看某一天时，以那天的住处为中心');ok(!$d('ringHint').hidden&&/酒店/.test($d('ringN').textContent),'提示条写出中心和几站',$d('ringN').textContent);
+      ok([...doc.querySelectorAll('#map .leaflet-marker-icon .rw')].some(x=>/^\d+′$/.test(x.textContent)),'圈里的地点标出步行几分钟');
+      const rl=doc.getElementById('msres')||doc.querySelector('.ms-res');ok(rl&&!rl.hidden&&rl.querySelector('[data-rq="food"]')&&rl.querySelector('[data-rq="shop"]'),'下面列出在圈里找餐厅、咖啡、景点、超市');
+      ok(rl.querySelector('[data-own="e"]')&&/分|min/.test(rl.querySelector('[data-own="e"] .km').textContent),'列出圈里的行程地点和步行分钟');
+      rl.querySelector('[data-radd="e"]').click();ok(D(0).includes('e')&&!I.T.backups.includes('e'),'备选一点就加进这一天');W.undo();
+      {const k=W.runSearch;let got=null;W.runSearch=b=>{got=b;};rl.querySelector('[data-rq="cafe"]').click();W.runSearch=k;const R=W.ringKm(W.ringMin());ok(got&&Math.abs((got.n-got.s)/2*111.32-R)<.01,'在圈的范围里找',JSON.stringify(got));}
+      const r=W.planRank([{name:'近',lat:48.8601,lng:2.3401},{name:'圈外',lat:48.88,lng:2.30},{name:'中',lat:48.862,lng:2.342}],'cafe');
+      eq(r.map(x=>x.name),['近','中'],'周边打开时只留圈里的结果，近的在前');ok(/^\d+ (分|min)$/.test(r[0].lab),'结果标出步行分钟',r[0].lab);
+      W.setRing(false);W.setDay(null);delete I.T.places.e;I.T.backups=[];
+      W.openPlace('b');doc.querySelector('#panel [data-ringat]').click();ok(W.ringMode&&W.ringId==='b','地点详情里的「周边」以这个地点为中心');W.setRing(false);W.closePlace();}
     W.showHome();I.T=keep;I.store=keepStore;if(keepR==null)W.localStorage.removeItem('itinmap.ringMin');else W.localStorage.setItem('itinmap.ringMin',keepR);}
 
   group('官方攻略');
