@@ -5198,7 +5198,7 @@ function slotHTML(){
   const di=pv&&pv.day!==''&&pv.day!=='b'?+pv.day:null,D=di!=null&&T.days[di];if(!D||!realStops(D).some(s=>T.places[s.place]))return '';
   const b=bestSlot(D,pv),o=pv.slot==='end'?b.end:b,nm=id=>`「${esc(T.places[id].name)}」`,en=id=>`"${esc(T.places[id].name)}"`;
   const txt=!o.tail&&o.a?tr(`插在${nm(o.a)}和${nm(o.b)}之间`,`Between ${en(o.a)} and ${en(o.b)}`):!o.tail?tr(`放在${nm(o.b)}之前`,`Before ${en(o.b)}`):o.a?tr(`接在${nm(o.a)}之后`,`After ${en(o.a)}`):tr('排在最前','First');
-  const sub=o.add<.05?tr('顺路','On the way'):tr(`多走约 ${walkMin(o.add)} 分钟`,`About ${walkMin(o.add)} min more walking`);
+  const sub=o.min<1?tr('顺路','On the way'):tr(`路上多花约 ${o.min} 分钟`,`About ${o.min} min more on the way`);
   const tog=b.tail?'':`<button type="button" class="pv-slt" data-ms="slot">${pv.slot==='end'?tr('顺路','Best spot'):tr('放最后','At the end')}</button>`;
   return `<div class="pv-slot"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M8 18h6.5a3.5 3.5 0 0 0 0-7h-5a3.5 3.5 0 0 1 0-7H16"/></svg><span><span class="t">${txt}</span><small>${sub}</small></span>${tog}</div>`;
 }
@@ -5921,22 +5921,41 @@ function offTools(keep){if(keep!=='box'&&selMode)setBox(false);if(keep!=='ring'&
 /* ---- where a place fits into a day ----
    The slot that adds the least walking: between two stops, or after the last one (before the return to where you
    sleep, as a plain add does). A day keeps its start at the stay, the station or the airport. Pure: reads stops only. */
+/* ---- door to door in town: walking, or public transport when that is quicker ----
+   The kind of transport is read from the trip: what its rides near that spot use (metro, tram, train, bus); with no
+   rides there yet, metro and bus averaged. Minutes come from wayMin, the estimate the time planner uses. */
+const GO_PT=['subway','tram','train','bus'];
+function goMode(ll){
+  if(!ll||!T)return '';const n={};
+  T.days.forEach(d=>d.stops.forEach(s=>{const p=T.places[s.place];if(!p||p.lat==null||!GO_PT.includes(s.mode))return;if(km(p,ll)<40)n[s.mode]=(n[s.mode]||0)+1;}));
+  return GO_PT.find(m=>n[m])||'';}
+/* {min, mode, walk (minutes on foot), pt (minutes by transport)} from p to q; m is the area's transport (goMode) */
+function goMin(p,q,m){
+  const dk=km(p,q),walk=wayMin('walk',dk,p,q);
+  if(dk<.8)return {min:walk,mode:'walk',walk,pt:null};
+  const pt=m?wayMin(m,dk,p,q):Math.round((wayMin('subway',dk,p,q)+wayMin('bus',dk,p,q))/2);
+  return pt<walk?{min:pt,mode:m||'pt',walk,pt}:{min:walk,mode:'walk',walk,pt};}
+const goName=m=>m==='pt'?tr('公共交通','Transit'):modeName(m);
 function slotIn(stops,x){
   const P=i=>T.places[stops[i].place],R=[];stops.forEach((s,i)=>{if(!isMeal(s)&&P(i))R.push(i);});
   const n=stops.length,last=stops[n-1],lp=last&&P(n-1),kd=j=>{const p=stops[j]&&!isMeal(stops[j])&&P(j);return p&&p.kind;};
   const tail=n>1&&lp&&lp.kind==='hotel'?n-1:n>2&&lp&&lp.kind==='transport'&&kd(n-2)==='hotel'?n-2:n;
-  if(!R.length||!x)return {i:tail,a:null,b:null,add:0,tail:true};
+  if(!R.length||!x)return {i:tail,a:null,b:null,add:0,min:0,tail:true};
+  /* detours are weighed in minutes door to door (walking or transport, whichever is quicker); add stays in km */
+  const gm=goMode(x),G=(a,b)=>goMin(a,b,gm).min;
   const before=R.filter(i=>i<tail),A=before[before.length-1];
   let best={i:tail,a:A!=null?stops[A].place:null,b:tail<n?stops[tail].place:null,tail:true,
-    add:A==null?0:km(P(A),x)+(tail<n&&P(tail)?km(x,P(tail))-km(P(A),P(tail)):0)};const t0=best;
+    add:A==null?0:km(P(A),x)+(tail<n&&P(tail)?km(x,P(tail))-km(P(A),P(tail)):0),
+    min:A==null?0:G(P(A),x)+(tail<n&&P(tail)?G(x,P(tail))-G(P(A),P(tail)):0)};const t0=best;
   for(let k=0;k+1<R.length;k++){const a=R[k],b=R[k+1];if(b>tail||b===tail)continue;
-    /* across a walk the place is a small bend; across a ride (or a long gap) it is a walk there and back from the nearer end */
+    /* across a walk the place is a small bend; across a ride (or a long gap) it is a trip there and back from the nearer end */
     const ab=km(P(a),P(b)),md=stops[a].mode,walked=ab<=1.5&&(!md||md==='walk'||md==='route');
     const add=walked?km(P(a),x)+km(x,P(b))-ab:2*Math.min(km(P(a),x),km(x,P(b)));
-    /* a plain add stays at the end unless the middle saves real walking (50 m) */
-    if(add<best.add-.05)best={i:b,a:stops[a].place,b:stops[b].place,add,tail:false};}
-  {const f=R[0],k=kd(f);if(k!=='hotel'&&k!=='transport'){const add=km(x,P(f));if(add<best.add-.05)best={i:f,a:null,b:stops[f].place,add,tail:false};}}
-  best.add=Math.max(0,best.add);t0.add=Math.max(0,t0.add);best.end={...t0};return best;
+    const min=walked?G(P(a),x)+G(x,P(b))-G(P(a),P(b)):2*Math.min(G(P(a),x),G(x,P(b)));
+    /* a plain add stays at the end unless the middle saves real time (a minute) */
+    if(min<best.min-1||(min<=best.min+.5&&add<best.add-.05))best={i:b,a:stops[a].place,b:stops[b].place,add,min,tail:false};}
+  {const f=R[0],k=kd(f);if(k!=='hotel'&&k!=='transport'){const add=km(x,P(f)),min=G(x,P(f));if(min<best.min-1||(min<=best.min+.5&&add<best.add-.05))best={i:f,a:null,b:stops[f].place,add,min,tail:false};}}
+  best.add=Math.max(0,best.add);t0.add=Math.max(0,t0.add);best.min=Math.max(0,Math.round(best.min));t0.min=Math.max(0,Math.round(t0.min));best.end={...t0};return best;
 }
 function bestSlot(D,x){return slotIn(D.stops,x);}
 /* add stop st to day D where it fits best; the ride that ran across the gap is cleared (it no longer goes there) */
@@ -5952,7 +5971,7 @@ function targetDay(){const v=pv?pv.day:defaultAddDay(T,pendingDay,activeDay,last
   return D&&realStops(D).some(s=>T.places[s.place])?+v:null;}
 /* "on the way": how much walking a place adds to that day */
 function wayNote(it,di){if(di==null||!it||it.lat==null)return null;const s=bestSlot(T.days[di],it);
-  return {s,txt:s.add<.05?tr('顺路','On the way'):s.add<2.5?tr(`绕 ${walkMin(s.add)} 分`,`+${walkMin(s.add)} min`):'+'+fmtKm(s.add)};}
+  return {s,txt:s.min<1?tr('顺路','On the way'):tr(`绕 ${s.min} 分`,`+${s.min} min`)};}
 
 /* marks on markers and list rows for the two tools; called after every map draw */
 function toolMarks(){
@@ -5983,15 +6002,15 @@ function selInfo(){
   const ids=[...msel].filter(id=>T.places[id]),st=selStops();let min=0;
   ids.forEach(id=>{const s=st.map(x=>T.days[x.di].stops[x.i]).find(s=>s.place===id),p=T.places[id];
     min+=s&&stayOf(s)?stayOf(s):p.kind==='hotel'||p.kind==='transport'?0:p.kind==='food'?(visitFact(p)||60):visitGuess(p);});
-  const path=shortPath(ids);let d=0;for(let i=1;i<path.length;i++)d+=km(T.places[path[i-1]],T.places[path[i]]);
-  return {n:ids.length,min:Math.round(min/15)*15,km:d,path};
+  const path=shortPath(ids),gm=path.length?goMode(T.places[path[0]]):'';let d=0,go=0;for(let i=1;i<path.length;i++){const a=T.places[path[i-1]],b=T.places[path[i]];d+=km(a,b);go+=goMin(a,b,gm).min;}
+  return {n:ids.length,min:Math.round(min/15)*15,km:d,go,path};
 }
 /* the day the selected stops are all in (and more than one of them), for reordering them */
 function selOneDay(){const st=selStops();if(st.length<2)return null;const di=st[0].di;return st.every(x=>x.di===di)&&realStops(T.days[di]).length>=3?di:null;}
 function selSync(){
   const h=$('#selHint');if(!h)return;h.hidden=!selMode;
   const x=selInfo(),n=x.n;
-  $('#selN').innerHTML=n?`<b>${tr(`已选 ${n} 站`,`${n} selected`)}</b>${n>1||x.min?`<small>${[x.min?tr('约 ','~')+fmtHM(x.min):'',n>1?tr('走 ',' ')+fmtKm(x.km)+tr('',' walk'):''].filter(Boolean).join(' · ')}</small>`:''}`
+  $('#selN').innerHTML=n?`<b>${tr(`已选 ${n} 站`,`${n} selected`)}</b>${n>1||x.min?`<small>${[x.min?tr('约 ','~')+fmtHM(x.min):'',n>1?tr('路上约 ','~')+fmtHM(x.go)+tr('',' on the way'):''].filter(Boolean).join(' · ')}</small>`:''}`
     :`<b>${COARSE?tr('圈出几站，或点地点','Circle places or tap them'):tr('圈出几站，或点地点','Circle places or click them')}</b>`;
   ['selMv','selBk','selRm'].forEach(k=>{$('#'+k).hidden=!n;});$('#selOpt').hidden=selOneDay()==null;ringPlace();
   toolMarks();
@@ -6011,12 +6030,12 @@ function selWithout(di,st){return T.days[di].stops.filter((s,i)=>!st.some(x=>x.d
 function selCost(j,ids,st){let stops=st.some(x=>x.di!==j)?T.days[j].stops.slice():T.days[j].stops.slice();let add=0;
   const here=new Set(st.filter(x=>x.di===j).map(x=>T.days[j].stops[x.i].place));
   if(ids.every(id=>here.has(id)))return 'here';
-  for(const id of ids){if(here.has(id))continue;const b=slotIn(stops,T.places[id]);add+=b.add;stops=[...stops.slice(0,b.i),{place:id,time:'',leg:''},...stops.slice(b.i)];}
+  for(const id of ids){if(here.has(id))continue;const b=slotIn(stops,T.places[id]);add+=b.min;stops=[...stops.slice(0,b.i),{place:id,time:'',leg:''},...stops.slice(b.i)];}
   return add;}
 function selMenu(anchor){
   const x=selInfo(),st=selStops(),skip=typeof activeDay==='number'?activeDay:-1;
   const cost=T.days.map((d,j)=>j===skip||!realStops(d).length?null:selCost(j,x.path,st)),c=cost.filter(v=>typeof v==='number'),lo=c.length>1?Math.min(...c):null;
-  const items=T.days.map((d,j)=>j===skip?'':`<button type="button" role="menuitem" class="mi${cost[j]!=null&&cost[j]===lo?' best':''}" data-m="${j}"><i class="mdot" style="--c:${dvar(j)}"></i><span class="mt">${esc([dayName(d,j),wdShow(d),d.title].filter(Boolean).join(' '))}</span>${cost[j]==='here'?`<span class="mk2">${tr('已在这天','Already there')}</span>`:cost[j]!=null?`<span class="mk2">+${fmtKm(cost[j])}</span>`:''}</button>`).join('');
+  const items=T.days.map((d,j)=>j===skip?'':`<button type="button" role="menuitem" class="mi${cost[j]!=null&&cost[j]===lo?' best':''}" data-m="${j}"><i class="mdot" style="--c:${dvar(j)}"></i><span class="mt">${esc([dayName(d,j),wdShow(d),d.title].filter(Boolean).join(' '))}</span>${cost[j]==='here'?`<span class="mk2">${tr('已在这天','Already there')}</span>`:cost[j]!=null?`<span class="mk2">${cost[j]<1?tr('顺路','On the way'):tr(`+${cost[j]} 分`,`+${cost[j]} min`)}</span>`:''}</button>`).join('');
   openMenu(anchor,`<div class="mh">${tr('排进','Move to')}</div>${items}<hr><button type="button" role="menuitem" class="mi" data-m="new"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M12 12.5v5M9.5 15h5"/></svg>${tr('新的一天','A new day')}</button>`,selMoveTo,true,'sel-menu');
 }
 /* move, park or remove the selected stops (all undoable). Moved stops go where each fits best, in the shortest order
@@ -6165,7 +6184,7 @@ ms.res.addEventListener('click',e=>{const t=e.target.closest('.rl-tg');if(t){e.s
 function planRank(items,q){
   if(ringMode&&ringC){const R=ringKm(ringMin())*1.15;return items.filter(it=>km(it,ringC)<=R).sort((a,b)=>km(a,ringC)-km(b,ringC)).map(it=>({...it,lab:tr(`${walkMin(km(it,ringC))} 分`,`${walkMin(km(it,ringC))} min`)}));}
   const di=targetDay();if(di==null)return items;
-  const out=items.map(it=>{const w=wayNote(it,di);return w?{...it,lab:w.txt,add:w.s.add}:it;});
+  const out=items.map(it=>{const w=wayNote(it,di);return w?{...it,lab:w.txt,add:w.s.min/10}:it;});
   if(catOf(q))out.sort((a,b)=>(a.add-(a.wd?.25:0)-(a.imp||0)*.3)-(b.add-(b.wd?.25:0)-(b.imp||0)*.3));
   return out;
 }
@@ -6200,20 +6219,23 @@ function measSnap(ll){
 function measAdd(ll,id){const s=id&&T.places[id]?{ll:L.latLng(T.places[id].lat,T.places[id].lng),id}:measSnap(ll);
   const last=measPts[measPts.length-1];if(last&&last.ll.equals(s.ll))return;measPts.push(s);measDraw();}
 function measPop(){if(!measPts.length)return;measPts.pop();measDraw();}
+/* each leg door to door: on foot, or by the area's transport when quicker */
+function measSegs(){const m=measPts.length?goMode(measPts[0].ll):'',o=[];for(let i=1;i<measPts.length;i++){const a=measPts[i-1],b=measPts[i];o.push(goMin(a.id?T.places[a.id]:a.ll,b.id?T.places[b.id]:b.ll,m));}return o;}
 function measKm(pts=measPts){let t=0;for(let i=1;i<pts.length;i++)t+=km(pts[i-1].ll,pts[i].ll);return t;}
 function measDraw(){
   if(!map)return;if(!measLayer)measLayer=L.layerGroup().addTo(map);measLayer.clearLayers();
+  const segs=measSegs();
   if(measMode){
     if(measPts.length>1)L.polyline(measPts.map(p=>p.ll),{className:'meas-line',interactive:false}).addTo(measLayer);
     measPts.forEach((p,i)=>{
       L.marker(p.ll,{icon:L.divIcon({className:'ring-lw',html:`<i class="meas-v${p.id?' on':''}"></i>`,iconSize:[0,0]}),interactive:false,keyboard:false}).addTo(measLayer);
-      if(i&&measPts.length>2){const a=measPts[i-1].ll,m=L.latLng((a.lat+p.ll.lat)/2,(a.lng+p.ll.lng)/2);
-        L.marker(m,{icon:L.divIcon({className:'ring-lw',html:`<span class="ring-l meas-l">${fmtKm(km(a,p.ll))}</span>`,iconSize:[0,0]}),interactive:false,keyboard:false}).addTo(measLayer);}});
+      if(i){const a=measPts[i-1].ll,m=L.latLng((a.lat+p.ll.lat)/2,(a.lng+p.ll.lng)/2),g=segs[i-1];
+        L.marker(m,{icon:L.divIcon({className:'ring-lw',html:`<span class="ring-l meas-l">${measPts.length>2?fmtKm(km(a,p.ll))+' · ':''}${esc(goName(g.mode))} ${g.min}′</span>`,iconSize:[0,0]}),interactive:false,keyboard:false}).addTo(measLayer);}});
   }
-  const n=measPts.length,t=measKm(),nm=p=>p&&p.id&&T.places[p.id]?T.places[p.id].name:'';
+  const n=measPts.length,t=measKm(),go=segs.reduce((a,g)=>a+g.min,0),wk=segs.reduce((a,g)=>a+g.walk,0),ms=[...new Set(segs.map(g=>g.mode))],nm=p=>p&&p.id&&T.places[p.id]?T.places[p.id].name:'';
   const a=nm(measPts[0]),b=nm(measPts[n-1]);
   $('#measN').innerHTML=n<2?`<b>${n?tr('再点一个位置','Now another point'):COARSE?tr('点地图上的位置','Tap points on the map'):tr('点地图上的位置','Click points on the map')}</b>`
-    :`<b>${fmtKm(t)}${t<=25?`<span> · ${tr('步行约 ','walk ~')}${fmtHM(walkMin(t))}</span>`:''}</b>${a&&b&&a!==b?`<small>${esc(a)} → ${esc(b)}</small>`:''}`;
+    :`<b>${fmtKm(t)}<span> · ${tr('约 ','~')}${fmtHM(go)}</span></b><small>${esc([ms.map(goName).join(' + ')+(ms.includes('walk')&&ms.length===1?'':tr(`（全程步行 ${fmtHM(wk)}）`,` (${fmtHM(wk)} on foot)`)),a&&b&&a!==b?`${a} → ${b}`:''].filter(Boolean).join(' · '))}</small>`;
   $('#measUndo').disabled=!n;$('#measClr').hidden=n<2;ringPlace();
 }
 function setMeas(on){
@@ -6228,9 +6250,9 @@ $('#measUndo').onclick=()=>measPop();
 $('#measClr').onclick=()=>{measPts=[];measDraw();};
 
 /* ---- where to stay: the spot that keeps each day's way out and back shortest, and how the stays you have compare ----
-   Days are grouped by city (their places within 100 km of each other). Each day counts the way from the stay to its
-   first sight and back from its last one, so the best spot is where those add up least (a weighted geometric median);
-   the area around it is where the total is at most about a tenth more. Straight lines, no network. */
+   Days are grouped by city (their places within 100 km of each other). Each day counts the time from the stay to its
+   first sight and back from its last one, door to door on foot or by the city's transport (goMin), so the best spot
+   is where those add up least; the area around it is where the total is at most about a tenth more. No network. */
 var stayMode=false,stayLayer=null,stayG=null,stayPt=null,stayRes=null;
 const STAY_ICO='<svg class="ico" viewBox="0 0 24 24"><path d="M3 20V9.5M3 16h18v4M21 16v-2A2.5 2.5 0 0 0 18.5 11.5H11V16"/><circle cx="7" cy="13" r="1.7"/><path d="M17.5 9s-3-2.7-3-5a3 3 0 0 1 6 0c0 2.3-3 5-3 5z"/></svg>';
 /* each day with places to see: its first and last sight (stays and stations left out) */
@@ -6241,9 +6263,15 @@ function stayDays(){
 }
 /* days in the same city, in trip order */
 function stayGroups(){return posterGroups(stayDays()).map(g=>g.sort((x,y)=>x.di-y.di)).sort((x,y)=>x[0].di-y[0].di);}
-/* the total way out and back for the days of a group from a point */
-function stayCost(x,g){return g.reduce((s,d)=>s+km(x,T.places[d.a])+km(x,T.places[d.b]),0);}
-function stayBest(g){
+/* the minutes out and back for the days of a group from a point (walking, or the city's transport when quicker) */
+function stayCost(x,g,m){if(m===undefined)m=goMode(T.places[g[0].a]);return g.reduce((s,d)=>s+goMin(x,T.places[d.a],m).min+goMin(T.places[d.b],x,m).min,0);}
+/* start from the point with the least straight-line distance, then step around it while the minutes drop */
+function stayBest(g){const m=goMode(T.places[g[0].a]);let x=stayMid(g),f=stayCost(x,g,m);
+  for(let st=1.2;st>.03;){let moved=false;
+    for(let k=0;k<8;k++){const th=k/8*2*Math.PI,y={lat:x.lat+st/111.32*Math.cos(th),lng:x.lng+st/(111.32*Math.cos(x.lat*Math.PI/180))*Math.sin(th)},v=stayCost(y,g,m);if(v<f-1e-9){x=y;f=v;moved=true;}}
+    if(!moved)st/=2;}
+  return x;}
+function stayMid(g){
   const P=g.flatMap(d=>[T.places[d.a],T.places[d.b]]);
   let x={lat:P.reduce((s,p)=>s+p.lat,0)/P.length,lng:P.reduce((s,p)=>s+p.lng,0)/P.length};
   for(let k=0;k<200;k++){let wx=0,wy=0,w=0,hit=null;
@@ -6252,14 +6280,14 @@ function stayBest(g){
     const n={lat:wx/w,lng:wy/w};if(km(n,x)<1e-4){x=n;break;}x=n;}
   return x;
 }
-/* the outline of the area where the total is at most a tenth (and at least 250 m a way) more than the best */
+/* the outline of the area where the minutes are at most a tenth (and at least 3 a day) more than the best:
+   walking out from the best spot in each direction until the limit is passed */
 function stayArea(x,g){
-  const f0=stayCost(x,g),lim=f0+Math.max(f0*.1,.25*g.length*2),out=[],cl=Math.cos(x.lat*Math.PI/180);
+  const m=goMode(T.places[g[0].a]),f0=stayCost(x,g,m),lim=f0+Math.max(f0*.1,3*g.length),out=[],cl=Math.cos(x.lat*Math.PI/180);
   const at=(th,r)=>({lat:x.lat+r/111.32*Math.cos(th),lng:x.lng+r/(111.32*cl)*Math.sin(th)});
-  for(let k=0;k<36;k++){const th=k/36*2*Math.PI;let lo=0,hi=.5;
-    while(hi<60&&stayCost(at(th,hi),g)<lim){lo=hi;hi*=2;}
-    for(let j=0;j<22;j++){const m=(lo+hi)/2;if(stayCost(at(th,m),g)<lim)lo=m;else hi=m;}
-    out.push(at(th,lo));}
+  for(let k=0;k<36;k++){const th=k/36*2*Math.PI;let r=0,st=.05;
+    while(r<30&&stayCost(at(th,r+st),g,m)<=lim){r+=st;st=Math.min(.4,st*1.15);}
+    out.push(at(th,r));}
   return out;
 }
 /* the stays already in these days, most nights first (two at most) */
@@ -6276,7 +6304,7 @@ function stayCols(g,best){
   const c=[{k:'best',name:tr('最方便','Best'),ll:best}];
   stayHotels(g).forEach(id=>{const p=T.places[id];c.push({k:'h:'+id,name:p.name,ll:{lat:p.lat,lng:p.lng},id});});
   if(stayPt)c.push({k:'pt',name:stayPt.id&&T.places[stayPt.id]?T.places[stayPt.id].name:tr('这里','Here'),ll:stayPt.ll,id:stayPt.id});
-  c.forEach(x=>{x.days=g.map(d=>km(x.ll,T.places[d.a])+km(x.ll,T.places[d.b]));x.sum=x.days.reduce((s,v)=>s+v,0);});
+  const m=goMode(T.places[g[0].a]);c.forEach(x=>{x.days=g.map(d=>goMin(x.ll,T.places[d.a],m).min+goMin(T.places[d.b],x.ll,m).min);x.sum=x.days.reduce((s,v)=>s+v,0);});
   return c;
 }
 function stayCalc(){const {gs,k}=stayGroup();if(k<0)return null;const g=gs[k],best=stayBest(g);return {gs,k,g,best,area:stayArea(best,g),cols:stayCols(g,best)};}
@@ -6289,7 +6317,7 @@ function stayDraw(fit){
   L.marker(r.best,{icon:L.divIcon({className:'ring-lw',html:`<i class="stay-c">${BED}</i>`,iconSize:[0,0]}),interactive:false,keyboard:false,zIndexOffset:70000}).addTo(stayLayer);
   if(stayPt&&!stayPt.id)L.marker(stayPt.ll,{icon:L.divIcon({className:'ring-lw',html:'<i class="stay-p"></i>',iconSize:[0,0]}),interactive:false,keyboard:false}).addTo(stayLayer);
   const n=r.g.length,b=r.cols[0];
-  $('#stayN').innerHTML=`<b>${tr('最方便','Best spot')}</b><small>${tr(`每天往返平均 ${fmtKm(b.sum/n)}`,`${fmtKm(b.sum/n)} out and back a day`)}</small>`;
+  $('#stayN').innerHTML=`<b>${tr('最方便','Best spot')}</b><small>${tr(`每天路上平均 ${fmtHM(Math.round(b.sum/n))}`,`${fmtHM(Math.round(b.sum/n))} on the way a day`)}</small>`;
   const sg=$('#staySeg');sg.hidden=r.gs.length<2;
   sg.innerHTML=r.gs.map((g,j)=>`<button type="button" class="rg" data-sg="${j}" aria-pressed="${j===r.k}">${esc(g[0].di===g[g.length-1].di?String(g[0].di+1):`${g[0].di+1}–${g[g.length-1].di+1}`)}</button>`).join('');
   $('#stayRing').hidden=false;
@@ -6303,11 +6331,11 @@ function stayList(){
   const r=stayRes;if(!stayMode||!r||pv||ms.q.value.trim())return;
   const lo=Math.min(...r.cols.map(c=>c.sum)),open=ms.res.classList.contains('rl-open');
   const head=`<tr><th></th>${r.cols.map(c=>`<th class="${c.k==='best'?'sb':''}">${c.k==='best'?`<i class="stay-dot"></i>`:c.id&&T.places[c.id]&&T.places[c.id].kind==='hotel'?BED:''}${esc(c.name)}</th>`).join('')}</tr>`;
-  const rows=r.g.map((d,j)=>`<tr><th><b>${esc(dayName(T.days[d.di],d.di))}</b><small>${esc(T.places[d.a].name)}</small></th>${r.cols.map(c=>`<td>${fmtKm(c.days[j])}</td>`).join('')}</tr>`).join('');
-  const sum=`<tr class="st-sum"><th>${tr('合计','Total')}</th>${r.cols.map(c=>`<td class="${r.cols.length>1&&c.sum-lo<.05?'lo':''}">${fmtKm(c.sum)}</td>`).join('')}</tr>`;
-  const sumTxt=r.cols.map(c=>`${c.name} ${fmtKm(c.sum)}`).join(' · ');
+  const rows=r.g.map((d,j)=>`<tr><th><b>${esc(dayName(T.days[d.di],d.di))}</b><small>${esc(T.places[d.a].name)}</small></th>${r.cols.map(c=>`<td>${fmtHM(c.days[j])}</td>`).join('')}</tr>`).join('');
+  const sum=`<tr class="st-sum"><th>${tr('合计','Total')}</th>${r.cols.map(c=>`<td class="${r.cols.length>1&&c.sum-lo<1?'lo':''}">${fmtHM(c.sum)}</td>`).join('')}</tr>`;
+  const sumTxt=r.cols.map(c=>`${c.name} ${fmtHM(c.sum)}`).join(' · ');
   ms.res.hidden=false;ms.items=[];ms.near=null;ms.res.classList.add('rl');
-  ms.res.innerHTML=`<button type="button" class="ms-sec rl-tg" aria-expanded="${open}"><span class="st-h">${tr(`每天往返 · ${dayRange(r.g)}`,`Out and back each day · ${dayRange(r.g)}`)}<small>${esc(sumTxt)}</small></span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>`
+  ms.res.innerHTML=`<button type="button" class="ms-sec rl-tg" aria-expanded="${open}"><span class="st-h">${tr(`每天往返路上的时间 · ${dayRange(r.g)}`,`Time out and back each day · ${dayRange(r.g)}`)}<small>${esc(sumTxt)}</small></span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>`
     +`<div class="rl-rows"><table class="st-tab"><thead>${head}</thead><tbody>${rows}${sum}</tbody></table></div>`;
 }
 function stayAt(ll,id){stayPt={ll:L.latLng(ll),id:id||null};stayDraw(false);}

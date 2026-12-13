@@ -1005,7 +1005,7 @@ async function run(W){
       const pts=[];for(let k=0;k<=24;k++){const t=k/24*2*Math.PI;pts.push([c.x+Math.cos(t)*rx,c.y+Math.sin(t)*ry]);}
       mw.dispatchEvent(ev('pointerdown',...pts[0]));pts.slice(1).forEach(q=>W.dispatchEvent(ev('pointermove',...q)));ok(doc.querySelector('svg.lasso path'),'拖动时画出圈');W.dispatchEvent(ev('pointerup',...pts[pts.length-1]));
       ok(W.msel.has('a')&&W.msel.has('b')&&W.msel.size===2&&!doc.querySelector('svg.lasso'),'圈里的站选中，松手后圈消失',JSON.stringify([...W.msel]));
-      ok(/已选 2 站|2 selected/.test($d('selN').textContent)&&/(约|~).*(小时|分钟|h|min).*(走 \d+ m|\d+ m walk)/.test($d('selN').textContent),'写出选了几站、大约要多久、串起来走多远',$d('selN').textContent);
+      ok(/已选 2 站|2 selected/.test($d('selN').textContent)&&/(约|~).*(小时|分钟|h|min).*(路上约 \d+ 分钟|\d+ min on the way)/.test($d('selN').textContent),'写出选了几站、大约要玩多久、串起来路上多久',$d('selN').textContent);
       ok(!$d('selOpt').hidden,'同一天的几站可以按顺路重排');
       $d('selMv').click();const m=doc.querySelector('.menu.sel-menu');ok(m&&m.querySelector('[data-m="new"]')&&m.querySelector('[data-m="1"] .mk2'),'排进菜单：每天写出多走多远，最后是「新的一天」');W.closeMenu();
       W.selMoveTo('new');eq(I.T.days.length,3,'排成新的一天');eq(D(1).filter(x=>x!=='h'),['a','b'],'新的一天里是这几站',JSON.stringify(D(1)));eq(D(0),['h','c','h'],'原来那天去掉');W.undo();eq(I.T.days.length,2,'可以撤销');}
@@ -1041,7 +1041,7 @@ async function run(W){
     const pa=map.latLngToContainerPoint([48.8610,2.3420]);W.measAdd(map.containerPointToLatLng([pa.x+5,pa.y-4]));
     eq(W.measPts[0].id,'a','点在地点旁边时对准那个地点');
     W.measAdd(null,'b');ok(Math.abs(W.measKm()-W.km(I.T.places.a,I.T.places.b))<1e-9,'两点的距离');
-    ok(/A → B/.test($d('measN').textContent)&&/(步行约|walk)/.test($d('measN').textContent),'提示条写出总长、步行时间和两头的地点',$d('measN').textContent);
+    ok(/A → B/.test($d('measN').textContent)&&/(步行|Walk)/.test($d('measN').textContent)&&/(约|~)\d+ (分钟|min)/.test($d('measN').textContent),'提示条写出总长、路上多久、怎么走和两头的地点',$d('measN').textContent);
     ok(doc.querySelector('#map .meas-line'),'地图上画出折线');
     W.measAdd([48.8700,2.3700]);ok(doc.querySelectorAll('#map .meas-l').length===2,'三个点以上时每段标出距离');
     const tot=W.measKm();ok(Math.abs(tot-(W.km(I.T.places.a,I.T.places.b)+W.km(I.T.places.b,I.T.places.c)))<1e-9,'总长是各段相加');
@@ -1050,18 +1050,25 @@ async function run(W){
     W.measAdd(null,'a');eq(W.measPts.length,1,'同一个位置连点两次不重复');
     W.setRing(true);ok(!W.measMode&&$d('measHint').hidden,'和其他工具同一时间只开一个');W.setRing(false);
     W.setMeas(true);W.dispatchEvent(new W.KeyboardEvent('keydown',{key:'Escape',bubbles:true}));ok(!W.measMode&&!doc.querySelector('#map .meas-line'),'Esc 退出并清掉线');
+    /* public transport: the trip's own rides say what the city has */
+    {const p0={lat:48.86,lng:2.34},p1={lat:48.86,lng:2.40};eq(W.goMode(p0),'','行程里还没有公共交通时不猜');
+      I.T.days[1].stops[0].mode='subway';eq(W.goMode(p0),'subway','行程里附近坐过地铁，就按地铁算');
+      const g=W.goMin(p0,p1,'subway');ok(g.mode==='subway'&&g.min<g.walk,'4 km 坐地铁比走路快',JSON.stringify(g));
+      eq(W.goMin(p0,{lat:48.8605,lng:2.3405},'subway').mode,'walk','几百米就走路');
+      W.setMeas(true);W.measAdd(null,'a');W.measAdd(null,'c');ok(/地铁|Metro/.test($d('measN').textContent)&&/(全程步行|on foot)/.test($d('measN').textContent),'测距：远的一段写坐地铁多久，另写全程步行多久',$d('measN').textContent);
+      ok(/(地铁|Metro) \d+′/.test(doc.querySelector('#map .meas-l').textContent),'线上标出这一段怎么走、多少分钟',doc.querySelector('#map .meas-l').textContent);W.setMeas(false);}
     /* where to stay */
     {const gs=W.stayGroups();eq(gs.map(g=>g.map(d=>d.di)),[[0,1],[2]],'按城市把天分组（相距 100 km 以上的分开）');
       eq(gs[0].map(d=>[d.a,d.b]),[['a','b'],['c','d']],'每天只算第一个和最后一个景点，不算机场和住处');
       const g=gs[0],best=W.stayBest(g),f=W.stayCost(best,g);
       ok([[.002,0],[-.002,0],[0,.003],[0,-.003]].every(([x,y])=>W.stayCost({lat:best.lat+x,lng:best.lng+y},g)>=f-1e-9),'最方便的点：往四周挪都不会更近',JSON.stringify(best));
-      const area=W.stayArea(best,g);ok(area.length===36&&area.every(p=>W.stayCost(p,g)<=f*1.1+.25*4+1e-6),'一片区域：往返合计最多多一成',area.length);}
+      const area=W.stayArea(best,g);ok(area.length===36&&area.every(p=>W.stayCost(p,g)<=Math.max(f*1.1,f+3*g.length)+1e-6),'一片区域：路上时间合计最多多一成',String(area.length));}
     W.setDay(0);W.setStay(true);ok(W.stayMode&&!$d('stayHint').hidden,'住哪：提示条出现');
     ok(doc.querySelector('#map .stay-area')&&doc.querySelector('#map .stay-c'),'地图上画出一片区域和中心');
     ok(!$d('staySeg').hidden&&$d('staySeg').querySelectorAll('[data-sg]').length===2,'两座城市时可以切换哪几天');
     {const rl=doc.querySelector('.ms-res');ok(rl&&!rl.hidden&&rl.querySelector('.st-tab'),'下面列出每天往返的距离');
       const th=[...rl.querySelectorAll('.st-tab thead th')].map(x=>x.textContent);ok(th.includes('最方便')||th.includes('Best'),'第一列是最方便的点',JSON.stringify(th));ok(th.some(x=>/酒店/.test(x)),'已有的住处也列出来比较',JSON.stringify(th));
-      eq(rl.querySelectorAll('.st-tab tbody tr').length,3,'两天加一行合计');ok(rl.querySelector('.st-tab td.lo'),'合计最短的标出来');}
+      eq(rl.querySelectorAll('.st-tab tbody tr').length,3,'两天加一行合计');ok([...rl.querySelectorAll('.st-tab td')].every(x=>/\d+ (分钟|min)|小时|h/.test(x.textContent)),'表格写路上的时间，不是距离');ok(rl.querySelector('.st-tab td.lo'),'合计最短的标出来');}
     {const n0=W.stayRes.cols.length;W.stayAt([48.8650,2.3500]);eq(W.stayRes.cols.length,n0+1,'点地图上的位置，加一列比较');ok(doc.querySelector('#map .stay-p'),'标出点的位置');}
     $d('staySeg').querySelector('[data-sg="1"]').click();eq(W.stayRes.g.map(d=>d.di),[2],'切换到另一座城市');eq(W.stayRes.cols.length,1,'这几天没有住处时只有最方便的一列');
     $d('stayRing').click();ok(!W.stayMode&&W.ringMode&&!W.ringId,'在最方便的地方画步行圈');W.setRing(false);W.setDay(null);
