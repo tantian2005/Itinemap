@@ -567,10 +567,10 @@ async function run(W){
     ok(!el.innerHTML.includes('slack'),'设置里只有这台设备的选项');
     {const keep=I.T;I.T=trip({a:P('A',48.86,2.35)},[{date:'',title:'',stops:[{place:'a',time:'',leg:''}]}]);W.tripCurMenu(doc.body);const m=doc.querySelector('.menu');ok(m&&m.querySelector('[data-m=EUR]'),'行程币种在标题菜单里选');W.closeMenu();I.T=keep;}
     {const K=W.matchMedia('(max-width:820px)').matches?'itinmap.dockBtnsM':'itinmap.dockBtns',phone=K.endsWith('M'),keepD=W.localStorage.getItem(K);W.localStorage.removeItem(K);W.applyDock();W.renderSettings();
-      const $d=id=>doc.getElementById(id),seps=()=>[...doc.querySelectorAll('#tbar .tsep')].map(n=>!n.hidden),ALL=['undo','redo','pick','moveBtn','linkBtn','boxBtn','ringBtn','shareBtn','exportBtn'],offM=k=>k==='boxBtn'||k==='ringBtn'||(phone&&k==='moveBtn');
+      const $d=id=>doc.getElementById(id),seps=()=>[...doc.querySelectorAll('#tbar .tsep')].map(n=>!n.hidden),ALL=['undo','redo','pick','moveBtn','linkBtn','boxBtn','ringBtn','measBtn','stayBtn','shareBtn','exportBtn'],offM=k=>['boxBtn','ringBtn','measBtn','stayBtn'].includes(k)||(phone&&k==='moveBtn');
       eq(W.dockBtns(),ALL.filter(k=>!offM(k)),phone?'手机底栏默认 6 个（不含移动；框选和范围默认关）':'电脑底栏默认 7 个（框选和范围默认关）');
       ok(ALL.every(k=>$d(k).hidden===offM(k)),'默认显示的按钮对得上');eq(seps(),[true,true],'默认两条分隔线');
-      eq(el.querySelectorAll('[data-dock]').length,9,'设置里列出全部 9 个按钮（底栏只放和地图交互的工具）');ok(!el.querySelector('[data-dock-reset]'),'默认时不显示恢复默认');
+      eq(el.querySelectorAll('[data-dock]').length,11,'设置里列出全部 11 个按钮（底栏只放和地图交互的工具）');ok(!el.querySelector('[data-dock-reset]'),'默认时不显示恢复默认');
       W.localStorage.setItem(K,JSON.stringify(['undo','redo','shareBtn','exportBtn']));W.applyDock();W.renderSettings();
       eq(seps(),[false,true],'空的一组两边不留分隔线');eq(el.querySelectorAll('[data-dock][aria-pressed=true]').length,4,'设置里显示选中的 4 个');
       {const keep=I.T;I.T=trip({a:P('A',48.86,2.35)},[{date:'',title:'',stops:[{place:'a',time:'',leg:''}]}]);I.T.title='测试行程';W.tripMenu({stopPropagation(){},currentTarget:doc.body});const m=doc.querySelector('.menu.tmenu');
@@ -578,7 +578,7 @@ async function run(W){
         ti.value='新标题';ti.dispatchEvent(new W.Event('change',{bubbles:true}));eq(I.T.title,'新标题','在菜单里直接改标题');
         ti.value='  ';ti.dispatchEvent(new W.Event('change',{bubbles:true}));eq(I.T.title,'新标题','标题清空不算数');
         const ra=m.querySelector('[data-tm=dateRange]');ra.value='5.1–5.3';ra.dispatchEvent(new W.Event('change',{bubbles:true}));eq(I.T.dateRange,'5.1–5.3','在菜单里直接改日期');ok(doc.querySelector('.menu.tmenu'),'改完菜单还开着');ok(m&&!m.querySelector('[data-m^="t:"]'),'行程菜单不再列出其他行程');
-        ok(m&&m.querySelectorAll('.tm-tiles [data-m]').length===5,'隐藏的添加、移动、连线、框选、范围排成一行');ok(m&&m.querySelector('[data-m=cur] .tm-v'),'币种在右边显示当前值');W.closeMenu();I.T=keep;}
+        ok(m&&m.querySelectorAll('.tm-tiles [data-m]').length===7,'隐藏的添加、移动、连线、圈选、周边、测距、住哪排成一组');ok(m&&m.querySelector('[data-m=cur] .tm-v'),'币种在右边显示当前值');W.closeMenu();I.T=keep;}
       el.querySelector('[data-dock=pick]').click();
       ok(!$d('pick').hidden,'打开“添加”后底栏出现');eq(seps(),[true,true],'分隔线跟着出现');eq(JSON.parse(W.localStorage.getItem(K)),['undo','redo','pick','shareBtn','exportBtn'],'选择被记住，顺序不乱');
       ok(!W.dockMenuItems().includes('data-m="pick"'),'底栏有了就不在行程菜单重复');ok(el.querySelector('[data-dock-reset]'),'改过后可以恢复默认');
@@ -1025,6 +1025,62 @@ async function run(W){
       W.setRing(false);W.setDay(null);delete I.T.places.e;I.T.backups=[];
       W.openPlace('b');doc.querySelector('#panel [data-ringat]').click();ok(W.ringMode&&W.ringId==='b','地点详情里的「周边」以这个地点为中心');W.setRing(false);W.closePlace();}
     W.showHome();I.T=keep;I.store=keepStore;if(keepR==null)W.localStorage.removeItem('itinmap.ringMin');else W.localStorage.setItem('itinmap.ringMin',keepR);}
+
+  group('测距、住哪最方便、地点详情、朝向');
+  {const keep=I.T,keepStore=I.store,keepM=W.localStorage.getItem('itinmap.dmore');
+    const t=trip({h:P('酒店',48.8600,2.3400,'hotel'),h2:P('远的酒店',48.9000,2.2500,'hotel'),a:P('A',48.8610,2.3420),b:P('B',48.8625,2.3440),c:P('C',48.8700,2.3700),d:P('D',48.8550,2.3300),
+        ap:P('机场',49.0097,2.5479,'transport'),l:P('L',45.7640,4.8357),m:P('M',45.7600,4.8300)},
+      [{date:'',title:'',stops:[{place:'ap',time:'',leg:''},{place:'h',time:'',leg:''},{place:'a',time:'',leg:''},{place:'b',time:'',leg:''},{place:'h',time:'',leg:''}]},
+       {date:'',title:'',stops:[{place:'h',time:'',leg:''},{place:'c',time:'',leg:''},{place:'d',time:'',leg:''},{place:'h',time:'',leg:''}]},
+       {date:'',title:'',stops:[{place:'l',time:'',leg:''},{place:'m',time:'',leg:''}]}]);
+    I.store={trips:[{id:'ms',updated:1,trip:t}]};W.openTrip('ms');const map=I.map,$d=id=>doc.getElementById(id);
+    /* measure */
+    map.setView([48.862,2.343],15,{animate:false});
+    W.setMeas(true);ok(W.measMode&&!$d('measHint').hidden&&$d('measBtn').getAttribute('aria-pressed')==='true','测距：按钮按下，提示条出现');
+    ok(/点地图/.test($d('measN').textContent)||/points/.test($d('measN').textContent),'没点时提示点地图',$d('measN').textContent);ok($d('measUndo').disabled,'没有点时不能撤回');
+    const pa=map.latLngToContainerPoint([48.8610,2.3420]);W.measAdd(map.containerPointToLatLng([pa.x+5,pa.y-4]));
+    eq(W.measPts[0].id,'a','点在地点旁边时对准那个地点');
+    W.measAdd(null,'b');ok(Math.abs(W.measKm()-W.km(I.T.places.a,I.T.places.b))<1e-9,'两点的距离');
+    ok(/A → B/.test($d('measN').textContent)&&/(步行约|walk)/.test($d('measN').textContent),'提示条写出总长、步行时间和两头的地点',$d('measN').textContent);
+    ok(doc.querySelector('#map .meas-line'),'地图上画出折线');
+    W.measAdd([48.8700,2.3700]);ok(doc.querySelectorAll('#map .meas-l').length===2,'三个点以上时每段标出距离');
+    const tot=W.measKm();ok(Math.abs(tot-(W.km(I.T.places.a,I.T.places.b)+W.km(I.T.places.b,I.T.places.c)))<1e-9,'总长是各段相加');
+    W.dispatchEvent(new W.KeyboardEvent('keydown',{key:'Backspace',bubbles:true}));eq(W.measPts.length,2,'Backspace 删掉最后一个点');
+    $d('measUndo').click();eq(W.measPts.length,1,'撤回一点');
+    W.measAdd(null,'a');eq(W.measPts.length,1,'同一个位置连点两次不重复');
+    W.setRing(true);ok(!W.measMode&&$d('measHint').hidden,'和其他工具同一时间只开一个');W.setRing(false);
+    W.setMeas(true);W.dispatchEvent(new W.KeyboardEvent('keydown',{key:'Escape',bubbles:true}));ok(!W.measMode&&!doc.querySelector('#map .meas-line'),'Esc 退出并清掉线');
+    /* where to stay */
+    {const gs=W.stayGroups();eq(gs.map(g=>g.map(d=>d.di)),[[0,1],[2]],'按城市把天分组（相距 100 km 以上的分开）');
+      eq(gs[0].map(d=>[d.a,d.b]),[['a','b'],['c','d']],'每天只算第一个和最后一个景点，不算机场和住处');
+      const g=gs[0],best=W.stayBest(g),f=W.stayCost(best,g);
+      ok([[.002,0],[-.002,0],[0,.003],[0,-.003]].every(([x,y])=>W.stayCost({lat:best.lat+x,lng:best.lng+y},g)>=f-1e-9),'最方便的点：往四周挪都不会更近',JSON.stringify(best));
+      const area=W.stayArea(best,g);ok(area.length===36&&area.every(p=>W.stayCost(p,g)<=f*1.1+.25*4+1e-6),'一片区域：往返合计最多多一成',area.length);}
+    W.setDay(0);W.setStay(true);ok(W.stayMode&&!$d('stayHint').hidden,'住哪：提示条出现');
+    ok(doc.querySelector('#map .stay-area')&&doc.querySelector('#map .stay-c'),'地图上画出一片区域和中心');
+    ok(!$d('staySeg').hidden&&$d('staySeg').querySelectorAll('[data-sg]').length===2,'两座城市时可以切换哪几天');
+    {const rl=doc.querySelector('.ms-res');ok(rl&&!rl.hidden&&rl.querySelector('.st-tab'),'下面列出每天往返的距离');
+      const th=[...rl.querySelectorAll('.st-tab thead th')].map(x=>x.textContent);ok(th.includes('最方便')||th.includes('Best'),'第一列是最方便的点',JSON.stringify(th));ok(th.some(x=>/酒店/.test(x)),'已有的住处也列出来比较',JSON.stringify(th));
+      eq(rl.querySelectorAll('.st-tab tbody tr').length,3,'两天加一行合计');ok(rl.querySelector('.st-tab td.lo'),'合计最短的标出来');}
+    {const n0=W.stayRes.cols.length;W.stayAt([48.8650,2.3500]);eq(W.stayRes.cols.length,n0+1,'点地图上的位置，加一列比较');ok(doc.querySelector('#map .stay-p'),'标出点的位置');}
+    $d('staySeg').querySelector('[data-sg="1"]').click();eq(W.stayRes.g.map(d=>d.di),[2],'切换到另一座城市');eq(W.stayRes.cols.length,1,'这几天没有住处时只有最方便的一列');
+    $d('stayRing').click();ok(!W.stayMode&&W.ringMode&&!W.ringId,'在最方便的地方画步行圈');W.setRing(false);W.setDay(null);
+    W.setStay(true);W.setStay(false);ok($d('stayHint').hidden&&!doc.querySelector('#map .stay-area'),'退出时清掉');
+    /* dock: both tools are off by default, in Settings and the trip menu */
+    ok($d('measBtn').hidden&&$d('stayBtn').hidden||W.dockOn('measBtn'),'测距、住哪默认不在底栏');ok(W.dockMenuItems().includes('data-m="meas"')&&W.dockMenuItems().includes('data-m="stay"'),'不在底栏时在行程菜单里');
+    /* place details: the rest under More */
+    W.localStorage.removeItem('itinmap.dmore');
+    W.openPlace('a');{const m=doc.querySelector('#panel details.d-more');ok(m&&!m.open,'地点详情：「更多」默认收起');ok(m.querySelector('[data-f=ll]')&&m.querySelector('[data-f=link]'),'坐标和官网收在「更多」里');
+      ok(m.querySelector('[data-f=desc]'),'没写介绍时介绍也在「更多」里');{const zh=W.eval('lang')==='zh';ok(!doc.querySelector('#panel .d-hero [data-f=nameEn],#panel .d-hero [data-f=nameZh]')&&(!zh||m.querySelector('[data-f=nameEn]')),'没有另一种名称时不在名称下面占位');}
+      m.open=true;m.dispatchEvent(new W.Event('toggle'));eq(W.localStorage.getItem('itinmap.dmore'),'1','打开后记住');W.closePlace();}
+    I.T.places.b.desc='有介绍';I.T.places.b.nameEn='Bee';I.T.places.b.nameZh='比';W.openPlace('b');{const m=doc.querySelector('#panel details.d-more');ok(m.open,'下次打开还是展开的');
+      ok(!m.querySelector('[data-f=desc]')&&doc.querySelector('#panel [data-f=desc]'),'写了介绍时介绍在外面');ok(doc.querySelector('#panel .d-hero [data-f=nameEn],#panel .d-hero [data-f=nameZh]'),'有另一种名称时在名称下面');W.closePlace();}
+    W.localStorage.setItem('itinmap.dmore','0');
+    /* heading cone */
+    {const dot=doc.createElement('div');dot.className='me-dot';dot.innerHTML='<i class="me-cone"></i>';doc.body.append(dot);
+      ok(W.getComputedStyle(dot.querySelector('.me-cone')).display==='none','没有朝向时不显示扇形');dot.classList.add('hd');dot.style.setProperty('--hd','90deg');
+      ok(W.getComputedStyle(dot.querySelector('.me-cone')).display==='block','有朝向时显示扇形');dot.remove();}
+    W.showHome();I.T=keep;I.store=keepStore;if(keepM==null)W.localStorage.removeItem('itinmap.dmore');else W.localStorage.setItem('itinmap.dmore',keepM);}
 
   group('官方攻略');
   for(const sm of I.SAMPLES)for(const L of ['zh','en']){
