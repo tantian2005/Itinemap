@@ -1121,7 +1121,8 @@ li.stop.fresh .st-node i{animation:ring .9s ease-out 2}
 .st-tab td.lo{color:var(--accent)}
 /* which way the phone faces */
 .me-dot{position:relative}
-.me-cone{display:none;position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-32px 0 0 -32px;pointer-events:none;rotate:var(--hd,0deg);background:conic-gradient(from -30deg,rgba(43,123,242,.45) 0deg,rgba(43,123,242,.45) 60deg,transparent 60deg);-webkit-mask:radial-gradient(circle,#000 0,#000 45%,transparent 70%);mask:radial-gradient(circle,#000 0,#000 45%,transparent 70%);z-index:-1}
+.me-cone{display:none;position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-32px 0 0 -32px;pointer-events:none;rotate:var(--hd,0deg);z-index:-1}
+.me-cone svg{display:block;width:100%;height:100%}
 .me-dot.hd .me-cone{display:block}
 /* place details: the rarely needed fields fold under More */
 .d-more{display:flex;flex-direction:column;gap:12px}
@@ -1176,6 +1177,27 @@ li.stop.fresh .st-node i{animation:ring .9s ease-out 2}
 .poster .pv-img{border-radius:var(--r-2xl);box-shadow:0 20px 50px rgba(0,0,0,.35)}
 .poster .pv-bar{padding:5px;gap:4px;border-radius:var(--r-pill);background:var(--lg-pop);-webkit-backdrop-filter:var(--lg-mat);backdrop-filter:var(--lg-mat);box-shadow:var(--lg-edge),0 10px 28px rgba(0,0,0,.3)}
 .poster .pv-bar .btn{border:0;border-radius:var(--r-pill);background:transparent;box-shadow:none}
+/* send to another device: one QR code or a loop of them, always dark on white */
+.qrx{position:fixed;inset:0;z-index:5000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));background:rgba(10,14,20,.45);-webkit-backdrop-filter:blur(18px) saturate(1.2);backdrop-filter:blur(18px) saturate(1.2)}
+.qrx-card{display:flex;flex-direction:column;align-items:center;gap:12px;width:min(420px,100%);padding:18px 18px 16px;border-radius:var(--r-2xl);background:#fff;color:#1B2430;box-shadow:0 20px 50px rgba(0,0,0,.35)}
+.qrx-card canvas{display:block;width:100%;height:auto;aspect-ratio:1;image-rendering:pixelated}
+.qrx-card p{margin:0;font-size:13.5px;line-height:1.4;color:#5B6672;text-align:center}
+.qrx-n{display:flex;align-items:center;gap:10px;width:100%;font:600 12px/1 inherit;color:#5B6672;font-variant-numeric:tabular-nums}
+.qrx-n[hidden]{display:none}
+.qrx-n .trk{flex:1;height:4px;border-radius:var(--r-pill);background:#E6E9E3;overflow:hidden}
+.qrx-n .trk i{display:block;height:100%;width:0;background:#1F4E9E}
+.qrx .pv-bar{display:flex;padding:5px;border-radius:var(--r-pill);background:var(--lg-pop);-webkit-backdrop-filter:var(--lg-mat);backdrop-filter:var(--lg-mat);box-shadow:var(--lg-edge),0 10px 28px rgba(0,0,0,.3)}
+.qrx .pv-bar .btn{border:0;border-radius:var(--r-pill);background:transparent;box-shadow:none}
+/* scan: the camera fills the screen, a square marks where to aim */
+.scan{position:fixed;inset:0;z-index:5000;background:#000;display:flex;align-items:center;justify-content:center}
+.scan video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.scan-f{position:relative;width:min(72vw,72vh,420px);aspect-ratio:1;border-radius:var(--r-2xl);box-shadow:0 0 0 100vmax rgba(0,0,0,.45);outline:2px solid rgba(255,255,255,.9);outline-offset:-2px}
+.scan-n{position:absolute;left:50%;bottom:max(28px,env(safe-area-inset-bottom));translate:-50% 0;display:flex;flex-direction:column;align-items:center;gap:8px;max-width:calc(100% - 32px);padding:10px 16px;border-radius:var(--r-pill);background:rgba(20,24,30,.6);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);color:#fff;font-size:14px;font-weight:600;text-align:center}
+.scan-n i{display:block;width:180px;height:4px;border-radius:var(--r-pill);background:rgba(255,255,255,.25);overflow:hidden}
+.scan-n i[hidden]{display:none}
+.scan-n b{display:block;height:100%;width:0;background:#fff;transition:width var(--dur-2) var(--ease-out)}
+.scan-x{position:absolute;top:max(16px,env(safe-area-inset-top));right:16px;width:44px;height:44px;display:grid;place-items:center;border:0;border-radius:50%;background:rgba(20,24,30,.6);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);color:#fff;cursor:pointer}
+.scan-x .ico{width:22px;height:22px}
 .poster .pv-bar .btn.primary{background:var(--accent);color:var(--accent-ink)}
 .hbtn,.ibtn:not(.sm):not(.pri){border:0;border-radius:50%;background:var(--lg-ctl);box-shadow:var(--lg-edge),0 3px 10px var(--lg-tsh);transition:scale .3s var(--lg-spring),background .2s}
 .hbtn:active,.ibtn:active,.tdel:active{scale:.9}
@@ -1276,6 +1298,14 @@ li.stop.past:hover,li.stop.past:focus-within{opacity:1}
 .grp .d-del .ico{color:inherit}
 .grp .d-del:focus-visible{outline:2px solid var(--danger);outline-offset:-2px;border-radius:var(--r-m)}
 .detail .visits{margin:0;gap:10px}
+.grp.nights{flex-direction:row;flex-wrap:wrap;gap:6px;padding:10px}
+.grp.nights>.nt{flex:none;border-top:1px solid var(--line)}
+.grp.nights>.nt[aria-pressed="true"]{border-top-color:color-mix(in srgb,var(--c) 55%,transparent)}
+.nt{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 12px;border:1px solid var(--line);border-radius:var(--r-pill);background:transparent;color:var(--muted);font:600 13px/1 inherit;cursor:pointer;transition:background-color var(--dur-1) var(--ease-out),color var(--dur-1) var(--ease-out),border-color var(--dur-1) var(--ease-out)}
+.nt .dot{width:7px;height:7px;border-radius:50%;background:var(--c);opacity:.45}
+.nt[aria-pressed="true"]{background:color-mix(in srgb,var(--c) 14%,var(--panel));border-color:color-mix(in srgb,var(--c) 55%,transparent);color:var(--ink)}
+.nt[aria-pressed="true"] .dot{opacity:1}
+.nt[data-half]{border-style:dashed;color:var(--ink)}
 .visit.grp{padding:0 12px;border:1.5px solid transparent;background:color-mix(in srgb,var(--c) 7%,var(--panel))}
 .visit.grp.cur{border-color:color-mix(in srgb,var(--c) 50%,transparent)}
 .visit .v-h{margin:0;min-height:48px;gap:10px}
@@ -1568,7 +1598,7 @@ body.ro #panel input,body.ro #panel textarea,body.ro #panel select,body.ro #pane
 }
 /* import: two action tiles, the paste box, one button */
 .p-import{max-width:600px;margin-inline:auto;width:100%}
-.imp-acts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.imp-acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:10px}
 .imp-tile{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:12px;align-items:center;padding:16px;border-radius:var(--r-2xl);background:var(--panel);box-shadow:0 0 0 1px var(--lg-hair);transition:box-shadow var(--dur-1),scale var(--dur-1)}
 .imp-tile .ico{grid-row:1/3;box-sizing:border-box;width:46px;height:46px;padding:12px;stroke-width:1.9;border-radius:var(--r-l);color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent)}
 .imp-tile b{font-size:15px;font-weight:650;color:var(--ink)}
@@ -1620,6 +1650,7 @@ body.ro #panel input,body.ro #panel textarea,body.ro #panel select,body.ro #pane
 .set-row .sr-v b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .set-row .sr-v em{font-style:normal;font-weight:500;color:var(--muted)}
 .set-row .sr-c{width:16px;height:16px;opacity:.5;flex:none}
+.set-row.set-tiles{cursor:default}
 .set-row:hover .sr-c{opacity:.9}
 .set-row:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:var(--r-s)}
 .cb{display:inline-grid;place-items:center;flex:none;width:28px;height:28px;border-radius:50%;font:700 12.5px/1 var(--font-ui);font-style:normal;letter-spacing:-.02em;color:hsl(var(--h) 55% 38%);background:hsl(var(--h) 70% 92%)}
@@ -1937,6 +1968,7 @@ input.t24.tpk-on{background:var(--field);outline:1px solid var(--accent)}
       <div class="imp-acts">
         <button type="button" class="imp-tile" id="copyPrompt"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M15 9V6.5A2.5 2.5 0 0 0 12.5 4h-6A2.5 2.5 0 0 0 4 6.5v6A2.5 2.5 0 0 0 6.5 15H9"/></svg><b data-t="复制提示词|Copy prompt"></b><small data-t="连同攻略发给 AI|Send with your guide to an AI"></small></button>
         <label class="imp-tile" for="file"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M7 9l5-5 5 5M5 20h14"/></svg><b data-t="打开文件|Open a file"></b><small>.json</small></label>
+        <button type="button" class="imp-tile" id="scanBtn"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M8 12h8"/></svg><b data-t="扫码|Scan"></b><small data-t="从另一台设备|From another device"></small></button>
       </div>
       <details class="pv imp-pv"><summary data-t="查看提示词|Show prompt"></summary><pre id="promptPre"></pre></details>
       <div class="imp-box">
@@ -2633,13 +2665,50 @@ function exportCore(t){
 /* tests.html opens the page with ?test, so its trips never touch the real ones */
 const SKEY=/[?&]test(&|$)/.test(location.search)?'itinmap.test':'itinmap.v1';
 let store={trips:[]};
-function loadStore(){try{const x=JSON.parse(localStorage.getItem(SKEY)||'null');if(x&&Array.isArray(x.trips))store=x;}catch(e){}}
+/* several tabs or windows on one browser share this storage. Each save writes a revision next to the trips; a tab that
+   sees a revision it did not write takes the trips from storage before it does anything else, so one tab never writes
+   its old copy over another tab's changes. */
+const RKEY=SKEY+'.rev';let storeRev=null,syncAt=0;
+const diskRev=()=>{try{return localStorage.getItem(RKEY);}catch(e){return null;}};
+function readDisk(){try{const x=JSON.parse(localStorage.getItem(SKEY)||'null');return x&&Array.isArray(x.trips)?x:null;}catch(e){return null;}}
+function loadStore(){const x=readDisk();if(x)store=x;storeRev=diskRev();syncAt=Date.now();}
+/* a save that finds another tab's revision: per trip, the one changed last wins; a trip on one side only was added
+   there after the last sync (keep) or deleted on the other side (drop) */
+function mergeTrips(mine,disk,since){
+  const dm=new Map(disk.map(e=>[e.id,e])),om=new Map(mine.map(e=>[e.id,e])),out=[];
+  disk.forEach(d=>{const o=om.get(d.id);if(o)out.push((o.updated||0)>(d.updated||0)?o:d);else if((d.updated||0)>since)out.push(d);});
+  mine.forEach(o=>{if(!dm.has(o.id)&&(o.updated||0)>since)out.push(o);});
+  return out;}
+function saveStore(){let st=null;
+  try{const r=diskRev();if(r!==storeRev){const d=readDisk();if(d)store.trips=mergeTrips(store.trips,d.trips,syncAt);}
+    const j=JSON.stringify(store);localStorage.setItem(SKEY,j);const v=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+    localStorage.setItem(RKEY,v);storeRev=v;syncAt=Date.now();st=j.length>SAVE_FULL?'full':null;}catch(e){st='fail';}
+  if(!st)keepStorage();
+  if(st!==saveIssue){if(st!=='full')saveSnooze=false;saveIssue=st;renderSaveBar();}}
+/* take another tab's changes: the open trip is swapped in place (one undo step brings this tab's copy back), a trip
+   deleted elsewhere closes */
+function syncStore(){
+  const r=diskRev();if(r===storeRev)return false;const d=readDisk();storeRev=r;syncAt=Date.now();if(!d)return false;
+  store=d;
+  if(!document.body.classList.contains('in-app'))renderTrips();
+  else if(curId&&curId!=='demo'&&!readOnly){const e=store.trips.find(x=>x.id===curId);
+    if(!e){toast(tr('这个行程已在另一个窗口删除','This trip was deleted in another window'),null,null,'off');showHome('gallery');}
+    else if(JSON.stringify(e.trip)!==JSON.stringify(T)){
+      undoStack.push({s:JSON.stringify(T),l:tr('另一个窗口的修改','Changes from another window'),at:Date.now()});redoStack=[];
+      T=e.trip;if(typeof activeDay==='number'&&activeDay>=T.days.length)activeDay=null;if(selected&&!T.places[selected])selected=null;
+      renderAll();toast(tr('已同步另一个窗口的修改','Synced changes from another window'));}}
+  return true;}
+addEventListener('storage',e=>{if(e.key===RKEY||e.key===SKEY||e.key===null)syncStore();});
+['pointerdown','keydown','focusin'].forEach(k=>document.addEventListener(k,()=>syncStore(),true));
+addEventListener('focus',()=>syncStore());document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncStore();});
+/* ask the browser to keep this site's storage when space runs low or the site goes unused for a while
+   (Safari otherwise clears it after seven days without a visit); asked once there is a trip worth keeping */
+let keepAsked=false;
+function keepStorage(){try{const s=navigator.storage;if(keepAsked||!s||!s.persist||!store.trips.length)return;keepAsked=true;
+  s.persisted().then(p=>p||s.persist()).catch(()=>{});}catch(e){}}
 /* saving: when it fails, or the browser's storage (about 5 MB here) is nearly used up, a bar stays on the home page and at
    the top of the trip until it is fixed, with the backup one tap away */
 let saveIssue=null,saveSnooze=false;const SAVE_FULL=4e6;
-function saveStore(){let st=null;
-  try{const j=JSON.stringify(store);localStorage.setItem(SKEY,j);st=j.length>SAVE_FULL?'full':null;}catch(e){st='fail';}
-  if(st!==saveIssue){if(st!=='full')saveSnooze=false;saveIssue=st;renderSaveBar();}}
 function saveBarHTML(home){
   if(!saveIssue||(saveIssue==='full'&&saveSnooze))return '';
   const fail=saveIssue==='fail',msg=fail?tr('修改没有保存：浏览器存储已满或不可用','Changes are not being saved: browser storage is full or unavailable'):tr('浏览器存储快满了','Browser storage is nearly full');
@@ -2916,6 +2985,8 @@ function createTrip(t,W,demo){
   if(W&&W.length)toast(W.length===1?W[0]:W[0]+tr(` 另有 ${W.length-1} 处按默认值处理。`,` ${W.length-1} more item${W.length>2?'s were':' was'} filled in with defaults.`));
 }
 $('#go').onclick=()=>importText($('#paste').value,'paste');
+$('#scanBtn').onclick=()=>scanOpen();
+if(!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia))$('#scanBtn').hidden=true;
 $('#paste').addEventListener('input',()=>{$('#errs').hidden=true;});
 $('#paste').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();$('#go').click();}});
 $('#file').onchange=e=>{const f=e.target.files[0];if(f)readFile(f);e.target.value='';};
@@ -3215,7 +3286,9 @@ function renderChips(){
   const items=[{v:'all',l:tr('全部','All')}].concat(T.days.map((d,i)=>({v:String(i),l:dayName(d,i),c:dvar(i)})));
   if(backupIds().length)items.push({v:'b',l:tr('备选','Backup'),c:'var(--backup)'});
   const cur=activeDay==null?'all':String(activeDay);
-  const box=$('#chips');box.innerHTML=items.map(it=>`<button type="button" class="chip" data-v="${it.v}" aria-pressed="${cur===it.v}" ${it.c?`style="--c:${it.c}"`:''}>${it.c?'<i class="dot"></i>':''}${esc(it.l)}</button>`).join('')+`<button type="button" class="chip chip-add" data-v="add" aria-label="${tr('添加一天','Add a day')}" title="${tr('添加一天','Add a day')}">${DI.add}</button>`;
+  const box=$('#chips'),ch=items.map(it=>`<button type="button" class="chip" data-v="${it.v}" aria-pressed="${cur===it.v}" ${it.c?`style="--c:${it.c}"`:''}>${it.c?'<i class="dot"></i>':''}${esc(it.l)}</button>`).join('')+`<button type="button" class="chip chip-add" data-v="add" aria-label="${tr('添加一天','Add a day')}" title="${tr('添加一天','Add a day')}">${DI.add}</button>`;
+  /* unchanged chips are left alone: drawing them again would also lay out the whole page to scroll the chosen one into view */
+  if(box._h===ch)return;box._h=ch;box.innerHTML=ch;
   /* keep the chosen day in view */
   const on=box.querySelector('[aria-pressed="true"]');if(on&&on.dataset.v!=='all'){const l=on.offsetLeft-box.offsetLeft,r=l+on.offsetWidth;if(l<box.scrollLeft||r>box.scrollLeft+box.clientWidth)box.scrollLeft=l-box.clientWidth/2+on.offsetWidth/2;}else box.scrollLeft=0;
   chipEdges();
@@ -4095,6 +4168,33 @@ function autoHere(d,i){const s=d.stops[i];if(!isMeal(s)||i<1)return;const h=d.st
   if(t0!=null&&t1!=null&&a>=t0&&a<t1&&!(isMeal(d.stops[i-1])&&!hereOK(d,i-1)))s.here=1;else delete s.here;}
 function nextReal(d,i){for(let j=i+1;j<d.stops.length;j++)if(!isMeal(d.stops[j]))return j;return -1;}
 function prevReal(d,i){for(let j=i-1;j>=0;j--)if(!isMeal(d.stops[j]))return j;return -1;}
+/* nights at a stay. Night i is spent there when day i ends there and day i+1 starts there (a one-day trip: when the
+   day ends there). nightAt: 2 both ends, 1 one of them, 0 neither */
+const lastReal=d=>prevReal(d,d.stops.length),firstReal=d=>nextReal(d,-1);
+const nightCount=()=>Math.max(1,T.days.length-1);
+function nightAt(id,i){const D=T.days[i],E=T.days[i+1];if(!D)return 0;
+  const a=(j=>j>=0&&D.stops[j].place===id)(lastReal(D)),b=E?(j=>j>=0&&E.stops[j].place===id)(firstReal(E)):a;return (a?1:0)+(b?1:0);}
+const isStay=id=>!!(T.places[id]&&T.places[id].kind==='hotel');
+/* on: day i ends here and day i+1 starts here; another stay already there is swapped for this one (times kept).
+   off: those two stops are taken out. Returns the index of the stop at the end of day i */
+/* the heading cone: a 60° sector that fades out towards its edge */
+const ME_CONE='<svg viewBox="0 0 64 64" aria-hidden="true"><defs><radialGradient id="meFade" cx="32" cy="32" r="30" gradientUnits="userSpaceOnUse"><stop offset=".6" stop-color="#2B7BF2" stop-opacity=".45"/><stop offset="1" stop-color="#2B7BF2" stop-opacity="0"/></radialGradient></defs><path d="M32 32L17 6.02A30 30 0 0 1 47 6.02Z" fill="url(#meFade)"/></svg>';
+function setNight(id,i,on){const D=T.days[i],E=T.days[i+1];if(!D)return -1;let j=lastReal(D);
+  if(on){
+    if(!(j>=0&&D.stops[j].place===id)){if(j>=0&&isStay(D.stops[j].place))D.stops[j].place=id;else{D.stops.push({place:id,time:'',leg:''});j=D.stops.length-1;}}
+    if(E){const k=firstReal(E);if(!(k>=0&&E.stops[k].place===id)){if(k>=0&&isStay(E.stops[k].place))E.stops[k].place=id;else E.stops.unshift({place:id,time:'',leg:''});}}
+    return j;}
+  if(j>=0&&D.stops[j].place===id){D.stops.splice(j,1);const q=lastReal(D);if(q>=0){D.stops[q].leg='';delete D.stops[q].mode;delete D.stops[q].legCost;delete D.stops[q].legCur;}}
+  if(E){const k=firstReal(E);if(k>=0&&E.stops[k].place===id)E.stops.splice(k,1);}
+  return -1;}
+/* a stay added to a day that does not end at one yet becomes that night's stay */
+function addStay(D,st){const i=T.days.indexOf(D),j=lastReal(D);if(i<0||(j>=0&&isStay(D.stops[j].place)))return null;
+  T.backups=T.backups.filter(x=>x!==st.place);const r=setNight(st.place,i,true);freshStop={di:i,i:r};return r;}
+function nightsHTML(id){
+  const n=nightCount(),on=[...Array(n)].map((_,i)=>nightAt(id,i)),c=on.filter(x=>x===2).length;
+  return `<div class="fl">${tr('住宿','Stay')}${c?` · ${tr(`${c} 晚`,c===1?'1 night':`${c} nights`)}`:''}</div>
+    <div class="grp nights" role="group" aria-label="${tr('住哪几晚','Nights here')}">${on.map((v,i)=>{const d=T.days[i];
+      return `<button type="button" class="nt" data-night="${i}" aria-pressed="${v===2}"${v===1?' data-half="1"':''} style="--c:${dvar(i)}" title="${esc(tr(`${dayName(d,i)} 晚上`,`Night of ${dayName(d,i)}`))}"><i class="dot"></i>${esc(dayName(d,i))}</button>`;}).join('')}</div>`;}
 const realStops=d=>d.stops.filter(s=>!isMeal(s));
 function stopName(s,t){if(isMeal(s))return mealName(s.meal);const p=(t||T).places[s&&s.place];return p?p.name:String(s&&s.place||'');}
 function normMeal(v,time){
@@ -4279,24 +4379,39 @@ const panel=$('#panel');
 /* the handle names the stop and where it is, so a screen reader knows what the arrow keys will move */
 const grip=(name,i,n)=>`<button type="button" class="grip" aria-label="${esc(i==null?tr(`${name}：拖到某一天加入行程`,`${name}: drag onto a day to add it`):tr(`${name}，第 ${i+1} 站，共 ${n} 站。拖动或用上下方向键调整顺序`,`${name}, stop ${i+1} of ${n}. Drag, or use the up and down arrow keys, to reorder`))}" title="${tr('拖动调整顺序','Drag to reorder')}"><svg viewBox="0 0 10 16"><circle cx="2.5" cy="3" r="1.4"/><circle cx="7.5" cy="3" r="1.4"/><circle cx="2.5" cy="8" r="1.4"/><circle cx="7.5" cy="8" r="1.4"/><circle cx="2.5" cy="13" r="1.4"/><circle cx="7.5" cy="13" r="1.4"/></svg></button>`;
 function renderList(){
-  let h='';
-  if(activeDay==='b')h+=listSection(tr('备选地点','Backup places'),backupIds(),'backup');
+  const h=[];
+  if(activeDay==='b')h.push(listSection(tr('备选地点','Backup places'),backupIds(),'backup'));
   else{
-    h+=onbHTML();
-    if(issOpen)h+=warnBox(activeDay==null?null:activeDay);
-    if(activeDay==null&&T.days.length){const c=wxCard()+todoBox()+costBox();if(c)h+=`<div class="cards">${c}</div>`;}
-    (activeDay==null?T.days.map((_,i)=>i):[activeDay]).forEach(di=>{const d=T.days[di];if(d)h+=dayView(d,di);});
+    h.push(onbHTML());
+    if(issOpen)h.push(warnBox(activeDay==null?null:activeDay));
+    if(activeDay==null&&T.days.length){const c=wxCard()+todoBox()+costBox();if(c)h.push(`<div class="cards">${c}</div>`);}
+    (activeDay==null?T.days.map((_,i)=>i):[activeDay]).forEach(di=>{const d=T.days[di];if(d)h.push(dayView(d,di));});
     if(activeDay==null){
       const b=backupIds(),f=freeIds();
-      if(b.length)h+=listSection(tr('备选地点','Backup places'),b,'backup');
-      if(f.length)h+=listSection(tr('未安排的地点','Unscheduled places'),f,'free');
+      if(b.length)h.push(listSection(tr('备选地点','Backup places'),b,'backup'));
+      if(f.length)h.push(listSection(tr('未安排的地点','Unscheduled places'),f,'free'));
     }
-    h+=`<div class="adds">${activeDay==null?`<button type="button" class="add-pill" id="addDay">${DI.cal}${tr('添加一天','Add a day')}</button>`:''}${Object.keys(T.places).length?`<button type="button" class="add-pill" id="addPlace">${DI.pinAdd}${tr('新增地点','New place')}</button>`:''}</div>`;
+    h.push(`<div class="adds">${activeDay==null?`<button type="button" class="add-pill" id="addDay">${DI.cal}${tr('添加一天','Add a day')}</button>`:''}${Object.keys(T.places).length?`<button type="button" class="add-pill" id="addPlace">${DI.pinAdd}${tr('新增地点','New place')}</button>`:''}</div>`);
   }
-  panel.innerHTML=h;grow();markNow();locId=null;
+  grow(patchPanel(h));markNow();locId=null;
   if(freshStop){const li=panel.querySelector(`li.stop[data-di="${freshStop.di}"][data-i="${freshStop.i}"]`);freshStop=null;if(li){li.classList.add('fresh');if(!mob.matches)li.scrollIntoView({block:'nearest',behavior:'smooth'});}}
 }
-const grow=()=>$$('#panel textarea').forEach(t=>{t.style.height='auto';t.style.height=t.scrollHeight+2+'px';});
+/* textareas fit their text; all of them, or only those inside the given nodes. Heights are all read first and then
+   all written, so the page is laid out once instead of once per textarea */
+const grow=roots=>{const ts=roots?roots.flatMap(r=>[...r.querySelectorAll('textarea')]):$$('#panel textarea');if(!ts.length)return;
+  ts.forEach(t=>{t.style.height='auto';});const hs=ts.map(t=>t.scrollHeight);ts.forEach((t,i)=>{t.style.height=hs[i]+2+'px';});};
+/* the list is drawn as one string, but only its top-level blocks (each day, the cards, the backup list…) whose HTML
+   changed are swapped in; the others stay as they are, with their scroll, focus and open/closed state. On a long trip
+   an edit redraws one day instead of all of them. Returns the new blocks. */
+function patchPanel(parts){
+  const old=(panel._parts||[]).filter(x=>x.nodes.length&&x.nodes.every(n=>n.parentNode===panel)),pool=new Map();
+  old.forEach(x=>{const a=pool.get(x.src);if(a)a.push(x);else pool.set(x.src,[x]);});
+  const added=[],next=parts.filter(Boolean).map(src=>{const a=pool.get(src);if(a&&a.length)return a.shift();
+    const t=document.createElement('template');t.innerHTML=src;const nodes=[...t.content.childNodes];nodes.forEach(n=>{if(n.nodeType===1)added.push(n);});return {src,nodes};});
+  const want=next.flatMap(x=>x.nodes),keep=new Set(want);
+  [...panel.childNodes].forEach(n=>{if(!keep.has(n))panel.removeChild(n);});
+  want.forEach((n,k)=>{if(panel.childNodes[k]!==n)panel.insertBefore(n,panel.childNodes[k]||null);});
+  panel._parts=next;return added;}
 
 /* one set of delegated handlers for the list, the day editor and the place panel */
 panel.addEventListener('click',e=>{
@@ -4341,6 +4456,9 @@ panel.addEventListener('click',e=>{
     openMenu(b,`<div class="mh">${tr('用 Google 地图搜索','Search in Google Maps')}</div>`+gmapLinks(p).map(([t,u])=>`<a role="menuitem" href="${u}" target="_blank" rel="noopener">${t}</a>`).join(''),()=>{});
     if(menuEl)menuEl.addEventListener('click',ev=>{if(ev.target.closest('a'))closeMenu();});return;}
   if(b.dataset.kind){const k=b.dataset.kind;if(p.kind!==k)commit(()=>{p.kind=k;});return;}
+  if(b.dataset.night!=null){const i=+b.dataset.night,on=nightAt(selected,i)!==2,d=T.days[i],nm=p.name;
+    commit(()=>{setNight(selected,i,on);},on?tr(`${dayName(d,i)}晚上住「${nm}」`,`Staying at "${nm}" on the night of ${dayName(d,i)}`):tr(`${dayName(d,i)}晚上不住「${nm}」`,`Not staying at "${nm}" on the night of ${dayName(d,i)}`),true);
+    const nb=panel.querySelector(`[data-night="${i}"]`);if(nb)nb.focus();return;}
   if(b.dataset.fdel!=null){const i=+b.dataset.fdel;commit(()=>{p.facts.splice(i,1);});return;}
   if(b.id==='addFact'){commit(()=>{(p.facts=p.facts||[]).push(['','']);});const ks=panel.querySelectorAll('.facts-ed .k');if(ks.length)ks[ks.length-1].focus();return;}
   if(b.id==='look'){lookup();return;}
@@ -4444,6 +4562,7 @@ function renderDetail(id){
     </div>
     ${warn}
     <div class="seg kinds" role="group" aria-label="${tr('类型','Kind')}">${KINDS.map(k=>`<button type="button" data-kind="${k}" aria-pressed="${p.kind===k}">${kindName(k)}</button>`).join('')}</div>
+    ${p.kind==='hotel'&&T.days.length?nightsHTML(id):''}
     ${vis?`<div class="visits">${vis}</div>`:''}
     ${aboutTop?about:''}
     <details class="d-more"${moreOpen?' open':''}><summary class="fl">${tr('更多','More')}<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
@@ -4734,6 +4853,15 @@ function followList(){
 function renderMap(){
   if(!map)return;
   const ae=document.activeElement,refocus=ae&&ae._mkId;
+  /* nothing the routes and markers are drawn from has changed (an edited note, a time, a cost): keep them */
+  const sig=mapSig();
+  if(sig!==renderMap.sig||!Object.keys(markers).length){renderMap.sig=sig;drawRoutesAndMarkers(refocus);}
+  syncHint();if(ringMode)ringDraw();else toolMarks();if(measMode)measDraw();if(stayMode)stayDraw(false);
+}
+function mapSig(){const lb=labelsOn();
+  return JSON.stringify([activeDay,selected,moveMode,lb,lang,readOnly,mob.matches,T.days.map(d=>realStops(d).map(s=>[s.place,s.leg||'',s.mode||''])),
+    Object.keys(T.places).map(id=>{const p=T.places[id];return [id,p.lat,p.lng,p.kind,p.name,dimmed(id),markerHTML(id),markerLabel(id)];})]);}
+function drawRoutesAndMarkers(refocus){
   routeLayer.clearLayers();markerLayer.clearLayers();markers={};hlId=null;
   lastLabels=labelsOn();
   const order=T.days.map((_,i)=>i);
@@ -4770,7 +4898,6 @@ function renderMap(){
       el.addEventListener('blur',()=>{hlMarker(null);syncListTo(null);});}
   });
   if(refocus&&markers[refocus]){const el=markers[refocus].getElement();if(el)el.focus({preventScroll:true});}
-  syncHint();if(ringMode)ringDraw();else toolMarks();if(measMode)measDraw();if(stayMode)stayDraw(false);
 }
 /* highlight a marker while its row in the list is hovered */
 let hlId=null;
@@ -5196,6 +5323,8 @@ function renderCard(){
 /* where the place will go in the chosen day: the spot that adds the least walking, or after the last stop */
 function slotHTML(){
   const di=pv&&pv.day!==''&&pv.day!=='b'?+pv.day:null,D=di!=null&&T.days[di];if(!D||!realStops(D).some(s=>T.places[s.place]))return '';
+  {const j=lastReal(D);if(pv.kind==='hotel'&&!(j>=0&&isStay(D.stops[j].place))){const E=T.days[di+1];
+    return `<div class="pv-slot">${BED.replace('class="bed"','class="ico"')}<span><span class="t">${tr(`${esc(dayName(D,di))}晚上住这里`,`Night of ${esc(dayName(D,di))} here`)}</span>${E?`<small>${tr(`${esc(dayName(E,di+1))}从这里出发`,`${esc(dayName(E,di+1))} starts here`)}</small>`:''}</span></div>`;}}
   const b=bestSlot(D,pv),o=pv.slot==='end'?b.end:b,nm=id=>`「${esc(T.places[id].name)}」`,en=id=>`"${esc(T.places[id].name)}"`;
   const txt=!o.tail&&o.a?tr(`插在${nm(o.a)}和${nm(o.b)}之间`,`Between ${en(o.a)} and ${en(o.b)}`):!o.tail?tr(`放在${nm(o.b)}之前`,`Before ${en(o.b)}`):o.a?tr(`接在${nm(o.a)}之后`,`After ${en(o.a)}`):tr('排在最前','First');
   const sub=o.min<1?tr('顺路','On the way'):tr(`路上多花约 ${o.min} 分钟`,`About ${o.min} min more on the way`);
@@ -5227,7 +5356,7 @@ function addFromPreview(){
     if(nm.en&&nm.en!==name&&lang!=='en')T.places[id].nameEn=nm.en;
     if(nm.zh&&nm.zh!==name&&lang==='en')T.places[id].nameZh=nm.zh;
     if(day==='b'){if(!T.backups.includes(id))T.backups.push(id);}
-    else if(day!==''&&T.days[+day]){const D=T.days[+day],st={place:id,time:'',leg:''};curVisit={di:+day,i:x.slot==='end'?insertStop(D,st):insertBest(D,st)};}
+    else if(day!==''&&T.days[+day]){const D=T.days[+day],st={place:id,time:'',leg:''};curVisit={di:+day,i:x.slot==='end'&&!isStay(id)?insertStop(D,st):insertBest(D,st)};}
   },day!==''&&day!=='b'?tr(`已把「${name}」加入 ${dayName(T.days[+day],+day)}`,`Added "${name}" to ${dayName(T.days[+day],+day)}`):tr(`已添加「${name}」`,`Added "${name}"`));
   lastAddDay=day===''?null:day;clearPreview();pendingDay=null;ms.q.value='';ms.x.hidden=true;
   if(editTrip&&document.activeElement!==$('#tTitle')){editTrip=false;renderHead();}
@@ -5964,6 +6093,7 @@ function bestSlot(D,x){return slotIn(D.stops,x);}
 /* add stop st to day D where it fits best; the ride that ran across the gap is cleared (it no longer goes there) */
 function insertBest(D,st,slot){
   const p=T.places[st.place];if(isMeal(st)||!p)return insertStop(D,st);
+  if(p.kind==='hotel'&&!slot){const r=addStay(D,st);if(r!=null)return r;}
   const b=slot||bestSlot(D,p);if(b.tail)return insertStop(D,st);
   T.backups=T.backups.filter(x=>x!==st.place);if(p.kind==='backup')p.kind='sight';
   const j=prevReal(D,b.i);if(j>=0){D.stops[j].leg='';delete D.stops[j].mode;}
@@ -6651,10 +6781,10 @@ function dayRouteUrl(di){
 $('#shareBtn').setAttribute('aria-haspopup','menu');
 $('#shareBtn').onclick=e=>{e.stopPropagation();shareMenu(e.currentTarget);};
 function shareMenu(anchor){
-  openMenu(anchor,`<button type="button" role="menuitem" data-m="link">${tr('分享链接','Share a link')}</button><button type="button" role="menuitem" data-m="text">${typeof activeDay==='number'?tr('复制这一天的文字','Copy this day as text'):tr('复制为文字','Copy as text')}</button>${typeof activeDay==='number'&&dayRouteUrl(activeDay)?`<button type="button" role="menuitem" data-m="gday">${tr('在 Google 地图看这一天','This day in Google Maps')}</button>`:''}<button type="button" role="menuitem" data-m="img">${tr('分享图片','Share as an image')}</button><button type="button" role="menuitem" data-m="ics">${tr('导出到日历（.ics）','Export to calendar (.ics)')}</button><button type="button" role="menuitem" data-m="docx">${tr('导出 Word（.docx）','Export to Word (.docx)')}</button><button type="button" role="menuitem" data-m="xlsx">${tr('导出 Excel（.xlsx）','Export to Excel (.xlsx)')}</button><button type="button" role="menuitem" data-m="print">${tr('打印或存为 PDF','Print or save as PDF')}</button>`+
+  openMenu(anchor,`<button type="button" role="menuitem" data-m="link">${tr('分享链接','Share a link')}</button>${curId!=='demo'&&!readOnly?`<button type="button" role="menuitem" data-m="qr">${tr('传到另一台设备','Send to another device')}</button>`:''}<button type="button" role="menuitem" data-m="text">${typeof activeDay==='number'?tr('复制这一天的文字','Copy this day as text'):tr('复制为文字','Copy as text')}</button>${typeof activeDay==='number'&&dayRouteUrl(activeDay)?`<button type="button" role="menuitem" data-m="gday">${tr('在 Google 地图看这一天','This day in Google Maps')}</button>`:''}<button type="button" role="menuitem" data-m="img">${tr('分享图片','Share as an image')}</button><button type="button" role="menuitem" data-m="ics">${tr('导出到日历（.ics）','Export to calendar (.ics)')}</button><button type="button" role="menuitem" data-m="docx">${tr('导出 Word（.docx）','Export to Word (.docx)')}</button><button type="button" role="menuitem" data-m="xlsx">${tr('导出 Excel（.xlsx）','Export to Excel (.xlsx)')}</button><button type="button" role="menuitem" data-m="print">${tr('打印或存为 PDF','Print or save as PDF')}</button>`+
     /* backup joins this menu when its own dock button is turned off */
     (dockOn('exportBtn')?'':'<hr>'+backupItems()),
-    m=>{if(m==='gday'){const u=dayRouteUrl(activeDay);if(u)window.open(u,'_blank','noopener');return;}if(m==='dl'||m==='cp')backup(m);else if(m==='link')shareLink();else if(m==='text')copyTripText();else if(m==='img')shareImage();else if(m==='ics')exportICS();else if(m==='docx'||m==='xlsx')exportOffice(m);else printTrip();});}
+    m=>{if(m==='gday'){const u=dayRouteUrl(activeDay);if(u)window.open(u,'_blank','noopener');return;}if(m==='dl'||m==='cp')backup(m);else if(m==='link')shareLink();else if(m==='qr')sendToDevice();else if(m==='text')copyTripText();else if(m==='img')shareImage();else if(m==='ics')exportICS();else if(m==='docx'||m==='xlsx')exportOffice(m);else printTrip();});}
 async function shareImage(){
   const btn=$('#shareBtn');btn.disabled=true;toast(tr('正在生成图片…','Making the image…'));
   try{
@@ -6706,7 +6836,7 @@ function locate(){
     if(!geo)return;const ll=[pos.coords.latitude,pos.coords.longitude],acc=Math.min(pos.coords.accuracy||0,2000);
     geo.ll=ll;b.classList.remove('wait');
     if(!geo.dot){geo.ring=L.circle(ll,{radius:acc,className:'me-acc',interactive:false}).addTo(geo.layer);
-      geo.dot=L.marker(ll,{icon:L.divIcon({className:'mkw',html:'<div class="me-dot"><i class="me-cone"></i></div>',iconSize:[22,22],iconAnchor:[11,11]}),keyboard:false,interactive:false,zIndexOffset:80000}).addTo(geo.layer);}
+      geo.dot=L.marker(ll,{icon:L.divIcon({className:'mkw',html:'<div class="me-dot"><i class="me-cone">'+ME_CONE+'</i></div>',iconSize:[22,22],iconAnchor:[11,11]}),keyboard:false,interactive:false,zIndexOffset:80000}).addTo(geo.layer);}
     else{geo.dot.setLatLng(ll);geo.ring.setLatLng(ll).setRadius(acc);}
     if(geo.first){geo.first=false;centerLL(ll,Math.max(map.getZoom(),15));
       const n=nearestStop(ll);if(n)toast(tr(`离「${n.name}」${fmtKm(n.d)}`,`${fmtKm(n.d)} from ${n.name}`));
@@ -6782,6 +6912,97 @@ async function openSharedLink(){
   await importText(text,'shared');return true;
 }
 addEventListener('hashchange',()=>{if(/^#trip=/.test(location.hash))openSharedLink();});
+/* ================= send a trip to another device by QR code ================= */
+/* A trip packed for a share link is usually 3–13 KB, more than one QR code that a phone reads off a screen. So the
+   sender shows a loop of codes, IT1/<session>/<k>/<n>/<part>, and Scan (Import tab) collects them in any order.
+   A trip small enough for one code is shown as its share link, which a phone camera can open on its own. The trip
+   keeps its id on the other device, so sending it again updates that copy instead of adding another. */
+const QR_PART=480,QR_FPS=6,QR_ONE=620;
+const libs={};
+function loadLib(src){return libs[src]||(libs[src]=new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>{delete libs[src];no(new Error('load '+src));};document.head.append(s);}));}
+async function qrFrames(id,packed){
+  const url=shareBase()+'#trip='+packed+'&id='+id;if(url.length<=QR_ONE)return [url];
+  const p=id+'~'+packed,n=Math.ceil(p.length/QR_PART),sid=Math.random().toString(36).slice(2,6);
+  return [...Array(n)].map((_,k)=>`IT1/${sid}/${k+1}/${n}/`+p.slice(k*QR_PART,(k+1)*QR_PART));}
+/* one code as rows of dark modules */
+function qrMatrix(text){const q=qrcode(0,'L');q.addData(text,'Byte');q.make();const n=q.getModuleCount(),m=new Uint8Array(n*n);
+  for(let r=0;r<n;r++)for(let c=0;c<n;c++)m[r*n+c]=q.isDark(r,c)?1:0;return {n,m};}
+function qrDraw(cv,{n,m}){const q=4,px=Math.max(2,Math.floor(cv.width/(n+q*2))),o=Math.floor((cv.width-px*n)/2),g=cv.getContext('2d');
+  g.fillStyle='#fff';g.fillRect(0,0,cv.width,cv.height);g.fillStyle='#111';
+  for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(m[r*n+c])g.fillRect(o+c*px,o+r*px,px,px);}
+let qrTimer=0;
+async function sendToDevice(){
+  if(!T||curId==='demo'){toast(tr('先存到我的行程','Save it to My trips first'),null,null,'off');return;}
+  let frames;try{await loadLib('lib/qrcode-generator-2.0.4.js');frames=(await qrFrames(curId,await packTrip(T))).map(qrMatrix);}
+  catch(e){toast(tr('无法生成二维码','Could not make the QR code'),null,null,'err');return;}
+  let box=$('#qrx');if(box)box.remove();
+  box=document.createElement('div');box.id='qrx';box.className='qrx';box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.setAttribute('aria-label',tr('传到另一台设备','Send to another device'));
+  box.innerHTML=`<div class="qrx-card"><canvas width="720" height="720" role="img" aria-label="${tr('二维码','QR code')}"></canvas>
+    <div class="qrx-n"${frames.length>1?'':' hidden'}><span class="trk"><i></i></span><span class="num"></span></div>
+    <p>${tr('在另一台设备上打开路书，导入 → 扫码','On the other device: Itinera → Import → Scan')}</p></div>
+    <div class="pv-bar"><button type="button" class="btn" id="qrxClose">${tr('关闭','Close')}</button></div>`;
+  document.body.append(box);const cv=box.querySelector('canvas'),bar=box.querySelector('.qrx-n i'),num=box.querySelector('.qrx-n .num');
+  let k=0;const step=()=>{qrDraw(cv,frames[k]);if(frames.length>1){bar.style.width=((k+1)/frames.length*100)+'%';num.textContent=`${k+1} / ${frames.length}`;}k=(k+1)%frames.length;};
+  step();clearInterval(qrTimer);if(frames.length>1)qrTimer=setInterval(step,1000/QR_FPS);
+  const close=()=>{clearInterval(qrTimer);box.remove();document.removeEventListener('keydown',esc,true);};
+  const esc=e=>{if(e.key==='Escape'){e.stopPropagation();close();}};document.addEventListener('keydown',esc,true);
+  box.addEventListener('click',e=>{if(e.target===box||e.target.id==='qrxClose')close();});$('#qrxClose').focus();
+}
+/* reading codes: parts are kept per session until all n are in; a share link (with or without &id) is a whole trip */
+function scanState(){return {sid:null,n:0,parts:[]};}
+function scanFeed(st,text){
+  let m=/^IT1\/(\w+)\/(\d+)\/(\d+)\/(.*)$/s.exec(text);
+  if(m){const k=+m[2],n=+m[3];if(!(n>0&&k>=1&&k<=n))return {bad:true};
+    if(st.sid!==m[1]||st.n!==n){st.sid=m[1];st.n=n;st.parts=Array(n).fill(null);}
+    st.parts[k-1]=m[4];const got=st.parts.filter(x=>x!=null).length;
+    if(got<n)return {got,n};const p=st.parts.join(''),i=p.indexOf('~');return {got,n,id:p.slice(0,i),packed:p.slice(i+1)};}
+  m=/#trip=([A-Za-z0-9_-]+)(?:&id=([A-Za-z0-9_-]+))?/.exec(text);
+  if(m)return {got:1,n:1,id:m[2]||null,packed:m[1]};
+  return {bad:true};}
+/* a trip that came in: the copy with the same id is updated (one tap undoes it), otherwise it is added */
+async function receiveTrip(id,packed){
+  let r;try{const x=extractJSON(await unpackTrip(packed));r=normalize(x.o);}catch(e){r=null;}
+  if(!r||r.E.length){toast(tr('二维码里的行程不完整','The trip in the QR code is incomplete'),null,null,'err');return false;}
+  const e=id&&store.trips.find(x=>x.id===id);
+  if(e){const prev=e.trip,pu=e.updated;e.trip=r.t;e.updated=Date.now();saveStore();openTrip(e.id);
+    toast(tr(`已更新「${r.t.title}」`,`Updated "${r.t.title}"`),()=>{const x=store.trips.find(y=>y.id===e.id);if(!x)return;x.trip=prev;x.updated=Math.max(pu,Date.now());saveStore();if(curId===e.id)openTrip(e.id);},'undo','ok');}
+  else{const nid=id&&/^[\w-]{4,40}$/.test(id)?id:uid();store.trips.push({id:nid,updated:Date.now(),trip:r.t});saveStore();openTrip(nid);
+    toast(tr(`已收到「${r.t.title}」`,`Received "${r.t.title}"`),null,null,'ok');}
+  return true;}
+let scanStop=null;
+async function scanOpen(){
+  if(!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)){toast(tr('这个浏览器不能用相机','This browser cannot use the camera'),null,null,'err');return;}
+  const box=document.createElement('div');box.id='scan';box.className='scan';box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.setAttribute('aria-label',tr('扫码','Scan'));
+  box.innerHTML=`<video playsinline muted></video><div class="scan-f" aria-hidden="true"></div>
+    <div class="scan-n" role="status" aria-live="polite"><span>${tr('对准二维码','Point at the QR code')}</span><i hidden><b></b></i></div>
+    <button type="button" class="scan-x" aria-label="${tr('关闭','Close')}" title="${tr('关闭','Close')}"><svg class="ico" viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg></button>`;
+  document.body.append(box);const video=box.querySelector('video'),msg=box.querySelector('.scan-n span'),bar=box.querySelector('.scan-n i'),fill=bar.querySelector('b');
+  let stream=null,live=true,raf=0,badAt=0;
+  const stop=()=>{live=false;cancelAnimationFrame(raf);if(stream)stream.getTracks().forEach(t=>t.stop());box.remove();document.removeEventListener('keydown',esc,true);scanStop=null;};
+  const esc=e=>{if(e.key==='Escape'){e.stopPropagation();stop();}};document.addEventListener('keydown',esc,true);
+  box.querySelector('.scan-x').onclick=stop;scanStop=stop;
+  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1280},height:{ideal:720}},audio:false});}
+  catch(e){stop();toast(tr('无法打开相机','Could not open the camera'),null,null,'err');return;}
+  if(!live){stream.getTracks().forEach(t=>t.stop());return;}
+  video.srcObject=stream;try{await video.play();}catch(e){}
+  /* the browser's own reader where there is one (Chrome on Android), jsQR elsewhere (Safari) */
+  let detect=null;
+  try{if('BarcodeDetector' in window&&(await BarcodeDetector.getSupportedFormats()).includes('qr_code')){const bd=new BarcodeDetector({formats:['qr_code']});detect=async()=>{const r=await bd.detect(video);return r.length?r[0].rawValue:null;};}}catch(e){}
+  if(!detect){try{await loadLib('lib/jsqr-1.4.0.js');}catch(e){stop();toast(tr('扫码组件没有加载，请联网后再试','The scanner did not load. Try again online.'),null,null,'err');return;}
+    const cv=document.createElement('canvas'),g=cv.getContext('2d',{willReadFrequently:true});
+    detect=async()=>{const w=video.videoWidth,h=video.videoHeight;if(!w)return null;const s=Math.min(w,h),z=Math.min(1,720/s);cv.width=cv.height=Math.round(s*z);
+      g.drawImage(video,(w-s)/2,(h-s)/2,s,s,0,0,cv.width,cv.height);const r=jsQR(g.getImageData(0,0,cv.width,cv.height).data,cv.width,cv.height,{inversionAttempts:'dontInvert'});return r?r.data:null;};}
+  const st=scanState();
+  const tick=async()=>{if(!live)return;let text=null;try{text=await detect();}catch(e){}
+    if(!live)return;
+    if(text){const r=scanFeed(st,text);
+      if(r.bad){if(Date.now()-badAt>2500){badAt=Date.now();msg.textContent=tr('这不是路书的二维码','This is not an Itinera QR code');}}
+      else if(r.packed!=null){if(navigator.vibrate)try{navigator.vibrate(20);}catch(_){}stop();await receiveTrip(r.id,r.packed);return;}
+      else{msg.textContent=tr(`已收到 ${r.got} / ${r.n}`,`Received ${r.got} of ${r.n}`);bar.hidden=false;fill.style.width=(r.got/r.n*100)+'%';}}
+    raf=requestAnimationFrame(tick);};
+  tick();
+}
+
 
 /* ================= now: on a day that is today, stops already passed fade and a line marks the time ================= */
 function markNow(){
@@ -7187,10 +7408,19 @@ function settingsHTML(){
   <button type="button" class="set-row" data-cur-pick="to">${SET_ICON.cur}<span class="sr-l">${tr('合计换算成','Show totals in')}</span><span class="sr-v">${curBadge(to)}<b>${to}</b></span>${SR_CHEV}</button>
   <button type="button" class="set-row" data-cur-pick="fav">${SET_ICON.star}<span class="sr-l">${tr('常用货币','Favourite currencies')}</span><span class="sr-v">${fav.length?`<span class="cb-stack">${fav.slice(0,3).map(curBadge).join('')}</span><b>${fav.length>3?tr(`${fav.slice(0,2).join('、')} 等 ${fav.length} 种`,`${fav.slice(0,2).join(', ')} +${fav.length-2}`):fav.join(lang==='en'?', ':'、')}</b>`:`<em>${tr('未设置','None')}</em>`}</span>${SR_CHEV}</button>
   </div>
+  <div class="set-card" id="tilesCard" hidden>
+  <div class="set-row set-tiles">${SET_ICON.map}<span class="sr-l">${tr('离线地图','Offline map')}</span><span class="sr-v"><em id="tilesN"></em></span><button type="button" class="set-clear" data-tiles-clear>${tr('清除','Clear')}</button></div>
+  </div>
 `;
 }
 function renderSettings(){const el=$('#paneSettings');if(!el||el.hidden)return;const f=document.activeElement,key=f&&el.contains(f)&&f.dataset&&(f.dataset.sv?`[data-sk="${f.dataset.sk}"][data-sv="${f.dataset.sv}"]`:f.dataset.curPick?`[data-cur-pick="${f.dataset.curPick}"]`:f.dataset.dock?`[data-dock="${f.dataset.dock}"]`:null);
-  el.innerHTML=settingsHTML();const n=key&&el.querySelector(key);if(n)n.focus({preventScroll:true});}
+  el.innerHTML=settingsHTML();const n=key&&el.querySelector(key);if(n)n.focus({preventScroll:true});tilesInfo();}
+/* map tiles kept by sw.js for offline use: shown in settings once there are some, with a way to drop them */
+const TILE_CACHE='itinera-tiles';
+async function tilesInfo(){const card=$('#tilesCard');if(!card||!window.caches)return;
+  try{if(!(await caches.keys()).includes(TILE_CACHE))return;const n=(await(await caches.open(TILE_CACHE)).keys()).length;if(!n)return;
+    let mb=null;try{const e=await navigator.storage.estimate();const u=e.usageDetails&&e.usageDetails.caches!=null?e.usageDetails.caches:e.usage;mb=u/1048576;}catch(_){}
+    $('#tilesN').textContent=mb!=null?tr(`约 ${mb<10?mb.toFixed(1):Math.round(mb)} MB`,`About ${mb<10?mb.toFixed(1):Math.round(mb)} MB`):tr(`${n} 块`,`${n} tiles`);card.hidden=false;}catch(e){}}
 function openSettings(){showHome('settings');}
 $('#paneSettings').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
@@ -7204,6 +7434,7 @@ $('#paneSettings').addEventListener('click',e=>{
   if(b.dataset.dock){const k=b.dataset.dock,o=dockBtns();lsSet(DOCK_KEY,JSON.stringify(DOCK_ALL.filter(x=>x===k?!o.includes(k):o.includes(x))));applyDock();renderSettings();return;}
   if(b.hasAttribute('data-dock-reset')){try{localStorage.removeItem(DOCK_KEY);}catch(_){}applyDock();renderSettings();return;}
   if(b.dataset.curPick){curPicker(b.dataset.curPick);return;}
+  if(b.hasAttribute('data-tiles-clear')){caches.delete(TILE_CACHE).then(()=>{const c=$('#tilesCard');if(c)c.hidden=true;toast(tr('已清除离线地图','Offline map cleared'),null,null,'ok');}).catch(()=>{});return;}
 });
 $('#paneSettings').addEventListener('keydown',e=>{if((e.key==='ArrowRight'||e.key==='ArrowLeft')&&e.target.matches('.set-seg button')){const bs=[...e.target.parentNode.children],i=bs.indexOf(e.target),n=bs[(i+(e.key==='ArrowRight'?1:bs.length-1))%bs.length];e.preventDefault();n.click();}});
 document.addEventListener('langchange',()=>renderSettings());
@@ -7211,7 +7442,7 @@ document.addEventListener('langchange',()=>renderSettings());
 /* ================= start ================= */
 /* for tests.html: the state that lives in let/const */
 window.__itinera={get pv(){return pv;},isMeal,realStops,catOf,get undoStack(){return undoStack;},get redoStack(){return redoStack;},get issOpen(){return issOpen;},get saveIssue(){return saveIssue;},get map(){initMap();return map;},get T(){return T;},set T(v){T=v;},get store(){return store;},set store(v){store=v;},get issues(){return issues;},get flags(){return flags;},get SAMPLES(){return SAMPLES;},MODE_KEYS,MODE_ICON,MODE_EMOJI,modeName,KINDS,get activeDay(){return activeDay;},isBackup:x=>isBackup(x),untouchedBlank:t=>untouchedBlank(t),defaultAddDay:(...a)=>defaultAddDay(...a),timeProblems:d=>timeProblems(d),shiftDay:(d,m)=>shiftDay(d,m),swapDays:(...a)=>swapDays(...a),insertDayAfter:(...a)=>insertDayAfter(...a),sortByTime:a=>sortByTime(a),removeDay:(...a)=>removeDay(...a),nextDay:d=>nextDay(d),fillDates:(a,b)=>fillDates(a,b),autoRange:d=>autoRange(d),tripPlaceName:t=>tripPlaceName(t),grip:(...a)=>grip(...a),optimizeOrder:(a,b)=>optimizeOrder(a,b),routeKm:(a,b)=>routeKm(a,b),packTrip:t=>packTrip(t),unpackTrip:c=>unpackTrip(c),ownMatches:q=>ownMatches(q),exportObj:t=>exportObj(t)};
-loadStore();applyI18n();renderTrips();$('#ver').textContent=VERSION;setHomeTab(store.trips.length?'gallery':'import');applyTheme();openSharedLink();
+loadStore();keepStorage();applyI18n();renderTrips();$('#ver').textContent=VERSION;setHomeTab(store.trips.length?'gallery':'import');applyTheme();openSharedLink();
 /* phones: typing in the sheet opens it fully so the keyboard does not cover the field */
 $('#side').addEventListener('focusin',e=>{
   if(!mob.matches||sheet==='full')return;

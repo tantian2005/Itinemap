@@ -1089,6 +1089,88 @@ async function run(W){
       ok(W.getComputedStyle(dot.querySelector('.me-cone')).display==='block','有朝向时显示扇形');dot.remove();}
     W.showHome();I.T=keep;I.store=keepStore;if(keepM==null)W.localStorage.removeItem('itinmap.dmore');else W.localStorage.setItem('itinmap.dmore',keepM);}
 
+  group('住宿按晚');
+  {const keep=I.T,keepStore=I.store;
+    const t=trip({ap:P('机场',49.0097,2.5479,'transport'),h:P('酒店',48.86,2.34,'hotel'),g:P('另一家',48.87,2.35,'hotel'),a:P('A',48.861,2.342),b:P('B',48.8625,2.344),c:P('C',48.87,2.37)},
+      [{date:'',title:'',stops:[{place:'ap',time:'',leg:''},{place:'a',time:'',leg:''}]},
+       {date:'',title:'',stops:[{place:'b',time:'',leg:''}]},
+       {date:'',title:'',stops:[{place:'c',time:'',leg:''},{meal:'lunch',time:'',end:''}]},
+       {date:'',title:'',stops:[{place:'a',time:'',leg:''},{place:'ap',time:'',leg:''}]}]);
+    I.store={trips:[{id:'nt',updated:1,trip:t}]};W.openTrip('nt');const T=()=>I.T,ids=d=>T().days[d].stops.map(s=>s.place||'meal');
+    W.insertBest(T().days[0],{place:'h',time:'',leg:''});
+    eq([ids(0),ids(1)],[['ap','a','h'],['h','b']],'酒店加到某天：当晚住那里，第二天从那里出发');
+    eq([0,1,2].map(i=>W.nightAt('h',i)),[2,0,0],'算出住了哪几晚');
+    W.setNight('h',1,true);W.setNight('h',2,true);
+    eq([ids(1),ids(2),ids(3)],[['h','b','h'],['h','c','meal','h'],['h','a','ap']],'连住三晚：中间每天首尾都是酒店，饭在回酒店之前');
+    T().days[1].stops[2].time='21:00';W.setNight('g',1,true);
+    eq([ids(1),ids(2)],[['h','b','g'],['g','c','meal','h']],'换一家住：那一晚的两站换成另一家');eq(T().days[1].stops[2].time,'21:00','换酒店时保留时间');
+    T().days[1].stops[1].leg='地铁';T().days[1].stops[1].mode='subway';W.setNight('g',1,false);
+    eq([ids(1),ids(2)],[['h','b'],['c','meal','h']],'不住这一晚：去掉那天结尾和第二天开头');eq([T().days[1].stops[1].leg,T().days[1].stops[1].mode],['',undefined],'去掉结尾后上一站的交通清空');
+    W.insertBest(T().days[2],{place:'g',time:'',leg:''});ok(ids(2).filter(x=>x==='g').length===1&&ids(2).at(-1)==='h','已经住在别处的一天：加入的酒店当作白天的一站');
+    W.openPlace('h');const pills=W.document.querySelectorAll('[data-night]');
+    eq([...pills].map(b=>b.getAttribute('aria-pressed')),['true','false','true'],'地点详情里每晚一个按钮，住的那几晚按下');
+    ok(/2 晚|2 nights/.test(W.document.querySelector('.grp.nights').previousElementSibling.textContent),'标题写出住几晚');
+    pills[1].click();ok(W.nightAt('h',1)===2,'点按钮加上这一晚');W.undo();ok(W.nightAt('h',1)!==2,'一步撤销');
+    W.showHome();I.T=keep;I.store=keepStore;}
+
+  group('多个窗口同时打开');
+  {const keep=I.T,keepStore=I.store,LS=W.localStorage,K='itinmap.test',RK=K+'.rev',keepRaw=LS.getItem(K),keepRev=LS.getItem(RK);
+    const mk=(id,up,title)=>({id,updated:up,trip:{...trip({h:P('H',1,1)},[{date:'',title:'',stops:[{place:'h',time:'',leg:''}]}]),title}});
+    eq(W.mergeTrips([mk('a',5,'a'),mk('b',9,'mine'),mk('n',20,'new here')],[mk('b',12,'disk'),mk('c',30,'new there'),mk('d',3,'old')],10).map(e=>e.trip.title),
+      ['disk','new there','new here'],'合并：同一个行程留后改的，两边新加的都留，一边删掉的不再出现');
+    I.store={trips:[mk('a',1,'A'),mk('b',1,'B')]};W.saveStore();
+    const other=JSON.parse(LS.getItem(K));other.trips[0].trip.title='A 在另一个窗口改了';other.trips[0].updated=Date.now()+5;LS.setItem(K,JSON.stringify(other));LS.setItem(RK,'x1');
+    W.openTrip('b');W.commit(()=>{I.T.title='B 在这里改了';});
+    const disk=JSON.parse(LS.getItem(K));eq(disk.trips.map(e=>e.trip.title),['A 在另一个窗口改了','B 在这里改了'],'没收到通知时保存也不会盖掉另一个窗口的修改');
+    disk.trips[1].trip.title='B 又在另一个窗口改了';disk.trips[1].updated=Date.now()+9;LS.setItem(K,JSON.stringify(disk));LS.setItem(RK,'x2');
+    const n=I.undoStack.length;W.document.body.dispatchEvent(new W.PointerEvent('pointerdown',{bubbles:true}));
+    eq(I.T.title,'B 又在另一个窗口改了','打开的行程换成另一个窗口改后的');ok(I.undoStack.length===n+1,'同步算一步，可以撤销');
+    W.undo();eq(I.T.title,'B 在这里改了','撤销回到这个窗口的版本');
+    const d2=JSON.parse(LS.getItem(K));d2.trips=d2.trips.filter(e=>e.id!=='b');LS.setItem(K,JSON.stringify(d2));LS.setItem(RK,'x3');W.syncStore();
+    ok(!W.document.body.classList.contains('in-app'),'另一个窗口删掉了这个行程：回到首页');
+    if(keepRaw==null)LS.removeItem(K);else LS.setItem(K,keepRaw);if(keepRev==null)LS.removeItem(RK);else LS.setItem(RK,keepRev);W.loadStore();
+    I.T=keep;I.store=keepStore;}
+
+  group('扫码传到另一台设备');
+  {const keep=I.T,keepStore=I.store;
+    await W.loadLib('lib/qrcode-generator-2.0.4.js');await W.loadLib('lib/jsqr-1.4.0.js');
+    const big=W.normalize(JSON.parse(doc.querySelector(I.SAMPLES.find(x=>x.id==='usa').zh).textContent)).t,packed=await I.packTrip(big);
+    const fr=await W.qrFrames('trip42',packed);ok(fr.length>5&&fr.every(f=>f.length<=520),'大行程分成多张码，每张不长',fr.length+' 张');
+    const cv=doc.createElement('canvas');cv.width=cv.height=720;const g=cv.getContext('2d');
+    const read=f=>{W.qrDraw(cv,W.qrMatrix(f));const r=W.jsQR(g.getImageData(0,0,720,720).data,720,720);return r&&r.data;};
+    const got=fr.map(read);eq(got.filter((x,i)=>x!==fr[i]).length,0,'每张码都能读回原文');
+    const st=W.scanState();let last=null;[...got.keys()].reverse().concat([0]).forEach(i=>{last=W.scanFeed(st,got[i]);});
+    eq([last.id,last.packed===packed],['trip42',true],'不按顺序、有重复也能拼回整个行程');
+    ok(W.scanFeed(W.scanState(),'hello').bad,'别的二维码认出来不是路书的');
+    const small=await I.packTrip(trip({a:P('A',1,1)},[{date:'',title:'',stops:[{place:'a',time:'',leg:''}]}]));
+    const one=await W.qrFrames('s1',small);ok(one.length===1&&/#trip=.+&id=s1$/.test(one[0]),'小行程只有一张码，是带 id 的分享链接',one[0]);
+    eq((r=>[r.id,r.packed===small])(W.scanFeed(W.scanState(),one[0])),['s1',true],'扫分享链接也能收到');
+    I.store={trips:[]};await W.receiveTrip('trip42',packed);
+    ok(I.store.trips.length===1&&I.store.trips[0].id==='trip42'&&I.T.title===big.title,'收到后存成新行程并打开，id 和发送方一样');
+    big.title='改过的标题';await W.receiveTrip('trip42',await I.packTrip(big));
+    ok(I.store.trips.length===1&&I.T.title==='改过的标题','再传一次是更新同一个行程，不会多出一份');
+    ok(!await W.receiveTrip('x','zAAAA'),'坏数据不会建出空行程');
+    W.showHome();I.T=keep;I.store=keepStore;}
+
+  group('编辑时只重绘改动的部分');
+  {const keep=I.T,keepStore=I.store,app=doc.querySelector('#app');
+    const t=W.normalize(JSON.parse(doc.querySelector(I.SAMPLES.find(x=>x.id==='paris').zh).textContent)).t;
+    I.store={trips:[{id:'pf',updated:1,trip:t}]};W.openTrip('pf');const map=I.map;
+    const sec=i=>doc.querySelector(`#panel section.day[data-sec="${i}"]`),chips=doc.querySelector('#chips').firstElementChild;
+    const s0=sec(0),s1=sec(1),mkEl=()=>doc.querySelector('#map .leaflet-marker-pane .leaflet-marker-icon'),mk=mkEl();
+    W.commit(()=>{I.T.days[1].stops[1].note='改了备注';});
+    ok(sec(0)===s0&&sec(1)!==s1,'改第 2 天的备注：只换第 2 天，第 1 天还是原来的节点');
+    ok(/改了备注/.test(sec(1).textContent),'新的第 2 天显示改后的内容');
+    ok(doc.querySelector('#chips').firstElementChild===chips,'日期标签没变时不重画');
+    ok(mk&&mkEl()===mk,'只改备注时地图标记不重画');
+    W.commit(()=>{const st=I.T.days[1].stops;[st[1],st[2]]=[st[2],st[1]];});
+    ok(mkEl()!==mk,'调换顺序后地图重画');
+    W.commit(()=>{I.T.days.splice(0,1);});
+    eq([...doc.querySelectorAll('#panel section.day')].map(x=>x.dataset.sec),['0','1'],'删掉一天后各天的编号跟着变');
+    ok(doc.querySelectorAll('#panel > *').length===new Set([...doc.querySelectorAll('#panel > *')]).size&&!doc.querySelector('#panel section.day[data-sec="2"]'),'没有留下多余的块');
+    W.openPlace(Object.keys(I.T.places)[0]);W.closePlace();ok(sec(0)&&sec(1),'从地点详情回到列表，列表完整');
+    W.showHome();I.T=keep;I.store=keepStore;}
+
   group('官方攻略');
   for(const sm of I.SAMPLES)for(const L of ['zh','en']){
     const name=`${sm.id}（${L}）`;let r;
