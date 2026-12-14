@@ -3,3 +3,5 @@
 Thumbs.db
 # private working notes
 docs/
+__pycache__/
+node_modules/

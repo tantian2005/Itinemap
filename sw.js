@@ -1,8 +1,11 @@
 /* Offline first: every start opens from the cache at once, whatever the network is doing, so a slow or flaky
    connection never leaves a white screen. The page (index.html, manifest) is refreshed in the background; when it
    changed, open pages are told so they can offer a reload. Files with fixed content (lib/, fonts/, icons/) come
-   straight from the cache. Map tiles and search are not cached. */
+   straight from the cache. Map tiles that have been looked at are kept (TILES, newest 3000, about 100 MB) so a map seen at home
+   still shows with no signal on the trip; nothing is downloaded ahead. Search is not cached. */
 var CACHE = 'itinera-v35';
+var TILES = 'itinera-tiles', TILE_MAX = 3000, TILE_FRESH = 7 * 864e5;
+var TILE_HOST = /(^|\.)tile\.openstreetmap\.(org|fr)$|^server\.arcgisonline\.com$/;
 var ASSETS = ['./', 'index.html', 'manifest.webmanifest', 'icons/favicon-32.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png',
   'lib/leaflet-1.9.4.js', 'lib/leaflet-1.9.4.css', 'fonts/barlow-condensed-500.woff2', 'fonts/barlow-condensed-600.woff2', 'fonts/barlow-condensed-700.woff2'];
 self.addEventListener('install', function (e) {
@@ -10,7 +13,7 @@ self.addEventListener('install', function (e) {
 });
 self.addEventListener('activate', function (e) {
   e.waitUntil(caches.keys().then(function (keys) {
-    return Promise.all(keys.filter(function (k) { return k !== CACHE; }).map(function (k) { return caches.delete(k); }));
+    return Promise.all(keys.filter(function (k) { return k !== CACHE && k !== TILES; }).map(function (k) { return caches.delete(k); }));
   }).then(function () { return self.clients.claim(); }));
 });
 /* the app has one page: every navigation is the cached './' (index.html as a fallback) */
@@ -19,8 +22,38 @@ function cached(req, key, mine) {
     return hit || (req.mode === 'navigate' ? caches.match('index.html') : undefined);
   });
 }
+/* a tile: from the cache while it is under a week old; otherwise from the network (kept for next time), and the
+   cached one, however old, when there is no network. Tiles are fetched with CORS so the cache stores real sizes
+   (an opaque response counts as megabytes against the quota); a server that refuses CORS is used directly, uncached. */
+var noCors = {}, puts = 0;
+function trimTiles(c) {
+  if (++puts % 50) return Promise.resolve();
+  return c.keys().then(function (ks) { return Promise.all(ks.slice(0, Math.max(0, ks.length - TILE_MAX)).map(function (k) { return c.delete(k); })); });
+}
+function tile(e, req, host) {
+  if (noCors[host]) return fetch(req);
+  return caches.open(TILES).then(function (c) {
+    return c.match(req.url).then(function (hit) {
+      if (hit && Date.now() - (+hit.headers.get('x-at') || 0) < TILE_FRESH) return hit;
+      return fetch(req.url, { mode: 'cors', credentials: 'omit' }).then(function (res) {
+        if (!res.ok) return hit || res;
+        return res.blob().then(function (b) {
+          var h = new Headers(); h.set('content-type', res.headers.get('content-type') || 'image/png'); h.set('x-at', String(Date.now()));
+          var keep = new Response(b, { status: 200, headers: h });
+          e.waitUntil(c.put(req.url, keep.clone()).then(function () { return trimTiles(c); }).catch(function () {}));
+          return keep;
+        });
+      }, function () {
+        if (hit) return hit;
+        /* no CORS from this server (or no network): the plain request still shows the tile when online */
+        return fetch(req).then(function (res) { if (res.type === 'opaque') noCors[host] = true; return res; });
+      });
+    });
+  });
+}
 self.addEventListener('fetch', function (e) {
   var req = e.request, u = new URL(req.url);
+  if (req.method === 'GET' && TILE_HOST.test(u.hostname)) { e.respondWith(tile(e, req, u.hostname)); return; }
   /* own files (Leaflet and the fonts are served from this site); cdnjs is kept for pages cached by older versions */
   var mine = u.origin === location.origin, lib = u.hostname === 'cdnjs.cloudflare.com';
   if (req.method !== 'GET' || !(mine || lib)) return;
