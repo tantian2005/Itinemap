@@ -851,6 +851,20 @@ async function run(W){
     W.undoTo(2);eq([I.T.title,I.T.days[0].stops[1].time,I.T.days[0].stops[1].note],['t','10:00','n'],'跳回两步之前');eq(I.redoStack.length,2,'跳过的两步可以重做');
     W.redo();W.redo();eq([I.T.title,I.T.days[0].stops[1].time],['巴黎','10:30'],'重做回来');
     ok(W.histList().length<=20,'最多 20 步');
+    /* history panel: every state from opening, the undone ones still listed */
+    W.undo();{const H=W.histRows();eq(H.cur,H.rows.length-2,'当前一步在倒数第二行，撤销的一步排在下面');ok(H.rows[0].k==='open'&&H.rows[H.rows.length-1].fut,'第一行是打开时，撤销的步骤标成未来',JSON.stringify(H.rows.map(r=>r.l)));}
+    doc.querySelector('#undo').dispatchEvent(new W.MouseEvent('contextmenu',{bubbles:true,cancelable:true}));
+    const hp=doc.querySelector('#hist');ok(hp&&!hp.hidden,'右键撤销按钮打开历史面板');
+    ok(doc.querySelectorAll('#hist .hp-r.fut').length===1&&doc.querySelector('#hist .hp-r.on'),'面板里撤销过的一步变灰，当前一步高亮');
+    const n0=I.undoStack.length;doc.querySelector('#hist .hp-r[data-t="0"]').click();eq([I.undoStack.length,I.T.title],[0,'t'],'点第一行回到打开时');
+    eq(doc.querySelectorAll('#hist .hp-r.fut').length,n0+1,'回到开头后后面的步骤都还在');
+    doc.querySelector(`#hist .hp-r[data-t="${n0+1}"]`).click();eq(I.T.title,'巴黎','点最后一行一次前进到最新');
+    doc.querySelector('#hist .hp-r[data-t="1"]').click();doc.querySelector('#hist .hp-l .hp-r.on').dispatchEvent(new W.KeyboardEvent('keydown',{key:'ArrowDown',bubbles:true}));eq(I.undoStack.length,2,'方向键在历史里一步步走');
+    W.commit(()=>{I.T.days[0].stops[0].note='x';});ok(!doc.querySelector('#hist .hp-r.fut')&&!I.redoStack.length,'新改动之后，灰掉的步骤消失');
+    ok(doc.querySelector('#hist .hp-r.on .hp-i svg'),'每一步有图标');eq(W.histKind({l:'删除「卢浮宫」'}),'del','删除用垃圾桶图标');eq(W.histKind({l:'另一个窗口的修改'}),'sync','别的窗口同步过来的一步有自己的图标');
+    doc.querySelector('#hist [data-hp="x"]').click();ok(doc.querySelector('#undo').getAttribute('aria-expanded')==='false','关闭按钮收起面板');
+    doc.querySelector('#panel').dispatchEvent(new W.KeyboardEvent('keydown',{key:'h',bubbles:true}));ok(doc.querySelector('#undo').getAttribute('aria-expanded')==='true','按 H 打开历史');
+    doc.querySelector('#panel').dispatchEvent(new W.KeyboardEvent('keydown',{key:'h',bubbles:true}));ok(doc.querySelector('#undo').getAttribute('aria-expanded')==='false','再按 H 收起');
     ok(/添加一天|Add a day/.test(W.diffLabel({title:'a',dateRange:'',places:{},days:[{stops:[]}]},{title:'a',dateRange:'',places:{},days:[{stops:[]},{stops:[]}]})),'看不出说明时从改动推出');
     /* saving */
     const set=W.Storage.prototype.setItem;W.Storage.prototype.setItem=function(k,v){if(k==='itinmap.test')throw new Error('quota');return set.call(this,k,v);};
