@@ -91,7 +91,7 @@
 python -m http.server 8000
 ```
 
-然后打开 <http://localhost:8000/>。Leaflet 和字体都在仓库里，只有底图和地点搜索需要联网。打开 <http://localhost:8000/tests.html> 可以跑回归测试。
+然后打开 <http://localhost:8000/>。Leaflet 和字体都在仓库里，只有底图和地点搜索需要联网。打开 <http://localhost:8000/tests.html> 可以跑回归测试；命令行里用 `node tools/run_tests.mjs`（需要 Playwright）和 `python tools/lint.py`，GitHub Actions 每次提交也会跑。
 
 也可以直接双击 `index.html` 打开。底图加载失败时会自动改用 Esri 的街道底图。
 

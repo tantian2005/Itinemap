@@ -95,7 +95,7 @@ It is a static page with everything in `index.html`, and no build step:
 python -m http.server 8000
 ```
 
-Then open <http://localhost:8000/>. Leaflet and the fonts are in the repository; only the base map and place search need a connection. Open <http://localhost:8000/tests.html> to run the regression tests.
+Then open <http://localhost:8000/>. Leaflet and the fonts are in the repository; only the base map and place search need a connection. Open <http://localhost:8000/tests.html> to run the regression tests; from the command line use `node tools/run_tests.mjs` (needs Playwright) and `python tools/lint.py`, which GitHub Actions also runs on every push.
 
 You can also open `index.html` directly. If the base map does not load, the page switches to Esri's street map.
 

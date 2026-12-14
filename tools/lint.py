@@ -2,19 +2,20 @@
 """Repository rules that a machine can check. CI runs this on every push and pull request.
 
     python tools/lint.py                 file checks
-    python tools/lint.py --base REF      also checks the commits and the version bump since REF
+    python tools/lint.py --base REF      compare with REF (default: the merge base with origin/main, when there is one):
+                                         limits only get stricter, VERSION and CACHE move together, agent commits use noreply
 
 Each check prints what broke and how to fix it. A RATCHET number may only go down: when you remove some of
 those, lower the number here in the same commit.
 """
-import io, os, re, subprocess, sys
+import ast, io, os, re, subprocess, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 HAN = re.compile(r'[㐀-鿿]')
 # Raw values still in the CSS from before the design tokens. New CSS uses the tokens, so these may only go down.
 RATCHET = {'raw transition/animation durations': 78, 'gradients': 29, 'inset box-shadows': 21}
 # Root instructions for agents. Anything a check can catch belongs in a check, not here.
-AGENT_DOCS_MAX = {'AGENTS.md': 1600}
+AGENT_DOCS_MAX = {'AGENTS.md': 1024}
 
 errors, warnings = [], []
 
@@ -78,7 +79,39 @@ def check_files():
         if 'older than' in line or 'check again' in line: warnings.append('guides: ' + line.strip())
 
 
+def limits(lint_src, tests_src):
+    m = lambda pat, src: re.search(pat, src or '')
+    out = {}
+    for name in ('RATCHET', 'AGENT_DOCS_MAX'):
+        x = m(name + r' = (\{[^}]*\})', lint_src)
+        if x: out[name] = ast.literal_eval(x.group(1))
+    x = m(r'const MIN_HIT = (\d+)', tests_src)
+    if x: out['MIN_HIT'] = int(x.group(1))
+    x = m(r'const TOUCH_KNOWN = new Set\((\[[^\]]*\])', tests_src)
+    if x: out['TOUCH_KNOWN'] = set(ast.literal_eval(x.group(1)))
+    return out
+
+
+def check_stricter(base):
+    def show(f):
+        r = subprocess.run(['git', 'show', f'{base}:{f}'], cwd=ROOT, capture_output=True, text=True)
+        return r.stdout if r.returncode == 0 else ''
+    old = limits(show('tools/lint.py'), show('tools/run_tests.mjs'))
+    new = limits(read('tools/lint.py'), read('tools/run_tests.mjs'))
+    for name in ('RATCHET', 'AGENT_DOCS_MAX'):
+        for k, v in old.get(name, {}).items():
+            if k not in new.get(name, {}) or new[name][k] > v:
+                errors.append(f'{name}[{k!r}] went from {v} to {new.get(name, {}).get(k)}: checks may only get stricter. '
+                              'Fix the code instead, or ask the user before loosening a check')
+    if 'MIN_HIT' in old and new.get('MIN_HIT', 0) < old['MIN_HIT']:
+        errors.append(f"MIN_HIT went down from {old['MIN_HIT']}: checks may only get stricter")
+    added = new.get('TOUCH_KNOWN', set()) - old.get('TOUCH_KNOWN', set())
+    if 'TOUCH_KNOWN' in old and added:
+        errors.append(f'TOUCH_KNOWN gained {sorted(added)}: grow the hit area instead of listing the control')
+
+
 def check_since(base):
+    check_stricter(base)
     old_v = re.search(r"const VERSION='([^']*)'", git('show', f'{base}:index.html'))
     old_c = re.search(r"var CACHE = '([^']*)'", git('show', f'{base}:sw.js'))
     new_v = re.search(r"const VERSION='([^']*)'", read('index.html'))
@@ -97,7 +130,11 @@ def check_since(base):
 def main():
     html = read('index.html')
     check_css(html); check_text(html); check_files()
-    if '--base' in sys.argv: check_since(sys.argv[sys.argv.index('--base') + 1])
+    base = sys.argv[sys.argv.index('--base') + 1] if '--base' in sys.argv else None
+    if not base:  # default: what this branch adds on top of origin/main
+        r = subprocess.run(['git', 'merge-base', 'HEAD', 'origin/main'], cwd=ROOT, capture_output=True, text=True)
+        base = r.stdout.strip() if r.returncode == 0 else None
+    if base: check_since(base)
     for w in warnings: print('warning:', w)
     for e in errors: print('error:', e)
     print(f'{len(errors)} errors, {len(warnings)} warnings')

@@ -1,6 +1,6 @@
 # 真机验收清单
 
-每次较大的改动后，在真机上逐项过一遍。发现问题当场修，修完的规律写进 AGENTS.md。浏览器模拟复现不了的问题（尤其是 iOS 主屏幕 App），先加测量再改。
+每次较大的改动后，在真机上逐项过一遍。发现问题当场修，修完的规律能自动检查的写成测试（`tests.html`、`tools/lint.py`），不能的才记下来。浏览器模拟复现不了的问题（尤其是 iOS 主屏幕 App），先加测量再改。
 
 设备：iPhone（Safari 和主屏幕 App）、iPad（竖屏和横屏）、安卓手机（Chrome）、Windows（Edge、Chrome，也试一次直接双击 `index.html` 打开）、Mac（Safari）。
 

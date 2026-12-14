@@ -21,7 +21,7 @@
 <link rel="preload" href="fonts/barlow-condensed-600.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 :root{
-  /* design tokens (see DESIGN.md): radius scale, spacing on a 4 px grid, motion */
+  /* design tokens: radius scale, spacing on a 4 px grid, motion (tools/lint.py keeps raw values out) */
   --r-xs:6px;--r-s:8px;--r-m:10px;--r-l:12px;--r-xl:14px;--r-2xl:16px;--r-3xl:22px;--r-pill:999px;
   --sp-1:4px;--sp-2:8px;--sp-3:12px;--sp-4:16px;--sp-5:20px;--sp-6:24px;
   --dur-1:.15s;--dur-2:.22s;--dur-3:.32s;--ease-out:cubic-bezier(.2,.8,.2,1);
@@ -194,7 +194,7 @@ h1.brand{margin:0;font-size:22px}
 .dropzone{position:fixed;inset:0;z-index:5000;background:color-mix(in srgb,var(--accent) 22%,transparent);display:flex;align-items:center;justify-content:center;pointer-events:none}
 .dropzone div{background:var(--panel);border:2px dashed var(--accent);border-radius:var(--r-xl);padding:26px 34px;font-size:17px;font-weight:600;box-shadow:var(--shadow)}
 /* iOS home-screen app: the home page must be taller than the screen, or iOS shortens the page and the bottom bar
-   floats above the bottom (see AGENTS.md) */
+   floats above the bottom (see the iOS home-screen app note at fitApp) */
 html.iosapp body:not(.in-app) .home{min-height:calc(100vh + 1px);min-height:calc(100lvh + 1px)}
 /* tablets (portrait) get the phone layout with the sheet floating at the left, so the map stays visible beside it */
 @media (min-width:601px) and (max-width:820px){
@@ -5378,8 +5378,11 @@ function centerOn(id){const p=T.places[id];if(!map||!p)return;centerLL([p.lat,p.
 
 /* ================= iOS home-screen app: full height ================= */
 /* With the translucent status bar, iOS makes the page no taller than its document and draws nothing below that.
-   The trip view's document is kept screen-tall in CSS (see AGENTS.md); here the trip view is sized to the tallest of
-   innerHeight, 100lvh and (when the gap looks like the status bar) the screen height. */
+   The trip view's document is kept screen-tall + 1px in CSS (html.iosapp body.in-app); here the trip view is sized to the
+   tallest of innerHeight, 100lvh and (when the gap looks like the status bar) the screen height.
+   Tried and useless (0.3.2–0.3.10): only extending the panel; a transform on body; only 1px more scroll; dropping
+   black-translucent (users rejected the white status bar). Desktop emulation can't reproduce this: add a temporary
+   measuring box, get a real-device screenshot, change by the numbers. A changed status-bar meta needs the icon re-added. */
 const IOSAPP=(/iPhone|iPod|iPad/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1))&&(navigator.standalone===true||matchMedia('(display-mode: standalone)').matches);
 const probe=css=>{const e=document.createElement('div');e.style.cssText='position:fixed;top:0;left:0;width:0;visibility:hidden;pointer-events:none;'+css;document.body.appendChild(e);return e;};
 const lvhP=probe('height:100lvh'),stP=probe('padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)');
