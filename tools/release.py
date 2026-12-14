@@ -4,8 +4,8 @@
     python tools/release.py 0.4.3            bump, commit, tag, push, then wait until the live site shows it
     python tools/release.py 0.4.3 --no-push  bump, commit and tag only
 
-It raises VERSION in index.html and CACHE in sw.js together, checks the guides, commits every change as
-"Itinera <version>" and tags it v<version>. Open tests.html in a browser first: it must show everything passing.
+It runs tools/lint.py and tools/run_tests.mjs (both must pass), raises VERSION in index.html and CACHE in sw.js
+together, commits every change as "Itinera <version>" and tags it v<version>.
 """
 import io, os, re, subprocess, sys, time, urllib.request
 
@@ -35,7 +35,8 @@ def main():
     if git('tag', '-l', f'v{v}', capture=True): sys.exit(f'v{v} already exists')
     if git('rev-parse', '--abbrev-ref', 'HEAD', capture=True) != 'main': sys.exit('not on main')
 
-    subprocess.run([sys.executable, os.path.join(ROOT, 'tools', 'guides.py'), '--check'], check=True)
+    for cmd in ([sys.executable, os.path.join(ROOT, 'tools', 'lint.py')], ['node', os.path.join(ROOT, 'tools', 'run_tests.mjs')]):
+        if subprocess.run(cmd, cwd=ROOT).returncode: sys.exit('checks failed: not releasing')
     old = sub('index.html', r"const VERSION='[^']*';", f"const VERSION='{v}';")
     cache = re.search(r"itinera-v(\d+)", io.open(os.path.join(ROOT, 'sw.js'), encoding='utf-8').read())
     sub('sw.js', r"var CACHE = 'itinera-v\d+';", f"var CACHE = 'itinera-v{int(cache.group(1)) + 1}';")
