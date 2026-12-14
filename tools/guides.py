@@ -3,6 +3,7 @@
 
     python tools/guides.py          check the guides and write them into index.html (guide-* blocks and SAMPLES)
     python tools/guides.py --check  only check
+    python tools/guides.py --verify check, and fail if index.html differs from what this file writes
 
 Rules every guide follows: it arrives and leaves through the same transport hub; every day starts and ends at
 where you sleep; coordinates are checked with tools/verify_guides.py; only prices that are certain are written.
@@ -825,9 +826,7 @@ def check():
     return out
 
 
-def write(out):
-    p = os.path.join(ROOT, 'index.html')
-    s = io.open(p, encoding='utf-8', newline='').read()
+def render(s, out):
     nl = '\r\n' if '\r\n' in s[:3000] else '\n'
     old = re.findall(r'<script type="application/json" id="guide-[^"]*">.*?</script>\r?\n?', s, re.S)
     assert old, 'no guide-* blocks found in index.html'
@@ -838,11 +837,21 @@ def write(out):
     s = s[:first] + ''.join(f'<script type="application/json" id="guide-{k}">{js(v)}</script>{nl}' for k, v in out.items()) + s[first:]
     i = s.index('const SAMPLES=['); j = s.index('];', i) + 2
     meta = ','.join("{id:'%s',zh:'#guide-%s-zh',en:'#guide-%s-en',area:['%s','%s']}" % (g['id'], g['id'], g['id'], *g['area']) for g in G)
-    s = s[:i] + 'const SAMPLES=[' + meta + '];' + s[j:]
-    io.open(p, 'w', encoding='utf-8', newline='').write(s)
+    return s[:i] + 'const SAMPLES=[' + meta + '];' + s[j:]
+
+
+def main():
+    out = check()
+    if '--check' in sys.argv: return
+    p = os.path.join(ROOT, 'index.html')
+    s = io.open(p, encoding='utf-8', newline='').read()
+    s2 = render(s, out)
+    if '--verify' in sys.argv:
+        if s2 != s: sys.exit('index.html guides differ from tools/guides.py: edit tools/guides.py, then run python tools/guides.py')
+        print('index.html guides match tools/guides.py'); return
+    io.open(p, 'w', encoding='utf-8', newline='').write(s2)
     print('written to index.html:', len(out), 'guide blocks')
 
 
 if __name__ == '__main__':
-    out = check()
-    if '--check' not in sys.argv: write(out)
+    main()

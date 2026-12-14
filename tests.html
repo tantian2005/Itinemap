@@ -990,6 +990,32 @@ async function run(W){
     ok(t.days.every((d,i)=>i===t.days.length-1||kind(d.stops.at(-1).place)==='hotel'),name+'：每天回到住处');
     ok(Object.values(t.places).every(p=>Math.abs(p.lat)<=90&&Math.abs(p.lng)<=180&&!(p.lat===0&&p.lng===0)),name+'：坐标有效');
   }
+  group('设计规范：机器能查的部分');
+  {const keep=I.T,app=doc.querySelector('#app'),hid=app.hidden;
+    const sm=I.SAMPLES[0];I.T=W.normalize(JSON.parse(doc.querySelector(sm.zh).textContent)).t;app.hidden=false;W.derive();W.renderAll();
+    const named=el=>(el.textContent||'').trim()||el.getAttribute('aria-label')||el.getAttribute('title')||el.getAttribute('aria-labelledby');
+    const nameless=[...doc.querySelectorAll('button,[role=button],a[href],select,input:not([type=hidden]),textarea')]
+      .filter(el=>!el.hidden&&!named(el)&&!el.placeholder&&!(el.labels&&el.labels.length)&&!el.closest('[aria-hidden=true]'))
+      .map(el=>el.outerHTML.slice(0,90));
+    eq(nameless,[],'每个按钮、链接和输入框都有名字（文字、aria-label 或 title）');
+    const glass=[...doc.querySelectorAll('.glass,.menu,#app .tbar')].map(el=>[el,W.getComputedStyle(el)]);
+    ok(glass.length>0,'找到浮在地图上的玻璃控件');
+    eq(glass.filter(([,c])=>c.backgroundImage!=='none').map(([e])=>e.className),[],'玻璃控件没有渐变');
+    eq(glass.filter(([,c])=>/inset/.test(c.boxShadow)).map(([e])=>e.className),[],'玻璃控件没有内侧高光');
+    const blurred=c=>c.boxShadow==='none'?0:c.boxShadow.split(/,(?![^(]*\))/).filter(x=>{const n=(x.replace(/rgba?\([^)]*\)/,'').match(/-?[\d.]+px/g)||[]);return parseFloat(n[2]||0)>0;}).length;
+    eq(glass.filter(([,c])=>blurred(c)>1).map(([e])=>e.className),[],'玻璃控件只有一层投影（1px 细边可以用 0 0 0 1px 的阴影画）');
+    const hex=v=>{v=v.trim();const m=v.match(/^#([0-9a-f]{6})$/i);return m?[0,2,4].map(i=>parseInt(m[1].slice(i,i+2),16)/255):null;};
+    const lum=c=>{c=c.map(x=>x<=.03928?x/12.92:((x+.055)/1.055)**2.4);return .2126*c[0]+.7152*c[1]+.0722*c[2];};
+    const cr=(a,b)=>{const x=lum(hex(a)),y=lum(hex(b));return (Math.max(x,y)+.05)/(Math.min(x,y)+.05);};
+    const root=doc.documentElement,th=root.getAttribute('data-theme');
+    for(const mode of ['light','dark']){root.setAttribute('data-theme',mode);const v=k=>W.getComputedStyle(root).getPropertyValue(k);
+      const low=[];for(const f of ['--ink','--muted'])for(const b of ['--bg','--panel'])if(cr(v(f),v(b))<4.5)low.push(`${f}/${b} ${cr(v(f),v(b)).toFixed(2)}`);
+      eq(low,[],mode+'：正文和次要文字对比度不低于 4.5:1');
+      if(mode==='dark'){const lowM=[1,2,3,4,5,6,7].filter(n=>cr(v('--on-c'),v('--d'+n))<7).map(n=>`--d${n} ${cr(v('--on-c'),v('--d'+n)).toFixed(2)}`);
+        eq(lowM,[],'深色：地图标记上的数字对比度不低于 7:1');}}
+    if(th)root.setAttribute('data-theme',th);else root.removeAttribute('data-theme');
+    app.hidden=hid;I.T=keep;W.renderAll();}
+
   render();
 }
 
