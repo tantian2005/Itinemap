@@ -553,6 +553,19 @@ textarea.qi,textarea.fi{resize:none;overflow:hidden;line-height:1.5}
 .pv-dup:hover{background:color-mix(in srgb,var(--accent) 14%,transparent)}
 .pv-dup:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .pv-ttl{flex:1;min-width:0}
+.pv-info{display:flex;flex-direction:column;gap:7px;margin:-2px 6px 0}
+.pv-desc{margin:0;font-size:13px;line-height:1.45;color:var(--muted);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.pv-pis{display:flex;flex-wrap:wrap;gap:6px}
+.pi{display:inline-flex;align-items:center;gap:5px;max-width:100%;box-sizing:border-box;min-height:26px;padding:3px 9px;border-radius:var(--r-pill);font-size:12.5px;line-height:1.3;color:var(--ink);text-decoration:none;
+  background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.pi span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pi .ico{width:14px;height:14px;flex:none;color:var(--muted)}
+a.pi{color:var(--accent)}a.pi .ico{color:var(--accent)}
+a.pi:hover{background:color-mix(in srgb,var(--accent) 12%,transparent)}
+a.pi:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.pv-info.wait i{display:block;height:26px;width:55%;border-radius:var(--r-pill);background:color-mix(in srgb,var(--ink) 6%,transparent);animation:pvw calc(var(--dur-3)*4) ease-in-out infinite alternate}
+@keyframes pvw{to{opacity:.4}}
+@media (prefers-reduced-motion:reduce){.pv-info.wait i{animation:none}}
 .ms-card .pv-ttl .qi{width:100%;margin:0;padding:4px 6px;border:1px solid transparent;border-radius:var(--r-m);background:transparent;font-size:18px;font-weight:700;box-sizing:border-box}
 .ms-card .pv-ttl .qi:hover{border-color:var(--line)}
 .ms-card .pv-ttl .qi:focus{border-color:var(--accent);background:var(--field);outline:0}
@@ -5131,7 +5144,7 @@ async function nomSearch(q,box,live=()=>true,bounded=false){
     const again=e=>{if(!/timeout|abort/i.test(e.name+e.message)||!live())throw e;return run(4000);};
     pr=nomQ.then(()=>run(),()=>run()).catch(again);nomQ=pr.catch(()=>{});
   }
-  return (await pr).map(x=>{const z=nomItem(x);nameCache.set(lang+z.ref,z);const xt=x.extratags||{};return {...z,lat:+x.lat,lng:+x.lon,kind:kindFromOsm(x.category,x.type),wd:xt.wikidata||'',oh:xt.opening_hours||'',cuisine:xt.cuisine||'',imp:+x.importance||0};}).filter(x=>x.name);
+  return (await pr).map(x=>{const z=nomItem(x);nameCache.set(lang+z.ref,z);const xt=x.extratags||{};return {...z,lat:+x.lat,lng:+x.lon,kind:kindFromOsm(x.category,x.type),wd:xt.wikidata||'',oh:xt.opening_hours||'',cuisine:xt.cuisine||'',xt:pickXt(xt),imp:+x.importance||0};}).filter(x=>x.name);
 }
 /* the part of the map the user can see: on a phone the bottom sheet covers its lower part */
 function visBox(){
@@ -5451,7 +5464,7 @@ function renderCard(){
     <div class="pv-head"><div class="pv-ttl"><input class="qi" id="pvName" value="${esc(pv.name)}" placeholder="${tr('给这个地点起个名字','Name this place')}" aria-label="${tr('名称','Name')}">
       <div class="addr" title="${pv.lat.toFixed(5)}, ${pv.lng.toFixed(5)}">${esc(pv.addr||`${pv.lat.toFixed(4)}, ${pv.lng.toFixed(4)}`)}</div></div>
       <button type="button" class="pv-ic" data-ms="cancel" aria-label="${tr('取消','Cancel')}" title="${tr('取消','Cancel')}"><svg class="ico" viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg></button></div>
-    ${dupHTML()}<div class="seg kinds" role="group" aria-label="${tr('类型','Kind')}">${KINDS.map(k=>`<button type="button" data-pvk="${k}" aria-pressed="${pv.kind===k}">${kindName(k)}</button>`).join('')}</div>
+    ${dupHTML()}${infoHTML()}<div class="seg kinds" role="group" aria-label="${tr('类型','Kind')}">${KINDS.map(k=>`<button type="button" data-pvk="${k}" aria-pressed="${pv.kind===k}">${kindName(k)}</button>`).join('')}</div>
     <div class="pv-days" role="group" aria-label="${tr('加入哪一天','Add to which day')}">${dc('',tr('先不安排','Later'))}${T.days.map((d,i)=>dc(String(i),dayName(d,i),dvar(i),dayName(d,i)+(d.title?' '+d.title:''))).join('')}${dc('b',tr('备选地点','Backup list'),'var(--backup)')}</div>
     ${slotHTML()}<div class="pv-go">${inMainland(pv.lat,pv.lng)?mapA(amapMarker(pv.lat,pv.lng,pv.name),tr('在高德地图查看','View in Amap')):''}${mapA(gmapAt(pv.lat,pv.lng),tr('在 Google 地图查看','View in Google Maps'))}<button type="button" class="pv-add" id="pvAdd">${DI.add}${tr('添加','Add')}</button></div>
   </div>`;
@@ -5470,27 +5483,150 @@ function slotHTML(){
   return `<div class="pv-slot"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M8 18h6.5a3.5 3.5 0 0 0 0-7h-5a3.5 3.5 0 0 1 0-7H16"/></svg><span><span class="t">${txt}</span><small>${sub}</small></span>${tog}</div>`;
 }
 /* a search result (or a pin, or a recent place) opened in the add card, with what it knows */
-function pvItem(it){recentAdd(it);previewAt([it.lat,it.lng],it.name,it.addr,it.kind,true);pv.names={local:it.local,en:it.en,zh:it.zh};pv.facts=itemFacts(it);renderCard();}
-/* what a search result knows that is worth keeping: opening hours that are the same every day, and the cuisine */
+function pvItem(it){recentAdd(it);previewAt([it.lat,it.lng],it.name,it.addr,it.kind,true);pv.names={local:it.local,en:it.en,zh:it.zh};
+  const x=xtInfo(it),me=pv;pv.facts=x.facts;pv.link=x.link;pv.desc='';pv.infoWait=true;renderCard();
+  placeInfo({...it,kind:pv.kind}).then(o=>{if(pv!==me)return;pv.infoWait=false;pv.facts=mergeFacts(pv.facts,o.facts);pv.link=pv.link||o.link;pv.desc=o.desc;infoSync();},()=>{if(pv===me){pv.infoWait=false;infoSync();}});}
+/* the add card's lines about the place: a short introduction, then hours, ticket, cuisine, stars, phone and website */
+const INFO_ICO={hours:ICON.clock,ticket:DI.ticket,phone:svg('<path d="M6.5 3.5h3l1.5 4-2 1.5a11 11 0 0 0 6 6l1.5-2 4 1.5v3a2 2 0 0 1-2 2A16.5 16.5 0 0 1 4.5 5.5a2 2 0 0 1 2-2z"/>'),food:DI.meal,star:svg('<path d="M12 4l2.4 5 5.4.6-4 3.7 1.1 5.4L12 16l-4.9 2.7 1.1-5.4-4-3.7 5.4-.6z"/>'),closed:svg('<circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/>')};
+function infoHTML(){
+  if(!pv)return '';const f=pv.facts||[],ico=k=>/开放|营业|hours/i.test(k)?INFO_ICO.hours:/闭馆|休息|closed/i.test(k)?INFO_ICO.closed:/门票|ticket/i.test(k)?INFO_ICO.ticket:/菜系|cuisine/i.test(k)?INFO_ICO.food:/星级|stars/i.test(k)?INFO_ICO.star:/电话|phone/i.test(k)?INFO_ICO.phone:'';
+  const host=u=>{try{return new URL(u).hostname.replace(/^www\./,'');}catch(_){return u;}};
+  const chips=f.map(([k,v])=>{const i=ico(k);if(!i)return '';
+    if(/电话|phone/i.test(k))return `<a class="pi" href="tel:${esc(String(v).replace(/[^\d+]/g,''))}" aria-label="${esc(k)}">${i}<span>${esc(v)}</span></a>`;
+    return `<span class="pi" title="${esc(k)}">${i}<span>${/闭馆|休息|closed/i.test(k)?tr(`${esc(v)}${pv.kind==='food'?'休息':'闭馆'}`,`Closed ${esc(v)}`):esc(v)}</span></span>`;}).join('');
+  const web=safeLink(pv.link||'');
+  const row=chips+(web?`<a class="pi" href="${esc(web)}" target="_blank" rel="noopener" aria-label="${tr('官网','Website')}">${DI.globe}<span>${esc(host(web))}</span></a>`:'');
+  if(!row&&!pv.desc)return pv.infoWait?'<div class="pv-info wait" aria-hidden="true"><i></i></div>':'';
+  return `<div class="pv-info">${pv.desc?`<p class="pv-desc">${esc(pv.desc)}</p>`:''}${row?`<div class="pv-pis">${row}</div>`:''}</div>`;
+}
+function infoSync(){const o=ms.res.querySelector('.pv-info'),h=infoHTML();if(o)o.outerHTML=h||'';else if(h){const a=ms.res.querySelector('.pv-dup')||ms.res.querySelector('.pv-head');if(a)a.insertAdjacentHTML('afterend',h);}}
+/* what a search result knows that is worth keeping: opening hours, closed days, cuisine, stars, ticket, phone */
 const CUISINE_ZH={italian:'意大利菜',french:'法餐',japanese:'日料',chinese:'中餐',korean:'韩餐',thai:'泰餐',vietnamese:'越南菜',indian:'印度菜',mexican:'墨西哥菜',spanish:'西班牙菜',greek:'希腊菜',turkish:'土耳其菜',pizza:'披萨',burger:'汉堡',sushi:'寿司',ramen:'拉面',seafood:'海鲜',steak_house:'牛排',coffee_shop:'咖啡',bakery:'面包',vegetarian:'素食',vegan:'纯素',regional:'当地菜',local:'当地菜',asian:'亚洲菜',american:'美式',german:'德国菜',kebab:'烤肉',noodle:'面食',tapas:'小吃',crepe:'可丽饼',ice_cream:'冰淇淋',sandwich:'三明治',international:'各国菜',portuguese:'葡萄牙菜',middle_eastern:'中东菜',lebanese:'黎巴嫩菜',dim_sum:'点心',hot_pot:'火锅',bbq:'烧烤',barbecue:'烧烤',tea:'茶'};
 const cuisineTxt=v=>String(v||'').split(/[;,]/).map(x=>x.trim().toLowerCase()).filter(Boolean).slice(0,2).map(x=>lang==='en'?x.replace(/_/g,' '):CUISINE_ZH[x]||'').filter(Boolean).join(' · ');
-function itemFacts(it){
-  const f=[],h=String((it&&it.oh)||'').trim().replace(/^Mo-Su\s+/i,'');
-  if(/^\d{1,2}:\d{2}-\d{1,2}:\d{2}(\s*,\s*\d{1,2}:\d{2}-\d{1,2}:\d{2})*$/.test(h))f.push([tr('开放','Hours'),h.replace(/-/g,'–')]);
-  const c=cuisineTxt(it&&it.cuisine);if(c)f.push([tr('菜系','Cuisine'),c]);return f;
+function itemFacts(it){return xtInfo(it).facts;}
+/* ---------- more about a search result: website, phone, hours, cuisine, stars, ticket, a short introduction ----------
+   OpenStreetMap's tags come with the Nominatim result (or one lookup for a Photon result); Wikidata adds the official
+   website and ticket prices it knows, Wikipedia a sentence or two. All free and open; restaurant prices are not in them. */
+const XT_KEYS=['website','contact:website','url','phone','contact:phone','opening_hours','cuisine','fee','charge','stars','wikidata','wikipedia'];
+const pickXt=xt=>{const o={};if(xt)for(const k of XT_KEYS)if(xt[k])o[k]=String(xt[k]);return o;};
+const webOf=v=>{const u=String(v||'').split(';')[0].trim();return /^https?:\/\/[^\s]+$/i.test(u)?u:/^www\.[^\s]+$/i.test(u)?'https://'+u:'';};
+const OH_D=['Su','Mo','Tu','We','Th','Fr','Sa'];
+/* OpenStreetMap opening_hours in words: "Tu-Su 09:00-18:00; Mo off" → 周二至周日 09:00–18:00, closed 周一.
+   Only plain weekday rules are read; anything else (months, holidays only, sunset…) gives null and is left out. */
+function ohRead(raw){
+  const s=String(raw||'').trim();if(!s)return null;
+  if(/^24\/7$/.test(s))return {txt:tr('全天开放','Open 24 hours'),closed:[]};
+  const rules=s.split(/\s*;\s*/).filter(Boolean),open=new Map(),closed=new Set();let anyDays=false;
+  const dayList=t=>{const out=[];for(const part of t.split(',')){const m=part.match(/^(Mo|Tu|We|Th|Fr|Sa|Su)(?:-(Mo|Tu|We|Th|Fr|Sa|Su))?$/);if(!m)return null;
+    let a=OH_D.indexOf(m[1]);const b=m[2]?OH_D.indexOf(m[2]):a;for(let i=0;i<7;i++){out.push(a);if(a===b)break;a=(a+1)%7;}}return out;};
+  const T_RE=/^\d{1,2}:\d{2}-\d{1,2}:\d{2}\+?(,\d{1,2}:\d{2}-\d{1,2}:\d{2}\+?)*$/;
+  for(let r of rules){
+    if(/^PH\b|^SH\b/.test(r))continue;
+    r=r.replace(/\s*,\s*/g,',');
+    const m=r.match(/^((?:Mo|Tu|We|Th|Fr|Sa|Su)[A-Za-z,\-]*)?\s*(.*)$/),ds=m[1]?dayList(m[1].replace(/,PH$/,'')):[0,1,2,3,4,5,6];
+    if(!ds)return null;if(m[1])anyDays=true;
+    const t=m[2].trim();
+    if(/^(off|closed)$/i.test(t)){ds.forEach(d=>{closed.add(d);open.delete(d);});continue;}
+    if(!T_RE.test(t))return null;
+    ds.forEach(d=>{open.set(d,t.replace(/\+/g,''));closed.delete(d);});
+  }
+  if(!open.size)return null;
+  if(anyDays)for(let d=0;d<7;d++)if(!open.has(d))closed.add(d);
+  /* runs of days with the same hours, Monday first: 周一至周五 09:00–18:00；周六、周日 10:00–16:00 */
+  const ord=[1,2,3,4,5,6,0],groups=[];
+  for(const d of ord){if(!open.has(d))continue;const h=open.get(d),g=groups.find(x=>x.h===h);if(g)g.d.push(d);else groups.push({h,d:[d]});}
+  const nm=d=>tr('周'+WD_ZH[d],WD_EN[d].slice(0,3));
+  const span=ds=>{const idx=ds.map(d=>ord.indexOf(d)),runs=[];idx.forEach(i=>{const l=runs[runs.length-1];if(l&&l[1]===i-1)l[1]=i;else runs.push([i,i]);});
+    return runs.map(([a,b])=>a===b?nm(ord[a]):b===a+1?nm(ord[a])+tr('、',', ')+nm(ord[b]):nm(ord[a])+tr('至','–')+nm(ord[b])).join(tr('、',', '));};
+  const hh=h=>h.replace(/-/g,'–').replace(/,/g,tr('、',', '));
+  const txt=groups.length===1&&groups[0].d.length===7?hh(groups[0].h):groups.map(g=>(g.d.length===7?'':span(g.d)+' ')+hh(g.h)).join(tr('；','; '));
+  return {txt,closed:ord.filter(d=>closed.has(d))};
 }
+/* a price as OpenStreetMap writes it (15 EUR, €15, 15.50 EUR;8 EUR) in short: €15 */
+function priceTxt(v){
+  const s=String(v||'').split(';')[0].trim();if(!s)return '';
+  const m=s.match(/^([\d.,]+)\s*([A-Z]{3})$/)||s.match(/^([A-Z]{3})\s*([\d.,]+)$/);
+  if(m){const [n,c]=/^\d/.test(m[1])?[m[1],m[2]]:[m[2],m[1]];return +n.replace(',','.')===0?tr('免费','Free'):curSym(c)+n.replace(/\.00$/,'');}
+  return s.length<=24?s:'';
+}
+/* the facts, website and phone that the map's own tags give */
+function xtInfo(it){
+  const xt={...pickXt(it&&it.xt)};if(it&&it.oh&&!xt.opening_hours)xt.opening_hours=it.oh;if(it&&it.cuisine&&!xt.cuisine)xt.cuisine=it.cuisine;
+  const f=[],food=it&&it.kind==='food',oh=ohRead(xt.opening_hours);
+  if(oh){f.push([food?tr('营业','Hours'):tr('开放','Hours'),oh.txt]);if(oh.closed.length&&oh.closed.length<7)f.push([food?tr('休息日','Closed'):tr('闭馆','Closed'),oh.closed.map(d=>tr('周'+WD_ZH[d],WD_EN[d])).join(tr('、',', '))]);}
+  const c=cuisineTxt(xt.cuisine);if(c)f.push([tr('菜系','Cuisine'),c]);
+  if(/^\d(\.5)?S?$/.test(xt.stars||''))f.push([tr('星级','Stars'),'★'.repeat(Math.floor(parseFloat(xt.stars)))]);
+  if(it&&it.kind!=='food'&&it.kind!=='transport'){const t=xt.fee==='no'?tr('免费','Free'):priceTxt(xt.charge);if(t)f.push([tr('门票','Ticket'),t]);}
+  const ph=String(xt.phone||xt['contact:phone']||'').split(';')[0].trim();if(/^\+?[\d\s()\-./]{6,}$/.test(ph))f.push([tr('电话','Phone'),ph]);
+  return {facts:f,link:webOf(xt.website||xt['contact:website']||xt.url),wd:/^Q\d+$/.test(xt.wikidata||'')?xt.wikidata:(it&&it.wd)||'',
+    wiki:it&&it.wiki?'zh:'+it.wiki:String(xt.wikipedia||'')};
+}
+/* Wikidata currency items, for ticket prices */
+const WD_CUR={Q4916:'EUR',Q4917:'USD',Q25224:'GBP',Q8146:'JPY',Q39099:'CNY',Q25344:'CHF',Q172872:'TRY',Q131016:'CZK',Q47190:'HUF',Q123213:'PLN',Q202040:'KRW',Q31015:'HKD',Q208526:'TWD',
+  Q177882:'THB',Q190951:'SGD',Q259502:'AUD',Q1104069:'CAD',Q1472704:'NZD',Q122922:'SEK',Q132643:'NOK',Q25417:'DKK',Q131473:'ISK',Q200294:'AED',Q199462:'EGP',Q200192:'MAD',Q80524:'INR',
+  Q192090:'VND',Q163712:'MYR',Q41588:'IDR',Q4730:'MXN',Q173117:'BRL',Q181907:'ZAR',Q131645:'RON',Q17193:'PHP'};
+const wdVal=c=>c&&c.mainsnak&&c.mainsnak.datavalue&&c.mainsnak.datavalue.value;
+const wdGood=cs=>(cs||[]).filter(c=>c.rank!=='deprecated').sort((a,b)=>(b.rank==='preferred')-(a.rank==='preferred'));
+/* ticket prices on Wikidata: the range of the amounts in one currency, left out when they were noted more than 4 years ago */
+function wdFee(cs,now=new Date()){
+  const v=[];let cur='';
+  for(const c of wdGood(cs)){const x=wdVal(c);if(!x||x.amount==null)continue;const k=WD_CUR[String(x.unit||'').split('/').pop()];if(!k||(cur&&k!==cur))continue;
+    const q=(c.qualifiers&&c.qualifiers.P585||[])[0],y=q&&q.datavalue&&+String(q.datavalue.value.time).slice(1,5);if(y&&y<now.getFullYear()-4)continue;cur=k;v.push(+x.amount);}
+  if(!v.length)return '';const lo=Math.min(...v),hi=Math.max(...v),n=x=>String(+x.toFixed(2));
+  if(hi===0)return tr('免费','Free');return curSym(cur)+(lo===hi||lo===0?n(hi):n(lo)+'–'+n(hi));
+}
+/* the first sentence or two of an introduction, short enough to read at a glance */
+function shortIntro(t){
+  t=String(t||'').replace(/\s*[（(][^（）()]{0,80}[）)]/g,'').replace(/\s+/g,' ').trim();if(!t)return '';
+  const ss=t.match(/[^。！？!?]+[。！？!?]|[^.]+?\.(?=\s|$)|.+$/g)||[t];let out='';
+  for(const s of ss){if(out&&(out+s).length>140)break;out+=(out&&!/[。！？]$/.test(out)?' ':'')+s.trim();if(out.length>=(/[\u4e00-\u9fff]/.test(out)?30:80))break;}
+  return out.length>200?out.slice(0,198)+'…':out;
+}
+/* a lookup in Nominatim takes its turn with the searches (one request a second) */
+function nomLookup(ref){
+  const u=`https://nominatim.openstreetmap.org/lookup?format=jsonv2&extratags=1&osm_ids=${encodeURIComponent(ref)}`;
+  const run=async()=>{const w=Math.max(0,1100-(Date.now()-lastNom));if(w)await new Promise(r=>setTimeout(r,w));lastNom=Date.now();return cachedJson(u,4000);};
+  const pr=nomQ.then(run,run);nomQ=pr.catch(()=>{});return pr;
+}
+/* what Wikidata knows: the official website, ticket prices, the Wikipedia page in the UI language */
+async function wdInfo(wd,kind){
+  const L=lang==='en'?'en':'zh',o={};
+  const e=((await cachedJson(`https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&origin=*&ids=${wd}&props=claims|sitelinks&sitefilter=zhwiki|enwiki`,5000)).entities||{})[wd];
+  if(!e)return o;const cl=e.claims||{};
+  const w=wdGood(cl.P856).map(wdVal).find(webOf);if(w)o.link=webOf(w);
+  if(kind!=='food'&&kind!=='transport'){const t=wdFee(cl.P2555);if(t)o.fee=t;}
+  const sl=e.sitelinks||{},s=sl[L+'wiki']||sl.enwiki;if(s)o.wiki=(s.site==='zhwiki'?'zh':'en')+':'+s.title;
+  return o;
+}
+/* everything worth keeping about a search result: {facts, link, desc}; it never fails, it just knows less */
+async function placeInfo(it){
+  if(it&&!it.xt&&/^[NWR]\d+$/.test(it.ref||'')){try{const r=(await nomLookup(it.ref))[0];if(r)it={...it,xt:pickXt(r.extratags)};}catch(_){}}
+  const base=xtInfo(it),out={facts:base.facts.slice(),link:base.link,desc:''},L=lang==='en'?'en':'zh',TK=tr('门票','Ticket');
+  let wd=base.wd,wiki=base.wiki,w={};
+  const useWd=async()=>{try{w=await wdInfo(wd,it.kind);}catch(_){w={};}if(!out.link&&w.link)out.link=w.link;if(w.fee&&!out.facts.some(f=>f[0]===TK))out.facts.push([TK,w.fee]);};
+  if(wd){await useWd();if(w.wiki)wiki=w.wiki;}
+  const m=it.kind!=='transport'&&String(wiki||'').match(/^([a-z]{2,3}):(.+)$/);
+  if(m&&(m[1]===L||m[1]==='en'||m[1]==='zh'))try{
+    const j=await cachedJson(`https://${m[1]}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(m[2].replace(/ /g,'_'))}${m[1]==='zh'?'?variant=zh-cn':''}`,5000);
+    if(j&&j.type!=='disambiguation'&&(m[1]===L||!/[\u4e00-\u9fff]/.test(j.extract||'')))out.desc=shortIntro(j.extract);
+    if(!wd&&j&&/^Q\d+$/.test(j.wikibase_item||'')){wd=j.wikibase_item;await useWd();}
+  }catch(_){}
+  return out;
+}
+/* facts of b added to a where a has no line of that label yet */
+const mergeFacts=(a,b)=>[...a,...(b||[]).filter(f=>!a.some(x=>x[0]===f[0]))];
 function clearPreview(){pv=null;if(pvMarker){pvMarker.remove();pvMarker=null;}ms.res.hidden=true;syncHint();pinsDraw();areaSync();}
 function addFromPreview(){
   if(!pv)return;
   {const pm=mealLive();if(pm&&pv.day===String(pm.di)){const name=pv.name.trim()||tr('新地点','New place'),id=slug(name,T.places),x=pv,nm=x.names||{},loc=nm.local&&nm.local!==name?nm.local:x.addr&&x.addr!==name?x.addr:'';
-    let at=-1;commit(()=>{T.places[id]={name,nameLocal:loc,lat:x.lat,lng:x.lng,approx:false,kind:x.kind,desc:'',facts:[],link:''};at=mealToStop(T.days[pm.di],pm.k,id);curVisit={di:pm.di,i:at};},
+    let at=-1;commit(()=>{T.places[id]={name,nameLocal:loc,lat:x.lat,lng:x.lng,approx:false,kind:x.kind,desc:x.desc||'',facts:(x.facts||[]).map(f=>f.slice()),link:x.link||''};at=mealToStop(T.days[pm.di],pm.k,id);curVisit={di:pm.di,i:at};},
       tr(`${mealName(pm.m.meal)}定在「${name}」`,`${mealName(pm.m.meal)} at "${name}"`));
     pendingMeal=null;mealPh(null);lastAddDay=String(pm.di);clearPreview();pendingDay=null;ms.q.value='';ms.x.hidden=true;openPlace(id,false,curVisit);return;}}
   const name=pv.name.trim()||tr('新地点','New place'),day=pv.day,id=slug(name,T.places),x=pv;
   recentAdd({...(x.names||{}),name,lat:x.lat,lng:x.lng,kind:x.kind,addr:x.addr});
   commit(()=>{
     curVisit=null;const nm=x.names||{},loc=nm.local&&nm.local!==name?nm.local:x.addr&&x.addr!==name?x.addr:'';
-    T.places[id]={name,nameLocal:loc,lat:x.lat,lng:x.lng,approx:false,kind:x.kind,desc:'',facts:(x.facts||[]).map(f=>f.slice()),link:''};
+    T.places[id]={name,nameLocal:loc,lat:x.lat,lng:x.lng,approx:false,kind:x.kind,desc:x.desc||'',facts:(x.facts||[]).map(f=>f.slice()),link:x.link||''};
     if(nm.en&&nm.en!==name&&lang!=='en')T.places[id].nameEn=nm.en;
     if(nm.zh&&nm.zh!==name&&lang==='en')T.places[id].nameZh=nm.zh;
     if(day==='b'){if(!T.backups.includes(id))T.backups.push(id);}
@@ -5570,7 +5706,7 @@ let rdrag=null,rdEnd=0;
 function placeFromItem(it){
   const own=nearOwn(+it.lat,+it.lng);if(own&&[T.places[own].name,T.places[own].nameLocal,T.places[own].nameEn,T.places[own].nameZh].includes(it.name))return own;
   const name=it.name||tr('新地点','New place'),id=slug(name,T.places),loc=it.local&&it.local!==name?it.local:it.addr&&it.addr!==name?it.addr:'';
-  T.places[id]={name,nameLocal:loc,lat:+(+it.lat).toFixed(6),lng:+(+it.lng).toFixed(6),approx:false,kind:it.kind||'sight',desc:'',facts:itemFacts(it),link:''};
+  T.places[id]={name,nameLocal:loc,lat:+(+it.lat).toFixed(6),lng:+(+it.lng).toFixed(6),approx:false,kind:it.kind||'sight',desc:'',facts:itemFacts(it),link:xtInfo(it).link};
   if(it.en&&it.en!==name&&lang!=='en')T.places[id].nameEn=it.en;
   if(it.zh&&it.zh!==name&&lang==='en')T.places[id].nameZh=it.zh;
   return id;
@@ -5579,7 +5715,15 @@ function addItemTo(it,day){
   const D=T.days[+day];if(!D&&day!=='b')return false;let id=null;recentAdd(it);
   commit(()=>{id=placeFromItem(it);if(day==='b'){if(!T.backups.includes(id))T.backups.push(id);}else insertBest(D,{place:id,time:'',leg:''});},
     day==='b'?tr(`已把「${it.name}」加入备选`,`Added "${it.name}" to backups`):tr(`已把「${it.name}」加入 ${dayName(D,+day)}`,`Added "${it.name}" to ${dayName(D,+day)}`));
-  lastAddDay=String(day);return true;
+  lastAddDay=String(day);fillLater(id,it);return true;
+}
+/* a place added without the card (dragged in): what the search knows arrives a moment later and fills only what is still empty */
+function fillLater(id,it){
+  const t=T,p0=t.places[id];if(!p0)return;
+  placeInfo({...it,kind:p0.kind}).then(o=>{const p=t.places[id];if(T!==t||!p||readOnly)return;let ch=false;
+    if(!p.link&&o.link){p.link=o.link;ch=true;}if(!str(p.desc)&&o.desc){p.desc=o.desc;ch=true;}
+    const f=mergeFacts(p.facts||[],o.facts);if(f.length!==(p.facts||[]).length){p.facts=f;ch=true;}
+    if(ch){persist();renderAll();}},()=>{});
 }
 function rdTarget(x,y){
   const c=[...document.querySelectorAll('#chips .chip')].find(c=>{if(!/^(\d+|b)$/.test(c.dataset.v))return false;const r=c.getBoundingClientRect();return x>=r.left-4&&x<=r.right+4&&y>=r.top-10&&y<=r.bottom+10;});
