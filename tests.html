@@ -1282,8 +1282,8 @@ async function run(W){
     ok(W.pbNight(22*60)&&!W.pbNight(12*60)&&W.pbNight(1440+3*60),'晚上换成深色表盘');
     {const P=W.playPlan(0),g=P.segs[1],st=W.playState({segs:[{...g,t1:null,min:40,ms:0}],total:g.dur},g.dur/2);ok(Math.abs(st.clock-(g.t0+20))<.5,'只有出发时间和时长的一段，时钟也在走',String(st.clock));}
     W.setDay(0);W.setPlay(true);W.playToggle(false);W.playT=P0.segs[2].ms+10;W.playFrame('snap');
-    {const ck=$d('playClk');ok(!ck.hidden&&ck.querySelector('.h').getAttribute('transform'),'回放时显示会转的时钟');
-      const a=W.pbHands(W.playState(W.playP,W.playT).clock);ok(ck.querySelector('.m').getAttribute('transform').startsWith(`rotate(${a.m.toFixed(2)}`),'分针跟着回放的时间');}
+    {const ck=$d('playClk');ok(!ck.hidden&&ck.querySelector('.kh').getAttribute('transform'),'回放时显示会转的时钟');
+      const a=W.pbHands(W.playState(W.playP,W.playT).clock);ok(ck.querySelector('.km').getAttribute('transform').startsWith(`rotate(${a.m.toFixed(2)}`),'分针跟着回放的时间');}
     {const ck=$d('playClk'),P=W.playP;ok(!ck.closest('#playHint'),'表盘不在提示条里，单独放在地图右上角');
       const ms=W.playAtClock(P,10*60);ok(Math.abs(W.playState(P,ms).clock-600)<6,'按表盘时间找到回放的位置',String(W.playState(P,ms).clock));
       const c0=W.playState(P,W.playT).clock;ck.dispatchEvent(new W.KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true}));ok(W.playState(P,W.playT).clock>c0,'按方向键往后拨表');
@@ -1303,6 +1303,19 @@ async function run(W){
       W.playRun=true;for(const f of [.55,.7,.9])W.playT=sh.ms+sh.dur*f,W.playFrame(16);W.playRun=false;
       ok(I.map.getCenter().toString()===c0&&I.map.getZoom()===z0,'点在路上走时底图不动（不闪）');
       W.playRun=true;W.playLetGo();ok(W.playHold>W.performance.now(),'手动拖地图时镜头先让开');W.playRun=false;W.playHold=0;}
+    /* the video: camera script, night shade, the MP4 file */
+    {const A=W.playPlanAll(),C=W.vidCut(A);let t=0,okT=true,okMs=true,last=0;
+      C.parts.forEach(p=>{if(Math.abs(p.t-t)>1e-6)okT=false;t+=p.d;if(p.k==='play'){if(p.ms<last-1e-6)okMs=false;last=p.ms1;}});
+      ok(okT&&Math.abs(C.total-t)<1e-6,'视频分镜首尾相接');ok(okMs,'视频里的时间只往前走');
+      eq(C.parts[0].k,'hold','视频先看全程');eq(C.parts[C.parts.length-1].k,'hold','最后停在全程');
+      ok(C.parts.some(p=>p.k==='cam'),'镜头会在路段之间移动');
+      let jump=0;for(let x=0;x<C.total;x+=1000/30){const a=W.vidAt(C,x),b=W.vidAt(C,x+1000/30);jump=Math.max(jump,Math.abs(b.v.z-a.v.z));}
+      ok(jump<.35,'每帧缩放变化很小，没有跳 '+jump.toFixed(2));
+      eq(W.vidDusk(12*60),0,'白天地图不暗');eq(W.vidDusk(23*60),1,'夜里地图暗');ok(W.vidDusk(19*60)>0&&W.vidDusk(19*60)<1,'傍晚渐暗');ok(W.vidDusk(1440+3*60)===1&&W.vidDusk(1440+7*60)===0,'第二天清晨渐亮');
+      const S=[{data:new Uint8Array([0,0,0,2,9,9]),key:true},{data:new Uint8Array([0,0,0,1,7]),key:false}],bl=W.mp4Mux(S,new Uint8Array([1,100,0,40]),1080,1350,30);
+      eq(bl.type,'video/mp4','导出 MP4');const u=new Uint8Array(await bl.arrayBuffer()),tag=i=>String.fromCharCode(...u.slice(i+4,i+8)),sz=i=>(u[i]<<24|u[i+1]<<16|u[i+2]<<8|u[i+3])>>>0;
+      const top=[];for(let i=0;i<u.length;i+=sz(i))top.push(tag(i));eq(top.join(),'ftyp,mdat,moov','MP4 的三段结构');
+      eq(sz(sz(0)),8+11,'mdat 装着所有帧');}
     W.setPlay(false);
     /* the button beside the title */
     W.setDay(0);W.renderAll();{const b=$d('tripPlay');ok(b&&b.closest('.ttl-row')&&b.classList.contains('ibtn'),'标题旁有回放整个旅程的按钮，和每天的 ⋯ 一样的普通按钮');

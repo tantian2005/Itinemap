@@ -1132,26 +1132,30 @@ li.stop.fresh .st-node i{animation:ring .9s ease-out 2}
 .pb-clk{display:block}
 .pb-clk[hidden]{display:none}
 /* the big clock at the map's top right, left of the map buttons; turning its hands moves through the replay */
-.pb-big{position:absolute;z-index:1000;top:max(12px,var(--sat));right:calc(max(12px,env(safe-area-inset-right)) + 56px);width:112px;height:112px;border-radius:50%;cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none;filter:drop-shadow(0 8px 18px rgba(0,0,0,.32));transition:scale var(--dur-1) var(--ease-out)}
+.pb-big{position:absolute;z-index:1000;top:max(12px,var(--sat));right:calc(max(12px,env(safe-area-inset-right)) + 56px);width:112px;height:112px;border-radius:50%;cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none;filter:drop-shadow(0 8px 18px rgba(0,0,0,.32));transition:scale var(--dur-1) var(--ease-out),right var(--dur-2) var(--ease-out)}
 .pb-big.drag{cursor:grabbing;scale:1.05}
+@media (min-width:601px){#mapwrap:has(.hist) .pb-big{right:calc(max(12px,env(safe-area-inset-right)) + 352px)}}
 .pb-big:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
 @media (max-width:600px){.pb-big{top:calc(max(12px,var(--sat)) + 58px);right:calc(max(12px,env(safe-area-inset-right)) + 54px);width:84px;height:84px}}
 .pb-clk svg{display:block;width:100%;height:100%;overflow:visible}
-.pb-clk .dn{opacity:0;transition:opacity var(--dur-3) var(--ease-out)}
-.pb-clk.night .dn{opacity:1}
-.pb-clk .tk{stroke:#3A3B3F;stroke-width:.7;stroke-linecap:round;opacity:.6}
-.pb-clk.night .tk{stroke:#C9D3E6;opacity:.45}
-.pb-clk .ix rect{stroke:#4A4E55;stroke-width:.35}
-.pb-clk.night .ix rect{fill:#E8F3E4;stroke:#9DB5A0}
-.pb-clk .dt rect{fill:#fff;stroke:#8A8E95;stroke-width:.7}
-.pb-clk .dw{font:600 8.4px/1 var(--font-sign);fill:#26282C;letter-spacing:.02em;font-variant-numeric:tabular-nums}
-.pb-clk.night .dt rect{fill:#0E1628;stroke:#55617A}
-.pb-clk.night .dw{fill:#DDE6F5}
-.pb-clk .h,.pb-clk .m{filter:drop-shadow(0 1.6px 1.2px rgba(0,0,0,.38))}
-.pb-clk .hl{fill:#4B4F57}
-.pb-clk .hr{fill:#1E2024}
-.pb-clk.night .hl{fill:#EAF7E6}
-.pb-clk.night .hr{fill:#B8D9B4}
+.pb-clk .kdn{opacity:0;transition:opacity var(--dur-3) var(--ease-out)}
+.pb-clk.night .kdn{opacity:1}
+.pb-clk .ktk{stroke:#B7AF9F;stroke-width:.8;stroke-linecap:round}
+.pb-clk .ktq{stroke:#8A8272;stroke-width:1.2;stroke-linecap:round}
+.pb-clk .kix rect{fill:#28303D}
+.pb-clk .kdw{font:600 8px/1 var(--font-sign);fill:#7A7262;letter-spacing:.08em;font-variant-numeric:tabular-nums}
+.pb-clk .kst{fill:#28303D}
+.pb-clk .kcp{fill:#FFFFFF;stroke:#28303D;stroke-width:1.3}
+.pb-clk .ks path{stroke:#E0442F;stroke-width:.9;stroke-linecap:round}
+.pb-clk .ks circle,.pb-clk .kc1{fill:#E0442F}
+.pb-clk .kc0{fill:#28303D}
+.pb-clk .kh,.pb-clk .km,.pb-clk .ks{filter:drop-shadow(0 1.2px 1px rgba(0,0,0,.3))}
+.pb-clk.night .ktk{stroke:#3C475B}
+.pb-clk.night .ktq{stroke:#5B6880}
+.pb-clk.night .kix rect{fill:#DCE8F5}
+.pb-clk.night .kdw{fill:#7F8CA3}
+.pb-clk.night .kst,.pb-clk.night .kc0{fill:#C9D6E6}
+.pb-clk.night .kcp{fill:#CFF3DA;stroke:#C9D6E6}
 .pb-day{display:inline-block;padding:0 6px;margin-right:6px;border-radius:var(--r-pill);background:color-mix(in srgb,var(--c) 24%,transparent);color:var(--ink);font-size:11px;font-weight:700;line-height:16px;font-variant-numeric:tabular-nums}
 #chips .chip.pb-now{outline:2px solid var(--c);outline-offset:-2px;background:color-mix(in srgb,var(--c) 18%,transparent)}
 .ttl-play.ibtn{margin-left:auto;margin-right:var(--sbw,0px)}
@@ -1160,6 +1164,7 @@ li.stop.fresh .st-node i{animation:ring .9s ease-out 2}
 #playPos{flex:0 1 120px;min-width:56px;accent-color:var(--accent);margin:0}
 @media (max-width:600px){#playPos{position:absolute;left:18px;right:18px;bottom:-2px;width:auto;height:14px}.pick-hint.play-hint{padding-bottom:12px;max-width:calc(100% - 20px)}}
 .poster.rec #pvShare,.poster.rec #pvSave{display:none}
+.pv-img{position:relative}.pv-prog{display:none;position:absolute;left:12px;right:12px;bottom:10px;height:4px;border-radius:2px;background:rgba(0,0,0,.12);overflow:hidden}.poster.rec .pv-prog{display:block}.pv-prog i{display:block;height:100%;width:0;background:#2B3340}
 .poster.vid .pv-img{flex:0 1 auto;display:flex;overflow:hidden;background:#F6F5F0}
 .poster .pv-live{display:block;width:100%;height:auto;max-height:calc(100dvh - 120px);object-fit:contain}
 #map.measuring,#map.staying{cursor:crosshair}
@@ -2180,7 +2185,7 @@ input.t24.tpk-on{background:var(--field);outline:1px solid var(--accent)}
   </div>
 </div>
 
-<div class="poster" id="poster" hidden><div class="pv-img"><img alt=""></div><div class="pv-bar"><button type="button" class="btn primary" id="pvShare" data-t="分享|Share"></button><button type="button" class="btn" id="pvSave" data-t="保存|Save"></button><button type="button" class="btn" id="pvClose" data-t="关闭|Close"></button></div></div>
+<div class="poster" id="poster" hidden><div class="pv-img"><img alt=""><div class="pv-prog"><i id="pvProg"></i></div></div><div class="pv-bar"><button type="button" class="btn primary" id="pvShare" data-t="分享|Share"></button><button type="button" class="btn" id="pvSave" data-t="保存|Save"></button><button type="button" class="btn" id="pvClose" data-t="关闭|Close"></button></div></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div><div class="gtip" id="gtip" aria-hidden="true"></div>
 <div class="sr" id="sr" role="status" aria-live="polite"></div>
 <div class="dropzone" id="dropzone" hidden><div data-t="松开以导入|Drop to import"></div></div>
@@ -5008,7 +5013,7 @@ function initMap(){
   if(map)return;
   if(!window.L){$('#map').innerHTML=`<div style="padding:24px;color:var(--muted)">${tr('地图组件没有加载，请检查网络后刷新。','The map library did not load. Check the connection and reload.')}</div>`;return;}
   tileSrc=0;
-  map=L.map('map',{zoomControl:false,attributionControl:false,fadeAnimation:false,worldCopyJump:true,zoomSnap:.25,wheelPxPerZoomLevel:90}).setView([30,10],2);
+  map=L.map('map',{zoomControl:false,attributionControl:false,renderer:L.svg({padding:1}),fadeAnimation:false,worldCopyJump:true,zoomSnap:.25,wheelPxPerZoomLevel:90}).setView([30,10],2);
   setTiles();
   L.control.scale({imperial:false,position:'bottomright'}).addTo(map);
   routeLayer=L.layerGroup().addTo(map);markerLayer=L.layerGroup().addTo(map);
@@ -7028,33 +7033,30 @@ const pbClock=m=>{if(m==null||!isFinite(m))return '';const x=((Math.round(m)%144
 /* the clock face: hands at an angle from minutes since midnight; minutes keep counting past 1440 so the hands never turn back */
 function pbHands(m){return {h:(m%720+720)%720/2,m:(m%60+60)%60*6};}
 function pbNight(m){const x=((m%1440)+1440)%1440;return x<360||x>=1140;}
-/* the clock face: brushed steel case, a domed crystal, a cream dial (navy at night) with applied steel indices, a date window
-   and two-tone dauphine hands that glow at night. Everything is drawn in a 120 × 120 box; the hands turn about (60, 60). */
-function pbFace(){const P=(r,a)=>[60+Math.sin(a)*r,60-Math.cos(a)*r].map(v=>v.toFixed(2)).join(' ');let tk='',ix='';
-  for(let k=0;k<60;k++){if(k%5===0)continue;const a=k*Math.PI/30;tk+=`M${P(50.6,a)}L${P(48.4,a)}`;}
-  for(let k=0;k<12;k++){if(k===3)continue;const deg=k*30,w=k===0?2.2:2.6;
-    ix+=k===0?`<g transform="rotate(0 60 60)"><rect x="${57.6-w/2}" y="11.6" width="${w}" height="10.5" rx=".6"/><rect x="${62.4-w/2}" y="11.6" width="${w}" height="10.5" rx=".6"/></g>`
-      :`<rect x="${60-w/2}" y="12" width="${w}" height="${k%3?8:10}" rx=".6" transform="rotate(${deg} 60 60)"/>`;}
-  const hand=(L,w,t)=>`<path class="hl" d="M60 ${60-L}L${60-w} ${54}L60 ${60+t}z"/><path class="hr" d="M60 ${60-L}L${60+w} ${54}L60 ${60+t}z"/>`;
+/* the clock face, drawn in a 120 × 120 box, hands turning about (60, 60): a slim graphite case, a flat warm dial
+   (deep ink at night), fine minute ticks, rounded hour bars, the day's date under the centre, open "capsule" hour and
+   minute hands on thin stems (they glow at night), and a fine red sweep hand that runs with the replay. */
+function pbFace(){const P=(r,a)=>[60+Math.sin(a)*r,60-Math.cos(a)*r].map(v=>v.toFixed(2)).join(' ');let tk='',tq='',ix='';
+  for(let k=0;k<60;k++){const a=k*Math.PI/30;if(k%5)tk+=`M${P(53,a)}L${P(50.6,a)}`;else tq+=`M${P(53,a)}L${P(49.4,a)}`;}
+  for(let k=0;k<12;k++){const q=k%3===0,len=k===0?12:q?9.5:7.5;ix+=`<rect x="${60-(q?1.9:1.6)}" y="${12.5}" width="${q?3.8:3.2}" height="${len}" rx="${q?1.9:1.6}" transform="rotate(${k*30} 60 60)"/>`;}
+  const hand=(cls,stem,tip,w)=>`<g class="k${cls}"><rect class="kst" x="59.2" y="${60-stem}" width="1.6" height="${stem+5}" rx=".8"/><rect class="kcp" x="${60-w/2}" y="${tip}" width="${w}" height="${60-stem-tip+w/2}" rx="${w/2}"/></g>`;
   return `<svg viewBox="0 0 120 120" aria-hidden="true"><defs>
-<linearGradient id="pbCase" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FAFAF8"/><stop offset=".38" stop-color="#B9BBBE"/><stop offset=".55" stop-color="#EEEFEF"/><stop offset="1" stop-color="#7E8186"/></linearGradient>
-<linearGradient id="pbCase2" x1="1" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#F4F5F5"/><stop offset=".5" stop-color="#A7AAAE"/><stop offset="1" stop-color="#5E6166"/></linearGradient>
-<radialGradient id="pbDial" cx=".5" cy=".42" r=".62"><stop offset="0" stop-color="#FFFDF8"/><stop offset=".72" stop-color="#F1ECE1"/><stop offset="1" stop-color="#DCD4C4"/></radialGradient>
-<radialGradient id="pbNight" cx=".5" cy=".4" r=".65"><stop offset="0" stop-color="#2C3D5C"/><stop offset=".75" stop-color="#16213A"/><stop offset="1" stop-color="#0B1222"/></radialGradient>
-<linearGradient id="pbSteel" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5D6168"/><stop offset=".5" stop-color="#E6E8EA"/><stop offset="1" stop-color="#70747B"/></linearGradient>
-<linearGradient id="pbGlass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<linearGradient id="pbCase" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5A5F67"/><stop offset=".45" stop-color="#1C1F24"/><stop offset=".7" stop-color="#2E3238"/><stop offset="1" stop-color="#0E1013"/></linearGradient>
+<radialGradient id="pbDial" cx=".5" cy=".38" r=".7"><stop offset="0" stop-color="#F7F4EC"/><stop offset="1" stop-color="#E3DDCF"/></radialGradient>
+<radialGradient id="pbNight" cx=".5" cy=".38" r=".7"><stop offset="0" stop-color="#202A3B"/><stop offset="1" stop-color="#0C111A"/></radialGradient>
 </defs>
-<circle cx="60" cy="60" r="59.5" fill="url(#pbCase)" stroke="#000" stroke-opacity=".28" stroke-width=".6"/><circle cx="60" cy="60" r="55" fill="url(#pbCase2)"/>
-<circle class="dl" cx="60" cy="60" r="52.6" fill="url(#pbDial)"/><circle class="dn" cx="60" cy="60" r="52.6" fill="url(#pbNight)"/>
-<circle cx="60" cy="60" r="52.6" fill="none" stroke="#000" stroke-opacity=".22" stroke-width="1.4"/>
-<path class="tk" d="${tk}"/><g class="ix" fill="url(#pbSteel)">${ix}</g>
-<g class="dt"><rect x="81" y="54.2" width="22" height="11.6" rx="1.6"/><text class="dw" x="92" y="62.9" text-anchor="middle"></text></g>
-<g class="h">${hand(29,4.4,9)}</g><g class="m">${hand(44,3.3,11)}</g>
-<circle cx="60" cy="60" r="4.1" fill="url(#pbSteel)"/><circle cx="60" cy="60" r="1.5" fill="#2A2D33"/>
-<ellipse cx="60" cy="33" rx="40" ry="24" fill="url(#pbGlass)" pointer-events="none"/></svg>`;}
-function pbClockSet(el,m){if(!el)return;if(m==null||!isFinite(m)){el.hidden=true;return;}el.hidden=false;el.setAttribute('aria-valuetext',pbClock(m));
-  const a=pbHands(m),h=el.querySelector('.h'),n=el.querySelector('.m');
+<circle cx="60" cy="60" r="59.5" fill="url(#pbCase)"/><circle cx="60" cy="60" r="58.6" fill="none" stroke="#fff" stroke-opacity=".16" stroke-width=".8"/>
+<circle class="kdl" cx="60" cy="60" r="55.4" fill="url(#pbDial)"/><circle class="kdn" cx="60" cy="60" r="55.4" fill="url(#pbNight)"/>
+<path class="ktk" d="${tk}"/><path class="ktq" d="${tq}"/><g class="kix">${ix}</g>
+<text class="kdw" x="60" y="84.5" text-anchor="middle"></text>
+${hand('h',9,29,5.6)}${hand('m',10,13,4.6)}
+<g class="ks"><path d="M60 72V9.5" /><circle cx="60" cy="72.5" r="2.1"/></g>
+<circle class="kc0" cx="60" cy="60" r="3.3"/><circle class="kc1" cx="60" cy="60" r="1.4"/></svg>`;}
+/* sd: the red sweep hand, in degrees (one turn per minute of replay) */
+function pbClockSet(el,m,sd){if(!el)return;if(m==null||!isFinite(m)){el.hidden=true;return;}el.hidden=false;el.setAttribute('aria-valuetext',pbClock(m));
+  const a=pbHands(m),h=el.querySelector('.kh'),n=el.querySelector('.km'),x=el.querySelector('.ks');
   if(h)h.setAttribute('transform',`rotate(${a.h.toFixed(2)} 60 60)`);if(n)n.setAttribute('transform',`rotate(${a.m.toFixed(2)} 60 60)`);
+  if(x&&sd!=null)x.setAttribute('transform',`rotate(${(sd%360).toFixed(2)} 60 60)`);
   el.classList.toggle('night',pbNight(m));}
 /* fetch the walking legs in order; each one found replaces its curve while the replay runs */
 function playWalks(P,done){const todo=P.segs.filter(s=>s.walk&&!s.real);
@@ -7177,15 +7179,18 @@ function playShot(P,st){const s=st.s;
   return nx&&nx.k==='go'?st.n+1:null;}
 function playShotBounds(P,k){const s=P.segs[k],f=T.places[s.from],t=T.places[s.to];
   return L.latLngBounds([...s.line,L.latLng(f.lat,f.lng),L.latLng(t.lat,t.lng)]);}
-let pbShot=null;
+/* pbMoving: when the camera started gliding; the replay waits for it, so a leg never runs while the map is still moving */
+let pbShot=null,pbMoving=0;
 function playCamStep(st,dt,snap){
   if(!map||!playP)return;if(performance.now()<playHold){pbShot=null;return;}
   const k=playShot(playP,st);if(k==null||(k===pbShot&&!snap))return;pbShot=k;
-  const bd=playShotBounds(playP,k),pad=playPad(),z=Math.min(PB_ZMAX,map.getBoundsZoom(bd,false,L.point(pad.paddingTopLeft).add(pad.paddingBottomRight)));
-  if(snap){map.fitBounds(bd,{...pad,maxZoom:PB_ZMAX,animate:false});return;}
+  const bd=playShotBounds(playP,k),pad=playPad(),t=map._getBoundsCenterZoom(bd,{...pad,maxZoom:PB_ZMAX}),z0=map.getZoom();
+  if(Math.abs(t.zoom-z0)<.05&&map.latLngToContainerPoint(t.center).distanceTo(map.latLngToContainerPoint(map.getCenter()))<3)return;
+  if(snap){map.setView(t.center,t.zoom,{animate:false});return;}
+  pbMoving=performance.now();map.once('moveend',()=>{pbMoving=0;});
   /* a few zoom levels: Leaflet's animated zoom; further: flyTo, which zooms out and back in over the way */
-  if(Math.abs(z-map.getZoom())<=2.5)map.fitBounds(bd,{...pad,maxZoom:PB_ZMAX,animate:true,duration:.9});
-  else map.flyToBounds(bd,{...pad,maxZoom:PB_ZMAX,duration:1.1});
+  if(Math.abs(t.zoom-z0)<=2.5)map.setView(t.center,t.zoom,{animate:true,duration:.9});
+  else map.flyTo(t.center,t.zoom,{duration:1.2});
 }
 /* the person moves the map: the camera lets go for 3 s, then frames the leg again */
 function playLetGo(){if(playMode&&playRun)playHold=performance.now()+3000;}
@@ -7194,7 +7199,7 @@ function playLetGo(){if(playMode&&playRun)playHold=performance.now()+3000;}
 function playLoad(di,go){
   const P=playOf(di);
   if(!P||P.segs.length<2){toast(di==='all'?tr('行程里不到两站','The trip has fewer than two places'):tr('这一天不到两站','This day has fewer than two places'),null,null,'err');setPlay(false);return;}
-  playP=P;playDi=di;playT=0;playSeg=-1;playRun=false;pbShot=null;playNow=null;cancelAnimationFrame(playRaf);
+  playP=P;playDi=di;playT=0;playSeg=-1;playRun=false;pbShot=null;pbMoving=0;playNow=null;cancelAnimationFrame(playRaf);
   if(!playLayer)playLayer=L.layerGroup().addTo(map);playLayer.clearLayers();playTrails={};
   /* the dot rides above the place names */
   if(!map.getPane('pbPane')){const pn=map.createPane('pbPane');pn.style.zIndex=660;pn.style.pointerEvents='none';}
@@ -7215,7 +7220,7 @@ function playFrame(dt){
   if(trip&&playNow!==s.di){playNow=s.di;playChip();}
   const c=playCap(playP,st),ck=(s.guess&&st.clock!=null?'~':'')+pbClock(st.clock),dl=trip?`<span class="pb-day" style="--c:${dvar(s.di)}">${esc(dayName(T.days[s.di],s.di))}</span>`:'';
   $('#playN').innerHTML=`<b>${ck?`<span class="pb-ck">${ck}</span>`:''}${esc(c.head)}</b>${c.sub||dl?`<small>${dl}${esc(c.sub)}</small>`:''}`;
-  pbClockSet($('#playClk'),st.clock);{const dw=$('#playClk .dw'),t=T.days[s.di].date||String(s.di+1);if(dw&&dw.textContent!==t)dw.textContent=t;}$('#playClk').classList.toggle('gs',!!s.guess);
+  pbClockSet($('#playClk'),st.clock,playT/1000*6);{const dw=$('#playClk .kdw'),t=T.days[s.di].date||String(s.di+1);if(dw&&dw.textContent!==t)dw.textContent=t;}$('#playClk').classList.toggle('gs',!!s.guess);
   $('#playPos').value=Math.round(playT/playP.total*1000);
   /* the camera: eases after the dot while playing; jumps with it when the bar is dragged */
   if(map&&(playRun||dt==='snap'))playCamStep(st,typeof dt==='number'?dt:16,dt==='snap');
@@ -7226,7 +7231,9 @@ function playChip(){const box=$('#chips');if(!box)return;box.querySelectorAll('.
   const l=c.offsetLeft-box.offsetLeft,r=l+c.offsetWidth;if(l<box.scrollLeft||r>box.scrollLeft+box.clientWidth)box.scrollTo({left:l-box.clientWidth/2+c.offsetWidth/2,behavior:'smooth'});}
 function playTick(now){
   if(!playRun)return;const dt=playLast?Math.min(100,now-playLast):16;playLast=now;
-  playT=Math.min(playP.total,playT+dt);playFrame(dt);
+  /* the camera is gliding to the next leg: hold the replay until it is there (at most 2 s) */
+  if(pbMoving&&performance.now()-pbMoving>2000)pbMoving=0;
+  if(!pbMoving)playT=Math.min(playP.total,playT+dt);playFrame(dt);
   if(playT>=playP.total){playRun=false;playSync();setTimeout(()=>{if(playMode&&!playRun&&playT>=playP.total)playFit();},900);return;}
   playRaf=requestAnimationFrame(playTick);}
 function playToggle(on){if(!playP)return;on=on??!playRun;if(on&&playT>=playP.total)playT=0;
@@ -7282,80 +7289,203 @@ function playClockRange(P){playAtClock(P,0);const v=P.ck.filter(x=>x!=null);retu
 function tripPlayBtn(){if(!playable('all'))return '';const on=playMode&&playDi==='all',l=tr('回放整个旅程','Replay the whole trip');
   return `<button type="button" class="ibtn ttl-play" id="tripPlay" aria-pressed="${on}" aria-label="${l}" data-tt="${l}"><svg class="ico" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></svg></button>`;}
 
-/* the replay as a video: the share image's map of the day (or the trip), the dot, the clock and what is happening, 1080 × 1350 */
-const PB_MIME=()=>window.MediaRecorder&&MediaRecorder.isTypeSupported?['video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm'].find(t=>MediaRecorder.isTypeSupported(t)):null;
-let pbRec=null,pbBlob=null;
-/* the same clock face on a canvas, for the video: steel case, cream or navy dial, steel indices, date window, two-tone hands */
-function pbDrawClock(ctx,cx,cy,r,m,date){const nt=pbNight(m),a=pbHands(m),k=r/60,lin=(x0,y0,x1,y1,st)=>{const g=ctx.createLinearGradient(x0,y0,x1,y1);st.forEach(([o,c])=>g.addColorStop(o,c));return g;};
+/* the same clock face on a canvas, for the video; sd: the red sweep hand in degrees */
+function pbDrawClock(ctx,cx,cy,r,m,date,sd){const nt=pbNight(m),a=pbHands(m),k=r/60,ink=nt?'#C9D6E6':'#28303D';
   const disc=(rr,f)=>{ctx.fillStyle=f;ctx.beginPath();ctx.arc(cx,cy,rr*k,0,7);ctx.fill();};
   ctx.save();ctx.shadowColor='rgba(0,0,0,.3)';ctx.shadowBlur=18*k;ctx.shadowOffsetY=6*k;
-  disc(59.5,lin(cx-r,cy-r,cx+r,cy+r,[[0,'#FAFAF8'],[.38,'#B9BBBE'],[.55,'#EEEFEF'],[1,'#7E8186']]));ctx.restore();
-  disc(55,lin(cx+r,cy+r,cx-r,cy-r,[[0,'#F4F5F5'],[.5,'#A7AAAE'],[1,'#5E6166']]));
-  {const g=ctx.createRadialGradient(cx,cy-r*.13,0,cx,cy-r*.13,r*.95);(nt?[[0,'#2C3D5C'],[.75,'#16213A'],[1,'#0B1222']]:[[0,'#FFFDF8'],[.72,'#F1ECE1'],[1,'#DCD4C4']]).forEach(([o,c])=>g.addColorStop(o,c));disc(52.6,g);}
-  const at=(rr,t)=>[cx+Math.sin(t)*rr*k,cy-Math.cos(t)*rr*k];
-  ctx.lineCap='round';ctx.strokeStyle=nt?'rgba(201,211,230,.45)':'rgba(58,59,63,.6)';ctx.lineWidth=.7*k;
-  for(let i=0;i<60;i++){if(i%5===0)continue;const t=i*Math.PI/30;ctx.beginPath();ctx.moveTo(...at(50.6,t));ctx.lineTo(...at(48.4,t));ctx.stroke();}
-  const bar=(t,x,len,w)=>{ctx.save();ctx.translate(cx,cy);ctx.rotate(t);ctx.fillStyle=nt?'#E8F3E4':lin(x-w/2*k,0,x+w/2*k,0,[[0,'#5D6168'],[.5,'#E6E8EA'],[1,'#70747B']]);rr(ctx,x-w/2*k,-48*k,w*k,len*k,.6*k);ctx.fill();ctx.restore();};
-  for(let i=0;i<12;i++){if(i===3)continue;const t=i*Math.PI/6;if(i===0){bar(t,-2.4*k,10.5,2.2);bar(t,2.4*k,10.5,2.2);}else bar(t,0,i%3?8:10,2.6);}
-  if(date){ctx.fillStyle=nt?'#0E1628':'#fff';ctx.strokeStyle=nt?'#55617A':'#8A8E95';ctx.lineWidth=.7*k;rr(ctx,cx+21*k,cy-5.8*k,22*k,11.6*k,1.6*k);ctx.fill();ctx.stroke();
-    ctx.fillStyle=nt?'#DDE6F5':'#26282C';ctx.font=pfont(600,8.4*k);ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(date,cx+32*k,cy+.4*k);ctx.textAlign='left';ctx.textBaseline='alphabetic';}
-  const hand=(deg,L,w,tl)=>{ctx.save();ctx.translate(cx,cy);ctx.rotate(deg*Math.PI/180);ctx.shadowColor='rgba(0,0,0,.38)';ctx.shadowBlur=1.5*k;ctx.shadowOffsetY=1.6*k;
-    [[-w,nt?'#EAF7E6':'#4B4F57'],[w,nt?'#B8D9B4':'#1E2024']].forEach(([x,c])=>{ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(0,-L*k);ctx.lineTo(x*k,-6*k);ctx.lineTo(0,tl*k);ctx.closePath();ctx.fill();});ctx.restore();};
-  hand(a.h,29,4.4,9);hand(a.m,44,3.3,11);
-  disc(4.1,lin(cx-4*k,cy,cx+4*k,cy,[[0,'#5D6168'],[.5,'#E6E8EA'],[1,'#70747B']]));disc(1.5,'#2A2D33');
-  ctx.save();ctx.beginPath();ctx.ellipse(cx,cy-27*k,40*k,24*k,0,0,7);ctx.fillStyle=lin(0,cy-51*k,0,cy-3*k,[[0,'rgba(255,255,255,.55)'],[1,'rgba(255,255,255,0)']]);ctx.fill();ctx.restore();}
+  {const g=ctx.createLinearGradient(cx-r,cy-r,cx+r,cy+r);[[0,'#5A5F67'],[.45,'#1C1F24'],[.7,'#2E3238'],[1,'#0E1013']].forEach(([o,c])=>g.addColorStop(o,c));disc(59.5,g);}ctx.restore();
+  {const g=ctx.createRadialGradient(cx,cy-r*.12,0,cx,cy-r*.12,r*.84);(nt?[[0,'#202A3B'],[1,'#0C111A']]:[[0,'#F7F4EC'],[1,'#E3DDCF']]).forEach(([o,c])=>g.addColorStop(o,c));disc(55.4,g);}
+  const at=(rr,t)=>[cx+Math.sin(t)*rr*k,cy-Math.cos(t)*rr*k];ctx.lineCap='round';
+  for(let i=0;i<60;i++){const t=i*Math.PI/30,q=i%5===0;ctx.strokeStyle=nt?(q?'#5B6880':'#3C475B'):(q?'#8A8272':'#B7AF9F');ctx.lineWidth=(q?1.2:.8)*k;ctx.beginPath();ctx.moveTo(...at(53,t));ctx.lineTo(...at(q?49.4:50.6,t));ctx.stroke();}
+  for(let i=0;i<12;i++){const q=i%3===0,w=q?3.8:3.2,len=i===0?12:q?9.5:7.5;ctx.save();ctx.translate(cx,cy);ctx.rotate(i*Math.PI/6);ctx.fillStyle=nt?'#DCE8F5':'#28303D';rr(ctx,-w/2*k,-47.5*k,w*k,len*k,w/2*k);ctx.fill();ctx.restore();}
+  if(date){ctx.fillStyle=nt?'#7F8CA3':'#7A7262';ctx.font=pfont(600,8*k);ctx.textAlign='center';ctx.fillText(date,cx,cy+24.5*k);ctx.textAlign='left';}
+  const hand=(deg,stem,tip,w)=>{ctx.save();ctx.translate(cx,cy);ctx.rotate(deg*Math.PI/180);ctx.shadowColor='rgba(0,0,0,.3)';ctx.shadowBlur=1*k;ctx.shadowOffsetY=1.2*k;
+    ctx.fillStyle=ink;rr(ctx,-.8*k,-stem*k,1.6*k,(stem+5)*k,.8*k);ctx.fill();
+    ctx.fillStyle=nt?'#CFF3DA':'#fff';ctx.strokeStyle=ink;ctx.lineWidth=1.3*k;rr(ctx,-w/2*k,-(60-tip)*k,w*k,(60-stem-tip+w/2)*k,w/2*k);ctx.fill();ctx.stroke();ctx.restore();};
+  hand(a.h,9,29,5.6);hand(a.m,10,13,4.6);
+  if(sd!=null){ctx.save();ctx.translate(cx,cy);ctx.rotate(sd*Math.PI/180);ctx.strokeStyle='#E0442F';ctx.lineWidth=.9*k;ctx.beginPath();ctx.moveTo(0,12*k);ctx.lineTo(0,-50.5*k);ctx.stroke();ctx.fillStyle='#E0442F';ctx.beginPath();ctx.arc(0,12.5*k,2.1*k,0,7);ctx.fill();ctx.restore();}
+  disc(3.3,ink);disc(1.4,'#E0442F');}
+/* ---- the replay as a video, 1080 × 1350 ----
+   Built like a film: the whole day (or trip) first, then the camera glides in to frame the first leg; the dot travels
+   each leg while the camera holds still, and at each stop the camera flies on to frame the next leg (the van Wijk
+   "zoom out, move, zoom in" path Leaflet's flyTo uses); at the end it pulls back to the whole map and rests there.
+   The map is drawn from tiles fetched before recording starts (every zoom the camera passes through), so no frame
+   waits on the network; a tile not there is stood in for by its parent, scaled up. Recorded in real time. */
+const PB_MIME=()=>window.MediaRecorder&&MediaRecorder.isTypeSupported?['video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm'].find(t=>MediaRecorder.isTypeSupported(t)):null;
+let pbRec=null,pbBlob=null;
+const VID={W:1080,H:1350,MX:40,MY:190,R:28,INTRO:1300,OUTRO:2000,HOLD:500};
+VID.MW=VID.W-2*VID.MX;VID.MH=VID.H-VID.MY-40;
+/* the camera's views ({z, cx, cy}, cx and cy in zoom-0 pixels) for the whole plan and for each leg */
+/* the caption at the foot of the map takes ~140 px: frame in the space above it */
+function vidView(pts,pad=110){const h=VID.MH-140,v=posterView(pts.length?pts:[{lat:0,lng:0}],VID.MW,h,h,pad),z=Math.min(v.z,16);return {z,cx:v.cx,cy:v.cy+70/2**z};}
+function vidShots(P){const all=[];P.segs.forEach(s=>{if(s.k==='stay')all.push(T.places[s.id]);else all.push(...(s.long?[s.line[0],s.line[s.line.length-1]]:s.line));});
+  const over=vidView(all,90),shots={};
+  P.segs.forEach((s,k)=>{if(s.k!=='go')return;shots[k]=vidView([...s.line,T.places[s.from],T.places[s.to]]);});
+  return {over,shots};}
+/* the film: pieces of replay (the plan's own ms, camera still) and camera moves (replay still) */
+function vidCut(P){const {over,shots}=vidShots(P),parts=[];let cur=over;
+  const move=(B,d)=>{if(!B||(Math.abs(B.z-cur.z)<.02&&Math.hypot(B.cx-cur.cx,B.cy-cur.cy)*2**B.z<2))return;parts.push({k:'cam',A:cur,B,d:d??vidFlyMs(cur,B),ms:parts.length?parts[parts.length-1].ms1??parts[parts.length-1].ms:0});cur=B;};
+  const play=(a,b)=>{if(b>a)parts.push({k:'play',ms:a,ms1:b,d:b-a,v:cur});};
+  parts.push({k:'hold',d:VID.INTRO,v:over,ms:0});
+  P.segs.forEach((s,k)=>{
+    if(s.k==='go'){move(shots[k]);play(s.ms,s.ms+s.dur);return;}
+    const nx=P.segs[k+1],cut=s.ms+s.dur*.4;
+    if(nx&&nx.k==='go'&&shots[k+1]){play(s.ms,cut);move(shots[k+1]);play(cut,s.ms+s.dur);}
+    else play(s.ms,s.ms+s.dur);});
+  parts.push({k:'hold',d:VID.HOLD,v:cur,ms:P.total});move(over,Math.max(1400,vidFlyMs(cur,over)));parts.push({k:'hold',d:VID.OUTRO,v:over,ms:P.total});
+  let t=0;parts.forEach(p=>{p.t=t;t+=p.d;});return {parts,total:t,over};}
+/* van Wijk & Nuij's smooth zoom-and-pan, as in Leaflet's flyTo; f in 0..1 */
+function vidFly(A,B){const w0=Math.max(VID.MW,VID.MH),za=A.z,s0=2**za,ux=(B.cx-A.cx)*s0,uy=(B.cy-A.cy)*s0,u1=Math.hypot(ux,uy)||1e-6,w1=w0*2**(za-B.z),rho=1.42,r2=rho*rho;
+  const sinh=n=>(Math.exp(n)-Math.exp(-n))/2,cosh=n=>(Math.exp(n)+Math.exp(-n))/2,tanh=n=>sinh(n)/cosh(n);
+  const r=i=>{const s1=i?-1:1,s2=i?w1:w0,t1=w1*w1-w0*w0+s1*r2*r2*u1*u1,b1=2*s2*r2*u1,b=t1/b1,sq=Math.sqrt(b*b+1)-b;return sq<1e-9?-18:Math.log(sq);};
+  const r0=r(0),S=(r(1)-r0)/rho,w=s=>w0*(cosh(r0)/cosh(r0+rho*s)),u=s=>w0*(cosh(r0)*tanh(r0+rho*s)-sinh(r0))/r2;
+  return {S,at:f=>{const s=f*S,k=u(s)/u1;return {cx:A.cx+(B.cx-A.cx)*k,cy:A.cy+(B.cy-A.cy)*k,z:za+Math.log2(w0/w(s))};}};}
+function vidFlyMs(A,B){const S=Math.abs(vidFly(A,B).S);return Math.round(Math.max(900,Math.min(3200,700+560*S)));}
+/* gentle at both ends, and never faster than 1.6× the mean: long flights do not whip through the zoom */
+const vidEase=f=>(1-Math.cos(Math.PI*f))/2;
+/* at film time t: the camera view and the replay's ms */
+function vidAt(C,t){const ps=C.parts;let i=ps.length-1;while(i>0&&ps[i].t>t)i--;const p=ps[i],f=Math.max(0,Math.min(1,(t-p.t)/p.d));
+  if(p.k==='cam'){if(!p.fly)p.fly=vidFly(p.A,p.B);const e=vidEase(f),v=p.fly.at(e);if(!isFinite(v.z)||!isFinite(v.cx))return {v:f<.5?p.A:p.B,ms:p.ms};return {v,ms:p.ms};}
+  if(p.k==='hold')return {v:p.v,ms:p.ms};
+  return {v:p.v,ms:p.ms+(p.ms1-p.ms)*f};}
+/* tiles: the zoom drawn is the one nearest the view's, its parent stands in until it is there */
+const vidTz=z=>Math.max(1,Math.min(18,Math.round(z)));
+function vidTileList(v){const tz=vidTz(v.z),s=2**(v.z-tz),n=2**tz,ox=v.cx*n-VID.MW/2/s,oy=v.cy*n-VID.MH/2/s,o=[];
+  for(let tx=Math.floor(ox/256);tx<=Math.floor((ox+VID.MW/s)/256);tx++)for(let ty=Math.floor(oy/256);ty<=Math.floor((oy+VID.MH/s)/256);ty++)if(ty>=0&&ty<n)o.push([tz,tx,ty]);
+  return o;}
+async function vidLoadTiles(C,cache,prog){
+  const want=new Map(),add=v=>vidTileList(v).forEach(([z,x,y])=>{const n=2**z,k=`${z}/${((x%n)+n)%n}/${y}`;if(!want.has(k))want.set(k,[z,((x%n)+n)%n,y]);});
+  C.parts.forEach(p=>{if(p.k==='cam'){for(let f=0;f<=1.0001;f+=.05)add(vidAt(C,p.t+p.d*f).v);}else add(p.v);});
+  const list=[...want.entries()].filter(([k])=>!cache.has(k));let done=0,i=0;
+  const one=async([k,[z,x,y]])=>{const img=baseMode!=='sat'&&cnTileOn(z,x,y)?await cnTile(z,x,y).then(c=>c||loadImgT(tileUrl(z,x,y))):await loadImgT(tileUrl(z,x,y));
+    const ov=baseMode==='sat'?await loadImgT(tileUrl(z,x,y,true)):null;cache.set(k,img?{img,ov}:null);done++;if(prog)prog(done/list.length);};
+  await Promise.all(Array.from({length:8},async()=>{while(i<list.length)await one(list[i++]);}));
+  return want.size;}
+/* how dark the map is at this clock time: dusk 18–20 h, dawn 5–7 h */
+function vidDusk(m){if(m==null)return 0;const h=((m%1440)+1440)%1440/60,e=x=>x<=0?0:x>=1?1:x*x*(3-2*x);return h>=12?e((h-18)/2):1-e((h-5)/2);}
+function vidDrawTiles(ctx,v,cache){const {MX,MY,MW,MH}=VID,tz=vidTz(v.z),s=2**(v.z-tz),n=2**tz,ox=v.cx*n-MW/2/s,oy=v.cy*n-MH/2/s,ts=256*s;
+  vidTileList(v).forEach(([z,x,y])=>{const dx=MX+(x*256-ox)*s,dy=MY+(y*256-oy)*s,wx=((x%n)+n)%n;
+    let t=cache.get(`${z}/${wx}/${y}`),sx=0,sy=0,sw=256;
+    /* not there: a part of a parent tile, scaled up */
+    for(let d=1;!t&&d<=4&&z-d>=1;d++){const px=wx>>d,py=y>>d;t=cache.get(`${z-d}/${px}/${py}`);if(t){sw=256/2**d;sx=(wx-(px<<d))*sw;sy=(y-(py<<d))*sw;}}
+    if(!t)return;ctx.drawImage(t.img,sx,sy,sw,sw,dx,dy,ts+.6,ts+.6);if(t.ov)ctx.drawImage(t.ov,sx,sy,sw,sw,dx,dy,ts+.6,ts+.6);});}
+/* a plain MP4 (H.264) built by hand from encoded frames: plays on phones, in chat apps and on the desktop */
+function mp4Mux(S,desc,W,H,fps){
+  const u32=n=>[n>>>24&255,n>>>16&255,n>>>8&255,n&255],u16=n=>[n>>8&255,n&255],str=x=>[...x].map(c=>c.charCodeAt(0)),z=n=>new Array(n).fill(0);
+  const B=x=>x instanceof Uint8Array?x:Uint8Array.from(x),cat=a=>{const o=new Uint8Array(a.reduce((s,x)=>s+x.length,0));let i=0;for(const x of a){o.set(x,i);i+=x.length;}return o;};
+  const box=(t,...p)=>{const b=cat(p.map(B));return cat([B([...u32(b.length+8),...str(t)]),b]);},full=(t,v,f,...p)=>box(t,[v,...u32(f).slice(1)],...p);
+  const n=S.length,ms=Math.round(n*1000/fps),mx=[...u32(0x10000),...z(12),...u32(0x10000),...z(12),...u32(0x40000000)];
+  const keys=[];S.forEach((x,i)=>{if(x.key)keys.push(i+1);});
+  const ftyp=box('ftyp',str('isom'),u32(512),str('isomiso2avc1mp41')),size=S.reduce((s,x)=>s+x.data.length,0);
+  const stbl=box('stbl',
+    full('stsd',0,0,u32(1),box('avc1',z(6),u16(1),z(16),u16(W),u16(H),u32(0x480000),u32(0x480000),u32(0),u16(1),z(32),u16(24),u16(0xffff),box('avcC',desc))),
+    full('stts',0,0,u32(1),u32(n),u32(1)),full('stss',0,0,u32(keys.length),keys.flatMap(u32)),
+    full('stsz',0,0,u32(0),u32(n),S.flatMap(x=>u32(x.data.length))),full('stsc',0,0,u32(1),u32(1),u32(n),u32(1)),
+    full('stco',0,0,u32(1),u32(ftyp.length+8)));
+  const moov=box('moov',
+    full('mvhd',0,0,u32(0),u32(0),u32(1000),u32(ms),u32(0x10000),u16(0x100),z(10),mx,z(24),u32(2)),
+    box('trak',full('tkhd',0,3,u32(0),u32(0),u32(1),u32(0),u32(ms),z(8),u16(0),u16(0),u16(0),u16(0),mx,u32(W*65536),u32(H*65536)),
+      box('mdia',full('mdhd',0,0,u32(0),u32(0),u32(fps),u32(n),u16(0x55c4),u16(0)),full('hdlr',0,0,u32(0),str('vide'),z(12),str('Itinera'),[0]),
+        box('minf',full('vmhd',0,1,z(8)),box('dinf',full('dref',0,0,u32(1),full('url ',0,1))),stbl))));
+  return new Blob([ftyp,B(u32(size+8)),B(str('mdat')),...S.map(x=>x.data),moov],{type:'video/mp4'});}
+/* the H.264 codec this browser can encode at this size, or null (then the video is recorded live) */
+async function vidCodec(W,H){if(!window.VideoEncoder||!window.VideoFrame)return null;
+  for(const c of ['avc1.640028','avc1.4d0028','avc1.42e028']){try{const cf={codec:c,width:W,height:H,bitrate:8e6,framerate:30,avc:{format:'avc'}};if((await VideoEncoder.isConfigSupported(cf)).supported)return cf;}catch(e){}}
+  return null;}
 async function playVideo(di){
-  const mime=PB_MIME(),cv0=document.createElement('canvas');
-  if(!mime||!cv0.captureStream){toast(tr('这个浏览器不能录视频','This browser cannot record video'),null,null,'err');return;}
+  const cv0=document.createElement('canvas'),codec=await vidCodec(VID.W,VID.H),mime=codec?'video/mp4':PB_MIME();
+  if(!mime||!codec&&!cv0.captureStream){toast(tr('这个浏览器不能录视频','This browser cannot record video'),null,null,'err');return;}
   const trip=di==='all',P=playOf(di);if(!P||P.segs.length<2){toast(trip?tr('行程里不到两站','The trip has fewer than two places'):tr('这一天不到两站','This day has fewer than two places'),null,null,'err');return;}
-  toast(tr('正在准备视频…','Preparing the video…'),null,null,'busy');
+  const busy=x=>toast(tr(`正在准备视频… ${Math.round(x*100)}%`,`Preparing the video… ${Math.round(x*100)}%`),null,null,'busy');busy(0);
   await Promise.race([playWalks(P),new Promise(r=>setTimeout(r,6000))]);
-  const W=1080,H=1350,MX=40,MY=190,MW=W-2*MX,MH=H-MY-40,D=trip?null:T.days[di];
-  const days=trip?[...new Set(P.segs.map(s=>s.di))]:[di],colOf=s=>POSTER_C[s.di%7];
-  const fit=[];P.segs.forEach(s=>{if(s.k==='stay')fit.push(T.places[s.id]);else fit.push(...(s.long?[s.line[0],s.line[s.line.length-1]]:s.line));});
-  const v=posterView(fit,MW,MH,MH,110),tl=posterTiles(v);await posterLoad(tl);
-  const base=document.createElement('canvas');base.width=W;base.height=H;const b=base.getContext('2d');
-  b.fillStyle='#F6F5F0';b.fillRect(0,0,W,H);
-  b.fillStyle=POSTER_INK;b.font=pfont(700,46);b.fillText(fitText(b,T.title||'',W-400),MX+8,96);
-  b.fillStyle=POSTER_MUT;b.font=pfont(500,30);b.fillText(fitText(b,trip?(T.dateRange||autoRange(T.days)||''):[dayName(D,di),D.title].filter(Boolean).join(' · '),W-400),MX+8,146);
-  posterMap(b,MX,MY,v,tl,{days,num:trip?null:di,labels:!trip});
-  const C=L.CRS.EPSG3857,n=2**tl.tz,sp=p=>{const q=C.latLngToPoint(L.latLng(p.lat,p.lng),0);return [MX+(q.x*n-tl.ox)*tl.s,MY+(q.y*n-tl.oy)*tl.s];};
-  /* walking legs along the streets, over the curves */
-  b.save();rr(b,MX,MY,MW,MH,24);b.clip();b.lineCap='round';b.lineJoin='round';
-  P.segs.filter(s=>s.real).forEach(s=>{const pts=s.line.map(sp),path=()=>{b.beginPath();pts.forEach((p,k)=>k?b.lineTo(...p):b.moveTo(...p));};b.strokeStyle='rgba(255,255,255,.95)';b.lineWidth=10;path();b.stroke();b.strokeStyle=colOf(s);b.lineWidth=5;path();b.stroke();});
-  b.restore();
+  const {W,H,MX,MY,MW,MH,R}=VID,D=trip?null:T.days[di],C=vidCut(P),cache=vidCut.cache||(vidCut.cache=new Map());
+  if(vidCut.cacheBase!==baseMode){cache.clear();vidCut.cacheBase=baseMode;}
+  let shown=0;await vidLoadTiles(C,cache,x=>{if(x-shown>.04){shown=x;busy(x);}});
+  const days=trip?[...new Set(P.segs.map(s=>s.di))]:[di],colOf=d=>POSTER_C[d%7];
+  /* everything to draw, in zoom-0 pixels once */
+  const Cr=L.CRS.EPSG3857,z0=p=>{const q=Cr.latLngToPoint(L.latLng(p.lat,p.lng),0);return [q.x,q.y];};
+  const legs=[];days.forEach(d=>posterLegs(d).forEach(l=>legs.push({d,long:l.long,pts:l.line.map(z0)})));
+  P.segs.forEach(s=>{if(s.k==='go'&&s.night)legs.push({d:s.di,long:s.long,pts:s.line.map(z0)});});
+  const marks=new Map();days.forEach(d=>realStops(T.days[d]).forEach(st=>{const p=T.places[st.place];if(p&&!marks.has(p))marks.set(p,{d,xy:z0(p),id:st.place});}));
+  /* the header, drawn once */
+  const head=document.createElement('canvas');head.width=W;head.height=MY;const h=head.getContext('2d');
+  h.fillStyle='#F6F5F0';h.fillRect(0,0,W,MY);
+  h.fillStyle=POSTER_INK;h.font=pfont(700,46);h.fillText(fitText(h,T.title||'',W-420),MX+8,92);
+  h.fillStyle=POSTER_MUT;h.font=pfont(500,29);h.fillText(fitText(h,trip?(T.dateRange||autoRange(T.days)||''):[dayName(D,di),D.title].filter(Boolean).join(' · '),W-420),MX+8,140);
   cv0.width=W;cv0.height=H;const ctx=cv0.getContext('2d');
-  const frame=ms=>{const st=playState(P,ms),s=st.s,[x,y]=sp(st.ll),col=colOf(s);
-    ctx.drawImage(base,0,0);
-    ctx.save();rr(ctx,MX,MY,MW,MH,24);ctx.clip();
-    const tr0=playPath(P,st).map(sp);if(tr0.length>1){ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle=POSTER_INK;ctx.globalAlpha=.55;ctx.lineWidth=5;ctx.beginPath();tr0.forEach((p,k)=>k?ctx.lineTo(...p):ctx.moveTo(...p));ctx.stroke();ctx.globalAlpha=1;}
-    if(s.k==='stay'){const r=26+10*Math.sin(Math.min(1,st.f*2)*Math.PI);ctx.fillStyle=col;ctx.globalAlpha=.22;ctx.beginPath();ctx.arc(x,y,r+8,0,7);ctx.fill();ctx.globalAlpha=1;}
-    ctx.fillStyle=col;ctx.strokeStyle='#fff';ctx.lineWidth=6;ctx.beginPath();ctx.arc(x,y,s.k==='go'?24:14,0,7);ctx.fill();ctx.stroke();
-    if(s.k==='go')drawIco(ctx,MODE_ICON[s.mode]||MODE_ICON.route,x-15,y-15,30,'#fff',2.2);
-    /* what is happening, in a pill at the foot of the map */
-    const c=playCap(P,st),head=trip?`${dayName(T.days[s.di],s.di)} · ${c.head}`:c.head;ctx.font=pfont(700,34);const t1=fitText(ctx,head,MW-120);ctx.font=pfont(500,26);const t2=fitText(ctx,c.sub,MW-120);
-    ctx.font=pfont(700,34);const pw=Math.max(ctx.measureText(t1).width,(ctx.font=pfont(500,26),ctx.measureText(t2).width))+56,ph=t2?104:72,px=MX+24,py=MY+MH-ph-24;
-    ctx.fillStyle='rgba(255,255,255,.94)';rr(ctx,px,py,pw,ph,ph/2>36?36:ph/2);ctx.fill();
-    ctx.fillStyle=POSTER_INK;ctx.font=pfont(700,34);ctx.fillText(t1,px+28,py+48);if(t2){ctx.fillStyle=POSTER_MUT;ctx.font=pfont(500,26);ctx.fillText(t2,px+28,py+84);}
-    ctx.restore();
-    /* the clock face and the time beside it, and the progress */
-    const ck=(s.guess&&st.clock!=null?'~':'')+pbClock(st.clock);if(ck){ctx.fillStyle=POSTER_INK;ctx.font=pfont(700,64);ctx.textAlign='right';ctx.fillText(ck,W-MX-8,124);const tw=ctx.measureText(ck).width;ctx.textAlign='left';
-      pbDrawClock(ctx,W-MX-8-tw-62,102,50,st.clock,T.days[s.di].date||String(s.di+1));}
-    ctx.fillStyle='#E3E2DB';rr(ctx,MX+8,166,W-2*MX-16,6,3);ctx.fill();ctx.fillStyle=col;rr(ctx,MX+8,166,Math.max(6,(W-2*MX-16)*ms/P.total),6,3);ctx.fill();};
+  const frame=t=>{const at=vidAt(C,t),v=at.v,st=playState(P,Math.min(P.total,at.ms)),s=st.s,col=colOf(s.di),sc=2**v.z,ox=v.cx*sc-MW/2,oy=v.cy*sc-MH/2;
+    const sp=xy=>[MX+xy[0]*sc-ox,MY+xy[1]*sc-oy],spl=ll=>sp(z0(ll));
+    ctx.fillStyle='#F6F5F0';ctx.fillRect(0,0,W,H);ctx.drawImage(head,0,0);
+    ctx.save();rr(ctx,MX,MY,MW,MH,R);ctx.clip();ctx.fillStyle='#E9E8E1';ctx.fillRect(MX,MY,MW,MH);
+    vidDrawTiles(ctx,v,cache);if(baseMode!=='sat'){ctx.fillStyle='rgba(255,255,255,.18)';ctx.fillRect(MX,MY,MW,MH);}
+    {const dk=vidDusk(st.clock);if(dk>0){ctx.fillStyle=`rgba(14,30,72,${(.2*dk).toFixed(3)})`;ctx.fillRect(MX,MY,MW,MH);}}
+    ctx.lineCap='round';ctx.lineJoin='round';
+    const path=pts=>{ctx.beginPath();pts.forEach((p,k)=>k?ctx.lineTo(...p):ctx.moveTo(...p));};
+    /* the routes, quiet; the way already gone, bold in the day's colour */
+    legs.forEach(l=>{const pts=l.pts.map(sp);ctx.setLineDash(l.long?[12,10]:[]);if(!l.long){ctx.strokeStyle='rgba(255,255,255,.85)';ctx.lineWidth=9;path(pts);ctx.stroke();}
+      ctx.strokeStyle=colOf(l.d);ctx.globalAlpha=.42;ctx.lineWidth=l.long?3.5:5;path(pts);ctx.stroke();ctx.globalAlpha=1;});ctx.setLineDash([]);
+    {const runs=playRuns(P,st);runs.forEach((pts,d)=>{const q=pts.map(spl);if(q.length<2)return;ctx.strokeStyle='#fff';ctx.lineWidth=12;path(q);ctx.stroke();ctx.strokeStyle=colOf(d);ctx.lineWidth=7;path(q);ctx.stroke();});}
+    /* the places: small marks; the two ends of the leg under way named */
+    const named=new Set(s.k==='go'?[s.from,s.to]:[s.id]);
+    marks.forEach(m=>{const [x,y]=sp(m.xy);if(x<MX-30||x>MX+MW+30||y<MY-30||y>MY+MH+30)return;const c=colOf(m.d);
+      ctx.lineWidth=3.5;if(T.places[m.id]&&T.places[m.id].kind==='hotel'){ctx.fillStyle='#fff';ctx.strokeStyle=POSTER_INK;rr(ctx,x-10,y-10,20,20,6);ctx.fill();ctx.stroke();}
+      else{ctx.fillStyle='#fff';ctx.strokeStyle=c;ctx.beginPath();ctx.arc(x,y,9,0,7);ctx.fill();ctx.stroke();ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,4,0,7);ctx.fill();}});
+    ctx.font=pfont(600,24);
+    named.forEach(id=>{const p=T.places[id];if(!p)return;const [x,y]=spl(p),t1=fitText(ctx,p.name,MW*.42),tw=ctx.measureText(t1).width,left=x+tw+56>MX+MW,lx=left?x-26-tw:x+26;
+      ctx.fillStyle='rgba(255,255,255,.95)';ctx.shadowColor='rgba(0,0,0,.16)';ctx.shadowBlur=10;rr(ctx,lx-12,y-21,tw+24,42,21);ctx.fill();ctx.shadowBlur=0;ctx.fillStyle=POSTER_INK;ctx.fillText(t1,lx,y+8);});
+    /* the dot */
+    {const [x,y]=spl(st.ll);
+      if(s.k==='stay'){const r=24+10*Math.sin(Math.min(1,st.f*2)*Math.PI);ctx.fillStyle=col;ctx.globalAlpha=.2;ctx.beginPath();ctx.arc(x,y,r+8,0,7);ctx.fill();ctx.globalAlpha=1;}
+      ctx.shadowColor='rgba(0,0,0,.3)';ctx.shadowBlur=12;ctx.fillStyle=col;ctx.strokeStyle='#fff';ctx.lineWidth=6;ctx.beginPath();ctx.arc(x,y,s.k==='go'?25:15,0,7);ctx.fill();ctx.stroke();ctx.shadowBlur=0;
+      if(s.k==='go')drawIco(ctx,MODE_ICON[s.mode]||MODE_ICON.route,x-15,y-15,30,'#fff',2.2);}
+    /* what is happening, at the foot of the map */
+    {const c=playCap(P,st),hd=trip?`${dayName(T.days[s.di],s.di)} · ${c.head}`:c.head;ctx.font=pfont(700,34);const t1=fitText(ctx,hd,MW-120);ctx.font=pfont(500,26);const t2=fitText(ctx,c.sub,MW-120);
+      ctx.font=pfont(700,34);const pw=Math.max(ctx.measureText(t1).width,(ctx.font=pfont(500,26),ctx.measureText(t2).width))+56,ph=t2?104:72,px=MX+24,py=MY+MH-ph-24;
+      ctx.fillStyle='rgba(255,255,255,.95)';ctx.shadowColor='rgba(0,0,0,.14)';ctx.shadowBlur=16;rr(ctx,px,py,pw,ph,Math.min(36,ph/2));ctx.fill();ctx.shadowBlur=0;
+      ctx.fillStyle=POSTER_INK;ctx.font=pfont(700,34);ctx.fillText(t1,px+28,py+48);if(t2){ctx.fillStyle=POSTER_MUT;ctx.font=pfont(500,26);ctx.fillText(t2,px+28,py+84);}}
+    /* credit for the map data */
+    ctx.font=pfont(500,15);const cr=baseMode==='sat'?'© Esri':'© OpenStreetMap',cw=ctx.measureText(cr).width;ctx.fillStyle='rgba(255,255,255,.8)';rr(ctx,MX+MW-cw-22,MY+MH-30,cw+14,22,8);ctx.fill();ctx.fillStyle=POSTER_MUT;ctx.fillText(cr,MX+MW-cw-15,MY+MH-13);
+    ctx.restore();ctx.strokeStyle='#D9DDD5';ctx.lineWidth=2;rr(ctx,MX,MY,MW,MH,R);ctx.stroke();
+    /* the clock face and the time beside it, and how far along */
+    const ck=(s.guess&&st.clock!=null?'~':'')+pbClock(st.clock);if(ck){ctx.fillStyle=POSTER_INK;ctx.font=pfont(700,60);ctx.textAlign='right';ctx.fillText(ck,W-MX-8,118);const tw=ctx.measureText(ck).width;ctx.textAlign='left';
+      pbDrawClock(ctx,W-MX-8-tw-66,96,52,st.clock,T.days[s.di].date||String(s.di+1),at.ms/1000*6);}
+    ctx.fillStyle='#E3E2DB';rr(ctx,MX+8,164,W-2*MX-16,6,3);ctx.fill();ctx.fillStyle=col;rr(ctx,MX+8,164,Math.max(6,(W-2*MX-16)*Math.min(1,t/C.total)),6,3);ctx.fill();};
   frame(0);
   const pv=$('#poster'),box=pv.querySelector('.pv-img');
   box.querySelectorAll('canvas,video').forEach(x=>x.remove());pv.querySelector('img').hidden=true;cv0.className='pv-live';box.append(cv0);
-  pv.classList.add('rec','vid');pv.hidden=false;$('#toast').classList.remove('show');
-  const chunks=[],rec=new MediaRecorder(cv0.captureStream(30),{mimeType:mime,videoBitsPerSecond:6e6});pbRec=rec;
+  pv.classList.add('rec','vid');pv.hidden=false;$('#pvProg').style.width='0';$('#toast').classList.remove('show');
+  const FR=1000/30,tok={};pbRec=tok;
+  if(codec){
+    /* every frame drawn at its exact time and encoded: even motion however fast the device draws */
+    const S=[];let desc=null,err=null;
+    const enc=new VideoEncoder({output:(ch,md)=>{const b=new Uint8Array(ch.byteLength);ch.copyTo(b);S.push({data:b,key:ch.type==='key'});if(md&&md.decoderConfig&&md.decoderConfig.description)desc=new Uint8Array(md.decoderConfig.description.buffer||md.decoderConfig.description);},error:e=>{err=e;}});
+    enc.configure(codec);
+    const N=Math.ceil(C.total/FR)+1;
+    for(let k=0;k<N&&!err;k++){if(pbRec!==tok)break;
+      frame(Math.min(C.total,k*FR));const vf=new VideoFrame(cv0,{timestamp:Math.round(k*1e6/30),duration:Math.round(1e6/30)});enc.encode(vf,{keyFrame:k%60===0});vf.close();
+      if(enc.encodeQueueSize>4)await new Promise(r=>{const f=()=>{enc.encodeQueueSize>4?setTimeout(f,4):r();};f();});
+      if(k%2===1){$('#pvProg')&&($('#pvProg').style.width=(k/N*100).toFixed(1)+'%');await new Promise(r=>requestAnimationFrame(r));}}
+    const cancelled=pbRec!==tok;
+    if(!cancelled&&!err){try{await enc.flush();}catch(e){err=e;}}
+    try{enc.close();}catch(e){}
+    pbRec=null;pv.classList.remove('rec');if(cancelled)return;
+    if(err||!desc||!S.length){toast(tr('视频没录成','The video could not be made'),null,null,'err');pv.hidden=true;pv.classList.remove('vid');return;}
+    pbBlob=mp4Mux(S,desc,W,H,30);
+  }else{
+  /* no encoder: record the canvas live; frames are pushed by hand, one every 1/30 s of timeline, so the motion is even */
+  const strm=cv0.captureStream(0),trk=strm.getVideoTracks()[0];
+  const chunks=[],rec=new MediaRecorder(strm,{mimeType:mime,videoBitsPerSecond:8e6});
   rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data);};
   const done=new Promise(r=>{rec.onstop=r;});
   rec.start(500);
-  const HOLD0=700,HOLD1=1600,t0=performance.now();
-  await new Promise(res=>{const step=now=>{if(pbRec!==rec){res();return;}const t=now-t0-HOLD0;frame(Math.max(0,Math.min(P.total,t)));
-    if(t>=P.total+HOLD1){res();return;}requestAnimationFrame(step);};requestAnimationFrame(step);});
-  const cancelled=pbRec!==rec;rec.stop();await done;pbRec=null;pv.classList.remove('rec');
+  const t0=performance.now();
+  let k=-1;
+  await new Promise(res=>{const step=now=>{if(pbRec!==tok){res();return;}const n=Math.floor((now-t0)/FR);
+    if(n>k){k=n;const t=Math.min(C.total,k*FR);frame(t);if(trk.requestFrame)trk.requestFrame();else if(strm.requestFrame)strm.requestFrame();if(t>=C.total){setTimeout(res,FR*2);return;}}
+    requestAnimationFrame(step);};requestAnimationFrame(step);});
+  const cancelled=pbRec!==tok;rec.stop();await done;pbRec=null;pv.classList.remove('rec');
   if(cancelled)return;
-  pbBlob=new Blob(chunks,{type:mime.split(';')[0]});
+  pbBlob=new Blob(chunks,{type:mime.split(';')[0]});}
   const vd=document.createElement('video');vd.src=URL.createObjectURL(pbBlob);vd.controls=true;vd.autoplay=true;vd.muted=true;vd.loop=true;vd.playsInline=true;vd.className='pv-live';
   cv0.replaceWith(vd);posterBlob=null;
   const f=pbFile();$('#pvShare').hidden=!(navigator.canShare&&navigator.canShare({files:[f]}));
