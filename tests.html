@@ -1149,7 +1149,10 @@ async function run(W){
   {const keep=I.T,keepStore=I.store;
     await W.loadLib('lib/qrcode-generator-2.0.4.js');await W.loadLib('lib/jsqr-1.4.0.js');
     const big=W.normalize(JSON.parse(doc.querySelector(I.SAMPLES.find(x=>x.id==='usa').zh).textContent)).t,packed=await I.packTrip(big);
-    const fr=await W.qrFrames('trip42',packed);ok(fr.length>5&&fr.every(f=>f.length<=520),'大行程分成多张码，每张不长',fr.length+' 张');
+    const fr=await W.qrFrames('trip42',packed);ok(fr.length<=13&&fr.every(f=>f.length<=1200&&/^IT2\/[0-9A-Z]+\/\d+\/\d+\/[0-9A-Z $%*+\-./:]+$/.test(f)),'大行程（美国 14 日）不超过 13 张码，每张都是字母数字模式',fr.length+' 张');
+    {const r=W.qrcode(0,'L');r.addData(fr[0],'Alphanumeric');r.make();ok(r.getModuleCount()<=97,'每张码不超过版本 20（97×97 格）',r.getModuleCount());}
+    {const b=new Uint8Array([0,1,2,250,255,7,0,128]);eq([...W.unb45(W.b45(b))],[...b],'base45 编码再解码不变');eq(W.b45(new TextEncoder().encode('ietf!')),'QED8WEX0','base45 与 RFC 9285 的例子一致');}
+    {const st=W.scanState(),old=['IT1/ab/1/2/x1~','IT1/ab/2/2/'+packed];let r;old.forEach(f=>{r=W.scanFeed(st,f);});eq([r.id,r.packed===packed],['x1',true],'0.8.0 的旧码还能读');}
     const cv=doc.createElement('canvas');cv.width=cv.height=720;const g=cv.getContext('2d');
     const read=f=>{W.qrDraw(cv,W.qrMatrix(f));const r=W.jsQR(g.getImageData(0,0,720,720).data,720,720);return r&&r.data;};
     const got=fr.map(read);eq(got.filter((x,i)=>x!==fr[i]).length,0,'每张码都能读回原文');

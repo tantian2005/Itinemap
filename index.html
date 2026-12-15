@@ -7003,18 +7003,26 @@ async function openSharedLink(){
 addEventListener('hashchange',()=>{if(/^#trip=/.test(location.hash))openSharedLink();});
 /* ================= send a trip to another device by QR code ================= */
 /* A trip packed for a share link is usually 3–13 KB, more than one QR code that a phone reads off a screen. So the
-   sender shows a loop of codes, IT1/<session>/<k>/<n>/<part>, and Scan (Import tab) collects them in any order.
-   A trip small enough for one code is shown as its share link, which a phone camera can open on its own. The trip
-   keeps its id on the other device, so sending it again updates that copy instead of adding another. */
-const QR_PART=480,QR_FPS=6,QR_ONE=620;
+   sender shows a loop of codes and Scan (Import tab) collects them in any order. The codes carry the compressed bytes
+   in base45 (RFC 9285), which QR stores in its alphanumeric mode at 5.5 bits a character, against 8 bits for each
+   6-bit character of a share link: IT2/<session>/<k>/<n>/<part>. A trip small enough for one code is shown as its
+   share link, which a phone camera can open on its own. The trip keeps its id on the other device, so sending it again
+   updates that copy instead of adding another. (IT1 codes from 0.8.0 are still read.) */
+const QR_PART=1170,QR_FPS=5,QR_ONE=620,B45='0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ $%*+-./:';
+function b45(b){let o='';for(let i=0;i<b.length;i+=2){if(i+1<b.length){let x=b[i]*256+b[i+1];o+=B45[x%45]+B45[(x/45|0)%45]+B45[x/2025|0];}else o+=B45[b[i]%45]+B45[b[i]/45|0];}return o;}
+function unb45(t){const o=[];for(let i=0;i<t.length;i+=3){const v=[...t.slice(i,i+3)].map(c=>B45.indexOf(c));if(v.some(x=>x<0))throw new Error('b45');
+  const x=v[0]+v[1]*45+(v.length>2?v[2]*2025:0);if(v.length>2){if(x>65535)throw new Error('b45');o.push(x>>8,x&255);}else{if(x>255)throw new Error('b45');o.push(x);}}return new Uint8Array(o);}
 const libs={};
 function loadLib(src){return libs[src]||(libs[src]=new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>{delete libs[src];no(new Error('load '+src));};document.head.append(s);}));}
 async function qrFrames(id,packed){
   const url=shareBase()+'#trip='+packed+'&id='+id;if(url.length<=QR_ONE)return [url];
-  const p=id+'~'+packed,n=Math.ceil(p.length/QR_PART),sid=Math.random().toString(36).slice(2,6);
-  return [...Array(n)].map((_,k)=>`IT1/${sid}/${k+1}/${n}/`+p.slice(k*QR_PART,(k+1)*QR_PART));}
+  /* id, a zero byte, the packing letter (z or j), then the packed bytes */
+  const ib=new TextEncoder().encode(id),pb=unb64u(packed.slice(1)),b=new Uint8Array(ib.length+2+pb.length);
+  b.set(ib);b[ib.length]=0;b[ib.length+1]=packed.charCodeAt(0);b.set(pb,ib.length+2);
+  const t=b45(b),n=Math.ceil(t.length/QR_PART),sid=Math.random().toString(36).slice(2,6).toUpperCase();
+  return [...Array(n)].map((_,k)=>`IT2/${sid}/${k+1}/${n}/`+t.slice(k*QR_PART,(k+1)*QR_PART));}
 /* one code as rows of dark modules */
-function qrMatrix(text){const q=qrcode(0,'L');q.addData(text,'Byte');q.make();const n=q.getModuleCount(),m=new Uint8Array(n*n);
+function qrMatrix(text){const q=qrcode(0,'L');q.addData(text,/^[0-9A-Z $%*+\-./:]*$/.test(text)?'Alphanumeric':'Byte');q.make();const n=q.getModuleCount(),m=new Uint8Array(n*n);
   for(let r=0;r<n;r++)for(let c=0;c<n;c++)m[r*n+c]=q.isDark(r,c)?1:0;return {n,m};}
 function qrDraw(cv,{n,m}){const q=4,px=Math.max(2,Math.floor(cv.width/(n+q*2))),o=Math.floor((cv.width-px*n)/2),g=cv.getContext('2d');
   g.fillStyle='#fff';g.fillRect(0,0,cv.width,cv.height);g.fillStyle='#111';
@@ -7040,11 +7048,14 @@ async function sendToDevice(){
 /* reading codes: parts are kept per session until all n are in; a share link (with or without &id) is a whole trip */
 function scanState(){return {sid:null,n:0,parts:[]};}
 function scanFeed(st,text){
-  let m=/^IT1\/(\w+)\/(\d+)\/(\d+)\/(.*)$/s.exec(text);
-  if(m){const k=+m[2],n=+m[3];if(!(n>0&&k>=1&&k<=n))return {bad:true};
-    if(st.sid!==m[1]||st.n!==n){st.sid=m[1];st.n=n;st.parts=Array(n).fill(null);}
-    st.parts[k-1]=m[4];const got=st.parts.filter(x=>x!=null).length;
-    if(got<n)return {got,n};const p=st.parts.join(''),i=p.indexOf('~');return {got,n,id:p.slice(0,i),packed:p.slice(i+1)};}
+  let m=/^IT([12])\/(\w+)\/(\d+)\/(\d+)\/(.*)$/s.exec(text);
+  if(m){const v=m[1],k=+m[3],n=+m[4];if(!(n>0&&k>=1&&k<=n))return {bad:true};
+    if(st.sid!==v+m[2]||st.n!==n){st.sid=v+m[2];st.n=n;st.parts=Array(n).fill(null);}
+    st.parts[k-1]=m[5];const got=st.parts.filter(x=>x!=null).length;if(got<n)return {got,n};
+    const p=st.parts.join('');
+    if(v==='1'){const i=p.indexOf('~');return {got,n,id:p.slice(0,i),packed:p.slice(i+1)};}
+    try{const b=unb45(p),z=b.indexOf(0);if(z<0)throw 0;return {got,n,id:new TextDecoder().decode(b.subarray(0,z)),packed:String.fromCharCode(b[z+1])+b64u(b.subarray(z+2))};}
+    catch(e){st.sid=null;return {bad:true};}}
   m=/#trip=([A-Za-z0-9_-]+)(?:&id=([A-Za-z0-9_-]+))?/.exec(text);
   if(m)return {got:1,n:1,id:m[2]||null,packed:m[1]};
   return {bad:true};}
