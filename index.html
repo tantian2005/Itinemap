@@ -527,7 +527,9 @@ textarea.qi,textarea.fi{resize:none;overflow:hidden;line-height:1.5}
 .ms-box .ico{color:var(--muted)}
 .ms-box input{flex:1;min-width:0;height:100%;border:0;background:transparent;color:var(--ink);font-size:14.5px;outline:none}
 .ms-box input::-webkit-search-cancel-button{display:none}
-.ms-res{margin-top:6px;border-radius:var(--r-l);max-height:min(440px,calc(100vh - 140px));overflow:auto;padding:6px}
+.ms-res{margin-top:6px;border-radius:var(--r-l);max-height:min(440px,calc(100vh - 140px));overflow:auto;padding:6px;scrollbar-width:thin}
+/* the add card takes the height it needs, down to the toolbar */
+.ms-res:has(.ms-card){max-height:calc(100dvh - 150px)}
 .ms-item{all:unset;box-sizing:border-box;display:grid;grid-template-columns:26px 1fr auto;gap:1px 8px;width:100%;padding:8px;border-radius:var(--r-s);cursor:pointer;align-items:center}
 .ms-item:hover,.ms-item.on{background:color-mix(in srgb,var(--accent) 10%,transparent)}
 .ms-item:focus-visible{outline:2px solid var(--accent)}
@@ -554,7 +556,9 @@ textarea.qi,textarea.fi{resize:none;overflow:hidden;line-height:1.5}
 .pv-dup:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .pv-ttl{flex:1;min-width:0}
 .pv-info{display:flex;flex-direction:column;gap:7px;margin:-2px 6px 0}
-.pv-desc{margin:0;font-size:13px;line-height:1.45;color:var(--muted);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.pv-desc{margin:0;font-size:13px;line-height:1.45;color:var(--muted);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer;border-radius:var(--r-s)}
+.pv-desc[aria-expanded="true"]{display:block;color:var(--ink)}
+.pv-desc:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .pv-pis{display:flex;flex-wrap:wrap;gap:6px}
 .pi{display:inline-flex;align-items:center;gap:5px;max-width:100%;box-sizing:border-box;min-height:26px;padding:3px 9px;border-radius:var(--r-pill);font-size:12.5px;line-height:1.3;color:var(--ink);text-decoration:none;
   background:color-mix(in srgb,var(--ink) 6%,transparent)}
@@ -1139,7 +1143,10 @@ li.stop.fresh .st-node i{animation:ring .9s ease-out 2}
 .me-cone svg{display:block;width:100%;height:100%}
 .me-dot.hd .me-cone{display:block}
 /* place details: the rarely needed fields fold under More */
-.d-more{display:flex;flex-direction:column;gap:12px}
+/* spacing by margins: a flex gap on <details> does not reach its content in every browser (the 位置 label sat on the card below) */
+.d-more{display:block}
+.d-more>*+*{margin-top:12px}
+.detail .d-more>.fl:not(summary){margin-top:14px;margin-bottom:6px}
 .d-more>summary{list-style:none;display:flex;align-items:center;gap:4px;cursor:pointer;width:max-content;min-height:32px;margin-bottom:0!important;border-radius:var(--r-s)}
 .d-more>summary::-webkit-details-marker{display:none}
 .d-more>summary .ico{width:15px;height:15px;transition:rotate var(--dur-1)}
@@ -1301,7 +1308,7 @@ li.stop.past:hover,li.stop.past:focus-within{opacity:1}
 .grp .row{display:flex;align-items:center;gap:10px;min-height:44px;padding:3px 0}
 .grp .row>.ico,.grp .row label>.ico{color:var(--muted);width:18px;height:18px;flex:none}
 .grp .qi{flex:1;width:auto;margin:0;font-size:15px;border-radius:var(--r-s)}
-.grp>textarea.qi{margin:0 -6px;padding:10px 6px;width:auto}
+.grp>textarea.qi{margin:0 -6px;padding:10px 6px;width:auto;flex:none}
 .grp .row.fact{align-items:flex-start;padding:6px 0}
 .grp .row.fact .qi.k{flex:0 0 32%;color:var(--muted)}
 .grp .row.fact .xbtn{margin-top:2px}
@@ -1320,7 +1327,8 @@ li.stop.past:hover,li.stop.past:focus-within{opacity:1}
 .grp .d-del .ico{color:inherit}
 .grp .d-del:focus-visible{outline:2px solid var(--danger);outline-offset:-2px;border-radius:var(--r-m)}
 .detail .visits{margin:0;gap:10px}
-.grp.nights{flex-direction:row;flex-wrap:wrap;gap:6px;padding:10px}
+.grp.nights{flex-direction:row;flex-wrap:nowrap;gap:6px;padding:10px;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}
+.nights::-webkit-scrollbar{display:none}
 .grp.nights>.nt{flex:none;border-top:1px solid var(--line)}
 .grp.nights>.nt[aria-pressed="true"]{border-top-color:color-mix(in srgb,var(--c) 55%,transparent)}
 .nt{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 12px;border:1px solid var(--line);border-radius:var(--r-pill);background:transparent;color:var(--muted);font:600 13px/1 inherit;cursor:pointer;transition:background-color var(--dur-1) var(--ease-out),color var(--dur-1) var(--ease-out),border-color var(--dur-1) var(--ease-out)}
@@ -3447,7 +3455,15 @@ function chipEdges(){const b=$('#chips'),m=b.scrollWidth-b.clientWidth;b.classLi
 $('#chips').addEventListener('scroll',chipEdges,{passive:true});
 addEventListener('resize',chipEdges);
 /* a mouse wheel scrolls the row sideways */
-$('#chips').addEventListener('wheel',e=>{const b=e.currentTarget;if(b.scrollWidth<=b.clientWidth||Math.abs(e.deltaX)>Math.abs(e.deltaY))return;e.preventDefault();b.scrollLeft+=e.deltaY;},{passive:false});
+/* a mouse wheel scrolls any row of pills that scrolls sideways (days, quick searches, weather days, nights); a finger swipes them */
+function hRow(el){
+  for(;el&&el!==document.body&&el.nodeType===1;el=el.parentElement){
+    if(el.scrollWidth<=el.clientWidth+1)continue;const cs=getComputedStyle(el);
+    if(/auto|scroll/.test(cs.overflowX)&&el.scrollHeight<=el.clientHeight+1)return el;}
+  return null;
+}
+document.addEventListener('wheel',e=>{if(e.ctrlKey||Math.abs(e.deltaX)>Math.abs(e.deltaY))return;const b=hRow(e.target);if(!b)return;
+  const max=b.scrollWidth-b.clientWidth,to=Math.max(0,Math.min(max,b.scrollLeft+e.deltaY*(e.deltaMode===1?16:1)));if(to===b.scrollLeft)return;e.preventDefault();b.scrollLeft=to;},{passive:false});
 $('#chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;const v=b.dataset.v;
   if(v==='add'){commit(()=>{T.days.push(nextDay(T.days[T.days.length-1]));});const k=T.days.length-1;setDay(k);toast(tr(`已添加${dayName(T.days[k],k)}`,`Added ${dayName(T.days[k],k)}`),undo);return;}setDay(v==='all'?null:v==='b'?'b':+v);});
 function swapIn(){panel.classList.remove('swap');void panel.offsetWidth;panel.classList.add('swap');clearTimeout(swapIn.t);swapIn.t=setTimeout(()=>panel.classList.remove('swap'),500);}
@@ -4709,7 +4725,6 @@ function renderDetail(id){
       <button type="button" class="act" data-gmap aria-haspopup="menu">${DI.map}<span>Google</span></button>
       ${link?`<a class="act" href="${esc(link)}" target="_blank" rel="noopener">${DI.globe}<span>${tr('官网','Website')}</span></a>`:''}
       <button type="button" class="act" id="addToBtn" aria-haspopup="menu">${DI.add}<span>${tr('加入','Add')}</span></button>
-      <button type="button" class="act" data-ringat aria-pressed="${ringMode&&ringId===id}">${RING_ICO}<span>${tr('周边','Nearby')}</span></button>
     </div>
     ${warn}
     <div class="seg kinds" role="group" aria-label="${tr('类型','Kind')}">${KINDS.map(k=>`<button type="button" data-kind="${k}" aria-pressed="${p.kind===k}">${kindName(k)}</button>`).join('')}</div>
@@ -5485,7 +5500,7 @@ function slotHTML(){
 /* a search result (or a pin, or a recent place) opened in the add card, with what it knows */
 function pvItem(it){recentAdd(it);previewAt([it.lat,it.lng],it.name,it.addr,it.kind,true);pv.names={local:it.local,en:it.en,zh:it.zh};
   const x=xtInfo(it),me=pv;pv.facts=x.facts;pv.link=x.link;pv.desc='';pv.infoWait=true;renderCard();
-  placeInfo({...it,kind:pv.kind}).then(o=>{if(pv!==me)return;pv.infoWait=false;pv.facts=mergeFacts(pv.facts,o.facts);pv.link=pv.link||o.link;pv.desc=o.desc;infoSync();},()=>{if(pv===me){pv.infoWait=false;infoSync();}});}
+  placeInfo({...it,kind:pv.kind}).then(o=>{if(pv!==me)return;pv.infoWait=false;pv.facts=mergeFacts(pv.facts,o.facts);pv.link=pv.link||o.link;pv.desc=o.desc;pv.descFull=o.full||o.desc;infoSync();},()=>{if(pv===me){pv.infoWait=false;infoSync();}});}
 /* the add card's lines about the place: a short introduction, then hours, ticket, cuisine, stars, phone and website */
 const INFO_ICO={hours:ICON.clock,ticket:DI.ticket,phone:svg('<path d="M6.5 3.5h3l1.5 4-2 1.5a11 11 0 0 0 6 6l1.5-2 4 1.5v3a2 2 0 0 1-2 2A16.5 16.5 0 0 1 4.5 5.5a2 2 0 0 1 2-2z"/>'),food:DI.meal,star:svg('<path d="M12 4l2.4 5 5.4.6-4 3.7 1.1 5.4L12 16l-4.9 2.7 1.1-5.4-4-3.7 5.4-.6z"/>'),closed:svg('<circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/>')};
 function infoHTML(){
@@ -5497,7 +5512,7 @@ function infoHTML(){
   const web=safeLink(pv.link||'');
   const row=chips+(web?`<a class="pi" href="${esc(web)}" target="_blank" rel="noopener" aria-label="${tr('官网','Website')}">${DI.globe}<span>${esc(host(web))}</span></a>`:'');
   if(!row&&!pv.desc)return pv.infoWait?'<div class="pv-info wait" aria-hidden="true"><i></i></div>':'';
-  return `<div class="pv-info">${pv.desc?`<p class="pv-desc">${esc(pv.desc)}</p>`:''}${row?`<div class="pv-pis">${row}</div>`:''}</div>`;
+  return `<div class="pv-info">${pv.desc?`<p class="pv-desc" role="button" tabindex="0" aria-expanded="${!!pv.descOpen}" aria-label="${tr('介绍','About')}">${esc(pv.descOpen&&pv.descFull||pv.desc)}</p>`:''}${row?`<div class="pv-pis">${row}</div>`:''}</div>`;
 }
 function infoSync(){const o=ms.res.querySelector('.pv-info'),h=infoHTML();if(o)o.outerHTML=h||'';else if(h){const a=ms.res.querySelector('.pv-dup')||ms.res.querySelector('.pv-head');if(a)a.insertAdjacentHTML('afterend',h);}}
 /* what a search result knows that is worth keeping: opening hours, closed days, cuisine, stars, ticket, phone */
@@ -5585,6 +5600,8 @@ function shortIntro(t){
   for(const s of ss){if(out&&(out+s).length>140)break;out+=(out&&!/[。！？]$/.test(out)?' ':'')+s.trim();if(out.length>=(/[\u4e00-\u9fff]/.test(out)?30:80))break;}
   return out.length>200?out.slice(0,198)+'…':out;
 }
+/* the whole first paragraph, for the card's intro when tapped open */
+const longIntro=t=>{t=String(t||'').split(/\n/)[0].replace(/\s*[（(][^（）()]{0,80}[）)]/g,'').replace(/\s+/g,' ').replace(/([\u3000-\u9fff])\s+(?=[\u3000-\u9fff])/g,'$1').trim();return t.length>600?t.slice(0,598)+'…':t;};
 /* a lookup in Nominatim takes its turn with the searches (one request a second) */
 function nomLookup(ref){
   const u=`https://nominatim.openstreetmap.org/lookup?format=jsonv2&extratags=1&osm_ids=${encodeURIComponent(ref)}`;
@@ -5611,7 +5628,7 @@ async function placeInfo(it){
   const m=it.kind!=='transport'&&String(wiki||'').match(/^([a-z]{2,3}):(.+)$/);
   if(m&&(m[1]===L||m[1]==='en'||m[1]==='zh'))try{
     const j=await cachedJson(`https://${m[1]}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(m[2].replace(/ /g,'_'))}${m[1]==='zh'?'?variant=zh-cn':''}`,5000);
-    if(j&&j.type!=='disambiguation'&&(m[1]===L||!/[\u4e00-\u9fff]/.test(j.extract||'')))out.desc=shortIntro(j.extract);
+    if(j&&j.type!=='disambiguation'&&(m[1]===L||!/[\u4e00-\u9fff]/.test(j.extract||''))){out.desc=shortIntro(j.extract);out.full=longIntro(j.extract);}
     if(!wd&&j&&/^Q\d+$/.test(j.wikibase_item||'')){wd=j.wikibase_item;await useWd();}
   }catch(_){}
   return out;
@@ -5690,6 +5707,9 @@ ms.q.addEventListener('keydown',e=>{
 });
 ms.x.onclick=()=>{ms.q.value='';ms.x.hidden=true;pinsSet([]);clearPreview();ms.q.focus();showTips();};
 ms.res.addEventListener('click',e=>{
+  {const d=e.target.closest('.pv-desc');if(d&&pv){pv.descOpen=!pv.descOpen;infoSync();const n=ms.res.querySelector('.pv-desc');if(n)n.focus({preventScroll:true});return;}}
+  /* a computer cannot call: tapping the number copies it */
+  {const t=e.target.closest('a[href^="tel:"]');if(t&&!matchMedia('(pointer:coarse)').matches){e.preventDefault();const v=t.textContent.trim();copyText(v).then(ok=>toast(ok?tr(`已复制 ${v}`,`Copied ${v}`):tr('复制失败','Could not copy'),null,null,ok?'ok':'err'));return;}}
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.own!=null){const id=b.dataset.own;if(!T.places[id])return;hideRes();ms.q.blur();if(mealToOwn(id))return;openPlace(id,true);return;}
   if(Date.now()-rdEnd<400)return;
@@ -5755,7 +5775,7 @@ addEventListener('pointercancel',e=>{if(rdrag&&e.pointerId===rdrag.pid)rdStop(fa
 document.addEventListener('touchmove',e=>{if(rdrag&&rdrag.on&&e.cancelable)e.preventDefault();},{passive:false});
 ms.res.addEventListener('contextmenu',e=>{if(e.target.closest('.ms-item'))e.preventDefault();});
 ms.res.addEventListener('input',e=>{if(e.target.id==='pvName'&&pv){pv.name=e.target.value;pv.touched=true;}});
-ms.res.addEventListener('keydown',e=>{if(e.target.id==='pvName'&&e.key==='Enter'){e.preventDefault();addFromPreview();}else if(e.key==='Escape')clearPreview();});
+ms.res.addEventListener('keydown',e=>{if(e.target.classList.contains('pv-desc')&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.target.click();return;}if(e.target.id==='pvName'&&e.key==='Enter'){e.preventDefault();addFromPreview();}else if(e.key==='Escape')clearPreview();});
 document.addEventListener('pointerdown',e=>{
   if(!$('#msearch').contains(e.target)&&!pv&&!e.target.closest('.leaflet-container'))hideRes();
   if(!e.target.closest('#laymenu,#layersBtn'))closeLayers();

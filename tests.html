@@ -945,6 +945,9 @@ async function run(W){
       try{W.pvItem({name:'塔',lat:48.858,lng:2.294,kind:'sight',ref:'',xt:{wikidata:'Q3',website:'https://tower.example',opening_hours:'Mo-Su 09:00-23:00'}});
         ok(doc.querySelector('.pv-info a[href^="https://tower.example"]')&&/09:00–23:00/.test(doc.querySelector('.pv-info').textContent),'卡片立刻显示官网和营业时间',doc.querySelector('.ms-card')&&doc.querySelector('.ms-card').innerHTML.slice(0,600));
         await new Promise(r=>setTimeout(r,30));ok(/一座塔/.test(doc.querySelector('.pv-desc')&&doc.querySelector('.pv-desc').textContent||''),'简介随后出现');
+        {const d=doc.querySelector('.pv-desc');d.click();const d2=doc.querySelector('.pv-desc');ok(d2.getAttribute('aria-expanded')==='true','点介绍展开');d2.click();ok(doc.querySelector('.pv-desc').getAttribute('aria-expanded')==='false','再点收起');}
+        {const pd=doc.querySelector('.pv-days');ok(W.hRow(pd.firstElementChild)===pd||pd.scrollWidth<=pd.clientWidth+1,'日期胶囊这一行能被滚轮横向滚动');
+          const rows=[...doc.querySelectorAll('.chips,.pv-days,.ms-quick,.wx-days,.nights')].map(e=>getComputedStyle(e).overflowX);ok(rows.every(v=>v==='auto'),'胶囊行都能横向滑动',rows.join());}
         I.pv.day='';doc.getElementById('pvAdd').click();const p=Object.values(I.T.places).find(x=>x.name==='塔');
         ok(p&&p.link==='https://tower.example'&&p.desc==='一座塔。'&&p.facts.some(f=>f[1]==='09:00–23:00'),'加进行程后地点带着官网、简介和营业时间',JSON.stringify(p));
       }finally{W.fetch=kf;W.clearPreview();I.T=keep;W.renderAll();}}
@@ -1100,7 +1103,7 @@ async function run(W){
       const r=W.planRank([{name:'近',lat:48.8601,lng:2.3401},{name:'圈外',lat:48.88,lng:2.30},{name:'中',lat:48.862,lng:2.342}],'cafe');
       eq(r.map(x=>x.name),['近','中'],'周边打开时只留圈里的结果，近的在前');ok(/^\d+ (分|min)$/.test(r[0].lab),'结果标出步行分钟',r[0].lab);
       W.setRing(false);W.setDay(null);delete I.T.places.e;I.T.backups=[];
-      W.openPlace('b');doc.querySelector('#panel [data-ringat]').click();ok(W.ringMode&&W.ringId==='b','地点详情里的「周边」以这个地点为中心');W.setRing(false);W.closePlace();}
+      W.openPlace('b');ok(!doc.querySelector('#panel [data-ringat]'),'地点详情里不再有「周边」按钮');W.setRing(true);ok(W.ringMode&&W.ringId==='b','打开地点时，工具栏的「周边」以这个地点为中心');W.setRing(false);W.closePlace();}
     W.showHome();I.T=keep;I.store=keepStore;if(keepR==null)W.localStorage.removeItem('itinmap.ringMin');else W.localStorage.setItem('itinmap.ringMin',keepR);}
 
   group('测距、住哪最方便、地点详情、朝向');
