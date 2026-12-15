@@ -1087,6 +1087,7 @@ li.stop.fresh .st-node i{animation:ring .9s ease-out 2}
 .ms-area:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @media (max-width:600px){.ring-hint{max-width:calc(100% - 24px)}.rg-seg .rg{min-width:30px;padding:0 6px}}
 /* measure and where to stay */
+#map.playing path.rt,#map.playing path.rt-case{opacity:.35}
 .pb-trail{stroke-width:6;stroke-linecap:round;stroke-linejoin:round;fill:none;opacity:.95;filter:drop-shadow(0 0 2px var(--panel))}
 .pb-dot{position:absolute;width:16px;height:16px;transform:translate(-50%,-50%);border-radius:50%;background:var(--c);box-shadow:0 0 0 3px var(--panel),0 2px 8px rgba(0,0,0,.35);display:grid;place-items:center;color:#fff;transition:width var(--dur-1) var(--ease-out),height var(--dur-1) var(--ease-out)}
 .pb-dot:not(.at){width:28px;height:28px}
@@ -1099,7 +1100,6 @@ li.stop.fresh .st-node i{animation:ring .9s ease-out 2}
 #playN small{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
 .pb-ck{font-variant-numeric:tabular-nums;margin-right:7px}
 #playPos{flex:0 1 120px;min-width:56px;accent-color:var(--accent);margin:0}
-.pb-sp{font-size:12.5px;font-weight:600;font-variant-numeric:tabular-nums}
 @media (max-width:600px){#playPos{position:absolute;left:18px;right:18px;bottom:-2px;width:auto;height:14px}.pick-hint.play-hint{padding-bottom:12px}}
 .poster.rec #pvShare,.poster.rec #pvSave{display:none}
 .poster.vid .pv-img{flex:0 1 auto;display:flex;overflow:hidden;background:#F6F5F0}
@@ -2095,7 +2095,7 @@ input.t24.tpk-on{background:var(--field);outline:1px solid var(--accent)}
     <div class="pick-hint sel-hint" id="selHint" hidden><span id="selN"></span><button type="button" id="selMv" class="hx" data-tt="排进某一天或新的一天|Move to a day or a new day" aria-haspopup="menu"><svg class="ico" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M9 15h6M13 12.8l2.2 2.2-2.2 2.2"/></svg></button><button type="button" id="selOpt" class="hx" data-tt="这几站按顺路重排|Reorder these the shortest way" hidden><svg class="ico" viewBox="0 0 24 24"><circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M8 18h6.5a3.5 3.5 0 0 0 0-7h-5a3.5 3.5 0 0 1 0-7H16"/></svg></button><button type="button" id="selBk" class="hx" data-tt="放回备选|Move to backups"><svg class="ico" viewBox="0 0 24 24"><path d="M7 4h10v16l-5-3.6L7 20z"/></svg></button><button type="button" id="selRm" class="hx" data-tt="从行程移除|Remove from the trip"><svg class="ico" viewBox="0 0 24 24"><path d="M5 7h14M10 7V5h4v2M7 7l1 13h8l1-13"/></svg></button><button type="button" id="selDone" class="hx ok" data-tt="完成|Done"><svg class="ico" viewBox="0 0 24 24"><path d="M5.5 12.5l4 4 9-9.5"/></svg></button></div>
     <div class="pick-hint ring-hint" id="ringHint" hidden><span class="rg-seg" role="group" data-tal="步行几分钟|Minutes on foot"><button type="button" class="rg" data-rm="10" aria-pressed="false">10</button><button type="button" class="rg" data-rm="15" aria-pressed="false">15</button><button type="button" class="rg" data-rm="20" aria-pressed="false">20</button><button type="button" class="rg" data-rm="30" aria-pressed="false">30</button></span><span class="rg-u" data-t="分钟|min"></span><span id="ringN" aria-live="polite"></span><button type="button" id="ringDone" class="hx ok" data-tt="完成|Done"><svg class="ico" viewBox="0 0 24 24"><path d="M5.5 12.5l4 4 9-9.5"/></svg></button></div>
     <div class="pick-hint meas-hint" id="measHint" hidden><span id="measN" aria-live="polite"></span><button type="button" id="measUndo" class="hx" data-tt="撤回一点|Remove the last point"><svg class="ico" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button><button type="button" id="measClr" class="hx" data-tt="清空|Clear" hidden><svg class="ico" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><button type="button" id="measDone" class="hx ok" data-tt="完成|Done"><svg class="ico" viewBox="0 0 24 24"><path d="M5.5 12.5l4 4 9-9.5"/></svg></button></div>
-    <div class="pick-hint play-hint" id="playHint" hidden><button type="button" id="playGo" class="hx" aria-label="Play"></button><span id="playN"></span><input type="range" id="playPos" min="0" max="1000" value="0" data-tal="进度|Progress"><button type="button" id="playSp" class="hx pb-sp" data-tt="速度|Speed">1×</button><button type="button" id="playRec" class="hx" data-tt="录成视频|Record a video"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2.5"/><path d="M16 10.5l5-3v9l-5-3z"/></svg></button><button type="button" id="playDone" class="hx ok" data-tt="完成|Done"><svg class="ico" viewBox="0 0 24 24"><path d="M5.5 12.5l4 4 9-9.5"/></svg></button></div>
+    <div class="pick-hint play-hint" id="playHint" hidden><button type="button" id="playGo" class="hx" aria-label="Play"></button><span id="playN"></span><input type="range" id="playPos" min="0" max="1000" value="0" data-tal="进度|Progress"><button type="button" id="playRec" class="hx" data-tt="录成视频|Record a video"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2.5"/><path d="M16 10.5l5-3v9l-5-3z"/></svg></button><button type="button" id="playDone" class="hx ok" data-tt="完成|Done"><svg class="ico" viewBox="0 0 24 24"><path d="M5.5 12.5l4 4 9-9.5"/></svg></button></div>
     <div class="pick-hint stay-hint" id="stayHint" hidden><span class="rg-seg" id="staySeg" role="group" data-tal="哪几天|Which days" hidden></span><span id="stayN" aria-live="polite"></span><button type="button" id="stayRing" class="hx" data-tt="在这一片画步行圈|Walking rings around this spot"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" stroke-dasharray="2.4 2.6"/><circle cx="12" cy="7.6" r="1.5"/><path d="M12 10.2v4.2l-2 3.2M12 14.4l2 3.2M9.6 12.2h4.8"/></svg></button><button type="button" id="stayDone" class="hx ok" data-tt="完成|Done"><svg class="ico" viewBox="0 0 24 24"><path d="M5.5 12.5l4 4 9-9.5"/></svg></button></div>
     <div class="legend glass" id="legend">
       <button type="button" class="xbtn lx" id="lgx" data-tt="关闭图例|Close legend">✕</button>
@@ -4916,6 +4916,43 @@ function placeAttr(){
   attrCtl=L.control.attribution({prefix:pre,position:'bottomright'}).addTo(map);
   list.forEach(a=>attrCtl.addAttribution(a));
 }
+/* walking legs follow the streets: FOSSGIS's OSRM foot router (routing.openstreetmap.de). Its terms: at most one request a
+   second, OpenStreetMap credit and a fix-the-map link, light non-commercial use. Asked once per leg of the open trip (the day
+   on screen first); routes are kept in itinmap.walk (newest 400, points thinned to ~4 m). Transit legs stay curves. No network, an error or a detour four times the straight line: the curve stays. */
+const WALK_API='https://routing.openstreetmap.de/routed-foot/route/v1/driving/',WALK_KEY='itinmap.walk',WALK_MAX=400;
+let walkMem=null,walkQ=Promise.resolve(),walkLast=0,walkFail=0,walkVer=0,walkWant=null;
+function walkStore(){if(!walkMem){try{walkMem=JSON.parse(lsGet(WALK_KEY)||'{}')||{};}catch(e){walkMem={};}}return walkMem;}
+const walkK=(p,q)=>[p.lat,p.lng,q.lat,q.lng].map(x=>(+x).toFixed(5)).join(',');
+const walkOK=(p,q)=>{const d=km(p,q);return d>=.08&&d<=6;};
+function walkGet(p,q){const v=walkStore()[walkK(p,q)];return v&&v.c?[L.latLng(p.lat,p.lng),...v.c.map(([a,b])=>L.latLng(a,b)),L.latLng(q.lat,q.lng)]:null;}
+function walkFetch(p,q){
+  const k=walkK(p,q);if(walkStore()[k])return Promise.resolve(walkGet(p,q));
+  if(navigator.onLine===false||walkFail>=3||!walkOK(p,q))return Promise.resolve(null);
+  const run=async()=>{if(walkStore()[k])return walkGet(p,q);if(walkWant&&!walkWant.has(k))return null;
+    const w=Math.max(0,1100-(Date.now()-walkLast));if(w)await new Promise(r=>setTimeout(r,w));walkLast=Date.now();
+    const f=x=>(+x).toFixed(6),r=await tfetch(`${WALK_API}${f(p.lng)},${f(p.lat)};${f(q.lng)},${f(q.lat)}?overview=full&geometries=geojson`,6000);
+    if(!r.ok)throw new Error(r.status);const j=await r.json(),g=j&&j.code==='Ok'&&j.routes&&j.routes[0];walkFail=0;
+    if(!g||!g.geometry||g.distance>km(p,q)*4000+300)return null;
+    const st=walkStore();st[k]={c:walkThin(g.geometry.coordinates.map(([x,y])=>[+y.toFixed(5),+x.toFixed(5)])),t:Date.now()};walkVer++;
+    const ks=Object.keys(st);if(ks.length>WALK_MAX)ks.sort((a,b)=>st[a].t-st[b].t).slice(0,ks.length-WALK_MAX).forEach(x=>delete st[x]);
+    lsSet(WALK_KEY,JSON.stringify(st));return walkGet(p,q);};
+  const pr=walkQ.then(run,run);walkQ=pr.catch(()=>{walkFail++;});return pr.catch(()=>null);
+}
+/* drop points that sit within ~4 m of the line through their neighbours (Douglas–Peucker) */
+function walkThin(c){if(c.length<3)return c;const C=L.CRS.EPSG3857,P=c.map(([a,b])=>C.project(L.latLng(a,b))),keep=L.LineUtil.simplify(P,4);
+  return keep.map(pt=>{const i=P.indexOf(pt);return i>=0?c[i]:(ll=>[+ll.lat.toFixed(5),+ll.lng.toFixed(5)])(C.unproject(pt));});}
+/* the line a leg is drawn with: along the streets for a walk once known, else the curve */
+function legLine(a,b,info,bend){const walk=!!info&&!info.long&&mainMode(info)==='walk'&&walkOK(a,b),w=walk&&walkGet(a,b);return {walk,real:!!w,line:w||arc(a,b,bend)};}
+/* the middle of a street line by distance, and the direction there in screen degrees (for the arrow) */
+function lineMid(pts){const s=segLine({},pts),a=lineAt(s,.47).ll,m=lineAt(s,.5).ll,b=lineAt(s,.53).ll,C=L.CRS.EPSG3857,p=C.project(a),q=C.project(b);return {ll:m,ang:Math.atan2(-(q.y-p.y),q.x-p.x)*180/Math.PI};}
+/* ask for the open trip's walking legs, the day on screen first; a new one redraws the map (once a second at most) */
+function walkNeed(list){/* tests.html (?test) asks on its own, with a stand-in fetch */if(SKEY==='itinmap.test')return;walkWant=new Set(list.map(([a,b])=>walkK(a,b)));let n=0;
+  list.forEach(([a,b])=>walkFetch(a,b).then(w=>{if(!w||!map)return;clearTimeout(walkNeed.t);walkNeed.t=setTimeout(()=>{if(T)renderMap();},n++?1000:150);}));}
+const WALK_SRC=()=>`${tr('步行路线','Walking routes')} <a href="https://routing.openstreetmap.de/about.html" target="_blank" rel="noopener">FOSSGIS OSRM</a> · <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">${tr('报告地图错误','Report a map error')}</a>`;
+/* a line and the distance along it at each point, so the dot moves at an even pace on uneven street points */
+function segLine(s,line){s.line=line;const c=[0];for(let i=1;i<line.length;i++)c.push(c[i-1]+line[i-1].distanceTo(line[i]));s.cum=c;return s;}
+function lineAt(s,g){const c=s.cum,L0=s.line,d=g*c[c.length-1];let k=0;while(k<c.length-2&&c[k+1]<d)k++;
+  const r=c[k+1]>c[k]?(d-c[k])/(c[k+1]-c[k]):0;return {k,ll:L.latLng(L0[k].lat+(L0[k+1].lat-L0[k].lat)*r,L0[k].lng+(L0[k+1].lng-L0[k].lng)*r)};}
 /* Routes are quadratic curves in Web Mercator space. Each curve bows to the left of the direction of travel,
    so a there-and-back pair of legs shows as two separate arcs instead of one line. */
 function arc(a,b,bend){
@@ -5018,24 +5055,29 @@ function renderMap(){
   syncHint();if(ringMode)ringDraw();else toolMarks();if(measMode)measDraw();if(stayMode)stayDraw(false);playCheck();
 }
 function mapSig(){const lb=labelsOn();
-  return JSON.stringify([activeDay,selected,moveMode,lb,lang,readOnly,mob.matches,T.days.map(d=>realStops(d).map(s=>[s.place,s.leg||'',s.mode||''])),
+  return JSON.stringify([activeDay,selected,moveMode,lb,lang,readOnly,mob.matches,walkVer,T.days.map(d=>realStops(d).map(s=>[s.place,s.leg||'',s.mode||''])),
     Object.keys(T.places).map(id=>{const p=T.places[id];return [id,p.lat,p.lng,p.kind,p.name,dimmed(id),markerHTML(id),markerLabel(id)];})]);}
 function drawRoutesAndMarkers(refocus){
   routeLayer.clearLayers();markerLayer.clearLayers();markers={};hlId=null;
   lastLabels=labelsOn();
-  const order=T.days.map((_,i)=>i);
+  const order=T.days.map((_,i)=>i),wantW=[];let nWalk=0;
   if(typeof activeDay==='number'){order.splice(activeDay,1);order.push(activeDay);}
   order.forEach(di=>{
     const d={stops:realStops(T.days[di])},faded=activeDay!=null&&activeDay!==di;
     for(let i=1;i<d.stops.length;i++){
       const a=T.places[d.stops[i-1].place],b=T.places[d.stops[i].place];
       if(!a||!b||(a.lat===b.lat&&a.lng===b.lng))continue;
-      const long=isLong(a,b,d.stops[i-1].leg)||d.stops[i-1].mode==='flight',pts=arc(a,b,long?.2:.16);
+      const long=isLong(a,b,d.stops[i-1].leg)||d.stops[i-1].mode==='flight',info=long?null:legInfo(d,i-1),lw=legLine(a,b,info,long?.2:.16),pts=lw.line;
+      if(lw.real)nWalk++;else if(lw.walk)wantW.push([a,b,di===activeDay]);
+      const at=lw.real?lineMid(pts):{ll:pts[16],ang:arcAngle(pts)};
       if(!faded&&!long)L.polyline(pts,{className:'rt-case',weight:7,opacity:.75,interactive:false}).addTo(routeLayer);
-      L.polyline(pts,{className:'rt '+dcls(di),weight:long?2.5:4,dashArray:long?'7 7':null,opacity:faded?.14:.92,interactive:false}).addTo(routeLayer);
-      if(!faded)L.marker(pts[16],{icon:L.divIcon({className:'mkw',html:`<svg class="arw" viewBox="0 0 10 10" style="color:${dvar(di)};transform:rotate(${arcAngle(pts).toFixed(1)}deg)"><path d="M1.5 1.5L9 5 1.5 8.5 3.5 5z"/></svg>`,iconSize:[12,12],iconAnchor:[6,6]}),interactive:false,keyboard:false,zIndexOffset:-2000}).addTo(routeLayer);
+      L.polyline(pts,{className:'rt '+dcls(di),weight:long?2.5:4,dashArray:long?'7 7':null,opacity:faded?.14:.92,interactive:false,attribution:lw.real?WALK_SRC():undefined}).addTo(routeLayer);
+      if(!faded)L.marker(at.ll,{icon:L.divIcon({className:'mkw',html:`<svg class="arw" viewBox="0 0 10 10" style="color:${dvar(di)};transform:rotate(${at.ang.toFixed(1)}deg)"><path d="M1.5 1.5L9 5 1.5 8.5 3.5 5z"/></svg>`,iconSize:[12,12],iconAnchor:[6,6]}),interactive:false,keyboard:false,zIndexOffset:-2000}).addTo(routeLayer);
     }
   });
+  /* walking legs not yet known: ask for them, the day on screen first; credit the router while any is drawn */
+  if(wantW.length)walkNeed(wantW.sort((x,y)=>y[2]-x[2]));
+  if((nWalk>0)!==!!drawRoutesAndMarkers.attr){drawRoutesAndMarkers.attr=nWalk>0;setTimeout(placeAttr,0);}
   const rank=id=>{const p=T.places[id];return (dimmed(id)?0:10)+(p.kind==='transport'?1:p.kind==='hotel'?3:2)+(selected===id?100:0);};
   Object.keys(T.places).sort((a,b)=>rank(a)-rank(b)).forEach(id=>{
     const p=T.places[id],dim=dimmed(id);
@@ -6681,11 +6723,14 @@ $('#stayRing').onclick=()=>{const r=stayRes;if(!r)return;const ll=[r.best.lat,r.
    Times are the day's own, or the ones planDay works out from stays and transport. Screen time per leg grows with the
    square root of its minutes, so a 3-hour train and a 5-minute walk both stay watchable. No network; the video
    (share) draws the same plan on a canvas with the share image's map and records it with MediaRecorder. */
-var playMode=false,playLayer=null,playDot=null,playTrail=null,playP=null,playT=0,playRun=false,playRaf=0,playLast=0,playSpd=1,playDi=null,playSeg=-1,playPan=0;
+var playMode=false,playLayer=null,playDot=null,playTrail=null,playP=null,playT=0,playRun=false,playRaf=0,playLast=0,playDi=null,playSeg=-1,playPan=0;
 const PLAY_ICO='<svg class="ico" viewBox="0 0 24 24"><path d="M5 3.8v7.4l6.2-3.7z"/><path d="M4 20c3.2 0 3.8-4.5 7.5-4.5S16 18 19 18"/><circle cx="19" cy="11" r="2"/><path d="M19 13v5"/></svg>';
 const PB_PLAY='<svg class="ico" viewBox="0 0 24 24"><path d="M7.5 5v14l11-7z"/></svg>',PB_PAUSE='<svg class="ico" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg>',PB_AGAIN='<svg class="ico" viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4.5 4v4h4"/></svg>';
-const PLAY_SPD=[1,2,4];
 const pbClock=m=>{if(m==null||!isFinite(m))return '';const x=((Math.round(m)%1440)+1440)%1440;return `${String(Math.floor(x/60)).padStart(2,'0')}:${String(x%60).padStart(2,'0')}`;};
+/* fetch the day's walking legs in order; each one found replaces its curve while the replay runs */
+function playWalks(P,done){const todo=P.segs.filter(s=>s.walk&&!s.real);
+  return Promise.all(todo.map(s=>walkFetch(T.places[s.from],T.places[s.to]).then(w=>{if(w){segLine(s,w);s.real=true;if(done)done(s);}})));}
+
 /* the day as segments: a stay at each place, then the way to the next. ms: where the segment starts on screen */
 function playPlan(di){
   const d=T.days[di];if(!d)return null;const S=d.stops;let pl=null,guess=false;try{pl=planDay(d);}catch(e){}
@@ -6709,7 +6754,8 @@ function playPlan(di){
     const info=legInfo(d,i),long=!!(info&&info.long),a1=A[j]??E[j]??null;
     let min=e!=null&&a1!=null&&a1>e?a1-e:null;if(min==null&&info){try{min=wayEst(d,i,info);}catch(_){}}
     const gd=Math.round(Math.min(5200,Math.max(1100,700+380*Math.sqrt(min||km(p,q)*4))));
-    segs.push({k:'go',i,j,from:S[i].place,to:S[j].place,line:arc(p,q,long?.2:.16),long,mode:info?mainMode(info):'route',min,t0:e,t1:a1,ms,dur:gd});ms+=gd;
+    const mode=info?mainMode(info):'route',walk=mode==='walk'&&!long&&walkOK(p,q),w=walk&&walkGet(p,q);
+    segs.push(segLine({k:'go',i,j,from:S[i].place,to:S[j].place,long,mode,walk,real:!!w,min,t0:e,t1:a1,ms,dur:gd},w||arc(p,q,long?.2:.16)));ms+=gd;
   });
   return {di,segs,total:ms,guess,sig:JSON.stringify(S)};
 }
@@ -6720,14 +6766,13 @@ function playState(P,ms){
   const s=segs[n],f=Math.max(0,Math.min(1,(ms-s.ms)/s.dur)),g=pbEase(f);
   let ll,clock=null;
   if(s.k==='stay'){const p=T.places[s.id];ll=L.latLng(p.lat,p.lng);clock=s.t0!=null&&s.t1!=null?s.t0+(s.t1-s.t0)*f:s.t0??s.t1;}
-  else{const L0=s.line,x=g*(L0.length-1),k=Math.min(L0.length-2,Math.floor(x)),r=x-k;
-    ll=L.latLng(L0[k].lat+(L0[k+1].lat-L0[k].lat)*r,L0[k].lng+(L0[k+1].lng-L0[k].lng)*r);
+  else{ll=lineAt(s,g).ll;
     clock=s.t0!=null&&s.t1!=null?s.t0+(s.t1-s.t0)*g:null;}
   return {n,s,f,g,ll,clock};
 }
 /* the way already gone, up to the dot */
 function playPath(P,st){const o=[];for(let k=0;k<st.n;k++){const s=P.segs[k];if(s.k==='go')o.push(...s.line);}
-  if(st.s.k==='go'){const L0=st.s.line,x=st.g*(L0.length-1);o.push(...L0.slice(0,Math.floor(x)+1),st.ll);}else o.push(st.ll);return o;}
+  if(st.s.k==='go'){o.push(...st.s.line.slice(0,lineAt(st.s,st.g).k+1),st.ll);}else o.push(st.ll);return o;}
 function playCap(P,st){const s=st.s,nm=id=>T.places[id]?T.places[id].name:'';
   if(s.k==='stay')return {head:nm(s.id),sub:[s.meals.join(tr('、',', ')),s.t0!=null&&s.t1!=null&&s.t1>s.t0?fmtHM(Math.round(s.t1-s.t0)):''].filter(Boolean).join(' · ')};
   return {head:`${modeName(s.mode)?modeName(s.mode)+' ':''}→ ${nm(s.to)}`,sub:s.min?tr('约 ','~')+fmtHM(Math.round(s.min)):''};}
@@ -6746,6 +6791,7 @@ function playLoad(di,go){
   playTrail=L.polyline([],{className:'pb-trail '+dcls(di),interactive:false}).addTo(playLayer);
   playDot=L.marker(playState(P,0).ll,{icon:L.divIcon({className:'mkw pb-w',html:'',iconSize:[0,0]}),interactive:false,keyboard:false,pane:'pbPane'}).addTo(playLayer);
   playFit();playFrame();playSync();
+  playWalks(P,()=>{if(playP!==P)return;playSeg=-1;playFrame();});
   if(go)setTimeout(()=>{if(playMode&&playP===P&&!playRun)playToggle(true);},650);
 }
 function playFrame(){
@@ -6763,14 +6809,14 @@ function playFrame(){
 }
 function playTick(now){
   if(!playRun)return;const dt=playLast?Math.min(100,now-playLast):16;playLast=now;
-  playT=Math.min(playP.total,playT+dt*playSpd);playFrame();
+  playT=Math.min(playP.total,playT+dt);playFrame();
   if(playT>=playP.total){playRun=false;playSync();return;}
   playRaf=requestAnimationFrame(playTick);}
 function playToggle(on){if(!playP)return;on=on??!playRun;if(on&&playT>=playP.total)playT=0;
   playRun=on;playLast=0;cancelAnimationFrame(playRaf);if(on)playRaf=requestAnimationFrame(playTick);playSync();}
 function playSync(){const b=$('#playGo');if(!b)return;const end=playP&&playT>=playP.total;
   b.innerHTML=playRun?PB_PAUSE:end?PB_AGAIN:PB_PLAY;const l=playRun?tr('暂停','Pause'):end?tr('重新播放','Play again'):tr('播放','Play');b.title=l;b.setAttribute('aria-label',l);
-  $('#playSp').textContent=playSpd+'×';ringPlace();}
+  ringPlace();}
 /* the day on screen changed (day chips) or the day was edited while playing */
 function playCheck(){if(!playMode)return;
   if(typeof activeDay!=='number'){setPlay(false);return;}
@@ -6791,7 +6837,6 @@ function setPlay(on,di){
 $('#playBtn').onclick=()=>setPlay(!playMode);
 $('#playDone').onclick=()=>setPlay(false);
 $('#playGo').onclick=()=>playToggle();
-$('#playSp').onclick=()=>{playSpd=PLAY_SPD[(PLAY_SPD.indexOf(playSpd)+1)%PLAY_SPD.length];playSync();};
 $('#playPos').addEventListener('input',e=>{if(!playP)return;playT=e.target.value/1000*playP.total;playFrame();if(!playRun)playSync();});
 $('#playRec').onclick=()=>{if(playDi==null)return;const di=playDi;playToggle(false);playVideo(di);};
 
@@ -6803,6 +6848,7 @@ async function playVideo(di){
   if(!mime||!cv0.captureStream){toast(tr('这个浏览器不能录视频','This browser cannot record video'),null,null,'err');return;}
   const P=playPlan(di);if(!P||P.segs.length<2){toast(tr('这一天不到两站','This day has fewer than two places'),null,null,'err');return;}
   toast(tr('正在准备视频…','Preparing the video…'),null,null,'busy');
+  await Promise.race([playWalks(P),new Promise(r=>setTimeout(r,6000))]);
   const W=1080,H=1350,MX=40,MY=190,MW=W-2*MX,MH=H-MY-40,D=T.days[di],col=POSTER_C[di%7];
   const fit=[];P.segs.forEach(s=>{if(s.k==='stay')fit.push(T.places[s.id]);else fit.push(...(s.long?[s.line[0],s.line[s.line.length-1]]:s.line));});
   const v=posterView(fit,MW,MH,MH,110),tl=posterTiles(v);await posterLoad(tl);
@@ -6812,6 +6858,10 @@ async function playVideo(di){
   b.fillStyle=POSTER_MUT;b.font=pfont(500,30);b.fillText(fitText(b,[dayName(D,di),D.title].filter(Boolean).join(' · '),W-360),MX+8,146);
   posterMap(b,MX,MY,v,tl,{days:[di],num:di,labels:true});
   const C=L.CRS.EPSG3857,n=2**tl.tz,sp=p=>{const q=C.latLngToPoint(L.latLng(p.lat,p.lng),0);return [MX+(q.x*n-tl.ox)*tl.s,MY+(q.y*n-tl.oy)*tl.s];};
+  /* walking legs along the streets, over the curves */
+  b.save();rr(b,MX,MY,MW,MH,24);b.clip();b.lineCap='round';b.lineJoin='round';
+  P.segs.filter(s=>s.real).forEach(s=>{const pts=s.line.map(sp),path=()=>{b.beginPath();pts.forEach((p,k)=>k?b.lineTo(...p):b.moveTo(...p));};b.strokeStyle='rgba(255,255,255,.95)';b.lineWidth=10;path();b.stroke();b.strokeStyle=col;b.lineWidth=5;path();b.stroke();});
+  b.restore();
   cv0.width=W;cv0.height=H;const ctx=cv0.getContext('2d');
   const frame=ms=>{const st=playState(P,ms),s=st.s,[x,y]=sp(st.ll);
     ctx.drawImage(base,0,0);
@@ -6916,7 +6966,7 @@ function posterGroups(pts){
 /* the legs of a day between places, with the curve the map draws for each */
 function posterLegs(di){const d={...T.days[di],stops:realStops(T.days[di])},out=[];
   for(let i=1;i<d.stops.length;i++){const a=T.places[d.stops[i-1].place],c=T.places[d.stops[i].place];if(!a||!c||(a.lat===c.lat&&a.lng===c.lng))continue;
-    const info=legInfo(d,i-1),long=!!(info&&info.long);out.push({a,c,long,line:arc(a,c,long?.2:.16)});}
+    const info=legInfo(d,i-1),long=!!(info&&info.long);out.push({a,c,long,line:legLine(a,c,info,long?.2:.16).line});}
   return out;}
 /* a map view {z, w, h, cx, cy} (cx, cy in zoom-0 pixels) that holds every point with room to spare;
    the height follows the shape of the area between hMin and hMax */

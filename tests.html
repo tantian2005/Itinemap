@@ -1162,7 +1162,24 @@ async function run(W){
     ok(/(地铁|Metro)/.test($d('playN').textContent)&&/B/.test($d('playN').textContent),'路上写怎么走、去哪',$d('playN').textContent);
     ok(doc.querySelector('#map .pb-dot .ico'),'路上的点里画交通方式');
     const pos=$d('playPos');pos.value=0;pos.dispatchEvent(new W.Event('input'));eq(W.playT,0,'拖进度条跳到那里');
-    $d('playSp').click();eq($d('playSp').textContent,'2×','点速度切换 2×');$d('playSp').click();$d('playSp').click();eq($d('playSp').textContent,'1×','再点回到 1×');
+    ok(!$d('playSp'),'没有速度按钮（一天的站不多，一个速度就够）');
+    /* walking legs along the streets */
+    {const kf=W.fetch,calls=[],kw=W.localStorage.getItem('itinmap.walk');W.fetch=async u=>{calls.push(String(u));return {ok:true,status:200,json:async()=>({code:'Ok',routes:[{distance:300,geometry:{coordinates:[[2.3400,48.8600],[2.3405,48.8606],[2.3420,48.8610]]}}]})};};
+      const P=W.playPlan(0),w=P.segs[1];ok(w.walk&&!w.real,'步行的一段先画弧线');
+      await W.playWalks(P);W.fetch=kf;
+      ok(calls.length>=1&&/routing\.openstreetmap\.de\/routed-foot\/route\/v1\/driving\/2\.340000,48\.860000;2\.342000,48\.861000/.test(calls[0]),'按步行向 FOSSGIS 的 OSRM 要路线',calls[0]);
+      ok(w.real&&w.line.length===5&&w.line[1].lat===48.86&&w.line[2].lng===2.3405,'步行的一段换成沿街道的路线');
+      ok(!P.segs[3].walk,'坐地铁的一段不要步行路线');
+      const m=W.playState(P,w.ms+w.dur/2);ok(Math.abs(m.ll.distanceTo(W.L.latLng(48.86,2.34))-m.ll.distanceTo(W.L.latLng(48.861,2.342)))<60,'点按路程匀速走，一半时在路线中间附近');
+      ok(W.playPlan(0).segs[1].real,'存在本地，下次直接用');
+      ok(Object.keys(JSON.parse(W.localStorage.getItem('itinmap.walk')||'{}')).length>0,'路线存在 itinmap.walk');
+      const n=calls.length;await W.playWalks(W.playPlan(0));eq(calls.length,n,'有缓存时不再请求');
+      {const d={stops:I.realStops(I.T.days[0])},lw=W.legLine(I.T.places.h,I.T.places.a,W.legInfo(d,0),.16);ok(lw.real&&lw.line.length===5,'地图上平时画的步行段也沿街道');
+        ok(!W.legLine(I.T.places.a,I.T.places.b,W.legInfo(d,1),.16).walk,'地铁一段仍是弧线');
+        eq(W.posterLegs(0)[0].line.length,5,'分享图片里的步行段也沿街道');
+        W.renderAll();W.placeAttr();ok(/FOSSGIS/.test(doc.getElementById('lgAttr').innerHTML)&&/fixthemap/.test(doc.getElementById('lgAttr').innerHTML),'画了步行路线时署名并附报告地图错误的链接');
+        const mid=W.lineMid(lw.line);ok(Math.abs(mid.ll.lat-48.8606)<.001,'箭头放在路线中间');}
+      if(kw==null)W.localStorage.removeItem('itinmap.walk');else W.localStorage.setItem('itinmap.walk',kw);}
     W.setDay(1);eq(W.playDi,1,'换一天就回放那一天');ok(W.playMode,'换天时不退出');
     W.setMeas(true);ok(!W.playMode&&$d('playHint').hidden,'和其他工具同一时间只开一个');W.setMeas(false);
     W.setDay(2);W.setPlay(true);ok(!W.playMode,'不到两站的一天不回放');
