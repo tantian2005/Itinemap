@@ -909,6 +909,8 @@ async function run(W){
     eq(W.ohRead('24/7').txt,'全天开放','全天');
     eq(W.ohRead('Apr-Oct: Mo-Su 09:00-19:00'),null,'按月份的看不懂就不写');eq(W.ohRead('sunrise-sunset'),null,'日出日落不写');
     eq(W.ohRead('Mo-Sa 10:00-18:00; PH off').closed,[0],'节假日规则跳过');
+    eq(W.ohRead('Mo,Th,Sa-Su 09:00-18:00; Tu off; We,Fr 09:00-21:00; Jan 01,May 01,Dec 25 off'),{txt:'周一、周四、周六、周日 09:00–18:00；周三、周五 09:00–21:00',closed:[2]},'卢浮宫：几个固定日期闭馆跳过');
+    eq(W.shortIntro('卢浮宫博物馆 （法语：Musée du Louvre） 是位于法国巴黎的博物馆。'),'卢浮宫博物馆是位于法国巴黎的博物馆。','中文里不留空格');
     eq(W.priceTxt('15 EUR'),'€15','门票价格');eq(W.priceTxt('0 EUR'),'免费','0 元是免费');
     {const x=W.xtInfo({kind:'sight',xt:{website:'www.louvre.fr',fee:'no','contact:phone':'+33 1 40 20 50 50',opening_hours:'We-Mo 09:00-18:00',wikidata:'Q19675'}});
       eq(x.link,'https://www.louvre.fr','没有 http 的官网补上');eq(x.wd,'Q19675','记下 Wikidata');
@@ -919,12 +921,12 @@ async function run(W){
     eq(W.xtInfo({kind:'hotel',xt:{website:'javascript:alert(1)'}}).link,'','');
     {const yr=new Date().getFullYear(),c=(amt,unit,y,rank)=>({rank:rank||'normal',mainsnak:{datavalue:{value:{amount:'+'+amt,unit:'http://www.wikidata.org/entity/'+unit}}},qualifiers:y?{P585:[{datavalue:{value:{time:'+'+y+'-01-01T00:00:00Z'}}}]}:undefined});
       eq(W.wdFee([c(22,'Q4916',yr),c(0,'Q4916',yr)]),'€22','维基数据门票：有免费的（儿童）只写成人价');
-      eq(W.wdFee([c(10,'Q4916'),c(17,'Q4916')]),'€10–17','几种价格写成范围');
-      eq(W.wdFee([c(12,'Q4916',yr-8)]),'','太旧的价格不写');eq(W.wdFee([c(5,'Q999')]),'','不认识的货币不写');}
+      eq(W.wdFee([c(10,'Q4916',yr),c(17,'Q4916',yr-1)]),'€10–17','几种价格写成范围');eq(W.wdFee([c(15,'Q4916')]),'','没写年份的价格不写（常常过时）');
+      eq(W.wdFee([c(12,'Q4916',yr-5)]),'','太旧的价格不写');eq(W.wdFee([c(5,'Q999')]),'','不认识的货币不写');}
     eq(W.shortIntro('卢浮宫（法语：Musée du Louvre）是位于法国巴黎市中心的美术馆，是世界上最大的艺术博物馆之一。它原是法国王宫。后来又改建。'),'卢浮宫是位于法国巴黎市中心的美术馆，是世界上最大的艺术博物馆之一。','简介取前一两句，去掉括号');
     /* the whole chain: Wikidata gives the website, ticket price and the Chinese Wikipedia page, whose summary is the introduction */
     const seen=[];W.fetch=async u=>{u=String(u);seen.push(u);
-      if(/wikidata\.org/.test(u))return {ok:true,json:async()=>({entities:{Q1:{claims:{P856:[{rank:'normal',mainsnak:{datavalue:{value:'https://museum.example'}}}],P2555:[{rank:'normal',mainsnak:{datavalue:{value:{amount:'+17',unit:'http://www.wikidata.org/entity/Q4916'}}}}]},sitelinks:{zhwiki:{site:'zhwiki',title:'某 博物馆'},enwiki:{site:'enwiki',title:'Some Museum'}}}}})};
+      if(/wikidata\.org/.test(u))return {ok:true,json:async()=>({entities:{Q1:{claims:{P856:[{rank:'normal',mainsnak:{datavalue:{value:'https://museum.example'}}}],P2555:[{rank:'normal',mainsnak:{datavalue:{value:{amount:'+17',unit:'http://www.wikidata.org/entity/Q4916'}}},qualifiers:{P585:[{datavalue:{value:{time:'+'+new Date().getFullYear()+'-01-01T00:00:00Z'}}}]}}]},sitelinks:{zhwiki:{site:'zhwiki',title:'某 博物馆'},enwiki:{site:'enwiki',title:'Some Museum'}}}}})};
       if(/zh\.wikipedia\.org/.test(u))return {ok:true,json:async()=>({type:'standard',extract:'某博物馆是一座博物馆。收藏很多。'})};
       if(/nominatim.*lookup/.test(u))return {ok:true,json:async()=>[{extratags:{wikidata:'Q1',opening_hours:'Mo-Su 10:00-18:00'}}]};
       throw new Error('unexpected '+u);};
