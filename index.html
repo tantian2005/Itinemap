@@ -7032,24 +7032,20 @@ function playPlan(di,sc=1){
     const p=T.places[S[i].place],a=A[i]??E[i]??null,e=E[i]??A[i]??null;
     /* meals eaten here before going on, and meals after the ride before the next place */
     const meals=[];for(let j=i+1;j<S.length&&isMeal(S[j]);j++)if(hereOK(d,j))meals.push(mealName(S[j].meal));
-    const last=k===R.length-1,sd=Math.round((k===0||last?900:1300+(meals.length?400:0))*sc);
+    const last=k===R.length-1,sd=k===0||last?900:1300+(meals.length?400:0);
     const prev=segs[segs.length-1];
     /* the same place again right away (hotel at night, then out in the morning) is one stay */
     if(prev&&prev.k==='stay'&&prev.id===S[i].place){prev.t1=e??prev.t1;prev.meals.push(...meals);}
-    else{segs.push({k:'stay',di,i,id:S[i].place,t0:a,t1:e,ms,dur:sd,meals,guess});ms+=sd;}
+    else{segs.push({k:'stay',i,id:S[i].place,t0:a,t1:e,ms,dur:sd,meals});ms+=sd;}
     if(last)return;
     const j=R[k+1],q=T.places[S[j].place];if(p.lat===q.lat&&p.lng===q.lng)return;
-    const info=legInfo(d,i),long=!!(info&&info.long);let a1=A[j]??E[j]??null,e1=e;
-    /* times written on the ride itself ("17:14–18:41 train") win: the clock turns through the ride, not the stop */
-    {const rs=legParts(S[i].leg).map(x=>x.match(RANGE)).filter(Boolean);
-      if(rs.length){let t0=mins(normTime(rs[0][1])),t1=mins(normTime(rs[rs.length-1][2]));
-        if(t0!=null&&t1!=null){if(e1!=null){while(t0<e1-720)t0+=1440;}if(t1<t0)t1+=1440;
-          e1=t0;a1=t1;const st=segs[segs.length-1];if(st&&st.k==='stay'&&st.t0!=null&&st.t0<=t0)st.t1=t0;}}}
-    let min=e1!=null&&a1!=null&&a1>e1?a1-e1:null;if(min==null&&info){try{min=wayEst(d,i,info);}catch(_){}}
-    const gd=Math.round(Math.min(5200,Math.max(1100,700+380*Math.sqrt(min||km(p,q)*4)))*sc);
+    const info=legInfo(d,i),long=!!(info&&info.long),a1=A[j]??E[j]??null;
+    let min=e!=null&&a1!=null&&a1>e?a1-e:null;if(min==null&&info){try{min=wayEst(d,i,info);}catch(_){}}
+    const gd=Math.round(Math.min(5200,Math.max(1100,700+380*Math.sqrt(min||km(p,q)*4))));
     const mode=info?mainMode(info):'route',walk=mode==='walk'&&!long&&walkOK(p,q),w=walk&&walkGet(p,q);
-    segs.push(segLine({k:'go',di,i,j,from:S[i].place,to:S[j].place,long,mode,walk,real:!!w,min,t0:e1,t1:a1,ms,dur:gd,guess},w||arc(p,q,long?.2:.16)));ms+=gd;
+    segs.push(segLine({k:'go',i,j,from:S[i].place,to:S[j].place,long,mode,walk,real:!!w,min,t0:e,t1:a1,ms,dur:gd},w||arc(p,q,long?.2:.16)));ms+=gd;
   });
+  ms=playPlanFix(d,di,segs,guess,sc);
   return {di,segs,total:ms,guess,sig:JSON.stringify(S)};
 }
 /* the whole trip: every day one after another. Clock minutes run on across days (day n adds n × 1440), so the hands
@@ -7074,6 +7070,17 @@ function playPlanAll(){
   let ms=0;segs.forEach(s=>{s.ms=ms;ms+=s.dur;});
   return {di:'all',segs,total:ms,guess,days:n,sig:JSON.stringify(T.days.map(d=>d.stops))};
 }
+/* after the plan: which day each segment is on, times written on the rides, the screen time scale and where each starts */
+function playPlanFix(d,di,segs,guess,sc){
+  segs.forEach((s,k)=>{s.di=di;s.guess=guess;if(s.k!=='go')return;
+    /* times written on the ride itself ("17:14–18:41 train") win: the clock turns through the ride, not the stop before */
+    const rs=legParts(d.stops[s.i].leg).map(x=>x.match(RANGE)).filter(Boolean);if(!rs.length)return;
+    let t0=mins(normTime(rs[0][1])),t1=mins(normTime(rs[rs.length-1][2]));if(t0==null||t1==null)return;
+    if(s.t0!=null)while(t0<s.t0-720)t0+=1440;if(t1<t0)t1+=1440;
+    if(s.t0===t0&&s.t1===t1)return;s.t0=t0;s.t1=t1;s.min=t1-t0||s.min;
+    s.dur=Math.round(Math.min(5200,Math.max(1100,700+380*Math.sqrt(s.min||km(T.places[s.from],T.places[s.to])*4))));
+    const st=segs[k-1];if(st&&st.k==='stay'&&st.t0!=null&&st.t0<=t0)st.t1=t0;});
+  let ms=0;segs.forEach(s=>{s.dur=Math.round(s.dur*sc);s.ms=ms;ms+=s.dur;});return ms;}
 const playOf=di=>di==='all'?playPlanAll():playPlan(di);
 /* can it play: two places or more, on one day or across the trip */
 function playable(di){return di==='all'?T.days.reduce((a,d)=>a+realStops(d).length,0)>1:!!(T.days[di]&&realStops(T.days[di]).length>1);}
