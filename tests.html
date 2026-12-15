@@ -1203,6 +1203,9 @@ async function run(W){
       m.open=true;m.dispatchEvent(new W.Event('toggle'));eq(W.localStorage.getItem('itinmap.dmore'),'1','打开后记住');W.closePlace();}
     I.T.places.b.desc='有介绍';I.T.places.b.nameEn='Bee';I.T.places.b.nameZh='比';W.openPlace('b');{const m=doc.querySelector('#panel details.d-more');ok(m.open,'下次打开还是展开的');
       ok(!m.querySelector('[data-f=desc]')&&doc.querySelector('#panel [data-f=desc]'),'写了介绍时介绍在外面');ok(doc.querySelector('#panel .d-hero [data-f=nameEn],#panel .d-hero [data-f=nameZh]'),'有另一种名称时在名称下面');W.closePlace();}
+    {const pb=I.T.places.b,k=[pb.nameLocal,pb.nameEn,pb.nameZh];pb.nameLocal='Same Name';pb.nameEn='same name';pb.nameZh='Same Name';W.openPlace('b');
+      eq([...doc.querySelectorAll('#panel .d-hero input')].filter(i=>i.value.toLowerCase()==='same name').length,1,'另一种名称和当地名称一样时只显示一次');
+      ok(doc.querySelector('#panel .d-more [data-f=nameEn],#panel .d-more [data-f=nameZh]'),'重复的名称收在「更多」里，还能改');W.closePlace();[pb.nameLocal,pb.nameEn,pb.nameZh]=k;}
     W.localStorage.setItem('itinmap.dmore','0');
     /* heading cone */
     {const dot=doc.createElement('div');dot.className='me-dot';dot.innerHTML='<i class="me-cone"></i>';doc.body.append(dot);
@@ -1365,6 +1368,13 @@ async function run(W){
       .filter(el=>!el.hidden&&!named(el)&&!el.placeholder&&!(el.labels&&el.labels.length)&&!el.closest('[aria-hidden=true]'))
       .map(el=>el.outerHTML.slice(0,90));
     eq(nameless,[],'每个按钮、链接和输入框都有名字（文字、aria-label 或 title）');
+    /* a list that scrolls up and down keeps room for its scrollbar, so content that grows (More, search results) does not shift sideways */
+    {const own=[...doc.styleSheets].filter(sh=>sh.ownerNode&&sh.ownerNode.tagName==='STYLE'),rules=[];
+      const walk=rs=>{for(const r of rs){if(r.media&&/print/.test(r.media.mediaText))continue;if(r.cssRules)walk([...r.cssRules]);if(r.style&&r.selectorText)rules.push(r);}};own.forEach(sh=>walk([...sh.cssRules]));
+      const stable=rules.filter(r=>/stable/.test(r.style.scrollbarGutter||'')).flatMap(r=>r.selectorText.split(',').map(x=>x.trim()));
+      const okSel=x=>stable.some(y=>x===y||x.startsWith(y+'.')||x.startsWith(y+':'));
+      const bad=rules.filter(r=>/auto|scroll/.test(r.style.overflowY||'')).flatMap(r=>r.selectorText.split(',').map(x=>x.trim())).filter(x=>!okSel(x));
+      eq(bad,[],'上下滚动的列表都给滚动条留位置（scrollbar-gutter:stable）');}
     const glass=[...doc.querySelectorAll('.glass,.menu,#app .tbar')].map(el=>[el,W.getComputedStyle(el)]);
     ok(glass.length>0,'找到浮在地图上的玻璃控件');
     eq(glass.filter(([,c])=>c.backgroundImage!=='none').map(([e])=>e.className),[],'玻璃控件没有渐变');
