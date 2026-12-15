@@ -3,7 +3,7 @@
    changed, open pages are told so they can offer a reload. Files with fixed content (lib/, fonts/, icons/) come
    straight from the cache. Map tiles that have been looked at are kept (TILES, newest 3000, about 100 MB) so a map seen at home
    still shows with no signal on the trip; nothing is downloaded ahead. Search is not cached. */
-var CACHE = 'itinera-v37';
+var CACHE = 'itinera-v38';
 var TILES = 'itinera-tiles', TILE_MAX = 3000, TILE_FRESH = 7 * 864e5;
 var TILE_HOST = /(^|\.)tile\.openstreetmap\.(org|fr)$|^server\.arcgisonline\.com$/;
 var ASSETS = ['./', 'index.html', 'manifest.webmanifest', 'icons/favicon-32.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png',
