@@ -3493,13 +3493,13 @@ const MODES=[
   ['flight',/飞|航班|flight|\bfly|✈/i],
   ['flight',/\b[A-Z]{3}\s*[-–→>]\s*[A-Z]{3}\b/],
   ['boat',/船|轮渡|渡轮|ferry|boat|cruise/i],
-  ['subway',/地铁|轻轨|metro|subway|underground|\btube\b|elizabeth line|central line|piccadilly|circle line/i],
+  ['subway',/地铁|轻轨|\d+\s*号线|metro|subway|underground|\btube\b|elizabeth line|central line|piccadilly|circle line/i],
   ['tram',/有轨电车|路面电车|电车|缆车|索道|funicular|cable car|lanovka|standseilbahn|\btram|streetcar|trolley|light rail|straßenbahn|\bLRT\b/i],
   ['bike',/骑行|骑车|自行车|单车|\bbike|bicycle|cycling|\bcycle\b/i],
-  ['bus',/巴士|公交|大巴|\bbus|coach|^\s*(\d{1,2}[:：]\d{2}\s*[-–—~]\s*\d{1,2}[:：]\d{2}\s*)?\d{1,3}[A-Z]?\s|\d+路/i],
-  ['hsr',/高铁|动车|城际|新干线|欧洲之星|\bTGV\b|\bICE\b|eurostar|thalys|frecciarossa|shinkansen|high[- ]speed|intercity train|\bIC[E]?\s?\d{2,4}\b|\b[GD]\d{2,4}\b/i],
-  ['train',/火车|列车|铁路|特急|市郊|\bRER\b|s-bahn|\bTER\b|regional|\bJR\b|rail|train|thameslink|express|快线|\bline\b|线/i],
-  ['car',/打车|出租|自驾|开车|包车|taxi|uber|\bdrive|\bcar\b/i],
+  ['bus',/巴士|公交|大巴|摆渡车|\bbus|coach|^\s*(\d{1,2}[:：]\d{2}\s*[-–—~]\s*\d{1,2}[:：]\d{2}\s*)?\d{1,3}[A-Z]?\s|\d+路/i],
+  ['hsr',/高铁|动车|城际|新干线|欧洲之星|\bTGV\b|\bICE\b|eurostar|thalys|frecciarossa|shinkansen|high[- ]speed|intercity train|\bIC[E]?\s?\d{2,4}\b|\b[GDC]\d{1,4}\b/i],
+  ['train',/火车|列车|铁路|特急|普速|绿皮|\b[KTZ]\d{1,4}\b|市郊|\bRER\b|s-bahn|\bTER\b|regional|\bJR\b|rail|train|thameslink|express|快线|\bline\b|线/i],
+  ['car',/打车|出租|自驾|开车|包车|滴滴|网约车|taxi|uber|\bdrive|\bcar\b/i],
   ['walk',/步行|走路|徒步|walk|on foot|hike/i],
 ];
 const MODE_ICON={
@@ -3574,13 +3574,14 @@ function navWhen(d,s,now){const hm=mins(s.end)??mins(s.time);if(hm==null)return 
   const w=x?x.getDay():dayWeekday(d),y=new Date(now.getFullYear(),now.getMonth(),now.getDate());
   for(let k=0;k<8;k++,y.setDate(y.getDate()+1))if((w==null||y.getDay()===w)&&at(y)>nowL)return at(y);
   return null;}
+const amapNav=(p,q,m)=>`https://uri.amap.com/navigation?from=${p.lng},${p.lat},${encodeURIComponent(p.name)}&to=${q.lng},${q.lat},${encodeURIComponent(q.name)}&mode=${m}&coordinate=wgs84&callnative=1`;
 function legGo(d,i,info){
   const s=d.stops[i],nx=d.stops[nextReal(d,i)],p=nx&&T.places[s.place],q=nx&&T.places[nx.place];
   if(!p||!q||info.dk<.05||info.items.some(x=>x.mode==='flight'))return '';
   const m=(info.items[0]||{}).mode||'route',g=m==='walk'||(m==='route'&&info.dk<1.5)?'walking':m==='bike'?'bicycling':m==='car'?'driving':'transit';
   let u;
   if(inMainland(p.lat,p.lng)&&inMainland(q.lat,q.lng))
-    u=`https://uri.amap.com/navigation?from=${p.lng},${p.lat},${encodeURIComponent(p.name)}&to=${q.lng},${q.lat},${encodeURIComponent(q.name)}&mode=${{walking:'walk',bicycling:'ride',driving:'car',transit:'bus'}[g]}&coordinate=wgs84&callnative=1`;
+    u=amapNav(p,q,{walking:'walk',bicycling:'ride',driving:'car',transit:'bus'}[g]);
   else{const a=wgs2gcj(p.lat,p.lng),b=wgs2gcj(q.lat,q.lng),A=`${a[0].toFixed(6)},${a[1].toFixed(6)}`,B=`${b[0].toFixed(6)},${b[1].toFixed(6)}`,at=(g==='transit'||g==='driving')&&!navNow()?navWhen(d,s):null;
     /* the Maps URLs API has no departure time; the web directions page takes one in its data part (8j = local time as seconds) */
     u=at!=null?`https://www.google.com/maps/dir/${A}/${B}/data=!4m6!4m5!2m3!6e0!7e2!8j${at}!3e${g==='transit'?3:0}`:`https://www.google.com/maps/dir/?api=1&origin=${A}&destination=${B}&travelmode=${g}`;}
@@ -4063,10 +4064,15 @@ function legCard(a,di,i){
   const auto=()=>{const x=legInfo(D,i);return x&&x.items[0]?x.items[0].mode:'route';};
   const modes=()=>['',...MODE_KEYS].map(k=>`<button type="button" class="lc-m" data-lm-k="${k}" aria-pressed="${(S.mode||'')===k}" title="${k?modeName(k):tr('自动识别','Auto')}">${MODE_ICON[k||auto()]}<span>${k?modeName(k):tr('自动','Auto')}</span></button>`).join('');
   const pass=()=>passesOn(T,di).length&&rideModes(T,D,i).length?(on=>`<button type="button" class="pass-tg${on?' on':''}" data-lc-pass aria-pressed="${on}" title="${esc(on?tr('含在交通票里，点按改成单独买票','On the pass; tap to pay separately'):tr('单独买票，点按算进交通票','Paid separately; tap to put it on the pass'))}">${on?DI.ticket:DI.coin}</button>`)(!!legPass(T,di,i)):'';
-  const nx=D.stops[nextReal(D,i)];
+  const nx=D.stops[nextReal(D,i)],pp=T.places[S.place],qq=nx&&T.places[nx.place];
+  /* inside mainland China Transitous has no timetables: the button opens Amap's public transport route instead */
+  const cn=pp&&qq&&inMainland(pp.lat,pp.lng)&&inMainland(qq.lat,qq.lng);
+  const qBtn=cn?`<a class="lc-q" href="${amapNav(pp,qq,'bus')}" target="_blank" rel="noopener" title="${tr('在高德地图查公交地铁线路','Public transport route in Amap')}" aria-label="${tr('在高德地图查公交地铁线路','Public transport route in Amap')}">${ICON_TQ}</a>`
+    :`<button type="button" class="lc-q" data-lc-q title="${tr('查实际公共交通线路（Transitous）','Look up the real public transport route (Transitous)')}" aria-label="${tr('查实际车程','Look up the real route')}">${ICON_TQ}</button>`;
+  const ph=cn?tr('交通说明，如 08:15–09:30 G123 或 地铁 2 号线','Details, e.g. 08:15–09:30 G123 or Metro Line 2'):tr('交通说明，如 08:15–09:30 ICE 123','Details, e.g. 08:15–09:30 ICE 123');
   openMenu(a,`<div class="mh">${esc(stopName(S))} → ${esc(nx?stopName(nx):'')}</div><div class="tq-card lc-card">
     <div class="lc-modes" role="group" aria-label="${tr('交通方式','Transport')}">${modes()}</div>
-    <div class="lc-tw"><textarea class="qi lc-t" data-lc="leg" rows="2" placeholder="${tr('交通说明，如 08:15–09:30 ICE 123','Details, e.g. 08:15–09:30 ICE 123')}" aria-label="${tr('去下一站的交通','How to get to the next stop')}">${esc(S.leg||'')}</textarea><button type="button" class="lc-q" data-lc-q title="${tr('查实际公共交通线路（Transitous）','Look up the real public transport route (Transitous)')}" aria-label="${tr('查实际车程','Look up the real route')}">${ICON_TQ}</button></div>
+    <div class="lc-tw"><textarea class="qi lc-t" data-lc="leg" rows="2" placeholder="${ph}" aria-label="${tr('去下一站的交通','How to get to the next stop')}">${esc(S.leg||'')}</textarea>${qBtn}</div>
     <label class="tq-f"><span class="lc-fl">${pass()||DI.coin}${tr('车费','Fare')}</span><span class="ps-price"><input data-lc="legCost" inputmode="decimal" value="${esc(S.legCost??'')}" placeholder="0" aria-label="${tr('这段交通的费用','Fare for this journey')}"><select data-lc="legCur" aria-label="${tr('币种','Currency')}">${curOpts(S.legCur||stopCur(S),stopCur(S))}</select></span></label></div>
     <button type="button" data-m="done" class="tq-done">${tr('完成','Done')}</button>`,()=>{},true);
   if(!menuEl)return;const M=menuEl;M.setAttribute('role','dialog');M.classList.add('tq-menu','lc-menu');
@@ -5351,6 +5357,25 @@ function bd2wgs(lat,lng){
 const r6=ll=>[+ll[0].toFixed(6),+ll[1].toFixed(6)];
 const amapMarker=(lat,lng,name)=>`https://uri.amap.com/marker?position=${lng},${lat}&name=${encodeURIComponent(name||'')}&coordinate=wgs84&callnative=1`;
 const gmapAt=(lat,lng)=>{const g=wgs2gcj(lat,lng);return `https://www.google.com/maps/search/?api=1&query=${g[0].toFixed(6)},${g[1].toFixed(6)}`;};
+/* Text shared from a Chinese app (Amap, Baidu, Dianping, Meituan, Xiaohongshu…): a short link the page cannot open, with
+   the place's name around it, as in 「【高德地图】成都大熊猫繁育研究基地 https://surl.amap.com/…」. The name is searched instead. */
+const SHARE_APP='高德地图|高德|百度地图|腾讯地图|大众点评|点评|美团|小红书|携程|马蜂窝|抖音|飞猪|Google 地图|Google Maps|Apple 地图';
+function shareName(v){
+  const s=String(v||'');if(!/https?:\/\/\S/.test(s))return '';
+  let t=s.replace(/https?:\/\/[\x21-\x7e]+/g,'\n');
+  const app=new RegExp('^\\s*('+SHARE_APP+')\\s*$','i');
+  const br=[...t.matchAll(/[【「『《\[]([^】」』》\]\n]{2,40})[】」』》\]]/g)].map(m=>m[1].trim()).filter(x=>!app.test(x));
+  if(br.length)t=br[0];
+  else{
+    t=t.replace(/[【「『《\[][^】」』》\]\n]*[】」』》\]]/g,' ')
+      .replace(/(地址|位置|位于|电话|人均|营业时间|评分)\s*[:：]?[^\n]*/g,'\n')
+      .replace(new RegExp('(我在|我用|在)?\\s*('+SHARE_APP+')\\s*(上|里|中)?\\s*(发现了?|分享了?|看到了?|找到了?|给你推荐|推荐)?','gi'),'\n')
+      .replace(/(复制|打开|点击|长按|快来|一起来|推荐你|分享给你|这家店|这个地方|看看|吧|！|!)[^\n，,]*/g,'\n');
+    t=(t.split(/[\n，,。|~·]+/).map(x=>x.trim().replace(/^[\s:："“”'‘’]+|[\s:："“”'‘’]+$/g,'')).find(x=>x.length>=2&&x.length<=40&&!/^\d+$/.test(x))||'');
+  }
+  /* the branch in brackets helps no map search: 陈麻婆豆腐(青华路店) → 陈麻婆豆腐 青华路店 */
+  return t.replace(/[（(]\s*([^）)]*?)\s*[）)]/g,' $1').replace(/\s+/g,' ').trim();
+}
 /* Google Maps, Amap and Baidu links, plain coordinates and degree notation; all returned as WGS-84 */
 function parseLoc(v){
   const s=v.trim();
@@ -5443,7 +5468,9 @@ async function runSearch(near){
   if(near!==undefined)ms.near=near;else ms.near=null;
   const v=ms.q.value.trim();
   if(!v){showTips();return;}
-  const g=parseLoc(v);
+  let g=parseLoc(v);
+  /* a short link with the place's name beside it: search the name */
+  const sn=!g||(!g.ll&&!g.name)?shareName(v):'';if(sn)g={url:true,ll:null,name:sn};
   if(g&&g.short){showMsg(tr('短链接读不到位置。请在浏览器里打开它，再复制地址栏里的完整链接粘贴到这里。','A short link cannot be read. Open it in the browser, then copy the full link from the address bar and paste it here.'));return;}
   if(g&&g.ll){clearPreview();previewAt(g.ll,g.name,'',null,true);return;}
   if(g&&g.url&&!g.name){showMsg(tr('这个链接里没有位置','No position in this link'));return;}
@@ -5459,7 +5486,7 @@ async function runSearch(near){
       if(!live())return;items=planRank(items,q);
       ms.items=items;pinsSet(items);ms.active=-1;ms.res.hidden=false;
       const draw=()=>{ms.res.innerHTML=ownH+(items.length?list(items,c)+(done?'':skel(1,'ms-sk more'))
-        :!done?skel(3,'ms-sk'):own.length?'':`<div class="ms-msg">${inMainland(c.lat,c.lng)?tr('没有找到。国内的店名和小区可以在高德地图搜，再把链接粘贴到这里。','Nothing found. For places in mainland China, search in Amap and paste the link here.'):tr('没有找到','Nothing found')}</div>`)+resFoot(q);};
+        :!done?skel(3,'ms-sk'):own.length?'':`<div class="ms-msg">${inMainland(c.lat,c.lng)?tr('没有找到。可以在高德或大众点评里分享这个地点，把分享的文字粘贴到这里。','Nothing found. Share the place from Amap or Dianping and paste the shared text here.'):tr('没有找到','Nothing found')}</div>`)+resFoot(q);};
       /* names in the page language fill in when they arrive (cached ones are applied before the first draw) */
       const pz=zhNames(items,live);
       draw();
@@ -7935,7 +7962,7 @@ document.addEventListener('langchange',()=>renderSettings());
 
 /* ================= start ================= */
 /* for tests.html: the state that lives in let/const */
-window.__itinera={get pv(){return pv;},isMeal,realStops,catOf,get undoStack(){return undoStack;},get redoStack(){return redoStack;},get issOpen(){return issOpen;},get saveIssue(){return saveIssue;},get map(){initMap();return map;},get T(){return T;},set T(v){T=v;},get store(){return store;},set store(v){store=v;},get issues(){return issues;},get flags(){return flags;},get SAMPLES(){return SAMPLES;},MODE_KEYS,MODE_ICON,MODE_EMOJI,modeName,KINDS,get activeDay(){return activeDay;},isBackup:x=>isBackup(x),untouchedBlank:t=>untouchedBlank(t),defaultAddDay:(...a)=>defaultAddDay(...a),timeProblems:d=>timeProblems(d),shiftDay:(d,m)=>shiftDay(d,m),swapDays:(...a)=>swapDays(...a),insertDayAfter:(...a)=>insertDayAfter(...a),sortByTime:a=>sortByTime(a),removeDay:(...a)=>removeDay(...a),nextDay:d=>nextDay(d),fillDates:(a,b)=>fillDates(a,b),autoRange:d=>autoRange(d),tripPlaceName:t=>tripPlaceName(t),grip:(...a)=>grip(...a),optimizeOrder:(a,b)=>optimizeOrder(a,b),routeKm:(a,b)=>routeKm(a,b),packTrip:t=>packTrip(t),unpackTrip:c=>unpackTrip(c),ownMatches:q=>ownMatches(q),exportObj:t=>exportObj(t)};
+window.__itinera={get pv(){return pv;},isMeal,cnTileOn,shareName,realStops,catOf,get undoStack(){return undoStack;},get redoStack(){return redoStack;},get issOpen(){return issOpen;},get saveIssue(){return saveIssue;},get map(){initMap();return map;},get T(){return T;},set T(v){T=v;},get store(){return store;},set store(v){store=v;},get issues(){return issues;},get flags(){return flags;},get SAMPLES(){return SAMPLES;},MODE_KEYS,MODE_ICON,MODE_EMOJI,modeName,KINDS,get activeDay(){return activeDay;},isBackup:x=>isBackup(x),untouchedBlank:t=>untouchedBlank(t),defaultAddDay:(...a)=>defaultAddDay(...a),timeProblems:d=>timeProblems(d),shiftDay:(d,m)=>shiftDay(d,m),swapDays:(...a)=>swapDays(...a),insertDayAfter:(...a)=>insertDayAfter(...a),sortByTime:a=>sortByTime(a),removeDay:(...a)=>removeDay(...a),nextDay:d=>nextDay(d),fillDates:(a,b)=>fillDates(a,b),autoRange:d=>autoRange(d),tripPlaceName:t=>tripPlaceName(t),grip:(...a)=>grip(...a),optimizeOrder:(a,b)=>optimizeOrder(a,b),routeKm:(a,b)=>routeKm(a,b),packTrip:t=>packTrip(t),unpackTrip:c=>unpackTrip(c),ownMatches:q=>ownMatches(q),exportObj:t=>exportObj(t)};
 loadStore();keepStorage();applyI18n();renderTrips();$('#ver').textContent=VERSION;setHomeTab(store.trips.length?'gallery':'import');applyTheme();openSharedLink();
 /* phones: typing in the sheet opens it fully so the keyboard does not cover the field */
 $('#side').addEventListener('focusin',e=>{
