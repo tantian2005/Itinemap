@@ -865,6 +865,18 @@ async function run(W){
     doc.querySelector('#hist [data-hp="x"]').click();ok(doc.querySelector('#undo').getAttribute('aria-expanded')==='false','关闭按钮收起面板');
     doc.querySelector('#panel').dispatchEvent(new W.KeyboardEvent('keydown',{key:'h',bubbles:true}));ok(doc.querySelector('#undo').getAttribute('aria-expanded')==='true','按 H 打开历史');
     doc.querySelector('#panel').dispatchEvent(new W.KeyboardEvent('keydown',{key:'h',bubbles:true}));ok(doc.querySelector('#undo').getAttribute('aria-expanded')==='false','再按 H 收起');
+    /* steps that change nothing are not steps; the history outlives leaving the trip */
+    {const n=I.undoStack.length,t0=I.T.title;W.commit(()=>{I.T.title=I.T.title;},'已改标题');eq(I.undoStack.length,n,'没改动的一步不进历史（撤销不会白按）');
+      W.commit(()=>{I.T.days[0].stops[0].note=I.T.days[0].stops[0].note;},null,true);eq(I.undoStack.length,n,'安静的空改动也不进');
+      try{W.commit(()=>{I.T.title='坏';throw new Error('x');});}catch(e){}eq([I.undoStack.length,I.T.title],[n,t0],'中途出错的一步退回原样，不留空步');}
+    {const t0=I.T.title;W.commit(()=>{I.T.title='巴黎 2';});const n=I.undoStack.length;W.showHome();W.openTrip('t7');
+      eq([I.undoStack.length,I.T.title],[n,'巴黎 2'],'回首页再打开，历史还在');W.undo();eq(I.T.title,t0,'回来后还能撤销');W.redo();
+      W.showHome();I.store.trips.find(x=>x.id==='t7').trip=JSON.parse(JSON.stringify({...I.T,title:'别处改过'}));W.openTrip('t7');
+      ok(I.T.title==='别处改过'&&/在别处|elsewhere/.test(I.undoStack[I.undoStack.length-1].l),'离开期间行程在别处变了：算一步，可以撤销');
+      W.undo();eq(I.T.title,'巴黎 2','撤销回到离开时的样子');W.redo();
+      W.histFlush();ok(JSON.parse(W.sessionStorage.getItem('itinmap.histv1')||'{}').t7,'历史存进本标签页，刷新后还在');}
+    {const b=doc.querySelector('#histBtn');ok(b,'地图右上角有历史按钮');b.click();eq([b.getAttribute('aria-pressed'),!!doc.querySelector('#hist')],['true',true],'点按钮打开历史');
+      b.click();eq(b.getAttribute('aria-pressed'),'false','再点收起');}
     ok(/添加一天|Add a day/.test(W.diffLabel({title:'a',dateRange:'',places:{},days:[{stops:[]}]},{title:'a',dateRange:'',places:{},days:[{stops:[]},{stops:[]}]})),'看不出说明时从改动推出');
     /* saving */
     const set=W.Storage.prototype.setItem;W.Storage.prototype.setItem=function(k,v){if(k==='itinmap.test')throw new Error('quota');return set.call(this,k,v);};

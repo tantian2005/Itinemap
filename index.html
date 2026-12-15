@@ -1832,7 +1832,12 @@ button.si-dot:focus-visible{outline:2px solid var(--accent)}
 .hp-r.on>small{color:var(--accent)}
 .hp-r.fut>span,.hp-r.fut>small,.hp-r.fut .hp-i{opacity:.42}
 #undo.nothing{opacity:.35}
+/* holding undo opens the history: a finger that drifts a little must not turn the hold into a pan, which cancels it */
+#undo{touch-action:none}
+#histBtn[aria-pressed="true"]{color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent)}
+body.ro .histg{display:none}
 @media (max-width:820px){
+  .histg{display:none}
   .hist{position:fixed;z-index:1250;top:auto;left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));bottom:calc(max(18px,env(safe-area-inset-bottom)) + 70px);width:auto;max-height:min(50vh,420px);border-radius:var(--r-3xl);transform:translateY(16px)}
   .hp-h{padding:4px 8px 6px 18px;position:relative}
   .hp-grab{display:block;position:absolute;left:50%;top:5px;width:36px;height:4px;margin-left:-18px;border-radius:var(--r-pill);background:color-mix(in srgb,var(--ink) 18%,transparent)}
@@ -2053,6 +2058,7 @@ input.t24.tpk-on{background:var(--field);outline:1px solid var(--accent)}
         <button type="button" id="layersBtn" aria-expanded="false" data-tt="底图|Base map"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/></svg></button>
         <button type="button" id="lgt" aria-expanded="false" data-tt="图例|Legend"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg></button>
       </div>
+      <div class="cg glass histg"><button type="button" id="histBtn" aria-pressed="false" data-tt="历史记录（H）|History (H)"><svg class="ico" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5"/><path d="M4 4v4.5h4.5M12 8v4.5l3 2"/></svg></button></div>
     </div>
     <div class="laymenu glass" id="laymenu" hidden>
       <button type="button" data-base="clear" aria-pressed="true"><i class="clear"></i><span data-t="清晰|Clear"></span></button>
@@ -2769,12 +2775,16 @@ function focusSel(el){const a=[...el.attributes].filter(x=>/^data-(sf|vf|vk|vd|v
   if(!a)return null;const li=el.closest('[data-di][data-i]');return (li?`[data-di="${li.dataset.di}"][data-i="${li.dataset.i}"] `:'')+el.tagName.toLowerCase()+a;}
 function commit(fn,msg,quiet){
   if(readOnly){toast(tr('这是别人分享的行程，先存到我的行程再修改','This trip was shared with you. Save it to My trips to edit it.'),null,null,'off');return;}
-  undoStack.push({s:JSON.stringify(T),l:histLabel(msg),at:Date.now()});if(undoStack.length>100){undoStack.shift();histCut=true;}redoStack=[];
-  fn();const rf=reflowAll();persist();
+  const before=JSON.stringify(T);
+  try{fn();}catch(err){T=JSON.parse(before);throw err;}
+  const rf=reflowAll();
+  /* a step that changes nothing (a field left as it was, a menu choice that was already set) goes into neither the history nor
+     storage: otherwise undo seems to do nothing, once for each such step */
+  if(JSON.stringify(T)!==before){undoStack.push({s:before,l:histLabel(msg),at:Date.now()});if(undoStack.length>100){undoStack.shift();histCut=true;}redoStack=[];persist();}
   if(quiet&&!rf){derive();computeIssues();renderHead();renderChips();renderMap();syncUndo();}
   else if(quiet){const ae=document.activeElement,k=ae&&ae!==document.body&&focusSel(ae);renderAll();if(k){const n=document.querySelector(k);if(n&&n!==document.activeElement)n.focus({preventScroll:true});}}
   else renderAll();
-  if(msg)toast(msg,undo);
+  if(msg)toast(msg,undoStack.length&&undoStack[undoStack.length-1].s===before?undo:null);
 }
 function undo(){
   if(!undoStack.length)return;
@@ -2821,7 +2831,30 @@ function undoTo(n){
    one stay listed, dimmed, until the next edit. Tap any row to go there, back or forward. Phone: hold the undo button; computer:
    H, right-click undo, or the trip menu. On a computer it stays open beside the map while you work and stays open next time. ===== */
 let histEl=null,histCut=false,histOpenAt=Date.now();
-const HIST_KEY='itinmap.hist';
+const HIST_KEY='itinmap.hist',HIST_SS='itinmap.histv1',HIST_SS_MAX=3e6;
+/* each trip keeps its own history while the tab is open (also across a reload, in sessionStorage): going Home and back,
+   or into another trip and back, no longer starts it over. `now` is the trip as the history left it: if the trip changed
+   since (another window, a scanned copy), that change comes back as one step that can be undone */
+const histBook=(()=>{try{return JSON.parse(sessionStorage.getItem(HIST_SS)||'{}')||{};}catch(e){return {};}})();
+function histKeep(){
+  if(!curId||!T||readOnly)return;
+  histBook[curId]={u:undoStack,r:redoStack,cut:histCut,at:histOpenAt,now:null,t:Date.now()};
+  clearTimeout(histKeep.t);histKeep.t=setTimeout(histFlush,700);}
+function histFlush(){
+  const b=histBook[curId];if(b&&T)b.now=JSON.stringify(T);
+  /* newest trips first; drop old trips, then old steps, until it fits */
+  const ids=Object.keys(histBook).sort((a,z)=>histBook[z].t-histBook[a].t).slice(0,4),out={};
+  for(const id of ids){const x=histBook[id];out[id]={...x,u:x.u.slice(-60),r:x.r.slice(-30)};if(x.u.length>60)out[id].cut=true;}
+  let j=JSON.stringify(out);
+  for(const id of ids.slice(1).reverse()){if(j.length<=HIST_SS_MAX)break;delete out[id];j=JSON.stringify(out);}
+  const c=out[ids[0]];while(c&&j.length>HIST_SS_MAX&&c.u.length){c.u=c.u.slice(Math.ceil(c.u.length/2));c.r=[];c.cut=true;j=JSON.stringify(out);}
+  try{sessionStorage.setItem(HIST_SS,j);}catch(e){try{sessionStorage.removeItem(HIST_SS);}catch(_){}}}
+addEventListener('pagehide',()=>{if(histKeep.t){clearTimeout(histKeep.t);histFlush();}});
+function histRestore(id){
+  const b=histBook[id];undoStack=[];redoStack=[];histCut=false;histOpenAt=Date.now();if(!b||!Array.isArray(b.u))return;
+  undoStack=b.u;redoStack=Array.isArray(b.r)?b.r:[];histCut=!!b.cut;histOpenAt=b.at||histOpenAt;
+  const cur=JSON.stringify(T),was=b.now;
+  if(was&&was!==cur){undoStack.push({s:was,l:tr('在别处的修改','Changes made elsewhere'),at:Date.now()});redoStack=[];}}
 /* every state in order: [opened, step 1 … the current one … steps that can be redone]; cur is the index of the current one */
 function histRows(){
   const n=undoStack.length,R=[{l:histCut?tr('更早的步骤','Earlier steps'):tr('打开行程','Opened'),at:histOpenAt,k:'open'}];
@@ -2843,7 +2876,7 @@ const HIST_ICO={open:'<path d="M6 3.5h8l4 4v13H6z"/><path d="M14 3.5v4h4"/>',
   way:'<circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M8 18h6.5a3.5 3.5 0 0 0 0-7h-5a3.5 3.5 0 0 1 0-7H16"/>',
   edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>'};
 function histKind(r){if(r.k)return r.k;const l=r.l;
-  return /另一个窗口|another window/i.test(l)?'sync':/删除|移除|去掉|清空|delete|remove|clear/i.test(l)?'del':/交通|到下一站|way on|transport|ride|leg/i.test(l)?'way'
+  return /另一个窗口|在别处|another window|elsewhere/i.test(l)?'sync':/删除|移除|去掉|清空|delete|remove|clear/i.test(l)?'del':/交通|到下一站|way on|transport|ride|leg/i.test(l)?'way'
     :/费用|票|价|cost|fare|price|pass/i.test(l)?'cost':/时间|几点|time/i.test(l)?'time'
     :/顺序|排|移到|移动|挪|换到|reorder|move|order|swap/i.test(l)?'move':/添加|加入|新(增|建)|\badd/i.test(l)?'add':'edit';}
 function histTime(at){const d=new Date(at),m=Math.round((Date.now()-at)/6e4);return m<60?ago(at):`${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;}
@@ -2872,16 +2905,16 @@ function histOpen(focus){
       h.addEventListener('pointerup',end);h.addEventListener('pointercancel',end);}
     requestAnimationFrame(()=>el.classList.add('in'));}
   if(!mob.matches)lsSet(HIST_KEY,'1');
-  $('#undo').setAttribute('aria-expanded','true');
+  $('#undo').setAttribute('aria-expanded','true');$('#histBtn').setAttribute('aria-pressed','true');
   histRender();
   if(focus){const n=histEl.querySelector('.hp-r.on');if(n)n.focus({preventScroll:true});}}
 function histClose(back){const el=histEl;if(!el)return;histEl=null;if(!mob.matches)lsSet(HIST_KEY,'');
-  $('#undo').setAttribute('aria-expanded','false');el.classList.remove('in');setTimeout(()=>el.remove(),220);if(back)$('#undo').focus({preventScroll:true});}
+  $('#undo').setAttribute('aria-expanded','false');$('#histBtn').setAttribute('aria-pressed','false');el.classList.remove('in');setTimeout(()=>el.remove(),220);if(back)(histClose.from==='btn'&&!mob.matches?$('#histBtn'):$('#undo')).focus({preventScroll:true});}
 function histToggle(focus){histEl?histClose(focus):histOpen(focus);}
 /* phone: a tap outside the sheet (not on undo or redo) puts it away */
 document.addEventListener('pointerdown',e=>{if(histEl&&mob.matches&&!e.target.closest('#hist,#undo,#redo,.toast'))histClose();},true);
 function histMenu(){histOpen(true);}
-function syncUndo(){$('#undo').disabled=!undoStack.length&&!redoStack.length;$('#undo').classList.toggle('nothing',!undoStack.length);$('#redo').disabled=!redoStack.length;histRender();}
+function syncUndo(){$('#undo').disabled=!undoStack.length&&!redoStack.length;$('#undo').classList.toggle('nothing',!undoStack.length);$('#redo').disabled=!redoStack.length;histKeep();histRender();const hb=$('#histBtn');if(hb)hb.setAttribute('aria-pressed',!!histEl);}
 function afterHistory(){
   if(selected&&!T.places[selected])selected=null;
   if(typeof activeDay==='number'&&activeDay>=T.days.length)activeDay=null;
@@ -3292,7 +3325,7 @@ function todayIdx(){
 }
 function openTrip(id){lastAddDay=null;if(readOnly)setReadOnly(false);
   const e=id==='demo'?demoEntry:store.trips.find(x=>x.id===id);if(!e)return;
-  curId=id;T=e.trip;undoStack=[];redoStack=[];histCut=false;histOpenAt=Date.now();if(histEl&&mob.matches)histClose();moveMode=false;issOpen=null;activeDay=null;selected=null;editTrip=false;
+  if(curId&&T)histFlush();curId=id;T=e.trip;histRestore(id);if(histEl&&mob.matches)histClose();moveMode=false;issOpen=null;activeDay=null;selected=null;editTrip=false;
   activeDay=todayIdx();
   $('#home').hidden=true;$('#app').hidden=false;document.body.classList.add('in-app');
   initMap();setSheet('half');applyI18n();renderAll();swapIn();
@@ -3300,6 +3333,8 @@ function openTrip(id){lastAddDay=null;if(readOnly)setReadOnly(false);
   {const m=$('#map');m.classList.add('intro');clearTimeout(m._t);m._t=setTimeout(()=>m.classList.remove('intro'),900);}
   requestAnimationFrame(()=>{if(map){map.invalidateSize();fitView(false);}});
 }
+$('#histBtn').onclick=()=>{histClose.from='btn';histToggle(true);};
+$('#undo').addEventListener('pointerdown',()=>{histClose.from='undo';});
 $('#undo').onclick=e=>{if(Date.now()-(histMenu.at||0)<600)return;undo();};
 /* hold the undo button (or right-click it) for the history panel */
 {const u=$('#undo');let t=0;
