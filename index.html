@@ -1129,27 +1129,29 @@ li.stop.fresh .st-node i{animation:ring .9s ease-out 2}
 #playN small{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
 .pb-ck{font-variant-numeric:tabular-nums;margin-right:7px}
 /* the replay's clock face: a real clock, light by day and dark at night, hands turned by the replay's time */
-.pb-clk{flex:none;width:38px;height:38px;display:block;margin-left:1px}
+.pb-clk{display:block}
 .pb-clk[hidden]{display:none}
+/* the big clock at the map's top right, left of the map buttons; turning its hands moves through the replay */
+.pb-big{position:absolute;z-index:1000;top:max(12px,var(--sat));right:calc(max(12px,env(safe-area-inset-right)) + 56px);width:112px;height:112px;border-radius:50%;cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none;filter:drop-shadow(0 8px 18px rgba(0,0,0,.32));transition:scale var(--dur-1) var(--ease-out)}
+.pb-big.drag{cursor:grabbing;scale:1.05}
+.pb-big:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+@media (max-width:600px){.pb-big{top:calc(max(12px,var(--sat)) + 58px);right:calc(max(12px,env(safe-area-inset-right)) + 54px);width:84px;height:84px}}
 .pb-clk svg{display:block;width:100%;height:100%;overflow:visible}
-.pb-clk .f{fill:#FBFAF6;stroke:#22252B;stroke-width:1.5;transition:fill var(--dur-3) var(--ease-out)}
+.pb-clk .f{fill:#FBFAF6;stroke:#FBFAF6;stroke-width:1.5;transition:fill var(--dur-3) var(--ease-out)}
 .pb-clk .t{stroke:#22252B;stroke-width:1.3;stroke-linecap:round;opacity:.55;transition:stroke var(--dur-3)}
 .pb-clk .h,.pb-clk .m{stroke:#22252B;stroke-linecap:round;transition:stroke var(--dur-3)}
 .pb-clk .h{stroke-width:2.8}
 .pb-clk .m{stroke-width:1.7}
 .pb-clk .c{fill:var(--accent)}
-.pb-clk.nt .f{fill:#1F2633}
+.pb-clk.nt .f{fill:#1F2633;stroke:#1F2633}
 .pb-clk.nt .t,.pb-clk.nt .h,.pb-clk.nt .m{stroke:#F2F0E8}
-.pb-clk.gs .f{stroke-dasharray:2.6 2.2}
+.pb-clk.gs .f{stroke:#22252B;stroke-dasharray:2.6 2.2}
+.pb-clk.gs.nt .f{stroke:#F2F0E8}
 .pb-day{display:inline-block;padding:0 6px;margin-right:6px;border-radius:var(--r-pill);background:color-mix(in srgb,var(--c) 24%,transparent);color:var(--ink);font-size:11px;font-weight:700;line-height:16px;font-variant-numeric:tabular-nums}
 #chips .chip.pb-now{outline:2px solid var(--c);outline-offset:-2px;background:color-mix(in srgb,var(--c) 18%,transparent)}
-.ttl-play{all:unset;box-sizing:border-box;flex:none;margin-left:auto;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;cursor:pointer;color:var(--accent-ink);background:var(--accent);box-shadow:0 6px 16px -8px var(--accent);transition:scale var(--dur-1) var(--ease-out),filter var(--dur-1)}
-.ttl-play .ico{width:15px;height:15px;fill:currentColor;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;margin-left:2px}
-.ttl-play:hover{filter:brightness(1.08)}
-.ttl-play:active{scale:.92}
-.ttl-play[aria-pressed="true"]{box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 30%,transparent)}
-.ttl-play:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
-@media (pointer:coarse){.ttl-play{position:relative}.ttl-play::before{content:"";position:absolute;inset:-4px}}
+.ttl-play.ibtn{margin-left:auto;margin-right:var(--sbw,0px)}
+.ttl-play .ico{width:14px;height:14px;fill:currentColor;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;margin-left:2px}
+.ttl-play[aria-pressed="true"]{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 50%,transparent);background:color-mix(in srgb,var(--accent) 12%,transparent)}
 #playPos{flex:0 1 120px;min-width:56px;accent-color:var(--accent);margin:0}
 @media (max-width:600px){#playPos{position:absolute;left:18px;right:18px;bottom:-2px;width:auto;height:14px}.pick-hint.play-hint{padding-bottom:12px;max-width:calc(100% - 20px)}}
 .poster.rec #pvShare,.poster.rec #pvSave{display:none}
@@ -2148,13 +2150,14 @@ input.t24.tpk-on{background:var(--field);outline:1px solid var(--accent)}
       <button type="button" data-base="detail" aria-pressed="false"><i class="detail"></i><span data-t="街道|Streets"></span></button>
       <button type="button" data-base="sat" aria-pressed="false"><i class="sat"></i><span data-t="卫星|Satellite"></span></button>
     </div>
-    <div class="pick-hint link-hint" id="linkHint" hidden><select id="linkDay" data-tal="连到哪一天|Day to add to"></select><span data-t="依次点击地点|Click places in order"></span><button type="button" id="linkDone" class="hx ok" data-tt="完成|Done"><svg class="ico" viewBox="0 0 24 24"><path d="M5.5 12.5l4 4 9-9.5"/></svg></button></div>
+    <div class="pick-hint link-hint" id="linkHint" hidden><select id="linkDay" data-tal="连到哪一天|Day to add to"></select><span data-t="依次点击地点|Click places in order"></span><button type="button" id="linkDone" class="hx" data-tt="退出|Close"><svg class="ico" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></div>
     <div class="pick-hint" id="pickHint" hidden><span data-t="点击地图上的位置|Click a spot on the map"></span><button type="button" id="pickCancel" class="hx" data-tt="取消|Cancel"><svg class="ico" viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg></button></div>
-    <div class="pick-hint sel-hint" id="selHint" hidden><span id="selN"></span><button type="button" id="selMv" class="hx" data-tt="排进某一天或新的一天|Move to a day or a new day" aria-haspopup="menu"><svg class="ico" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M9 15h6M13 12.8l2.2 2.2-2.2 2.2"/></svg></button><button type="button" id="selOpt" class="hx" data-tt="这几站按顺路重排|Reorder these the shortest way" hidden><svg class="ico" viewBox="0 0 24 24"><circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M8 18h6.5a3.5 3.5 0 0 0 0-7h-5a3.5 3.5 0 0 1 0-7H16"/></svg></button><button type="button" id="selBk" class="hx" data-tt="放回备选|Move to backups"><svg class="ico" viewBox="0 0 24 24"><path d="M7 4h10v16l-5-3.6L7 20z"/></svg></button><button type="button" id="selRm" class="hx" data-tt="从行程移除|Remove from the trip"><svg class="ico" viewBox="0 0 24 24"><path d="M5 7h14M10 7V5h4v2M7 7l1 13h8l1-13"/></svg></button><button type="button" id="selDone" class="hx ok" data-tt="完成|Done"><svg class="ico" viewBox="0 0 24 24"><path d="M5.5 12.5l4 4 9-9.5"/></svg></button></div>
-    <div class="pick-hint ring-hint" id="ringHint" hidden><span class="rg-seg" role="group" data-tal="步行几分钟|Minutes on foot"><button type="button" class="rg" data-rm="10" aria-pressed="false">10</button><button type="button" class="rg" data-rm="15" aria-pressed="false">15</button><button type="button" class="rg" data-rm="20" aria-pressed="false">20</button><button type="button" class="rg" data-rm="30" aria-pressed="false">30</button></span><span class="rg-u" data-t="分钟|min"></span><span id="ringN" aria-live="polite"></span><button type="button" id="ringDone" class="hx ok" data-tt="完成|Done"><svg class="ico" viewBox="0 0 24 24"><path d="M5.5 12.5l4 4 9-9.5"/></svg></button></div>
-    <div class="pick-hint meas-hint" id="measHint" hidden><span id="measN" aria-live="polite"></span><button type="button" id="measUndo" class="hx" data-tt="撤回一点|Remove the last point"><svg class="ico" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button><button type="button" id="measClr" class="hx" data-tt="清空|Clear" hidden><svg class="ico" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><button type="button" id="measDone" class="hx ok" data-tt="完成|Done"><svg class="ico" viewBox="0 0 24 24"><path d="M5.5 12.5l4 4 9-9.5"/></svg></button></div>
-    <div class="pick-hint play-hint" id="playHint" hidden><button type="button" id="playGo" class="hx" aria-label="Play"></button><span id="playClk" class="pb-clk" hidden></span><span id="playN"></span><input type="range" id="playPos" min="0" max="1000" value="0" data-tal="进度|Progress"><button type="button" id="playRec" class="hx" data-tt="录成视频|Record a video"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2.5"/><path d="M16 10.5l5-3v9l-5-3z"/></svg></button><button type="button" id="playDone" class="hx ok" data-tt="完成|Done"><svg class="ico" viewBox="0 0 24 24"><path d="M5.5 12.5l4 4 9-9.5"/></svg></button></div>
-    <div class="pick-hint stay-hint" id="stayHint" hidden><span class="rg-seg" id="staySeg" role="group" data-tal="哪几天|Which days" hidden></span><span id="stayN" aria-live="polite"></span><button type="button" id="stayRing" class="hx" data-tt="在这一片画步行圈|Walking rings around this spot"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" stroke-dasharray="2.4 2.6"/><circle cx="12" cy="7.6" r="1.5"/><path d="M12 10.2v4.2l-2 3.2M12 14.4l2 3.2M9.6 12.2h4.8"/></svg></button><button type="button" id="stayDone" class="hx ok" data-tt="完成|Done"><svg class="ico" viewBox="0 0 24 24"><path d="M5.5 12.5l4 4 9-9.5"/></svg></button></div>
+    <div class="pick-hint sel-hint" id="selHint" hidden><span id="selN"></span><button type="button" id="selMv" class="hx" data-tt="排进某一天或新的一天|Move to a day or a new day" aria-haspopup="menu"><svg class="ico" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M9 15h6M13 12.8l2.2 2.2-2.2 2.2"/></svg></button><button type="button" id="selOpt" class="hx" data-tt="这几站按顺路重排|Reorder these the shortest way" hidden><svg class="ico" viewBox="0 0 24 24"><circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M8 18h6.5a3.5 3.5 0 0 0 0-7h-5a3.5 3.5 0 0 1 0-7H16"/></svg></button><button type="button" id="selBk" class="hx" data-tt="放回备选|Move to backups"><svg class="ico" viewBox="0 0 24 24"><path d="M7 4h10v16l-5-3.6L7 20z"/></svg></button><button type="button" id="selRm" class="hx" data-tt="从行程移除|Remove from the trip"><svg class="ico" viewBox="0 0 24 24"><path d="M5 7h14M10 7V5h4v2M7 7l1 13h8l1-13"/></svg></button><button type="button" id="selDone" class="hx" data-tt="退出|Close"><svg class="ico" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></div>
+    <div class="pick-hint ring-hint" id="ringHint" hidden><span class="rg-seg" role="group" data-tal="步行几分钟|Minutes on foot"><button type="button" class="rg" data-rm="10" aria-pressed="false">10</button><button type="button" class="rg" data-rm="15" aria-pressed="false">15</button><button type="button" class="rg" data-rm="20" aria-pressed="false">20</button><button type="button" class="rg" data-rm="30" aria-pressed="false">30</button></span><span class="rg-u" data-t="分钟|min"></span><span id="ringN" aria-live="polite"></span><button type="button" id="ringDone" class="hx" data-tt="退出|Close"><svg class="ico" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></div>
+    <div class="pick-hint meas-hint" id="measHint" hidden><span id="measN" aria-live="polite"></span><button type="button" id="measUndo" class="hx" data-tt="撤回一点|Remove the last point"><svg class="ico" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button><button type="button" id="measClr" class="hx" data-tt="清空|Clear" hidden><svg class="ico" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><button type="button" id="measDone" class="hx" data-tt="退出|Close"><svg class="ico" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></div>
+    <div class="pick-hint play-hint" id="playHint" hidden><button type="button" id="playGo" class="hx" aria-label="Play"></button><span id="playN"></span><input type="range" id="playPos" min="0" max="1000" value="0" data-tal="进度|Progress"><button type="button" id="playRec" class="hx" data-tt="录成视频|Record a video"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2.5"/><path d="M16 10.5l5-3v9l-5-3z"/></svg></button><button type="button" id="playDone" class="hx" data-tt="退出回放|Close the replay"><svg class="ico" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></div>
+    <div class="pb-clk pb-big" id="playClk" role="slider" tabindex="0" hidden data-tal="拖动指针调进度|Turn the hands to move through the replay"></div>
+    <div class="pick-hint stay-hint" id="stayHint" hidden><span class="rg-seg" id="staySeg" role="group" data-tal="哪几天|Which days" hidden></span><span id="stayN" aria-live="polite"></span><button type="button" id="stayRing" class="hx" data-tt="在这一片画步行圈|Walking rings around this spot"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" stroke-dasharray="2.4 2.6"/><circle cx="12" cy="7.6" r="1.5"/><path d="M12 10.2v4.2l-2 3.2M12 14.4l2 3.2M9.6 12.2h4.8"/></svg></button><button type="button" id="stayDone" class="hx" data-tt="退出|Close"><svg class="ico" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></div>
     <div class="legend glass" id="legend">
       <button type="button" class="xbtn lx" id="lgx" data-tt="关闭图例|Close legend">✕</button>
       <span><i class="lg s"></i><span data-t="景点和餐厅，按当天顺序编号|Sights and food, numbered in order each day"></span></span>
@@ -2166,7 +2169,7 @@ input.t24.tpk-on{background:var(--field);outline:1px solid var(--accent)}
       <span><i class="lg r"></i><span data-t="长途或航班|Long trip or flight"></span></span>
       <span class="lg-attr" id="lgAttr"></span>
     </div>
-    <div class="drag-hint" id="dragHint" hidden><span data-t="拖动标记调整位置|Drag a marker to move it"></span><button type="button" id="dragDone" class="hx ok" data-tt="完成|Done"><svg class="ico" viewBox="0 0 24 24"><path d="M5.5 12.5l4 4 9-9.5"/></svg></button></div>
+    <div class="drag-hint" id="dragHint" hidden><span data-t="拖动标记调整位置|Drag a marker to move it"></span><button type="button" id="dragDone" class="hx" data-tt="退出|Close"><svg class="ico" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></div>
     <div class="tbar glass" id="tbar" role="toolbar"><button type="button" id="undo" data-tt="撤销（Ctrl+Z），按住或按 H 看历史记录|Undo (Ctrl+Z), hold or press H for history" aria-haspopup="dialog" aria-expanded="false" disabled><svg class="ico" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg><span class="l" data-t="撤销|Undo"></span><span class="s" data-t="撤销|Undo"></span></button><button type="button" id="redo" data-tt="重做（Ctrl+Shift+Z）|Redo (Ctrl+Shift+Z)" disabled><svg class="ico" viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg><span class="l" data-t="重做|Redo"></span><span class="s" data-t="重做|Redo"></span></button><span class="tsep"></span><button type="button" id="pick" data-tt="点击地图添加地点|Click the map to add a place" aria-pressed="false"><svg class="ico" viewBox="0 0 24 24"><path d="M12 21.5s-6.5-6-6.5-11.5a6.5 6.5 0 0 1 13 0c0 5.5-6.5 11.5-6.5 11.5z"/><path d="M12 7v6M9 10h6"/></svg><span class="l" data-t="添加|Add"></span><span class="s" data-t="添加|Add"></span></button><button type="button" id="moveBtn" data-tt="拖动地图上的地点调整位置|Drag places on the map" aria-pressed="false"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg><span class="l" data-t="移动|Move"></span><span class="s" data-t="移动|Move"></span></button><button type="button" id="linkBtn" data-tt="选一天，依次点地点连成路线|Pick a day, then click places in order" aria-pressed="false"><svg class="ico" viewBox="0 0 24 24"><circle cx="5" cy="18" r="2.2"/><circle cx="12" cy="7" r="2.2"/><circle cx="19" cy="15" r="2.2"/><path d="M6.3 16.2l4.4-7.4M13.6 8.6l4 4.8"/></svg><span class="l" data-t="连线|Connect"></span><span class="s" data-t="连线|Connect"></span></button><button type="button" id="boxBtn" data-tt="圈选几站，一起排进某一天、排成新的一天或按顺路重排（电脑上也可以按住 Shift 拖）|Circle several places to move them, make a day of them or reorder them (or Shift + drag)" aria-pressed="false"><svg class="ico" viewBox="0 0 24 24"><path d="M14.5 15.8c3.6-.9 6-3 6-5.6 0-3.6-3.8-6.2-8.5-6.2S3.5 6.6 3.5 10.2c0 2.2 1.6 4.1 4 5.2" stroke-dasharray="2.6 2.3"/><path d="M11 12.5l8.5 3.4-3.6 1.4-1.4 3.6z"/></svg><span class="l" data-t="圈选|Select"></span><span class="s" data-t="圈选|Select"></span></button><button type="button" id="ringBtn" data-tt="步行能到哪：圈里的地点标出分钟，也在圈里找吃的和超市|What is within walking distance" aria-pressed="false"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" stroke-dasharray="2.4 2.6"/><circle cx="12" cy="7.6" r="1.5"/><path d="M12 10.2v4.2l-2 3.2M12 14.4l2 3.2M9.6 12.2h4.8"/></svg><span class="l" data-t="周边|Nearby"></span><span class="s" data-t="周边|Nearby"></span></button><button type="button" id="measBtn" data-tt="测距：依次点地图上的位置，点到地点会对准它|Measure: click points on the map; places snap" aria-pressed="false"><svg class="ico" viewBox="0 0 24 24"><path d="M3.2 16.3L16.3 3.2l4.5 4.5L7.7 20.8z"/><path d="M7.2 12.3l2 2M9.7 9.8l1.4 1.4M12.2 7.3l2 2M14.7 4.8l1.4 1.4"/></svg><span class="l" data-t="测距|Measure"></span><span class="s" data-t="测距|Measure"></span></button><button type="button" id="stayBtn" data-tt="住哪最方便：每天往返最短的一片，和已订的住处比|Where to stay: the area with the shortest way out and back each day" aria-pressed="false"><svg class="ico" viewBox="0 0 24 24"><path d="M3 20V9.5M3 16h18v4M21 16v-2A2.5 2.5 0 0 0 18.5 11.5H11V16"/><circle cx="7" cy="13" r="1.7"/><path d="M17.5 9s-3-2.7-3-5a3 3 0 0 1 6 0c0 2.3-3 5-3 5z"/></svg><span class="l" data-t="住哪|Stay"></span><span class="s" data-t="住哪|Stay"></span></button><button type="button" id="playBtn" data-tt="回放：按时间走一遍，选「全部」时回放整个旅程|Replay in time order; with All, the whole trip" aria-pressed="false"><svg class="ico" viewBox="0 0 24 24"><path d="M5 3.8v7.4l6.2-3.7z"/><path d="M4 20c3.2 0 3.8-4.5 7.5-4.5S16 18 19 18"/><circle cx="19" cy="11" r="2"/><path d="M19 13v5"/></svg><span class="l" data-t="回放|Replay"></span><span class="s" data-t="回放|Replay"></span></button><span class="tsep"></span><button type="button" id="shareBtn" data-tt="分享图片、导出到日历、打印|Image, calendar or print" ><svg class="ico" viewBox="0 0 24 24"><path d="M12 3.5v11M8 7.5l4-4 4 4"/><path d="M8.5 10.5H6.5a1.5 1.5 0 0 0-1.5 1.5v7a1.5 1.5 0 0 0 1.5 1.5h11a1.5 1.5 0 0 0 1.5-1.5v-7a1.5 1.5 0 0 0-1.5-1.5h-2"/></svg><span class="l" data-t="分享|Share"></span><span class="s" data-t="分享|Share"></span></button><button type="button" id="exportBtn" data-tt="备份 JSON|Back up as JSON" aria-haspopup="menu"><svg class="ico" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg><span class="l" data-t="备份|Backup"></span><span class="s" data-t="备份|Backup"></span></button></div>
     <button type="button" class="dockx glass" id="dockX" hidden><svg class="ico" viewBox="0 0 24 24"><path class="i-x" d="M6.5 6.5l11 11M17.5 6.5l-11 11"/><path class="i-in" d="M9.5 6l6 6-6 6"/><path class="i-out" d="M14.5 6l-6 6 6 6"/></svg></button>
   </div>
@@ -2998,7 +3001,18 @@ function histToggle(focus){histEl?histClose(focus):histOpen(focus);}
 /* phone: a tap outside the sheet (not on undo or redo) puts it away */
 document.addEventListener('pointerdown',e=>{if(histEl&&mob.matches&&!e.target.closest('#hist,#undo,#redo,.toast'))histClose();},true);
 function histMenu(){histOpen(true);}
-function syncUndo(){$('#undo').disabled=!undoStack.length&&!redoStack.length;$('#undo').classList.toggle('nothing',!undoStack.length);$('#redo').disabled=!redoStack.length;histKeep();histRender();const hb=$('#histBtn');if(hb)hb.setAttribute('aria-pressed',!!histEl);}
+/* Leaving a map tool: ✕ while nothing changed, ✓ once something did (Tian: a tick only means "keep what I changed").
+   Each tool's bar is watched: when it shows, the undo stack is noted; syncUndo swaps the icon when that changes. */
+const EXIT_X='<svg class="ico" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>',EXIT_OK='<svg class="ico" viewBox="0 0 24 24"><path d="M5.5 12.5l4 4 9-9.5"/></svg>';
+const EXITS=[['linkHint','linkDone'],['selHint','selDone'],['ringHint','ringDone'],['measHint','measDone'],['stayHint','stayDone'],['dragHint','dragDone'],['playHint','playDone']];
+function exitMark(b,changed){if(!b||b._chg===changed)return;b._chg=changed;b.innerHTML=changed?EXIT_OK:EXIT_X;b.classList.toggle('ok',changed);
+  const v=changed?tr('完成','Done'):tr('退出','Close');b.dataset.tt=changed?'完成|Done':'退出|Close';b.title=v;b.setAttribute('aria-label',v);}
+function exitSync(){EXITS.forEach(([h,k])=>{const el=$('#'+h),b=$('#'+k);if(!el||!b)return;
+  if(el.hidden){b._u0=null;exitMark(b,false);return;}
+  if(!b._u0)b._u0={n:undoStack.length,top:undoStack[undoStack.length-1]};
+  exitMark(b,undoStack.length!==b._u0.n||undoStack[undoStack.length-1]!==b._u0.top);});}
+{const mo=new MutationObserver(exitSync);EXITS.forEach(([h])=>{const el=$('#'+h);if(el)mo.observe(el,{attributes:true,attributeFilter:['hidden']});});}
+function syncUndo(){exitSync();$('#undo').disabled=!undoStack.length&&!redoStack.length;$('#undo').classList.toggle('nothing',!undoStack.length);$('#redo').disabled=!redoStack.length;histKeep();histRender();const hb=$('#histBtn');if(hb)hb.setAttribute('aria-pressed',!!histEl);}
 function afterHistory(){
   if(selected&&!T.places[selected])selected=null;
   if(typeof activeDay==='number'&&activeDay>=T.days.length)activeDay=null;
@@ -3498,7 +3512,9 @@ function renderHead(){
     const ti=$('#tTitle'),ra=$('#tRange');
     [ti,ra].forEach(el=>el.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();endTripEdit(true);toFirstPlace();}else if(e.key==='Escape'){e.preventDefault();endTripEdit(false);}});
     $('#tripOk').onclick=()=>{endTripEdit(true);toFirstPlace();};
-  }else{$('#tripMenu').onclick=tripMenu;const ip=$('#issPill');if(ip)ip.onclick=e=>{e.stopPropagation();issOpen=!issOpen;renderHead();if(!selected){renderList();if(issOpen)panel.scrollTop=0;}else if(issOpen)closePlace();};const yb=$('#tYear');if(yb)yb.onclick=e=>{e.stopPropagation();setYear(yb);};const tp=$('#tripPlay');if(tp)tp.onclick=e=>{e.stopPropagation();if(playMode&&playDi==='all')setPlay(false);else setPlay(true,'all');};}
+    {const ok=$('#tripOk'),t0=ti.value,r0=ra.value,sync=()=>{const ch=ti.value!==t0||ra.value!==r0;ok.innerHTML=ch?ICON.done:EXIT_X;const v=ch?tr('完成','Done'):tr('退出','Close');ok.title=v;ok.setAttribute('aria-label',v);ok.classList.toggle('pri',ch);};
+      ti.addEventListener('input',sync);ra.addEventListener('input',sync);sync();}
+  }else{const pn=$('#panel');if(pn)h.style.setProperty('--sbw',Math.max(0,pn.offsetWidth-pn.clientWidth)+'px');$('#tripMenu').onclick=tripMenu;const ip=$('#issPill');if(ip)ip.onclick=e=>{e.stopPropagation();issOpen=!issOpen;renderHead();if(!selected){renderList();if(issOpen)panel.scrollTop=0;}else if(issOpen)closePlace();};const yb=$('#tYear');if(yb)yb.onclick=e=>{e.stopPropagation();setYear(yb);};const tp=$('#tripPlay');if(tp)tp.onclick=e=>{e.stopPropagation();if(playMode&&playDi==='all')setPlay(false);else setPlay(true,'all');};}
 }
 function renderChips(){
   const items=[{v:'all',l:tr('全部','All')}].concat(T.days.map((d,i)=>({v:String(i),l:dayName(d,i),c:dvar(i)})));
@@ -7010,7 +7026,7 @@ function pbHands(m){return {h:(m%720+720)%720/2,m:(m%60+60)%60*6};}
 function pbNight(m){const x=((m%1440)+1440)%1440;return x<360||x>=1140;}
 function pbFace(){let t='';for(let k=0;k<12;k++){const a=k*Math.PI/6,r0=k%3?15.2:13.6;t+=`M${(20+Math.sin(a)*r0).toFixed(2)} ${(20-Math.cos(a)*r0).toFixed(2)}L${(20+Math.sin(a)*17).toFixed(2)} ${(20-Math.cos(a)*17).toFixed(2)}`;}
   return `<svg viewBox="0 0 40 40" aria-hidden="true"><circle class="f" cx="20" cy="20" r="18.6"/><path class="t" d="${t}"/><path class="h" d="M20 22.5V10.6"/><path class="m" d="M20 23.5V5.4"/><circle class="c" cx="20" cy="20" r="1.9"/></svg>`;}
-function pbClockSet(el,m){if(!el)return;if(m==null||!isFinite(m)){el.hidden=true;return;}el.hidden=false;
+function pbClockSet(el,m){if(!el)return;if(m==null||!isFinite(m)){el.hidden=true;return;}el.hidden=false;el.setAttribute('aria-valuetext',pbClock(m));
   const a=pbHands(m),h=el.querySelector('.h'),n=el.querySelector('.m');
   if(h)h.setAttribute('transform',`rotate(${a.h.toFixed(2)} 20 20)`);if(n)n.setAttribute('transform',`rotate(${a.m.toFixed(2)} 20 20)`);
   el.classList.toggle('nt',pbNight(m));}
@@ -7113,7 +7129,7 @@ function playFirstDay(){const ok=i=>realStops(T.days[i]).length>1;
   const td=todayIdx();if(td!=null&&ok(td))return td;
   for(let i=0;i<T.days.length;i++)if(ok(i))return i;return null;}
 function playPts(P){const pts=[];P.segs.forEach(s=>{if(s.k==='stay'){const p=T.places[s.id];pts.push(L.latLng(p.lat,p.lng));}else if(!s.long)pts.push(...s.line);else pts.push(s.line[0],s.line[s.line.length-1]);});return pts;}
-function playFit(){if(!map||!playP)return;const pts=playPts(playP);playCam=null;
+function playFit(){if(!map||!playP)return;const pts=playPts(playP);playCam=null;playMoveEnd();
   if(pts.length)map.fitBounds(L.latLngBounds(pts),{...fitPad(),maxZoom:16,animate:true});}
 
 /* ---- the camera: follows the dot and zooms to fit what is left of the way ----
@@ -7139,7 +7155,7 @@ function playAim(P,st){
 }
 function playCamFrom(){const z=map.getZoom(),v=playView(),c=map.project(map.getCenter(),z);return {x:(c.x+v.ox)/2**z,y:(c.y+v.oy)/2**z,z};}
 function playCamStep(st,dt,snap){
-  if(!map||!playP)return;if(performance.now()<playHold){playCam=null;return;}
+  if(!map||!playP)return;if(performance.now()<playHold){playCam=null;playMoveEnd();return;}
   const aim=playAim(playP,st);if(!playCam)playCam=playCamFrom();const c=playCam;
   if(snap){c.x=aim.x;c.y=aim.y;c.z=aim.z;}
   else{const k=1-Math.exp(-dt/380),kz=1-Math.exp(-dt/900);
@@ -7151,8 +7167,15 @@ function playCamStep(st,dt,snap){
   const ctr=map.unproject(L.point(c.x*2**z-v.ox,c.y*2**z-v.oy),z);
   const cur=map.getCenter(),cz=map.getZoom(),dp=map.project(cur,z).distanceTo(map.project(ctr,z));
   if(Math.abs(cz-z)<.002&&dp<.25)return;
-  map.setView(ctr,z,{animate:false});
+  playMove(ctr,z);if(snap)playMoveEnd();
 }
+/* Moving the map the way a pinch does (moveStart, then _move each frame) instead of setView: setView without animation
+   resets the whole view and drops every tile each frame, so the base map flickered. Tiles and routes are brought up to date
+   with a moveend at most every 300 ms and when the camera stops. */
+let pbMov=0;
+function playMove(ctr,z){const now=performance.now();if(!pbMov){map._stop();map._moveStart(true,false);pbMov=now;}
+  map._move(ctr,z);if(now-pbMov>300){map._moveEnd(true);pbMov=0;}}
+function playMoveEnd(){if(pbMov&&map){pbMov=0;map._moveEnd(true);}}
 /* the person moves the map: the camera lets go for 3 s, then eases back to the dot */
 function playLetGo(){if(playMode&&playRun)playHold=performance.now()+3000;}
 ['pointerdown','wheel','touchstart'].forEach(ev=>$('#map').addEventListener(ev,e=>{if(e.target.closest&&e.target.closest('.pick-hint'))return;playLetGo();},{passive:true,capture:true}));
@@ -7194,10 +7217,10 @@ function playChip(){const box=$('#chips');if(!box)return;box.querySelectorAll('.
 function playTick(now){
   if(!playRun)return;const dt=playLast?Math.min(100,now-playLast):16;playLast=now;
   playT=Math.min(playP.total,playT+dt);playFrame(dt);
-  if(playT>=playP.total){playRun=false;playSync();setTimeout(()=>{if(playMode&&!playRun&&playT>=playP.total)playFit();},900);return;}
+  if(playT>=playP.total){playRun=false;playMoveEnd();playSync();setTimeout(()=>{if(playMode&&!playRun&&playT>=playP.total)playFit();},900);return;}
   playRaf=requestAnimationFrame(playTick);}
 function playToggle(on){if(!playP)return;on=on??!playRun;if(on&&playT>=playP.total)playT=0;
-  playRun=on;playLast=0;playHold=0;cancelAnimationFrame(playRaf);if(on)playRaf=requestAnimationFrame(playTick);playSync();}
+  playRun=on;playLast=0;playHold=0;cancelAnimationFrame(playRaf);if(!on)playMoveEnd();if(on)playRaf=requestAnimationFrame(playTick);playSync();}
 function playSync(){const b=$('#playGo');if(!b)return;const end=playP&&playT>=playP.total;
   b.innerHTML=playRun?PB_PAUSE:end?PB_AGAIN:PB_PLAY;const l=playRun?tr('暂停','Pause'):end?tr('重新播放','Play again'):tr('播放','Play');b.title=l;b.setAttribute('aria-label',l);
   const tp=$('#tripPlay');if(tp)tp.setAttribute('aria-pressed',playMode&&playDi==='all');
@@ -7217,14 +7240,14 @@ function setPlay(on,di){
     const d=di??(typeof activeDay==='number'?activeDay:activeDay==null&&playable('all')?'all':playFirstDay());
     if(d==null||(d!=='all'&&!T.days[d])){toast(tr('没有能回放的一天','No day to replay'),null,null,'err');return;}
     if(pickMode)setPick(false);if(moveMode)setMove(false);if(linkMode)setLink(false);offTools('play');clearPreview();if(mob.matches)setSheet('peek');
-    playMode=true;playDi=d;$('#playBtn').setAttribute('aria-pressed',true);$('#playHint').hidden=false;$('#map').classList.add('playing');
+    playMode=true;playDi=d;$('#playBtn').setAttribute('aria-pressed',true);$('#playHint').hidden=false;$('#playClk').hidden=false;$('#map').classList.add('playing');
     if(map)map.options.zoomSnap=0;
     const want=d==='all'?null:d;if(activeDay!==want)setDay(want);playLoad(d,true);return;}
-  const was=playMode;
+  const was=playMode;playMoveEnd();
   playMode=false;playRun=false;cancelAnimationFrame(playRaf);playP=null;playDi=null;playDot=null;playTrails={};playCam=null;playNow=null;
   if(playLayer)playLayer.clearLayers();hlMarker(null);playChip();
   if(map){map.options.zoomSnap=.25;if(was){const z=map.getZoom(),zs=Math.round(z*4)/4;if(Math.abs(z-zs)>1e-6)map.setZoom(zs,{animate:false});}}
-  $('#playBtn').setAttribute('aria-pressed',false);$('#playHint').hidden=true;$('#map').classList.remove('playing');
+  $('#playBtn').setAttribute('aria-pressed',false);$('#playHint').hidden=true;$('#playClk').hidden=true;$('#map').classList.remove('playing');
   const tp=$('#tripPlay');if(tp)tp.setAttribute('aria-pressed',false);ringPlace();
 }
 $('#playBtn').onclick=()=>setPlay(!playMode);
@@ -7233,9 +7256,24 @@ $('#playGo').onclick=()=>playToggle();
 $('#playPos').addEventListener('input',e=>{if(!playP)return;playT=e.target.value/1000*playP.total;playHold=0;playFrame('snap');if(!playRun)playSync();});
 $('#playRec').onclick=()=>{if(playDi==null)return;const di=playDi;playToggle(false);playVideo(di);};
 $('#playClk').innerHTML=pbFace();
+/* where the replay is when the clock shows m: the first moment it reaches m (sampled every 40 ms, kept with the plan) */
+function playAtClock(P,m){if(!P.ck){P.ck=[];for(let t=0;t<=P.total+39;t+=40)P.ck.push(playState(P,Math.min(t,P.total)).clock);}
+  const c=P.ck;for(let k=0;k<c.length;k++)if(c[k]!=null&&c[k]>=m)return Math.min(P.total,k*40);return P.total;}
+function playClockRange(P){playAtClock(P,0);const v=P.ck.filter(x=>x!=null);return v.length?[Math.min(...v),Math.max(...v)]:null;}
+/* turning the clock: the hour hand follows the finger, one turn = 12 hours */
+{const el=$('#playClk');let drag=null;
+  const ang=e=>{const r=el.getBoundingClientRect();return Math.atan2(e.clientX-(r.left+r.width/2),-(e.clientY-(r.top+r.height/2)))*180/Math.PI;};
+  const go=m=>{const P=playP,rg=P&&playClockRange(P);if(!rg)return;m=Math.max(rg[0],Math.min(rg[1],m));playT=playAtClock(P,m);playHold=0;playFrame('snap');playSync();};
+  el.addEventListener('pointerdown',e=>{if(!playP)return;const st=playState(playP,playT);if(st.clock==null)return;e.preventDefault();el.setPointerCapture(e.pointerId);
+    playToggle(false);drag={a:ang(e),m:st.clock};el.classList.add('drag');});
+  el.addEventListener('pointermove',e=>{if(!drag)return;const a=ang(e);let d=a-drag.a;if(d>180)d-=360;if(d<-180)d+=360;drag.a=a;drag.m+=d*2;go(drag.m);});
+  const end=()=>{if(!drag)return;drag=null;el.classList.remove('drag');};
+  el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);
+  el.addEventListener('keydown',e=>{if(!playP)return;const k={ArrowRight:15,ArrowUp:15,ArrowLeft:-15,ArrowDown:-15,PageUp:60,PageDown:-60}[e.key];if(!k)return;e.preventDefault();
+    const st=playState(playP,playT);if(st.clock==null)return;playToggle(false);go(st.clock+k+(k>0?.5:-.5));});}
 /* the play button beside the trip's title: the whole trip */
 function tripPlayBtn(){if(!playable('all'))return '';const on=playMode&&playDi==='all',l=tr('回放整个旅程','Replay the whole trip');
-  return `<button type="button" class="ttl-play" id="tripPlay" aria-pressed="${on}" aria-label="${l}" data-tt="${l}"><svg class="ico" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></svg></button>`;}
+  return `<button type="button" class="ibtn ttl-play" id="tripPlay" aria-pressed="${on}" aria-label="${l}" data-tt="${l}"><svg class="ico" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></svg></button>`;}
 
 /* the replay as a video: the share image's map of the day (or the trip), the dot, the clock and what is happening, 1080 × 1350 */
 const PB_MIME=()=>window.MediaRecorder&&MediaRecorder.isTypeSupported?['video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm'].find(t=>MediaRecorder.isTypeSupported(t)):null;
@@ -7951,11 +7989,11 @@ function shortcutHelp(anchor){
   openMenu(anchor,`<div class="mh">${tr('快捷键','Keyboard shortcuts')}</div><dl class="keys">${rows.map(([k,v])=>`<dt><kbd>${k}</kbd></dt><dd>${v}</dd>`).join('')}</dl><button type="button" role="menuitem" data-m="x">${tr('知道了','Got it')}</button>`,()=>{});
 }
 addEventListener('keydown',e=>{
-  if($('#app').hidden||e.ctrlKey||e.metaKey||e.altKey||!T)return;
+  if($('#app').hidden||e.ctrlKey||e.metaKey||e.altKey||!T||e.defaultPrevented)return;
   const t=e.target,tag=(t.tagName||'').toLowerCase();
   if(tag==='input'||tag==='textarea'||tag==='select'||t.isContentEditable||dnd)return;
   if(t.closest&&t.closest('.leaflet-container')&&e.key.startsWith('Arrow'))return;
-  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){if(t.closest&&t.closest('.grip,.htabs'))return;e.preventDefault();stepDay(e.key==='ArrowLeft'?-1:1);}
+  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){if(t.closest&&t.closest('.grip,.htabs,.pb-big'))return;e.preventDefault();stepDay(e.key==='ArrowLeft'?-1:1);}
   else if(e.key==='/'){e.preventDefault();ms.q.focus();ms.q.select();}
   else if(e.key==='f'||e.key==='F'){fitView(true);}
   else if(e.key==='l'||e.key==='L'){locate();}

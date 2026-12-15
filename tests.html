@@ -1284,6 +1284,15 @@ async function run(W){
     W.setDay(0);W.setPlay(true);W.playToggle(false);W.playT=P0.segs[2].ms+10;W.playFrame('snap');
     {const ck=$d('playClk');ok(!ck.hidden&&ck.querySelector('.h').getAttribute('transform'),'回放时显示会转的时钟');
       const a=W.pbHands(W.playState(W.playP,W.playT).clock);ok(ck.querySelector('.m').getAttribute('transform').startsWith(`rotate(${a.m.toFixed(2)}`),'分针跟着回放的时间');}
+    {const ck=$d('playClk'),P=W.playP;ok(!ck.closest('#playHint'),'表盘不在提示条里，单独放在地图右上角');
+      const ms=W.playAtClock(P,10*60);ok(Math.abs(W.playState(P,ms).clock-600)<6,'按表盘时间找到回放的位置',String(W.playState(P,ms).clock));
+      const c0=W.playState(P,W.playT).clock;ck.dispatchEvent(new W.KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true}));ok(W.playState(P,W.playT).clock>c0,'按方向键往后拨表');
+      W.playT=0;W.playFrame('snap');ck.dispatchEvent(new W.KeyboardEvent('keydown',{key:'ArrowLeft',bubbles:true}));eq(W.playT,0,'拨不到第一站之前');}
+    ok(/M6\.5 6\.5/.test($d('playDone').innerHTML)&&!$d('playDone').classList.contains('ok'),'退出是 ✕');
+    W.setPlay(false);W.setLink(true);await new Promise(r=>setTimeout(r));{const b=$d('linkDone');ok(/M6\.5 6\.5/.test(b.innerHTML)&&!b.classList.contains('ok'),'没改动时退出是 ✕');
+      W.commit(()=>{I.T.title=I.T.title+' ';},'t');ok(/M5\.5 12\.5/.test(b.innerHTML)&&b.classList.contains('ok'),'有改动后退出变成 ✓');W.undo();
+      ok(/M6\.5 6\.5/.test(b.innerHTML),'撤销回去又是 ✕');W.setLink(false);}
+    W.setDay(0);W.setPlay(true);W.playToggle(false);W.playT=P0.segs[2].ms+10;W.playFrame('snap');
     /* the camera */
     {const Pd=W.playP,sh=Pd.segs[1],z1=W.playAim(Pd,W.playState(Pd,sh.ms+sh.dur*.2)).z;
       const A=W.playPlanAll(),lg=A.segs.find(s=>s.night&&s.k==='go'),z2=W.playAim(A,W.playState(A,lg.ms+lg.dur*.2)).z;
@@ -1296,7 +1305,7 @@ async function run(W){
       const ll=I.map.getCenter();W.playT=Pd.segs[3].ms+Pd.segs[3].dur*.5;W.playFrame(16);eq(I.map.getCenter().toString(),ll.toString(),'暂停时镜头不动');}
     W.setPlay(false);ok(I.map.options.zoomSnap===.25&&Math.abs(I.map.getZoom()*4-Math.round(I.map.getZoom()*4))<1e-6,'退出后缩放恢复按 0.25 吸附');
     /* the button beside the title */
-    W.setDay(0);W.renderAll();{const b=$d('tripPlay');ok(b&&b.closest('.ttl-row'),'标题旁有回放整个旅程的按钮');
+    W.setDay(0);W.renderAll();{const b=$d('tripPlay');ok(b&&b.closest('.ttl-row')&&b.classList.contains('ibtn'),'标题旁有回放整个旅程的按钮，和每天的 ⋯ 一样的普通按钮');
       b.click();ok(W.playMode&&W.playDi==='all'&&I.activeDay==null,'点了回放整个旅程，并切到全部');eq($d('tripPlay').getAttribute('aria-pressed'),'true','按钮按下');
       W.playToggle(false);W.playT=W.playP.segs.find(s=>s.di===1).ms+5;W.playFrame('snap');ok(doc.querySelector('#chips .chip.pb-now[data-v="1"]'),'正在放的那天在日期里标出来');
       ok(/1|2/.test(doc.querySelector('#playN .pb-day').textContent),'提示条写是哪一天');
