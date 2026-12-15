@@ -5010,39 +5010,44 @@ function placeAttr(){
   attrCtl=L.control.attribution({prefix:pre,position:'bottomright'}).addTo(map);
   list.forEach(a=>attrCtl.addAttribution(a));
 }
-/* walking legs follow the streets: FOSSGIS's OSRM foot router (routing.openstreetmap.de). Its terms: at most one request a
-   second, OpenStreetMap credit and a fix-the-map link, light non-commercial use. Asked once per leg of the open trip (the day
-   on screen first); routes are kept in itinmap.walk (newest 400, points thinned to ~4 m). Transit legs stay curves. No network, an error or a detour four times the straight line: the curve stays. */
-const WALK_API='https://routing.openstreetmap.de/routed-foot/route/v1/driving/',WALK_KEY='itinmap.walk',WALK_MAX=400;
+/* walking and driving legs (car, taxi) follow the roads: FOSSGIS's OSRM routers (routing.openstreetmap.de, foot and car).
+   Their terms: at most one request a second, OpenStreetMap credit and a fix-the-map link, light non-commercial use. Asked
+   once per leg of the open trip (the day on screen first); routes are kept in itinmap.walk (newest 400, points thinned to
+   ~4 m). Transit legs stay curves: their real lines are not known. No network, an error or a big detour: the curve stays. */
+const WALK_API=pf=>`https://routing.openstreetmap.de/routed-${pf}/route/v1/driving/`,WALK_KEY='itinmap.walk',WALK_MAX=400;
+/* which router a means of transport takes, if any: on foot, or by road */
+const roadPf=m=>m==='walk'?'foot':m==='car'?'car':'';
 let walkMem=null,walkQ=Promise.resolve(),walkLast=0,walkFail=0,walkVer=0,walkWant=null;
 function walkStore(){if(!walkMem){try{walkMem=JSON.parse(lsGet(WALK_KEY)||'{}')||{};}catch(e){walkMem={};}}return walkMem;}
-const walkK=(p,q)=>[p.lat,p.lng,q.lat,q.lng].map(x=>(+x).toFixed(5)).join(',');
-const walkOK=(p,q)=>{const d=km(p,q);return d>=.08&&d<=6;};
-function walkGet(p,q){const v=walkStore()[walkK(p,q)];return v&&v.c?[L.latLng(p.lat,p.lng),...v.c.map(([a,b])=>L.latLng(a,b)),L.latLng(q.lat,q.lng)]:null;}
-function walkFetch(p,q){
-  const k=walkK(p,q);if(walkStore()[k])return Promise.resolve(walkGet(p,q));
-  if(navigator.onLine===false||walkFail>=3||!walkOK(p,q))return Promise.resolve(null);
-  const run=async()=>{if(walkStore()[k])return walkGet(p,q);if(walkWant&&!walkWant.has(k))return null;
+const walkK=(p,q,pf='foot')=>(pf==='foot'?'':pf+'|')+[p.lat,p.lng,q.lat,q.lng].map(x=>(+x).toFixed(5)).join(',');
+/* on foot up to 6 km; by car from 300 m up to a long day's drive */
+const walkOK=(p,q,pf='foot')=>{const d=km(p,q);return pf==='car'?d>=.3&&d<=900:d>=.08&&d<=6;};
+function walkGet(p,q,pf='foot'){const v=walkStore()[walkK(p,q,pf)];return v&&v.c?[L.latLng(p.lat,p.lng),...v.c.map(([a,b])=>L.latLng(a,b)),L.latLng(q.lat,q.lng)]:null;}
+function walkFetch(p,q,pf='foot'){
+  const k=walkK(p,q,pf);if(walkStore()[k])return Promise.resolve(walkGet(p,q,pf));
+  if(navigator.onLine===false||walkFail>=3||!walkOK(p,q,pf))return Promise.resolve(null);
+  const run=async()=>{if(walkStore()[k])return walkGet(p,q,pf);if(walkWant&&!walkWant.has(k))return null;
     const w=Math.max(0,1100-(Date.now()-walkLast));if(w)await new Promise(r=>setTimeout(r,w));walkLast=Date.now();
-    const f=x=>(+x).toFixed(6),r=await tfetch(`${WALK_API}${f(p.lng)},${f(p.lat)};${f(q.lng)},${f(q.lat)}?overview=full&geometries=geojson`,6000);
+    const f=x=>(+x).toFixed(6),r=await tfetch(`${WALK_API(pf)}${f(p.lng)},${f(p.lat)};${f(q.lng)},${f(q.lat)}?overview=full&geometries=geojson`,6000);
     if(!r.ok)throw new Error(r.status);const j=await r.json(),g=j&&j.code==='Ok'&&j.routes&&j.routes[0];walkFail=0;
-    if(!g||!g.geometry||g.distance>km(p,q)*4000+300)return null;
-    const st=walkStore();st[k]={c:walkThin(g.geometry.coordinates.map(([x,y])=>[+y.toFixed(5),+x.toFixed(5)])),t:Date.now()};walkVer++;
+    if(!g||!g.geometry||g.distance>(pf==='car'?km(p,q)*3000+3000:km(p,q)*4000+300))return null;
+    const st=walkStore();st[k]={c:walkThin(g.geometry.coordinates.map(([x,y])=>[+y.toFixed(5),+x.toFixed(5)]),Math.max(4,km(p,q)*.5)),t:Date.now()};walkVer++;
     const ks=Object.keys(st);if(ks.length>WALK_MAX)ks.sort((a,b)=>st[a].t-st[b].t).slice(0,ks.length-WALK_MAX).forEach(x=>delete st[x]);
-    lsSet(WALK_KEY,JSON.stringify(st));return walkGet(p,q);};
+    lsSet(WALK_KEY,JSON.stringify(st));return walkGet(p,q,pf);};
   const pr=walkQ.then(run,run);walkQ=pr.catch(()=>{walkFail++;});return pr.catch(()=>null);
 }
-/* drop points that sit within ~4 m of the line through their neighbours (Douglas–Peucker) */
-function walkThin(c){if(c.length<3)return c;const C=L.CRS.EPSG3857,P=c.map(([a,b])=>C.project(L.latLng(a,b))),keep=L.LineUtil.simplify(P,4);
+/* drop points that sit within tol metres (~4 m; half a metre per km on long drives) of the line through their neighbours (Douglas–Peucker) */
+function walkThin(c,tol=4){if(c.length<3)return c;const C=L.CRS.EPSG3857,P=c.map(([a,b])=>C.project(L.latLng(a,b))),keep=L.LineUtil.simplify(P,tol);
   return keep.map(pt=>{const i=P.indexOf(pt);return i>=0?c[i]:(ll=>[+ll.lat.toFixed(5),+ll.lng.toFixed(5)])(C.unproject(pt));});}
-/* the line a leg is drawn with: along the streets for a walk once known, else the curve */
-function legLine(a,b,info,bend){const walk=!!info&&!info.long&&mainMode(info)==='walk'&&walkOK(a,b),w=walk&&walkGet(a,b);return {walk,real:!!w,line:w||arc(a,b,bend)};}
+/* the line a leg is drawn with: along the roads for a walk or a drive once known, else the curve.
+   walk: the leg could follow the roads (pf: which router) */
+function legLine(a,b,info,bend){const pf=info?roadPf(mainMode(info)):'',walk=!!pf&&(pf==='car'||!info.long)&&walkOK(a,b,pf),w=walk&&walkGet(a,b,pf);return {walk,pf,real:!!w,line:w||arc(a,b,bend)};}
 /* the middle of a street line by distance, and the direction there in screen degrees (for the arrow) */
 function lineMid(pts){const s=segLine({},pts),a=lineAt(s,.47).ll,m=lineAt(s,.5).ll,b=lineAt(s,.53).ll,C=L.CRS.EPSG3857,p=C.project(a),q=C.project(b);return {ll:m,ang:Math.atan2(-(q.y-p.y),q.x-p.x)*180/Math.PI};}
 /* ask for the open trip's walking legs, the day on screen first; a new one redraws the map (once a second at most) */
-function walkNeed(list){/* tests.html (?test) asks on its own, with a stand-in fetch */if(SKEY==='itinmap.test')return;walkWant=new Set(list.map(([a,b])=>walkK(a,b)));let n=0;
-  list.forEach(([a,b])=>walkFetch(a,b).then(w=>{if(!w||!map)return;clearTimeout(walkNeed.t);walkNeed.t=setTimeout(()=>{if(T)renderMap();},n++?1000:150);}));}
-const WALK_SRC=()=>`${tr('步行路线','Walking routes')} <a href="https://routing.openstreetmap.de/about.html" target="_blank" rel="noopener">FOSSGIS OSRM</a> · <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">${tr('报告地图错误','Report a map error')}</a>`;
+function walkNeed(list){/* tests.html (?test) asks on its own, with a stand-in fetch */if(SKEY==='itinmap.test')return;walkWant=new Set(list.map(([a,b,,pf])=>walkK(a,b,pf)));let n=0;
+  list.forEach(([a,b,,pf])=>walkFetch(a,b,pf).then(w=>{if(!w||!map)return;clearTimeout(walkNeed.t);walkNeed.t=setTimeout(()=>{if(T)renderMap();},n++?1000:150);}));}
+const WALK_SRC=()=>`${tr('道路路线','Road routes')} <a href="https://routing.openstreetmap.de/about.html" target="_blank" rel="noopener">FOSSGIS OSRM</a> · <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">${tr('报告地图错误','Report a map error')}</a>`;
 /* a line and the distance along it at each point, so the dot moves at an even pace on uneven street points */
 function segLine(s,line){s.line=line;const c=[0];for(let i=1;i<line.length;i++)c.push(c[i-1]+line[i-1].distanceTo(line[i]));s.cum=c;return s;}
 function lineAt(s,g){const c=s.cum,L0=s.line,d=g*c[c.length-1];let k=0;while(k<c.length-2&&c[k+1]<d)k++;
@@ -5161,11 +5166,12 @@ function drawRoutesAndMarkers(refocus){
     for(let i=1;i<d.stops.length;i++){
       const a=T.places[d.stops[i-1].place],b=T.places[d.stops[i].place];
       if(!a||!b||(a.lat===b.lat&&a.lng===b.lng))continue;
-      const long=isLong(a,b,d.stops[i-1].leg)||d.stops[i-1].mode==='flight',info=long?null:legInfo(d,i-1),lw=legLine(a,b,info,long?.2:.16),pts=lw.line;
-      if(lw.real)nWalk++;else if(lw.walk)wantW.push([a,b,di===activeDay]);
+      const long=isLong(a,b,d.stops[i-1].leg)||d.stops[i-1].mode==='flight',info=legInfo(d,i-1),lw=legLine(a,b,info,long?.2:.16),pts=lw.line;
+      if(lw.real)nWalk++;else if(lw.walk)wantW.push([a,b,di===activeDay,lw.pf]);
       const at=lw.real?lineMid(pts):{ll:pts[16],ang:arcAngle(pts)};
-      if(!faded&&!long)L.polyline(pts,{className:'rt-case',weight:7,opacity:.75,interactive:false}).addTo(routeLayer);
-      L.polyline(pts,{className:'rt '+dcls(di),weight:long?2.5:4,dashArray:long?'7 7':null,opacity:faded?.14:.92,interactive:false,attribution:lw.real?WALK_SRC():undefined}).addTo(routeLayer);
+      const road=!long||lw.real;
+      if(!faded&&road)L.polyline(pts,{className:'rt-case',weight:7,opacity:.75,interactive:false}).addTo(routeLayer);
+      L.polyline(pts,{className:'rt '+dcls(di),weight:road?4:2.5,dashArray:road?null:'7 7',opacity:faded?.14:.92,interactive:false,attribution:lw.real?WALK_SRC():undefined}).addTo(routeLayer);
       if(!faded)L.marker(at.ll,{icon:L.divIcon({className:'mkw',html:`<svg class="arw" viewBox="0 0 10 10" style="color:${dvar(di)};transform:rotate(${at.ang.toFixed(1)}deg)"><path d="M1.5 1.5L9 5 1.5 8.5 3.5 5z"/></svg>`,iconSize:[12,12],iconAnchor:[6,6]}),interactive:false,keyboard:false,zIndexOffset:-2000}).addTo(routeLayer);
     }
   });
@@ -6983,7 +6989,7 @@ const PB_PLAY='<svg class="ico" viewBox="0 0 24 24"><path d="M7.5 5v14l11-7z"/><
 const pbClock=m=>{if(m==null||!isFinite(m))return '';const x=((Math.round(m)%1440)+1440)%1440;return `${String(Math.floor(x/60)).padStart(2,'0')}:${String(x%60).padStart(2,'0')}`;};
 /* fetch the day's walking legs in order; each one found replaces its curve while the replay runs */
 function playWalks(P,done){const todo=P.segs.filter(s=>s.walk&&!s.real);
-  return Promise.all(todo.map(s=>walkFetch(T.places[s.from],T.places[s.to]).then(w=>{if(w){segLine(s,w);s.real=true;if(done)done(s);}})));}
+  return Promise.all(todo.map(s=>walkFetch(T.places[s.from],T.places[s.to],s.pf).then(w=>{if(w){segLine(s,w);s.real=true;if(done)done(s);}})));}
 
 /* the day as segments: a stay at each place, then the way to the next. ms: where the segment starts on screen */
 function playPlan(di){
@@ -7008,8 +7014,8 @@ function playPlan(di){
     const info=legInfo(d,i),long=!!(info&&info.long),a1=A[j]??E[j]??null;
     let min=e!=null&&a1!=null&&a1>e?a1-e:null;if(min==null&&info){try{min=wayEst(d,i,info);}catch(_){}}
     const gd=Math.round(Math.min(5200,Math.max(1100,700+380*Math.sqrt(min||km(p,q)*4))));
-    const mode=info?mainMode(info):'route',walk=mode==='walk'&&!long&&walkOK(p,q),w=walk&&walkGet(p,q);
-    segs.push(segLine({k:'go',i,j,from:S[i].place,to:S[j].place,long,mode,walk,real:!!w,min,t0:e,t1:a1,ms,dur:gd},w||arc(p,q,long?.2:.16)));ms+=gd;
+    const mode=info?mainMode(info):'route',pf=roadPf(mode),walk=!!pf&&(pf==='car'||!long)&&walkOK(p,q,pf),w=walk&&walkGet(p,q,pf);
+    segs.push(segLine({k:'go',i,j,from:S[i].place,to:S[j].place,long,mode,walk,pf,real:!!w,min,t0:e,t1:a1,ms,dur:gd},w||arc(p,q,long?.2:.16)));ms+=gd;
   });
   return {di,segs,total:ms,guess,sig:JSON.stringify(S)};
 }
@@ -7220,7 +7226,7 @@ function posterGroups(pts){
 /* the legs of a day between places, with the curve the map draws for each */
 function posterLegs(di){const d={...T.days[di],stops:realStops(T.days[di])},out=[];
   for(let i=1;i<d.stops.length;i++){const a=T.places[d.stops[i-1].place],c=T.places[d.stops[i].place];if(!a||!c||(a.lat===c.lat&&a.lng===c.lng))continue;
-    const info=legInfo(d,i-1),long=!!(info&&info.long);out.push({a,c,long,line:legLine(a,c,info,long?.2:.16).line});}
+    const info=legInfo(d,i-1),long=!!(info&&info.long),lw=legLine(a,c,info,long?.2:.16);out.push({a,c,long:long&&!lw.real,line:lw.line});}
   return out;}
 /* a map view {z, w, h, cx, cy} (cx, cy in zoom-0 pixels) that holds every point with room to spare;
    the height follows the shape of the area between hMin and hMax */
