@@ -1213,6 +1213,11 @@ async function run(W){
       ok(W.getComputedStyle(dot.querySelector('.me-cone')).display==='none','没有朝向时不显示扇形');dot.classList.add('hd');dot.style.setProperty('--hd','90deg');
       ok(W.getComputedStyle(dot.querySelector('.me-cone')).display==='block','有朝向时显示扇形');dot.remove();}
     W.showHome();I.T=keep;I.store=keepStore;if(keepM==null)W.localStorage.removeItem('itinmap.dmore');else W.localStorage.setItem('itinmap.dmore',keepM);}
+  group('首页加号菜单');
+  {const nb=doc.createElement('button');nb.style.cssText='position:fixed;top:40px;right:12px;width:40px;height:40px';doc.body.append(nb);
+    W.openMenu(nb,'<button type="button" role="menuitem" data-m="a">一个很长很长的菜单项目文字</button>',()=>{},'end');const m=doc.querySelector('.menu');m.style.animation='none';const mr=m.getBoundingClientRect(),br=nb.getBoundingClientRect();
+    ok(Math.abs(mr.right-br.right)<1.5||mr.left<=8.5&&mr.right<br.right+1.5,'向左展开：菜单右边和按钮右边对齐 '+[mr.left,mr.right,br.right,doc.documentElement.clientWidth].map(Math.round));ok(mr.right<=doc.documentElement.clientWidth-7,'菜单不超出右边');W.closeMenu();nb.remove();
+    ok(String(W.document.getElementById('newBlank').onclick).includes("'end')"),'首页加号用向左展开');}
   group('路线回放');
   {const keep=I.T,keepStore=I.store,$d=id=>doc.getElementById(id);
     const t=trip({h:P('酒店',48.8600,2.3400,'hotel'),a:P('A',48.8610,2.3420),b:P('B',48.8700,2.3700),c:P('C',48.8550,2.3300),l:P('里昂',45.7640,4.8357)},
