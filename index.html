@@ -1996,7 +1996,6 @@ input.t24.tpk-on{background:var(--field);outline:1px solid var(--accent)}
       <div class="imp-acts">
         <button type="button" class="imp-tile" id="copyPrompt"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M15 9V6.5A2.5 2.5 0 0 0 12.5 4h-6A2.5 2.5 0 0 0 4 6.5v6A2.5 2.5 0 0 0 6.5 15H9"/></svg><b data-t="复制提示词|Copy prompt"></b><small data-t="连同攻略发给 AI|Send with your guide to an AI"></small></button>
         <label class="imp-tile" for="file"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M7 9l5-5 5 5M5 20h14"/></svg><b data-t="打开文件|Open a file"></b><small>.json</small></label>
-        <button type="button" class="imp-tile" id="scanBtn"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M8 12h8"/></svg><b data-t="扫码|Scan"></b><small data-t="从另一台设备|From another device"></small></button>
       </div>
       <details class="pv imp-pv"><summary data-t="查看提示词|Show prompt"></summary><pre id="promptPre"></pre></details>
       <div class="imp-box">
@@ -2010,7 +2009,7 @@ input.t24.tpk-on{background:var(--field);outline:1px solid var(--accent)}
     <section class="hpane p-gallery" id="paneGallery" role="tabpanel" aria-labelledby="tabGallery">
       <div class="hnote" id="homeNote" role="status" hidden></div>
       <section class="g-sec" aria-labelledby="saved-h">
-        <div class="hh"><h2 id="saved-h" data-t="我的行程|My trips"></h2><input type="search" id="tripFind" class="tfind" hidden autocomplete="off" data-tph="查找|Find" data-tal="查找行程|Find a trip"><span class="sp"></span><button type="button" class="hbtn" id="moveAll" aria-haspopup="menu" data-tt="备份或恢复全部行程|Back up or restore all trips"><svg class="ico" viewBox="0 0 24 24"><path d="M7 4v13M3.5 13.5 7 17l3.5-3.5"/><path d="M17 20V7M13.5 10.5 17 7l3.5 3.5"/></svg></button><button type="button" class="hbtn" id="newBlank" data-tt="新建空白行程|New blank trip"><svg class="ico" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div>
+        <div class="hh"><h2 id="saved-h" data-t="我的行程|My trips"></h2><input type="search" id="tripFind" class="tfind" hidden autocomplete="off" data-tph="查找|Find" data-tal="查找行程|Find a trip"><span class="sp"></span><button type="button" class="hbtn" id="moveAll" hidden aria-haspopup="menu" data-tt="备份或恢复全部行程|Back up or restore all trips"><svg class="ico" viewBox="0 0 24 24"><path d="M7 4v13M3.5 13.5 7 17l3.5-3.5"/><path d="M17 20V7M13.5 10.5 17 7l3.5 3.5"/></svg></button><button type="button" class="hbtn" id="newBlank" aria-haspopup="menu" data-tt="新建|New"><svg class="ico" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div>
         <input type="file" id="fileAll" accept=".json,application/json" hidden>
         <ul class="trips gal" id="trips"></ul>
       </section>
@@ -2972,7 +2971,7 @@ function renderTrips(){
   const groups=new Map();list.forEach(e=>{const y=tripYear(e.trip)||0;if(!groups.has(y))groups.set(y,[]);groups.get(y).push(e);});
   const ys=[...groups.keys()].sort((a,b)=>(b||-1)-(a||-1));let k=0;
   const html=ys.map(y=>`<li class="ygrp" role="presentation"><h3>${y?y:tr('未填年份','No year yet')}</h3></li>`+groups.get(y).map(e=>card(e,k++)).join('')).join('');
-  $('#trips').innerHTML=!list.length&&all.length?`<li class="empty"><span>${tr('没有符合的行程','No matching trips')}</span></li>`:list.length?(ys.length>1||ys[0]!==0?html:groups.get(ys[0]).map((e,i)=>card(e,i)).join('')):`<li class="empty"><button type="button" class="add-pill pri" data-goblank>${DI.add}${tr('新建行程','New trip')}</button><button type="button" class="add-pill" data-goimp>${DI.dl}${tr('导入','Import')}</button></li>`;
+  $('#trips').innerHTML=!list.length&&all.length?`<li class="empty"><span>${tr('没有符合的行程','No matching trips')}</span></li>`:list.length?(ys.length>1||ys[0]!==0?html:groups.get(ys[0]).map((e,i)=>card(e,i)).join('')):`<li class="empty"><button type="button" class="add-pill pri" data-goblank>${DI.add}${tr('新建行程','New trip')}</button>${canScan()?`<button type="button" class="add-pill" data-goscan>${SCAN_ICO}${tr('扫一扫','Scan')}</button>`:''}<button type="button" class="add-pill" data-goimp>${DI.dl}${tr('导入','Import')}</button></li>`;
 }
 function yearMenu(anchor,cur,onPick,t){const y=new Date().getFullYear(),ys=[y+1,y,y-1,y-2,y-3],x=t&&crossesYear(t);
   openMenu(anchor,`<div class="mh">${x?tr('哪年出发？','Year it starts'):tr('哪一年？','Which year?')}</div>`+ys.map(v=>`<button type="button" role="menuitem" data-m="${v}" class="${cur===v?'on':''}">${cur===v?'✓ ':''}${x?`${v}–${String(v+1).slice(2)}`:v}</button>`).join('')+(cur?`<hr><button type="button" role="menuitem" data-m="0">${tr('不填年份','No year')}</button>`:''),m=>onPick(+m),true);}
@@ -2987,6 +2986,7 @@ $('#trips').addEventListener('click',e=>{
       const [en]=store.trips.splice(i,1);saveStore();renderTrips();
       toast(tr(`已删除「${en.trip.title}」`,`Deleted "${en.trip.title}"`),()=>{store.trips.push(en);saveStore();renderTrips();});});return;}
   if(e.target.closest('[data-goimp]')){setHomeTab('import');return;}
+  if(e.target.closest('[data-goscan]')){scanOpen();return;}
   if(e.target.closest('[data-goblank]')){newBlank();return;}
   const li=e.target.closest('.trip');if(li)openTrip(li.dataset.id);
 });
@@ -3071,8 +3071,7 @@ function createTrip(t,W,demo){
   if(W&&W.length)toast(W.length===1?W[0]:W[0]+tr(` 另有 ${W.length-1} 处按默认值处理。`,` ${W.length-1} more item${W.length>2?'s were':' was'} filled in with defaults.`));
 }
 $('#go').onclick=()=>importText($('#paste').value,'paste');
-$('#scanBtn').onclick=()=>scanOpen();
-if(!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia))$('#scanBtn').hidden=true;
+
 $('#paste').addEventListener('input',()=>{$('#errs').hidden=true;});
 $('#paste').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();$('#go').click();}});
 $('#file').onchange=e=>{const f=e.target.files[0];if(f)readFile(f);e.target.value='';};
@@ -3231,7 +3230,12 @@ $('#homeBtn').onclick=e=>{
   }
   leaveTrip();
 };
-$('#newBlank').onclick=newBlank;
+/* + on My trips: a new trip, a trip from another device (scan), or one made by an AI (import) */
+const SCAN_ICO='<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M8 12h8"/></svg>';
+const canScan=()=>!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia);
+$('#newBlank').onclick=e=>{e.stopPropagation();
+  openMenu(e.currentTarget,`<button type="button" role="menuitem" class="mi" data-m="blank">${DI.add}${tr('新建行程','New trip')}</button>${canScan()?`<button type="button" role="menuitem" class="mi" data-m="scan">${SCAN_ICO}${tr('扫一扫','Scan')}</button>`:''}<hr>${allBackupItems()}`,
+    m=>{if(m==='blank')newBlank();else if(m==='scan')scanOpen();else allBackup(m);});};
 const lsGet=k=>{try{return localStorage.getItem(k);}catch(e){return null;}},lsSet=(k,v)=>{try{localStorage.setItem(k,String(v));}catch(e){}};
 /* The trips live only in this browser. Remind to back up when there are changes and no backup for two weeks, and on
    iPhone and iPad (not installed), that the browser may clear sites not opened for seven days. */
@@ -3278,9 +3282,10 @@ function restoreAll(o){
   return true;
 }
 const isBackup=text=>{try{const o=JSON.parse(text);return o&&o.kind===BACKUP_KIND?o:null;}catch(e){return null;}};
-$('#moveAll').onclick=e=>{e.stopPropagation();
-  openMenu(e.currentTarget,`<button type="button" role="menuitem" data-m="out">${tr(`备份全部行程（${store.trips.length} 个）`,`Back up all trips (${store.trips.length})`)}</button><button type="button" role="menuitem" data-m="in">${tr('从备份文件恢复…','Restore from a backup file…')}</button>`,
-    m=>{if(m==='out')exportAll();else $('#fileAll').click();});};
+/* backing up and restoring every trip: in the + menu on My trips and in Settings */
+const allBackupItems=()=>`${store.trips.length?`<button type="button" role="menuitem" class="mi" data-m="out">${DI.dl}${tr(`备份全部行程（${store.trips.length} 个）`,`Back up all trips (${store.trips.length})`)}</button>`:''}<button type="button" role="menuitem" class="mi" data-m="in">${DI.up}${tr('从备份恢复…','Restore from a backup…')}</button>`;
+const allBackup=m=>{if(m==='out')exportAll();else if(m==='in')$('#fileAll').click();};
+$('#moveAll').onclick=e=>{e.stopPropagation();openMenu(e.currentTarget,allBackupItems(),allBackup);};
 $('#fileAll').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)readFile(f);};
 /* the day whose date is today (4.10, 4/10, 4月10日 or 2026-04-10), when exactly one matches */
 function todayIdx(){
@@ -3921,6 +3926,7 @@ const DI={
   add:svg('<path d="M12 5v14M5 12h14"/>'),
   cal:svg('<rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4M12 13v5M9.5 15.5h5"/>'),
   dl:svg('<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>'),
+  up:svg('<path d="M12 15V4M7 9l5-5 5 5M5 20h14"/>'),
   pinAdd:svg('<path d="M12 21.5s-6.5-6-6.5-11.5a6.5 6.5 0 0 1 13 0c0 5.5-6.5 11.5-6.5 11.5z"/><path d="M12 7v6M9 10h6"/>'),
   more:svg('<circle cx="6" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18" cy="12" r="1.3"/>'),
   note:svg('<path d="M5 4h14v11l-5 5H5z"/><path d="M14 20v-5h5M8.5 9h7M8.5 12.5h4"/>'),
@@ -6993,6 +6999,8 @@ async function shareLink(){
 }
 /* opening a shared link: the trip is saved once; the same trip opened again goes to the saved copy */
 async function openSharedLink(){
+  {const x=location.hash.match(/^#rx=([A-Za-z0-9_-]{16,64}\.[A-Za-z0-9_-]{43})$/);
+    if(x){try{history.replaceState(null,'',location.href.split('#')[0]);}catch(e){}return receiveRelay(x[1]);}}
   const m=location.hash.match(/^#trip=([A-Za-z0-9_-]+)/);if(!m)return false;
   try{history.replaceState(null,'',location.href.split('#')[0]);}catch(e){}
   let text;try{text=await unpackTrip(m[1]);JSON.parse(text);}catch(e){toast(tr('分享链接不完整','This share link is incomplete'),null,null,'err');return false;}
@@ -7000,7 +7008,7 @@ async function openSharedLink(){
   if(same){openTrip(same.id);return true;}
   await importText(text,'shared');return true;
 }
-addEventListener('hashchange',()=>{if(/^#trip=/.test(location.hash))openSharedLink();});
+addEventListener('hashchange',()=>{if(/^#(trip|rx)=/.test(location.hash))openSharedLink();});
 /* ================= send a trip to another device by QR code ================= */
 /* A trip packed for a share link is usually 3–13 KB, more than one QR code that a phone reads off a screen. So the
    sender shows a loop of codes and Scan (Import tab) collects them in any order. The codes carry the compressed bytes
@@ -7014,12 +7022,41 @@ function unb45(t){const o=[];for(let i=0;i<t.length;i+=3){const v=[...t.slice(i,
   const x=v[0]+v[1]*45+(v.length>2?v[2]*2025:0);if(v.length>2){if(x>65535)throw new Error('b45');o.push(x>>8,x&255);}else{if(x>255)throw new Error('b45');o.push(x);}}return new Uint8Array(o);}
 const libs={};
 function loadLib(src){return libs[src]||(libs[src]=new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>{delete libs[src];no(new Error('load '+src));};document.head.append(s);}));}
+/* the bytes a trip travels as: its id, a zero byte, the packing letter (z or j), then the packed bytes */
+function tripBytes(id,packed){const ib=new TextEncoder().encode(id),pb=unb64u(packed.slice(1)),b=new Uint8Array(ib.length+2+pb.length);
+  b.set(ib);b[ib.length]=0;b[ib.length+1]=packed.charCodeAt(0);b.set(pb,ib.length+2);return b;}
+function fromTripBytes(b){const z=b.indexOf(0);if(z<1||z+2>b.length)throw new Error('bytes');
+  return {id:new TextDecoder().decode(b.subarray(0,z)),packed:String.fromCharCode(b[z+1])+b64u(b.subarray(z+2))};}
+/* Online, a whole trip fits in one small code: the trip is encrypted (AES-GCM, a fresh key each time) and left on the
+   public relay ntfy.sh as a few text messages under a random topic, kept there 12 hours. The code holds only the topic
+   and the key, so the relay never sees the trip. #rx=<topic>.<key>; a phone camera can open it as a link too. */
+const RELAY='https://ntfy.sh/',RELAY_PART=3800,RELAY_WAIT=8000;
+async function relaySend(bytes){
+  const topic=b64u(crypto.getRandomValues(new Uint8Array(16))),raw=crypto.getRandomValues(new Uint8Array(32)),iv=crypto.getRandomValues(new Uint8Array(12));
+  const key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt']);
+  const body=b64u(iv)+'.'+b64u(new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,bytes))),n=Math.ceil(body.length/RELAY_PART);
+  const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),RELAY_WAIT);
+  try{await Promise.all([...Array(n)].map(async(_,k)=>{const r=await fetch(RELAY+topic,{method:'POST',body:`${k+1}/${n}:`+body.slice(k*RELAY_PART,(k+1)*RELAY_PART),signal:ctl.signal});if(!r.ok)throw new Error('relay '+r.status);}));}
+  finally{clearTimeout(t);}
+  return topic+'.'+b64u(raw);}
+async function relayGet(code){
+  const [topic,kb]=code.split('.'),ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),15000);let txt;
+  try{const r=await fetch(RELAY+topic+'/json?poll=1&since=all',{signal:ctl.signal});if(!r.ok)throw new Error('relay '+r.status);txt=await r.text();}finally{clearTimeout(t);}
+  const parts={};let n=0;
+  txt.split('\n').forEach(l=>{let m;try{m=JSON.parse(l);}catch(e){return;}const x=m&&m.event==='message'&&/^(\d+)\/(\d+):(.*)$/s.exec(m.message||'');if(x){n=+x[2];parts[+x[1]]=x[3];}});
+  if(!n||Object.keys(parts).length<n)throw new Error(n?'partial':'gone');
+  const body=[...Array(n)].map((_,k)=>parts[k+1]).join(''),[ivb,ctb]=body.split('.');
+  const key=await crypto.subtle.importKey('raw',unb64u(kb),'AES-GCM',false,['decrypt']);
+  return fromTripBytes(new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64u(ivb)},key,unb64u(ctb))));}
+/* a code from the relay: fetch, decrypt and keep the trip */
+async function receiveRelay(code){
+  toast(tr('正在接收行程…','Receiving the trip…'),null,null,'busy');
+  let r;try{r=await relayGet(code);}
+  catch(e){toast(e&&e.message==='gone'?tr('没有找到行程：二维码已过期（12 小时）','No trip found: the code has expired (12 hours)'):tr('没有收到行程，请检查网络后再扫一次','Could not get the trip. Check the connection and scan again'),null,null,'err');return false;}
+  return receiveTrip(r.id,r.packed);}
 async function qrFrames(id,packed){
   const url=shareBase()+'#trip='+packed+'&id='+id;if(url.length<=QR_ONE)return [url];
-  /* id, a zero byte, the packing letter (z or j), then the packed bytes */
-  const ib=new TextEncoder().encode(id),pb=unb64u(packed.slice(1)),b=new Uint8Array(ib.length+2+pb.length);
-  b.set(ib);b[ib.length]=0;b[ib.length+1]=packed.charCodeAt(0);b.set(pb,ib.length+2);
-  const t=b45(b),n=Math.ceil(t.length/QR_PART),sid=Math.random().toString(36).slice(2,6).toUpperCase();
+  const t=b45(tripBytes(id,packed)),n=Math.ceil(t.length/QR_PART),sid=Math.random().toString(36).slice(2,6).toUpperCase();
   return [...Array(n)].map((_,k)=>`IT2/${sid}/${k+1}/${n}/`+t.slice(k*QR_PART,(k+1)*QR_PART));}
 /* one code as rows of dark modules */
 function qrMatrix(text){const q=qrcode(0,'L');q.addData(text,/^[0-9A-Z $%*+\-./:]*$/.test(text)?'Alphanumeric':'Byte');q.make();const n=q.getModuleCount(),m=new Uint8Array(n*n);
@@ -7030,13 +7067,20 @@ function qrDraw(cv,{n,m}){const q=4,px=Math.max(2,Math.floor(cv.width/(n+q*2))),
 let qrTimer=0;
 async function sendToDevice(){
   if(!T||curId==='demo'){toast(tr('先存到我的行程','Save it to My trips first'),null,null,'off');return;}
-  let frames;try{await loadLib('lib/qrcode-generator-2.0.4.js');frames=(await qrFrames(curId,await packTrip(T))).map(qrMatrix);}
+  let packed,frames;try{await loadLib('lib/qrcode-generator-2.0.4.js');packed=await packTrip(T);}
   catch(e){toast(tr('无法生成二维码','Could not make the QR code'),null,null,'err');return;}
+  /* online: one code through the relay; offline, or when the relay does not answer in time: the loop of codes */
+  const id=curId,local=async()=>(await qrFrames(id,packed)).map(qrMatrix);let relayed=false;
+  if(navigator.onLine!==false&&window.crypto&&crypto.subtle){
+    toast(tr('正在准备二维码…','Preparing the QR code…'),null,null,'busy');
+    try{frames=[qrMatrix(shareBase()+'#rx='+await relaySend(tripBytes(id,packed)))];relayed=true;}catch(e){frames=null;}
+    toastHide();}
+  if(!frames)try{frames=await local();}catch(e){toast(tr('无法生成二维码','Could not make the QR code'),null,null,'err');return;}
   let box=$('#qrx');if(box)box.remove();
   box=document.createElement('div');box.id='qrx';box.className='qrx';box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.setAttribute('aria-label',tr('传到另一台设备','Send to another device'));
   box.innerHTML=`<div class="qrx-card"><canvas width="720" height="720" role="img" aria-label="${tr('二维码','QR code')}"></canvas>
     <div class="qrx-n"${frames.length>1?'':' hidden'}><span class="trk"><i></i></span><span class="num"></span></div>
-    <p>${tr('在另一台设备上打开路书，导入 → 扫码','On the other device: Itinera → Import → Scan')}</p></div>
+    <p>${tr('在另一台设备的路书里点 + → 扫一扫','On the other device: Itinera → + → Scan')}${frames.length===1&&relayed?tr(' · 12 小时内有效',' · valid for 12 hours'):''}</p></div>
     <div class="pv-bar"><button type="button" class="btn" id="qrxClose">${tr('关闭','Close')}</button></div>`;
   document.body.append(box);const cv=box.querySelector('canvas'),bar=box.querySelector('.qrx-n i'),num=box.querySelector('.qrx-n .num');
   let k=0;const step=()=>{qrDraw(cv,frames[k]);if(frames.length>1){bar.style.width=((k+1)/frames.length*100)+'%';num.textContent=`${k+1} / ${frames.length}`;}k=(k+1)%frames.length;};
@@ -7054,8 +7098,10 @@ function scanFeed(st,text){
     st.parts[k-1]=m[5];const got=st.parts.filter(x=>x!=null).length;if(got<n)return {got,n};
     const p=st.parts.join('');
     if(v==='1'){const i=p.indexOf('~');return {got,n,id:p.slice(0,i),packed:p.slice(i+1)};}
-    try{const b=unb45(p),z=b.indexOf(0);if(z<0)throw 0;return {got,n,id:new TextDecoder().decode(b.subarray(0,z)),packed:String.fromCharCode(b[z+1])+b64u(b.subarray(z+2))};}
+    try{return {got,n,...fromTripBytes(unb45(p))};}
     catch(e){st.sid=null;return {bad:true};}}
+  m=/#rx=([A-Za-z0-9_-]{16,64}\.[A-Za-z0-9_-]{43})(?![A-Za-z0-9_-])/.exec(text);
+  if(m)return {got:1,n:1,rx:m[1]};
   m=/#trip=([A-Za-z0-9_-]+)(?:&id=([A-Za-z0-9_-]+))?/.exec(text);
   if(m)return {got:1,n:1,id:m[2]||null,packed:m[1]};
   return {bad:true};}
@@ -7097,6 +7143,7 @@ async function scanOpen(){
     if(!live)return;
     if(text){const r=scanFeed(st,text);
       if(r.bad){if(Date.now()-badAt>2500){badAt=Date.now();msg.textContent=tr('这不是路书的二维码','This is not an Itinera QR code');}}
+      else if(r.rx){if(navigator.vibrate)try{navigator.vibrate(20);}catch(_){}stop();await receiveRelay(r.rx);return;}
       else if(r.packed!=null){if(navigator.vibrate)try{navigator.vibrate(20);}catch(_){}stop();await receiveTrip(r.id,r.packed);return;}
       else{msg.textContent=tr(`已收到 ${r.got} / ${r.n}`,`Received ${r.got} of ${r.n}`);bar.hidden=false;fill.style.width=(r.got/r.n*100)+'%';}}
     raf=requestAnimationFrame(tick);};
@@ -7509,6 +7556,10 @@ function settingsHTML(){
   <button type="button" class="set-row" data-cur-pick="to">${SET_ICON.cur}<span class="sr-l">${tr('合计换算成','Show totals in')}</span><span class="sr-v">${curBadge(to)}<b>${to}</b></span>${SR_CHEV}</button>
   <button type="button" class="set-row" data-cur-pick="fav">${SET_ICON.star}<span class="sr-l">${tr('常用货币','Favourite currencies')}</span><span class="sr-v">${fav.length?`<span class="cb-stack">${fav.slice(0,3).map(curBadge).join('')}</span><b>${fav.length>3?tr(`${fav.slice(0,2).join('、')} 等 ${fav.length} 种`,`${fav.slice(0,2).join(', ')} +${fav.length-2}`):fav.join(lang==='en'?', ':'、')}</b>`:`<em>${tr('未设置','None')}</em>`}</span>${SR_CHEV}</button>
   </div>
+  <div class="set-card">
+  ${store.trips.length?`<button type="button" class="set-row" data-allbk="out">${DI.dl}<span class="sr-l">${tr('备份全部行程','Back up all trips')}</span><span class="sr-v"><em>${tr(`${store.trips.length} 个`,String(store.trips.length))}</em></span>${SR_CHEV}</button>`:''}
+  <button type="button" class="set-row" data-allbk="in">${DI.up}<span class="sr-l">${tr('从备份恢复','Restore from a backup')}</span>${SR_CHEV}</button>
+  </div>
   <div class="set-card" id="tilesCard" hidden>
   <div class="set-row set-tiles">${SET_ICON.map}<span class="sr-l">${tr('离线地图','Offline map')}</span><span class="sr-v"><em id="tilesN"></em></span><button type="button" class="set-clear" data-tiles-clear>${tr('清除','Clear')}</button></div>
   </div>
@@ -7535,6 +7586,7 @@ $('#paneSettings').addEventListener('click',e=>{
   if(b.dataset.dock){const k=b.dataset.dock,o=dockBtns();lsSet(DOCK_KEY,JSON.stringify(DOCK_ALL.filter(x=>x===k?!o.includes(k):o.includes(x))));applyDock();renderSettings();return;}
   if(b.hasAttribute('data-dock-reset')){try{localStorage.removeItem(DOCK_KEY);}catch(_){}applyDock();renderSettings();return;}
   if(b.dataset.curPick){curPicker(b.dataset.curPick);return;}
+  if(b.dataset.allbk){allBackup(b.dataset.allbk);return;}
   if(b.hasAttribute('data-tiles-clear')){caches.delete(TILE_CACHE).then(()=>{const c=$('#tilesCard');if(c)c.hidden=true;toast(tr('已清除离线地图','Offline map cleared'),null,null,'ok');}).catch(()=>{});return;}
 });
 $('#paneSettings').addEventListener('keydown',e=>{if((e.key==='ArrowRight'||e.key==='ArrowLeft')&&e.target.matches('.set-seg button')){const bs=[...e.target.parentNode.children],i=bs.indexOf(e.target),n=bs[(i+(e.key==='ArrowRight'?1:bs.length-1))%bs.length];e.preventDefault();n.click();}});

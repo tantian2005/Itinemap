@@ -1169,6 +1169,40 @@ async function run(W){
     ok(!await W.receiveTrip('x','zAAAA'),'坏数据不会建出空行程');
     W.showHome();I.T=keep;I.store=keepStore;}
 
+  group('有网时一个码（加密中转）');
+  {const keep=I.T,keepStore=I.store,keepFetch=W.fetch,box={},posts=[];let down=false;
+    W.fetch=async(u,o={})=>{u=String(u);if(!u.startsWith('https://ntfy.sh/'))return keepFetch(u,o);if(down)throw new TypeError('offline');
+      const m=/^https:\/\/ntfy\.sh\/([\w-]+)(\/json\?poll=1&since=all)?$/.exec(u);if(!m)return new W.Response('',{status:404});
+      if(o.method==='POST'){posts.push(String(o.body).length);(box[m[1]]=box[m[1]]||[]).push(String(o.body));return new W.Response('{}',{status:200});}
+      return new W.Response((box[m[1]]||[]).map((x,i)=>JSON.stringify({id:'m'+i,event:'message',topic:m[1],message:x})).reverse().join('\n')+'\n',{status:200});};
+    try{
+      const big=W.normalize(JSON.parse(doc.querySelector(I.SAMPLES.find(x=>x.id==='usa').zh).textContent)).t,packed=await I.packTrip(big);
+      const code=await W.relaySend(W.tripBytes('trip77',packed)),[topic,key]=code.split('.');
+      ok(topic.length>=20&&key.length===43,'码里只有随机话题和 256 位钥匙',code);
+      ok(posts.every(n=>n<4096),'每条消息都在 ntfy 的 4 KB 限制内',posts.join(','));
+      ok(!box[topic].join('').includes('Times')&&!/[一-鿿]/.test(box[topic].join('')),'中转服务器上只有密文');
+      const url='https://tantian2005.github.io/Itinera/#rx='+code,r=W.scanFeed(W.scanState(),url);eq(r.rx,code,'扫到中转码');
+      ok(W.qrMatrix(url).n<=45,'这个码很小（不超过版本 7）',W.qrMatrix(url).n);
+      const got=await W.relayGet(code);eq([got.id,got.packed===packed],['trip77',true],'取回并解密出整个行程（消息顺序打乱也行）');
+      let bad=null;try{await W.relayGet(topic+'.'+'A'.repeat(43));}catch(e){bad=e;}ok(bad,'钥匙不对解不开');
+      let gone=null;try{await W.relayGet('nosuchtopic123456789.'+key);}catch(e){gone=e.message;}eq(gone,'gone','过期或不存在的码');
+      I.store={trips:[]};ok(await W.receiveRelay(code)&&I.store.trips[0].id==='trip77','扫中转码收到行程，id 跟发送方一样');
+      I.store={trips:[{id:'s',updated:1,trip:big}]};W.openTrip('s');
+      await W.sendToDevice();ok(doc.querySelector('#qrx .qrx-n').hidden,'有网时只显示一个码');doc.querySelector('#qrxClose').click();
+      down=true;await W.sendToDevice();ok(!doc.querySelector('#qrx .qrx-n').hidden,'中转连不上时退回多个码');doc.querySelector('#qrxClose').click();
+    }finally{W.fetch=keepFetch;W.showHome();I.T=keep;I.store=keepStore;}}
+
+  group('首页加号');
+  {const keepStore=I.store;I.store={trips:[]};W.showHome('gallery');W.renderTrips();
+    ok(doc.querySelector('#moveAll').hidden,'首页不再单独放备份按钮');
+    I.store={trips:[{id:'a',updated:1,trip:trip({a:P('A',1,1)},[{date:'',title:'',stops:[{place:'a',time:'',leg:''}]}])}]};W.renderTrips();
+    doc.querySelector('#newBlank').click();const items=[...doc.querySelectorAll('.menu [data-m]')].map(b=>b.dataset.m);
+    ok(items[0]==='blank'&&items.includes('out')&&items.includes('in'),'加号菜单：新建行程、备份、恢复',items.join(','));
+    ok(!W.navigator.mediaDevices||items.includes('scan'),'能用相机时有扫一扫');W.closeMenu();
+    ok(!doc.querySelector('#paneImport #scanBtn'),'导入页只管 AI，不放扫码');
+    W.setHomeTab('settings');ok(doc.querySelector('#paneSettings [data-allbk="out"]')&&doc.querySelector('#paneSettings [data-allbk="in"]'),'设置里有备份和恢复');
+    W.setHomeTab('gallery');I.store=keepStore;W.renderTrips();}
+
   group('编辑时只重绘改动的部分');
   {const keep=I.T,keepStore=I.store,app=doc.querySelector('#app');
     const t=W.normalize(JSON.parse(doc.querySelector(I.SAMPLES.find(x=>x.id==='paris').zh).textContent)).t;
