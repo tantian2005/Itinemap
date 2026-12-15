@@ -403,6 +403,29 @@ async function run(W){
   {const t=trip({h:P('酒店',1,1,'hotel'),a:P('A',1,1),f:P('饭',1,1,'food'),s:P('站',1,1,'transport')},[{date:'',weekday:'',title:'',notes:'',stops:[{place:'h',time:'',leg:'',cost:'100',cur:'EUR'},{place:'a',time:'',leg:'',cost:'20',cur:'EUR'},{place:'f',time:'',leg:'',cost:'5.5',cur:'USD'},{place:'a',time:'',leg:'',cost:'3',cur:'EUR'},{place:'s',time:'',leg:''}]}]);
     eq(W.costByKind(t),{hotel:{EUR:100},sight:{EUR:23},food:{USD:5.5}},'按住宿、景点、餐厅、交通和币种合计');}
 
+  group('景点门票');
+  {const t=trip({h:P('酒店',1,1,'hotel'),a:P('A',1,1),b:P('B',1,1),c:P('C',1,1),f:P('饭',1,1,'food')},[{date:'',weekday:'',title:'',notes:'',stops:[{place:'h',time:'',leg:'',cost:'100',cur:'EUR'},{place:'a',time:'',leg:'',cost:'25',cur:'EUR'},{place:'b',time:'',leg:'',cost:'0'},{place:'c',time:'',leg:''},{place:'f',time:'',leg:'',cost:'12',cur:'EUR'}]},{date:'',weekday:'',title:'',notes:'',stops:[{place:'a',time:'',leg:'',cost:'8',cur:'EUR'}]}]);
+    const keep=I.T;I.T=t;const S=t.days[0].stops,pl=k=>t.places[k];
+    eq([W.tixOf(S[0],pl('h')),W.tixOf(S[2],pl('b')),W.tixOf(S[3],pl('c')),W.tixOf(S[4],pl('f'))],[null,'free',null,null],'只给景点标：0 是免费，没填不标，酒店和餐厅不标');
+    ok(/25/.test(W.tixOf(S[1],pl('a'))),'填了价格的景点显示金额');
+    ok(/class="tix free"/.test(W.tixTag(S[2],pl('b')))&&W.tixTag(S[3],pl('c'))==='','标签：免费有样式，没填是空的');
+    eq(W.tixSums([t.days[0]]),{EUR:25},'一天的门票合计不算酒店、餐厅和免费景点');
+    eq(W.tixSums(t.days),{EUR:33},'整个行程的门票合计');
+    I.T=keep;}
+  {const r=W.normalize({places:{a:{name:'A',lat:1,lng:1},b:{name:'B',lat:1,lng:1.01}},days:[{stops:[{place:'a',cost:0},{place:'b'}]}]});
+    eq([r.t.days[0].stops[0].cost,r.t.days[0].stops[1].cost],['0',undefined],'导入时 cost 0 记成免费，没写的还是没有');}
+  {const keep=I.T,keepStore=I.store;
+    const t=W.normalize(JSON.parse(doc.querySelector(I.SAMPLES.find(x=>x.id==='paris').zh).textContent)).t;
+    I.store={trips:[{id:'tx',updated:1,trip:t}]};W.openTrip('tx');
+    const st=I.T.days[1].stops.filter(s=>!s.meal&&W.isTixKind(I.T.places[s.place]));
+    W.commit(()=>{st[0].cost='17';st[0].cur='EUR';if(st[1])st[1].cost='0';});
+    const tags=[...doc.querySelectorAll('#panel .stop .tix')].map(x=>x.textContent);
+    ok(tags.some(x=>/17/.test(x)),'列表里景点名旁显示价格');
+    ok(!st[1]||tags.some(x=>/免费|Free/.test(x)),'列表里免费景点标「免费」');
+    const box=W.costBox();
+    ok(/门票|Tickets/.test(box)&&/class="ct-tx"/.test(box),'费用卡片里有门票合计和每天的门票');
+    W.showHome();I.T=keep;I.store=keepStore;}
+
   group('现在开着吗');
   {const p={...P('熊猫基地',1,1),facts:[['开放','07:30–18:00'],['闭馆','周一']]},at=(d,h,m)=>new Date(2026,11,d,h,m);
     eq([W.openNow(p,at(8,10,0)).open,W.openNow(p,at(8,6,0)).text.includes('07:30'),W.openNow(p,at(8,19,0)).open,W.openNow(p,at(7,10,0)).open],[true,true,false,false],'营业中、还没开门、已关门、闭馆日（2026-12-07 是周一）');
