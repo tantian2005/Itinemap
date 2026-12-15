@@ -1316,6 +1316,9 @@ async function run(W){
       eq(bl.type,'video/mp4','导出 MP4');const u=new Uint8Array(await bl.arrayBuffer()),tag=i=>String.fromCharCode(...u.slice(i+4,i+8)),sz=i=>(u[i]<<24|u[i+1]<<16|u[i+2]<<8|u[i+3])>>>0;
       const top=[];for(let i=0;i<u.length;i+=sz(i))top.push(tag(i));eq(top.join(),'ftyp,mdat,moov','MP4 的三段结构');
       eq(sz(sz(0)),8+11,'mdat 装着所有帧');}
+    /* desktop: the history panel, the bar and the clock do not cover each other */
+    if(!W.matchMedia('(max-width:600px)').matches){W.histOpen();W.pbPlace();const R=el=>el.getBoundingClientRect(),hit=(a,b)=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top;
+      const h=R($d('hist')),b=R($d('playHint')),c=R($d('playClk'));ok(!hit(h,b)&&!hit(h,c)&&!hit(b,c),'历史面板、回放条和时钟互不遮挡');W.histClose();W.pbPlace();}
     W.setPlay(false);
     /* the button beside the title */
     W.setDay(0);W.renderAll();{const b=$d('tripPlay');ok(b&&b.closest('.ttl-row')&&b.classList.contains('ibtn'),'标题旁有回放整个旅程的按钮，和每天的 ⋯ 一样的普通按钮');

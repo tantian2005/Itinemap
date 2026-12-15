@@ -3004,8 +3004,9 @@ function histOpen(focus){
   if(!mob.matches)lsSet(HIST_KEY,'1');
   $('#undo').setAttribute('aria-expanded','true');$('#histBtn').setAttribute('aria-pressed','true');
   histRender();
-  if(focus){const n=histEl.querySelector('.hp-r.on');if(n)n.focus({preventScroll:true});}}
-function histClose(back){const el=histEl;if(!el)return;histEl=null;if(!mob.matches)lsSet(HIST_KEY,'');
+  if(focus){const n=histEl.querySelector('.hp-r.on');if(n)n.focus({preventScroll:true});}
+  if(playMode)requestAnimationFrame(pbPlace);}
+function histClose(back){const el=histEl;if(!el)return;histEl=null;if(playMode)requestAnimationFrame(pbPlace);if(!mob.matches)lsSet(HIST_KEY,'');
   $('#undo').setAttribute('aria-expanded','false');$('#histBtn').setAttribute('aria-pressed','false');el.classList.remove('in');setTimeout(()=>el.remove(),220);if(back)(histClose.from==='btn'&&!mob.matches?$('#histBtn'):$('#undo')).focus({preventScroll:true});}
 function histToggle(focus){histEl?histClose(focus):histOpen(focus);}
 /* phone: a tap outside the sheet (not on undo or redo) puts it away */
@@ -3540,6 +3541,7 @@ function renderChips(){
 function chipEdges(){const b=$('#chips'),m=b.scrollWidth-b.clientWidth;b.classList.toggle('more-l',b.scrollLeft>2);b.classList.toggle('more-r',b.scrollLeft<m-2);}
 $('#chips').addEventListener('scroll',chipEdges,{passive:true});
 addEventListener('resize',chipEdges);
+addEventListener('resize',()=>{if(playMode)pbPlace();});
 /* a mouse wheel scrolls the row sideways */
 /* a mouse wheel scrolls any row of pills that scrolls sideways (days, quick searches, weather days, nights); a finger swipes them */
 function hRow(el){
@@ -7209,7 +7211,18 @@ function playLoad(di,go){
   if(go)setTimeout(()=>{if(playMode&&playP===P&&!playRun)playToggle(true);},650);
 }
 function playTrail(di){if(!playTrails[di])playTrails[di]=L.polyline([],{className:'pb-trail '+dcls(di),interactive:false}).addTo(playLayer);return playTrails[di];}
-function playFrame(dt){
+/* the big clock keeps clear of the replay bar and the history panel: it steps down below whatever it would cover */
+function pbPlace(){const c=$('#playClk'),hb=$('#playHint');if(!c||c.hidden)return;c.style.top='';hb.style.width=hb.style.left='';if(mob.matches)return;
+  /* the history panel sits above the bar: narrow the bar (or slide it left) so its buttons stay in reach */
+  if(histEl){const m=$('#mapwrap').getBoundingClientRect(),hr=histEl.getBoundingClientRect(),r=hb.getBoundingClientRect(),edge=hr.left-12;
+    if(r.right>edge&&r.top<hr.bottom&&r.bottom>hr.top){const cx=m.left+m.width/2,half=edge-cx;
+      if(half*2>=380)hb.style.width=Math.round(half*2)+'px';else{hb.style.width='380px';hb.style.left=Math.round(edge-m.left-190)+'px';}}}
+  const m=$('#mapwrap').getBoundingClientRect(),cr=c.getBoundingClientRect();let top=0;
+  [$('#playHint'),histEl].forEach(el=>{if(!el||el.hidden)return;const r=el.getBoundingClientRect();
+    if(r.height&&r.left<cr.right+8&&r.right>cr.left-8&&r.top<cr.bottom+8&&r.bottom>cr.top-8)top=Math.max(top,r.bottom-m.top+12);});
+  if(top)c.style.top=top+'px';}
+let pbPlaceAt=0;
+function playFrame(dt){if(performance.now()-pbPlaceAt>400){pbPlaceAt=performance.now();pbPlace();}
   if(!playP||!playDot)return;const st=playState(playP,playT),s=st.s,trip=playP.di==='all';
   playDot.setLatLng(st.ll);
   const runs=playRuns(playP,st);Object.keys(playTrails).forEach(k=>{if(!runs.has(+k))playTrails[k].setLatLngs([]);});
@@ -7257,7 +7270,7 @@ function setPlay(on,di){
     const d=di??(typeof activeDay==='number'?activeDay:activeDay==null&&playable('all')?'all':playFirstDay());
     if(d==null||(d!=='all'&&!T.days[d])){toast(tr('没有能回放的一天','No day to replay'),null,null,'err');return;}
     if(pickMode)setPick(false);if(moveMode)setMove(false);if(linkMode)setLink(false);offTools('play');clearPreview();if(mob.matches)setSheet('peek');
-    playMode=true;playDi=d;$('#playBtn').setAttribute('aria-pressed',true);$('#playHint').hidden=false;$('#playClk').hidden=false;$('#map').classList.add('playing');
+    playMode=true;playDi=d;$('#playBtn').setAttribute('aria-pressed',true);$('#playHint').hidden=false;$('#playClk').hidden=false;pbPlaceAt=0;$('#map').classList.add('playing');
     const want=d==='all'?null:d;if(activeDay!==want)setDay(want);playLoad(d,true);return;}
   playMode=false;playRun=false;cancelAnimationFrame(playRaf);playP=null;playDi=null;playDot=null;playTrails={};pbShot=null;playNow=null;
   if(playLayer)playLayer.clearLayers();hlMarker(null);playChip();
