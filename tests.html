@@ -1099,6 +1099,24 @@ async function run(W){
     $d('staySeg').querySelector('[data-sg="1"]').click();eq(W.stayRes.g.map(d=>d.di),[2],'切换到另一座城市');eq(W.stayRes.cols.length,1,'这几天没有住处时只有最方便的一列');
     $d('stayRing').click();ok(!W.stayMode&&W.ringMode&&!W.ringId,'在最方便的地方画步行圈');W.setRing(false);W.setDay(null);
     W.setStay(true);W.setStay(false);ok($d('stayHint').hidden&&!doc.querySelector('#map .stay-area'),'退出时清掉');
+    eq(W.stayGroups()[0].map(d=>[d.am,d.pm,d.hs]),[[true,true,['h','h']],[true,true,['h','h']]],'从住处出门、回住处，两头都算');
+    eq(W.stayGroups()[1].map(d=>[d.am,d.pm]),[[false,true]],'前一晚住在别的城市：只算回程');
+    /* a city left by plane: the next city's stay is not compared, the way to the airport not counted */
+    {const keepT=I.T;I.T=W.normalize({version:1,title:'x',places:{hp:P('布拉格酒店',50.0870,14.4040,'hotel'),s1:P('瓦茨拉夫广场',50.0815,14.4280),s2:P('布拉格城堡',50.0911,14.4016),s4:P('查理大桥',50.0865,14.4114),
+        pa:P('布拉格机场',50.1008,14.2600,'transport'),hi:P('伊斯坦布尔酒店',41.0100,28.9700,'hotel'),s3:P('蓝色清真寺',41.0054,28.9768)},
+      days:[{date:'',stops:[{place:'pa'},{place:'hp'},{place:'s1'},{place:'hp'}]},{date:'',stops:[{place:'hp'},{place:'s2'},{place:'s4'},{place:'pa'},{place:'hi'}]},{date:'',stops:[{place:'hi'},{place:'s3'},{place:'hi'}]}]}).t;
+      const st=()=>W.stayGroups().map(g=>g.map(d=>[d.di,d.am,d.pm]));
+      eq(st(),[[[0,true,true],[1,true,false]],[[2,true,true]]],'离开那天只算去程；坐飞机去的城市另算');
+      const g=W.stayGroups()[0],c=W.stayCols(g,W.stayBest(g));eq(c.map(x=>x.k),['best','h:hp'],'只比这座城市的住处，不把下一站的酒店列进来');
+      ok(c.every(x=>x.sum<240),'路上时间是城里的分钟数，不是跨国的',JSON.stringify(c.map(x=>x.sum)));
+      I.T.days[1].stops.splice(3,1);eq(st()[0][1],[1,true,false],'没写机场、直接接下一城的酒店也一样');
+      eq(W.stayCols(W.stayGroups()[0],W.stayBest(W.stayGroups()[0])).length,2,'下一城的酒店仍不进表');
+      I.T.days[1].stops=[{place:'s2'},{place:'hp'}];eq(st()[0][1],[1,true,true],'前一晚住在城里、早上没写酒店，也算去程');
+      I.T.days.push({date:'',title:'',stops:[{place:'hi'},{place:'s3'},{place:'hi'}]},{date:'',title:'',stops:[{place:'hp'},{place:'s1'},{place:'hp'}]});
+      W.renderAll();W.setDay(0);W.setStay(true);eq([...$d('staySeg').querySelectorAll('[data-sg]')].map(b=>b.textContent),['1–2, 5','3–4'],'同一座城市隔几天再来，按段写天数');
+      W.stayAt([41.0080,28.9750]);eq(W.stayRes.g.map(d=>d.di),[2,3],'在另一座城市点一下，就切到那几天');ok(W.stayRes.cols.some(x=>x.k==='pt'),'并加上点的位置');
+      const n=W.stayRes.cols.length;W.stayAt([30,0]);eq(W.stayRes.cols.length,n,'离所有景点都太远的位置不加');
+      W.setStay(false);W.setDay(null);I.T=keepT;W.renderAll();}
     /* dock: both tools are off by default, in Settings and the trip menu */
     ok($d('measBtn').hidden&&$d('stayBtn').hidden||W.dockOn('measBtn'),'测距、住哪默认不在底栏');ok(W.dockMenuItems().includes('data-m="meas"')&&W.dockMenuItems().includes('data-m="stay"'),'不在底栏时在行程菜单里');
     /* place details: the rest under More */
