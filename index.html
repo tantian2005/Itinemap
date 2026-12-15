@@ -1181,6 +1181,14 @@ li.stop.fresh .st-node i{animation:ring .9s ease-out 2}
 .qrx{position:fixed;inset:0;z-index:5000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));background:rgba(10,14,20,.45);-webkit-backdrop-filter:blur(18px) saturate(1.2);backdrop-filter:blur(18px) saturate(1.2)}
 .qrx-card{display:flex;flex-direction:column;align-items:center;gap:12px;width:min(420px,100%);padding:18px 18px 16px;border-radius:var(--r-2xl);background:#fff;color:#1B2430;box-shadow:0 20px 50px rgba(0,0,0,.35)}
 .qrx-card canvas{display:block;width:100%;height:auto;aspect-ratio:1;image-rendering:pixelated}
+.qrx-pin{font:700 40px/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.3em;margin-right:-.3em;color:#1B2430;user-select:all}
+.pin-card{width:min(320px,100%);padding:20px 18px}
+.pin-card .pin-h{font-size:15px;font-weight:600;color:#1B2430}
+.pin-in{width:100%;box-sizing:border-box;text-align:center;font:700 40px/1.2 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.3em;padding:10px 0 10px .3em;border:1px solid #D5DBE2;border-radius:var(--r-l);background:#F5F7FA;color:#1B2430;outline:none}
+.pin-in:focus{border-color:#1F4E9E}
+.pin-in.pin-bad{animation:pinShake var(--dur-3)}
+@keyframes pinShake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+@media (prefers-reduced-motion:reduce){.pin-in.pin-bad{animation:none}}
 .qrx-card p{margin:0;font-size:13.5px;line-height:1.4;color:#5B6672;text-align:center}
 .qrx-n{display:flex;align-items:center;gap:10px;width:100%;font:600 12px/1 inherit;color:#5B6672;font-variant-numeric:tabular-nums}
 .qrx-n[hidden]{display:none}
@@ -3232,10 +3240,11 @@ $('#homeBtn').onclick=e=>{
 };
 /* + on My trips: a new trip, a trip from another device (scan), or one made by an AI (import) */
 const SCAN_ICO='<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M8 12h8"/></svg>';
+const PIN_ICO='<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4 8 20M16 4l-2 16M5 9h15M4 15h15"/></svg>';
 const canScan=()=>!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia);
 $('#newBlank').onclick=e=>{e.stopPropagation();
-  openMenu(e.currentTarget,`<button type="button" role="menuitem" class="mi" data-m="blank">${DI.add}${tr('新建行程','New trip')}</button>${canScan()?`<button type="button" role="menuitem" class="mi" data-m="scan">${SCAN_ICO}${tr('扫一扫','Scan')}</button>`:''}<hr>${allBackupItems()}`,
-    m=>{if(m==='blank')newBlank();else if(m==='scan')scanOpen();else allBackup(m);});};
+  openMenu(e.currentTarget,`<button type="button" role="menuitem" class="mi" data-m="blank">${DI.add}${tr('新建行程','New trip')}</button>${canScan()?`<button type="button" role="menuitem" class="mi" data-m="scan">${SCAN_ICO}${tr('扫一扫','Scan')}</button>`:''}<button type="button" role="menuitem" class="mi" data-m="pin">${PIN_ICO}${tr('输入代码','Enter code')}</button><hr>${allBackupItems()}`,
+    m=>{if(m==='blank')newBlank();else if(m==='scan')scanOpen();else if(m==='pin')pinOpen();else allBackup(m);});};
 const lsGet=k=>{try{return localStorage.getItem(k);}catch(e){return null;}},lsSet=(k,v)=>{try{localStorage.setItem(k,String(v));}catch(e){}};
 /* The trips live only in this browser. Remind to back up when there are changes and no backup for two weeks, and on
    iPhone and iPad (not installed), that the browser may clear sites not opened for seven days. */
@@ -7031,14 +7040,28 @@ function fromTripBytes(b){const z=b.indexOf(0);if(z<1||z+2>b.length)throw new Er
    public relay ntfy.sh as a few text messages under a random topic, kept there 12 hours. The code holds only the topic
    and the key, so the relay never sees the trip. #rx=<topic>.<key>; a phone camera can open it as a link too. */
 const RELAY='https://ntfy.sh/',RELAY_PART=3800,RELAY_WAIT=8000;
+/* The same trip can also be fetched with a 4-digit code typed on the other device (a computer has no camera): topic and
+   key both come from the digits through PBKDF2, so each guess costs slow work plus one relay request. Before sending,
+   a code whose topic already holds something is skipped. */
+const PIN_N=4,PIN_SALT='itinera-pin-v1';
+async function pinKeys(pin){
+  const enc=new TextEncoder(),base=await crypto.subtle.importKey('raw',enc.encode(pin),'PBKDF2',false,['deriveBits']);
+  const b=new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:enc.encode(PIN_SALT),iterations:300000},base,384));
+  return 'itn'+b64u(b.subarray(0,15))+'.'+b64u(b.subarray(16,48));}
+const relayPin=()=>String(crypto.getRandomValues(new Uint32Array(1))[0]%(10**PIN_N)).padStart(PIN_N,'0');
 async function relaySend(bytes){
-  const topic=b64u(crypto.getRandomValues(new Uint8Array(16))),raw=crypto.getRandomValues(new Uint8Array(32)),iv=crypto.getRandomValues(new Uint8Array(12));
-  const key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt']);
-  const body=b64u(iv)+'.'+b64u(new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,bytes))),n=Math.ceil(body.length/RELAY_PART);
   const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),RELAY_WAIT);
-  try{await Promise.all([...Array(n)].map(async(_,k)=>{const r=await fetch(RELAY+topic,{method:'POST',body:`${k+1}/${n}:`+body.slice(k*RELAY_PART,(k+1)*RELAY_PART),signal:ctl.signal});if(!r.ok)throw new Error('relay '+r.status);}));}
-  finally{clearTimeout(t);}
-  return topic+'.'+b64u(raw);}
+  try{
+    let pin,code;
+    for(let i=0;;i++){pin=relayPin();code=await pinKeys(pin);
+      const r=await fetch(RELAY+code.split('.')[0]+'/json?poll=1&since=all',{signal:ctl.signal});if(!r.ok)throw new Error('relay '+r.status);
+      if(!/"event":\s*"message"/.test(await r.text()))break;if(i>=5)throw new Error('busy');}
+    const [topic,kb]=code.split('.'),iv=crypto.getRandomValues(new Uint8Array(12));
+    const key=await crypto.subtle.importKey('raw',unb64u(kb),'AES-GCM',false,['encrypt']);
+    const body=b64u(iv)+'.'+b64u(new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,bytes))),n=Math.ceil(body.length/RELAY_PART);
+    await Promise.all([...Array(n)].map(async(_,k)=>{const r=await fetch(RELAY+topic,{method:'POST',body:`${k+1}/${n}:`+body.slice(k*RELAY_PART,(k+1)*RELAY_PART),signal:ctl.signal});if(!r.ok)throw new Error('relay '+r.status);}));
+    return {code,pin};}
+  finally{clearTimeout(t);}}
 async function relayGet(code){
   const [topic,kb]=code.split('.'),ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),15000);let txt;
   try{const r=await fetch(RELAY+topic+'/json?poll=1&since=all',{signal:ctl.signal});if(!r.ok)throw new Error('relay '+r.status);txt=await r.text();}finally{clearTimeout(t);}
@@ -7049,11 +7072,29 @@ async function relayGet(code){
   const key=await crypto.subtle.importKey('raw',unb64u(kb),'AES-GCM',false,['decrypt']);
   return fromTripBytes(new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64u(ivb)},key,unb64u(ctb))));}
 /* a code from the relay: fetch, decrypt and keep the trip */
-async function receiveRelay(code){
+async function receiveRelay(code,pin){
   toast(tr('正在接收行程…','Receiving the trip…'),null,null,'busy');
-  let r;try{r=await relayGet(code);}
-  catch(e){toast(e&&e.message==='gone'?tr('没有找到行程：二维码已过期（12 小时）','No trip found: the code has expired (12 hours)'):tr('没有收到行程，请检查网络后再扫一次','Could not get the trip. Check the connection and scan again'),null,null,'err');return false;}
+  let r;try{r=await relayGet(pin?await pinKeys(code):code);}
+  catch(e){toast(e&&e.message==='gone'?(pin?tr('没有找到这个代码的行程','No trip for this code'):tr('没有找到行程：二维码已过期（12 小时）','No trip found: the code has expired (12 hours)'))
+    :tr(pin?'没有收到行程，请检查网络后再试':'没有收到行程，请检查网络后再扫一次',pin?'Could not get the trip. Check the connection and try again':'Could not get the trip. Check the connection and scan again'),null,null,'err');return false;}
   return receiveTrip(r.id,r.packed);}
+/* typing the code from the other device */
+function pinOpen(){
+  if(navigator.onLine===false){toast(tr('需要联网','You are offline'),null,null,'off');return;}
+  if(!(window.crypto&&crypto.subtle)){toast(tr('这个浏览器不支持','This browser cannot do this'),null,null,'err');return;}
+  let box=$('#pinx');if(box)box.remove();
+  box=document.createElement('div');box.id='pinx';box.className='qrx';box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.setAttribute('aria-label',tr('输入代码','Enter code'));
+  box.innerHTML=`<div class="qrx-card pin-card"><p class="pin-h">${tr('输入代码','Enter code')}</p>
+    <input class="pin-in" inputmode="numeric" pattern="[0-9]*" maxlength="${PIN_N}" autocomplete="one-time-code" placeholder="${'0'.repeat(PIN_N)}" aria-label="${tr('代码','Code')}"></div>
+    <div class="pv-bar"><button type="button" class="btn" id="pinxClose">${tr('关闭','Close')}</button></div>`;
+  document.body.append(box);const inp=box.querySelector('.pin-in');let busy=false;
+  const close=()=>{box.remove();document.removeEventListener('keydown',esc,true);};
+  const esc=e=>{if(e.key==='Escape'){e.stopPropagation();close();}};document.addEventListener('keydown',esc,true);
+  box.addEventListener('click',e=>{if(e.target===box||e.target.id==='pinxClose')close();});
+  inp.addEventListener('input',async()=>{inp.value=inp.value.replace(/\D/g,'').slice(0,PIN_N);if(inp.value.length<PIN_N||busy)return;
+    busy=true;inp.disabled=true;const ok=await receiveRelay(inp.value,true);busy=false;
+    if(ok)close();else{inp.disabled=false;inp.value='';inp.classList.remove('pin-bad');void inp.offsetWidth;inp.classList.add('pin-bad');inp.focus();}});
+  inp.focus();}
 async function qrFrames(id,packed){
   const url=shareBase()+'#trip='+packed+'&id='+id;if(url.length<=QR_ONE)return [url];
   const t=b45(tripBytes(id,packed)),n=Math.ceil(t.length/QR_PART),sid=Math.random().toString(36).slice(2,6).toUpperCase();
@@ -7073,14 +7114,15 @@ async function sendToDevice(){
   const id=curId,local=async()=>(await qrFrames(id,packed)).map(qrMatrix);let relayed=false;
   if(navigator.onLine!==false&&window.crypto&&crypto.subtle){
     toast(tr('正在准备二维码…','Preparing the QR code…'),null,null,'busy');
-    try{frames=[qrMatrix(shareBase()+'#rx='+await relaySend(tripBytes(id,packed)))];relayed=true;}catch(e){frames=null;}
+    try{const r=await relaySend(tripBytes(id,packed));frames=[qrMatrix(shareBase()+'#rx='+r.code)];relayed=r.pin;}catch(e){frames=null;}
     toastHide();}
   if(!frames)try{frames=await local();}catch(e){toast(tr('无法生成二维码','Could not make the QR code'),null,null,'err');return;}
   let box=$('#qrx');if(box)box.remove();
   box=document.createElement('div');box.id='qrx';box.className='qrx';box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.setAttribute('aria-label',tr('传到另一台设备','Send to another device'));
   box.innerHTML=`<div class="qrx-card"><canvas width="720" height="720" role="img" aria-label="${tr('二维码','QR code')}"></canvas>
     <div class="qrx-n"${frames.length>1?'':' hidden'}><span class="trk"><i></i></span><span class="num"></span></div>
-    <p>${tr('在另一台设备的路书里点 + → 扫一扫','On the other device: Itinera → + → Scan')}${frames.length===1&&relayed?tr(' · 12 小时内有效',' · valid for 12 hours'):''}</p></div>
+    ${relayed?`<div class="qrx-pin" aria-label="${tr('代码','Code')}">${relayed}</div>`:''}
+    <p>${relayed?tr('另一台设备点 + → 扫一扫或输入代码 · 12 小时内有效','On the other device: Itinera → + → Scan or Enter code · valid for 12 hours'):tr('在另一台设备的路书里点 + → 扫一扫','On the other device: Itinera → + → Scan')}</p></div>
     <div class="pv-bar"><button type="button" class="btn" id="qrxClose">${tr('关闭','Close')}</button></div>`;
   document.body.append(box);const cv=box.querySelector('canvas'),bar=box.querySelector('.qrx-n i'),num=box.querySelector('.qrx-n .num');
   let k=0;const step=()=>{qrDraw(cv,frames[k]);if(frames.length>1){bar.style.width=((k+1)/frames.length*100)+'%';num.textContent=`${k+1} / ${frames.length}`;}k=(k+1)%frames.length;};
