@@ -5,7 +5,7 @@
    still shows with no signal on the trip; nothing is downloaded ahead. Search is not cached. */
 var CACHE = 'itinera-v38';
 var TILES = 'itinera-tiles', TILE_MAX = 3000, TILE_FRESH = 7 * 864e5;
-var TILE_HOST = /(^|\.)tile\.openstreetmap\.(org|fr)$|^server\.arcgisonline\.com$/;
+var TILE_HOST = /(^|\.)tile\.openstreetmap\.(org|fr)$|^server\.arcgisonline\.com$|^webrd0[1-4]\.is\.autonavi\.com$/;
 var ASSETS = ['./', 'index.html', 'manifest.webmanifest', 'icons/favicon-32.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png',
   'lib/leaflet-1.9.4.js', 'lib/leaflet-1.9.4.css', 'fonts/barlow-condensed-500.woff2', 'fonts/barlow-condensed-600.woff2', 'fonts/barlow-condensed-700.woff2'];
 self.addEventListener('install', function (e) {

@@ -4876,6 +4876,35 @@ const T_OSMFR={url:'https://{s}.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png',
 /* each base map falls back to the next source when its tiles do not load (OSM blocks pages opened from disk) */
 const BASES={clear:[T_OSMFR,T_ESRI],detail:[T_ESRI,T_OSM]};
 let tileSrc=0;
+/* Mainland China: Amap's tiles (Chinese place names, shops, metro, fast inside China), shifted from GCJ-02 back onto
+   the WGS-84 map. Each 256 px tile is cut from Amap's tiles at the offset of its middle (the offset changes by well under
+   a pixel across one tile), so markers and routes stay where they are. Outside mainland China the base map is unchanged. */
+const AMAP_A='© <a href="https://www.amap.com" target="_blank" rel="noopener">高德地图 AutoNavi</a>';
+let cnOff=false,cnBad=0;
+const amapUrl=(z,x,y)=>`https://webrd0${1+(x+y)%4}.is.autonavi.com/appmaptile?lang=${lang==='en'?'en':'zh_cn'}&size=1&scale=1&style=8&x=${x}&y=${y}&z=${z}`;
+const tileMid=(z,x,y)=>{const n=2**z,lng=(x+.5)/n*360-180,lat=Math.atan(Math.sinh(Math.PI*(1-2*(y+.5)/n)))*180/Math.PI;return {lat,lng};};
+const cnTileOn=(z,x,y)=>!cnOff&&z>=5&&(m=>inMainland(m.lat,m.lng))(tileMid(z,x,y));
+const cnImgs=new Map();
+function cnImg(u){if(cnImgs.has(u))return cnImgs.get(u);const pr=loadImgT(u);cnImgs.set(u,pr);pr.then(i=>{if(!i)cnImgs.delete(u);});if(cnImgs.size>400)cnImgs.delete(cnImgs.keys().next().value);return pr;}
+/* the corrected tile z/x/y drawn onto a canvas (256 px, or size), or null when Amap's tiles did not load */
+async function cnTile(z,x,y,cv){
+  const zz=Math.min(z,18),k=2**(z-zz),m=tileMid(z,x,y),g=wgs2gcj(m.lat,m.lng),C=L.CRS.EPSG3857,n=256*2**z;
+  const a=C.latLngToPoint(L.latLng(m.lat,m.lng),0),b=C.latLngToPoint(L.latLng(g[0],g[1]),0);
+  const X0=x*256+(b.x-a.x)*n/256,Y0=y*256+(b.y-a.y)*n/256,list=[];
+  for(let tx=Math.floor(X0/k/256);tx<=Math.floor((X0+255)/k/256);tx++)for(let ty=Math.floor(Y0/k/256);ty<=Math.floor((Y0+255)/k/256);ty++)list.push([tx,ty]);
+  const imgs=await Promise.all(list.map(([tx,ty])=>cnImg(amapUrl(zz,tx,ty))));
+  if(imgs.some(i=>!i)){if(++cnBad>=6&&!cnOff){cnOff=true;setTiles();}return null;}
+  cnBad=0;cv=cv||document.createElement('canvas');cv.width=cv.height=256;
+  const ctx=cv.getContext('2d');list.forEach(([tx,ty],i)=>ctx.drawImage(imgs[i],tx*256*k-X0,ty*256*k-Y0,256*k,256*k));
+  return cv;
+}
+const CnLayer=window.L?L.TileLayer.extend({
+  createTile(c,done){
+    if(!cnTileOn(c.z,c.x,c.y))return L.TileLayer.prototype.createTile.call(this,c,done);
+    const cv=document.createElement('canvas');cv.width=cv.height=256;cv.setAttribute('role','presentation');
+    cnTile(c.z,c.x,c.y,cv).then(r=>done(null,cv),()=>done(null,cv));return cv;},
+  getAttribution(){const m=this._map,c=m&&m.getCenter();return c&&!cnOff&&m.getZoom()>=5&&inMainland(c.lat,c.lng)?AMAP_A:this.options.attribution;}
+}):null;
 let baseMode=(()=>{try{const v=localStorage.getItem('itinmap.base');return v==='sat'||BASES[v]?v:'clear';}catch(e){return 'clear';}})();
 function setTiles(){
   if(!map)return;
@@ -4891,7 +4920,7 @@ function setTiles(){
   }else{
     const list=BASES[baseMode],src=list[Math.min(tileSrc,list.length-1)];let ok=0,bad=0;
     const next=()=>{if(!ok&&tileSrc<list.length-1&&tileLayer===layer){tileSrc++;setTiles();}};
-    const layer=tileLayer=L.tileLayer(src.url,src.opt)
+    const layer=tileLayer=(CnLayer?new CnLayer(src.url,src.opt):L.tileLayer(src.url,src.opt))
       .on('tileload',()=>{ok++;}).once('load',drop)
       .on('tileerror',()=>{bad++;if(bad>=4)next();})
       .addTo(map);
@@ -4921,6 +4950,9 @@ function initMap(){
   map.on('contextmenu',e=>{if(measMode){if(!COARSE)measPop();return;}if(stayMode)return;setPick(false);previewAt([e.latlng.lat,e.latlng.lng]);});
   map.on('zoomend',()=>{if(labelsOn()!==lastLabels)renderMap();});
   map.on('moveend',()=>{if(typeof areaSync==='function')areaSync();});
+  /* the credit follows the map in and out of mainland China (Amap's tiles there) */
+  let cnAttr=null;map.on('moveend',()=>{const a=tileLayer&&tileLayer.getAttribution&&tileLayer.getAttribution();if(a!==cnAttr){const first=cnAttr==null;cnAttr=a;if(!first)placeAttr();}});
+  document.addEventListener('langchange',()=>{if(tileLayer&&CnLayer&&tileLayer instanceof CnLayer&&inMainland(map.getCenter().lat,map.getCenter().lng))tileLayer.redraw();});
   map.boxZoom.disable();
   $('#zin').onclick=()=>map.zoomIn();
   $('#zout').onclick=()=>map.zoomOut();
@@ -6956,7 +6988,8 @@ function posterTiles(v){
   return {tz,s,ox,oy,list,imgs:[],over:[]};
 }
 async function posterLoad(tl){
-  [tl.imgs,tl.over]=await Promise.all([Promise.all(tl.list.map(t=>loadImgT(tileUrl(tl.tz,t.tx,t.ty)))),
+  const n=2**tl.tz,wx=x=>((x%n)+n)%n;
+  [tl.imgs,tl.over]=await Promise.all([Promise.all(tl.list.map(t=>baseMode!=='sat'&&cnTileOn(tl.tz,wx(t.tx),t.ty)?cnTile(tl.tz,wx(t.tx),t.ty).then(c=>c||loadImgT(tileUrl(tl.tz,t.tx,t.ty))):loadImgT(tileUrl(tl.tz,t.tx,t.ty)))),
     baseMode==='sat'?Promise.all(tl.list.map(t=>loadImgT(tileUrl(tl.tz,t.tx,t.ty,true)))):Promise.resolve([])]);
 }
 /* one map: tiles, the days' routes, markers. o.days: which days' routes; o.num: day whose numbers to show; o.labels: names beside markers */
