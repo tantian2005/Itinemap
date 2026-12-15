@@ -1161,7 +1161,10 @@ async function run(W){
   {const keep=I.T,keepStore=I.store;
     await W.loadLib('lib/qrcode-generator-2.0.4.js');await W.loadLib('lib/jsqr-1.4.0.js');
     const big=W.normalize(JSON.parse(doc.querySelector(I.SAMPLES.find(x=>x.id==='usa').zh).textContent)).t,packed=await I.packTrip(big);
-    const fr=await W.qrFrames('trip42',packed);ok(fr.length>5&&fr.every(f=>f.length<=520),'大行程分成多张码，每张不长',fr.length+' 张');
+    const fr=await W.qrFrames('trip42',packed);ok(fr.length<=13&&fr.every(f=>f.length<=1200&&/^IT2\/[0-9A-Z]+\/\d+\/\d+\/[0-9A-Z $%*+\-./:]+$/.test(f)),'大行程（美国 14 日）不超过 13 张码，每张都是字母数字模式',fr.length+' 张');
+    {const r=W.qrcode(0,'L');r.addData(fr[0],'Alphanumeric');r.make();ok(r.getModuleCount()<=97,'每张码不超过版本 20（97×97 格）',r.getModuleCount());}
+    {const b=new Uint8Array([0,1,2,250,255,7,0,128]);eq([...W.unb45(W.b45(b))],[...b],'base45 编码再解码不变');eq(W.b45(new TextEncoder().encode('ietf!')),'QED8WEX0','base45 与 RFC 9285 的例子一致');}
+    {const st=W.scanState(),old=['IT1/ab/1/2/x1~','IT1/ab/2/2/'+packed];let r;old.forEach(f=>{r=W.scanFeed(st,f);});eq([r.id,r.packed===packed],['x1',true],'0.8.0 的旧码还能读');}
     const cv=doc.createElement('canvas');cv.width=cv.height=720;const g=cv.getContext('2d');
     const read=f=>{W.qrDraw(cv,W.qrMatrix(f));const r=W.jsQR(g.getImageData(0,0,720,720).data,720,720);return r&&r.data;};
     const got=fr.map(read);eq(got.filter((x,i)=>x!==fr[i]).length,0,'每张码都能读回原文');
@@ -1177,6 +1180,48 @@ async function run(W){
     ok(I.store.trips.length===1&&I.T.title==='改过的标题','再传一次是更新同一个行程，不会多出一份');
     ok(!await W.receiveTrip('x','zAAAA'),'坏数据不会建出空行程');
     W.showHome();I.T=keep;I.store=keepStore;}
+
+  group('有网时一个码（加密中转）');
+  {const keep=I.T,keepStore=I.store,keepFetch=W.fetch,box={},posts=[];let down=false;
+    W.fetch=async(u,o={})=>{u=String(u);if(!u.startsWith('https://ntfy.sh/'))return keepFetch(u,o);if(down)throw new TypeError('offline');
+      const m=/^https:\/\/ntfy\.sh\/([\w-]+)(\/json\?poll=1&since=all)?$/.exec(u);if(!m)return new W.Response('',{status:404});
+      if(o.method==='POST'){posts.push(String(o.body).length);(box[m[1]]=box[m[1]]||[]).push(String(o.body));return new W.Response('{}',{status:200});}
+      return new W.Response((box[m[1]]||[]).map((x,i)=>JSON.stringify({id:'m'+i,event:'message',topic:m[1],message:x})).reverse().join('\n')+'\n',{status:200});};
+    try{
+      const big=W.normalize(JSON.parse(doc.querySelector(I.SAMPLES.find(x=>x.id==='usa').zh).textContent)).t,packed=await I.packTrip(big);
+      const sent=await W.relaySend(W.tripBytes('trip77',packed)),code=sent.code,[topic,key]=code.split('.');
+      ok(topic.length>=20&&key.length===43,'码里只有话题和 256 位钥匙',code);
+      ok(/^\d{4}$/.test(sent.pin)&&await W.pinKeys(sent.pin)===code,'4 位代码算出同一个话题和钥匙',sent.pin);
+      ok(await W.pinKeys('0000')!==await W.pinKeys('0001'),'不同代码不同话题');
+      ok(posts.every(n=>n<4096),'每条消息都在 ntfy 的 4 KB 限制内',posts.join(','));
+      ok(!box[topic].join('').includes('Times')&&!/[一-鿿]/.test(box[topic].join('')),'中转服务器上只有密文');
+      const url='https://tantian2005.github.io/Itinera/#rx='+code,r=W.scanFeed(W.scanState(),url);eq(r.rx,code,'扫到中转码');
+      ok(W.qrMatrix(url).n<=45,'这个码很小（不超过版本 7）',W.qrMatrix(url).n);
+      const got=await W.relayGet(code);eq([got.id,got.packed===packed],['trip77',true],'取回并解密出整个行程（消息顺序打乱也行）');
+      let bad=null;try{await W.relayGet(topic+'.'+'A'.repeat(43));}catch(e){bad=e;}ok(bad,'钥匙不对解不开');
+      let gone=null;try{await W.relayGet('nosuchtopic123456789.'+key);}catch(e){gone=e.message;}eq(gone,'gone','过期或不存在的码');
+      I.store={trips:[]};ok(await W.receiveRelay(code)&&I.store.trips[0].id==='trip77','扫中转码收到行程，id 跟发送方一样');
+      I.store={trips:[]};ok(await W.receiveRelay(sent.pin,true)&&I.store.trips[0].id==='trip77','输入 4 位代码也能收到');
+      const again=await W.relaySend(W.tripBytes('trip78',packed));ok(again.pin!==sent.pin,'已占用的代码不会再发',again.pin);
+      W.pinOpen();const pi=doc.querySelector('#pinx .pin-in');ok(pi&&pi.maxLength===4,'输入代码的框');
+      I.store={trips:[]};pi.value='a'+again.pin;pi.dispatchEvent(new Event('input'));
+      for(let i=0;i<100&&doc.querySelector('#pinx');i++)await new Promise(r=>setTimeout(r,20));
+      ok(!doc.querySelector('#pinx')&&I.store.trips[0]&&I.store.trips[0].id==='trip78','输满 4 位自动接收并关上（非数字会去掉）');
+      I.store={trips:[{id:'s',updated:1,trip:big}]};W.openTrip('s');
+      await W.sendToDevice();ok(doc.querySelector('#qrx .qrx-n').hidden,'有网时只显示一个码');ok(/^\d{4}$/.test(doc.querySelector('#qrx .qrx-pin').textContent),'码下面显示 4 位代码');doc.querySelector('#qrxClose').click();
+      down=true;await W.sendToDevice();ok(!doc.querySelector('#qrx .qrx-n').hidden&&!doc.querySelector('#qrx .qrx-pin'),'中转连不上时退回多个码，没有代码');doc.querySelector('#qrxClose').click();
+    }finally{W.fetch=keepFetch;W.showHome();I.T=keep;I.store=keepStore;}}
+
+  group('首页加号');
+  {const keepStore=I.store;I.store={trips:[]};W.showHome('gallery');W.renderTrips();
+    ok(doc.querySelector('#moveAll').hidden,'首页不再单独放备份按钮');
+    I.store={trips:[{id:'a',updated:1,trip:trip({a:P('A',1,1)},[{date:'',title:'',stops:[{place:'a',time:'',leg:''}]}])}]};W.renderTrips();
+    doc.querySelector('#newBlank').click();const items=[...doc.querySelectorAll('.menu [data-m]')].map(b=>b.dataset.m);
+    ok(items[0]==='blank'&&items.includes('pin')&&items.includes('out')&&items.includes('in'),'加号菜单：新建行程、输入代码、备份、恢复',items.join(','));
+    ok(!W.navigator.mediaDevices||items.includes('scan'),'能用相机时有扫一扫');W.closeMenu();
+    ok(!doc.querySelector('#paneImport #scanBtn'),'导入页只管 AI，不放扫码');
+    W.setHomeTab('settings');ok(doc.querySelector('#paneSettings [data-allbk="out"]')&&doc.querySelector('#paneSettings [data-allbk="in"]'),'设置里有备份和恢复');
+    W.setHomeTab('gallery');I.store=keepStore;W.renderTrips();}
 
   group('编辑时只重绘改动的部分');
   {const keep=I.T,keepStore=I.store,app=doc.querySelector('#app');
