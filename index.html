@@ -1128,9 +1128,43 @@ li.stop.fresh .st-node i{animation:ring .9s ease-out 2}
 #playN b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #playN small{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
 .pb-ck{font-variant-numeric:tabular-nums;margin-right:7px}
+/* the replay's clock face: a real clock, light by day and dark at night, hands turned by the replay's time */
+.pb-clk{display:block}
+.pb-clk[hidden]{display:none}
+/* the big clock at the map's top right, left of the map buttons; turning its hands moves through the replay */
+.pb-big{position:absolute;z-index:1000;top:max(12px,var(--sat));right:calc(max(12px,env(safe-area-inset-right)) + 56px);width:112px;height:112px;border-radius:50%;cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none;filter:drop-shadow(0 8px 18px rgba(0,0,0,.32));transition:scale var(--dur-1) var(--ease-out),right var(--dur-2) var(--ease-out)}
+.pb-big.drag{cursor:grabbing;scale:1.05}
+@media (min-width:601px){#mapwrap:has(.hist) .pb-big{right:calc(max(12px,env(safe-area-inset-right)) + 352px)}}
+.pb-big:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+@media (max-width:600px){.pb-big{top:calc(max(12px,var(--sat)) + 58px);right:calc(max(12px,env(safe-area-inset-right)) + 54px);width:84px;height:84px}}
+.pb-clk svg{display:block;width:100%;height:100%;overflow:visible}
+.pb-clk .kdn{opacity:0;transition:opacity var(--dur-3) var(--ease-out)}
+.pb-clk.night .kdn{opacity:1}
+.pb-clk .ktk{stroke:#B7AF9F;stroke-width:.8;stroke-linecap:round}
+.pb-clk .ktq{stroke:#8A8272;stroke-width:1.2;stroke-linecap:round}
+.pb-clk .kix rect{fill:#28303D}
+.pb-clk .kdw{font:600 8px/1 var(--font-sign);fill:#7A7262;letter-spacing:.08em;font-variant-numeric:tabular-nums}
+.pb-clk .kst{fill:#28303D}
+.pb-clk .kcp{fill:#FFFFFF;stroke:#28303D;stroke-width:1.3}
+.pb-clk .ks path{stroke:#E0442F;stroke-width:.9;stroke-linecap:round}
+.pb-clk .ks circle,.pb-clk .kc1{fill:#E0442F}
+.pb-clk .kc0{fill:#28303D}
+.pb-clk .kh,.pb-clk .km,.pb-clk .ks{filter:drop-shadow(0 1.2px 1px rgba(0,0,0,.3))}
+.pb-clk.night .ktk{stroke:#3C475B}
+.pb-clk.night .ktq{stroke:#5B6880}
+.pb-clk.night .kix rect{fill:#DCE8F5}
+.pb-clk.night .kdw{fill:#7F8CA3}
+.pb-clk.night .kst,.pb-clk.night .kc0{fill:#C9D6E6}
+.pb-clk.night .kcp{fill:#CFF3DA;stroke:#C9D6E6}
+.pb-day{display:inline-block;padding:0 6px;margin-right:6px;border-radius:var(--r-pill);background:color-mix(in srgb,var(--c) 24%,transparent);color:var(--ink);font-size:11px;font-weight:700;line-height:16px;font-variant-numeric:tabular-nums}
+#chips .chip.pb-now{outline:2px solid var(--c);outline-offset:-2px;background:color-mix(in srgb,var(--c) 18%,transparent)}
+.ttl-play.ibtn{margin-left:auto;margin-right:var(--sbw,0px)}
+.ttl-play .ico{width:14px;height:14px;fill:currentColor;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;margin-left:2px}
+.ttl-play[aria-pressed="true"]{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 50%,transparent);background:color-mix(in srgb,var(--accent) 12%,transparent)}
 #playPos{flex:0 1 120px;min-width:56px;accent-color:var(--accent);margin:0}
-@media (max-width:600px){#playPos{position:absolute;left:18px;right:18px;bottom:-2px;width:auto;height:14px}.pick-hint.play-hint{padding-bottom:12px}}
+@media (max-width:600px){#playPos{position:absolute;left:18px;right:18px;bottom:-2px;width:auto;height:14px}.pick-hint.play-hint{padding-bottom:12px;max-width:calc(100% - 20px)}}
 .poster.rec #pvShare,.poster.rec #pvSave{display:none}
+.pv-img{position:relative}.pv-prog{display:none;position:absolute;left:12px;right:12px;bottom:10px;height:4px;border-radius:2px;background:rgba(0,0,0,.12);overflow:hidden}.poster.rec .pv-prog{display:block}.pv-prog i{display:block;height:100%;width:0;background:#2B3340}
 .poster.vid .pv-img{flex:0 1 auto;display:flex;overflow:hidden;background:#F6F5F0}
 .poster .pv-live{display:block;width:100%;height:auto;max-height:calc(100dvh - 120px);object-fit:contain}
 #map.measuring,#map.staying{cursor:crosshair}
@@ -2126,13 +2160,14 @@ input.t24.tpk-on{background:var(--field);outline:1px solid var(--accent)}
       <button type="button" data-base="detail" aria-pressed="false"><i class="detail"></i><span data-t="街道|Streets"></span></button>
       <button type="button" data-base="sat" aria-pressed="false"><i class="sat"></i><span data-t="卫星|Satellite"></span></button>
     </div>
-    <div class="pick-hint link-hint" id="linkHint" hidden><select id="linkDay" data-tal="连到哪一天|Day to add to"></select><span data-t="依次点击地点|Click places in order"></span><button type="button" id="linkDone" class="hx ok" data-tt="完成|Done"><svg class="ico" viewBox="0 0 24 24"><path d="M5.5 12.5l4 4 9-9.5"/></svg></button></div>
+    <div class="pick-hint link-hint" id="linkHint" hidden><select id="linkDay" data-tal="连到哪一天|Day to add to"></select><span data-t="依次点击地点|Click places in order"></span><button type="button" id="linkDone" class="hx" data-tt="退出|Close"><svg class="ico" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></div>
     <div class="pick-hint" id="pickHint" hidden><span data-t="点击地图上的位置|Click a spot on the map"></span><button type="button" id="pickCancel" class="hx" data-tt="取消|Cancel"><svg class="ico" viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg></button></div>
-    <div class="pick-hint sel-hint" id="selHint" hidden><span id="selN"></span><button type="button" id="selMv" class="hx" data-tt="排进某一天或新的一天|Move to a day or a new day" aria-haspopup="menu"><svg class="ico" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M9 15h6M13 12.8l2.2 2.2-2.2 2.2"/></svg></button><button type="button" id="selOpt" class="hx" data-tt="这几站按顺路重排|Reorder these the shortest way" hidden><svg class="ico" viewBox="0 0 24 24"><circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M8 18h6.5a3.5 3.5 0 0 0 0-7h-5a3.5 3.5 0 0 1 0-7H16"/></svg></button><button type="button" id="selBk" class="hx" data-tt="放回备选|Move to backups"><svg class="ico" viewBox="0 0 24 24"><path d="M7 4h10v16l-5-3.6L7 20z"/></svg></button><button type="button" id="selRm" class="hx" data-tt="从行程移除|Remove from the trip"><svg class="ico" viewBox="0 0 24 24"><path d="M5 7h14M10 7V5h4v2M7 7l1 13h8l1-13"/></svg></button><button type="button" id="selDone" class="hx ok" data-tt="完成|Done"><svg class="ico" viewBox="0 0 24 24"><path d="M5.5 12.5l4 4 9-9.5"/></svg></button></div>
-    <div class="pick-hint ring-hint" id="ringHint" hidden><span class="rg-seg" role="group" data-tal="步行几分钟|Minutes on foot"><button type="button" class="rg" data-rm="10" aria-pressed="false">10</button><button type="button" class="rg" data-rm="15" aria-pressed="false">15</button><button type="button" class="rg" data-rm="20" aria-pressed="false">20</button><button type="button" class="rg" data-rm="30" aria-pressed="false">30</button></span><span class="rg-u" data-t="分钟|min"></span><span id="ringN" aria-live="polite"></span><button type="button" id="ringDone" class="hx ok" data-tt="完成|Done"><svg class="ico" viewBox="0 0 24 24"><path d="M5.5 12.5l4 4 9-9.5"/></svg></button></div>
-    <div class="pick-hint meas-hint" id="measHint" hidden><span id="measN" aria-live="polite"></span><button type="button" id="measUndo" class="hx" data-tt="撤回一点|Remove the last point"><svg class="ico" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button><button type="button" id="measClr" class="hx" data-tt="清空|Clear" hidden><svg class="ico" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><button type="button" id="measDone" class="hx ok" data-tt="完成|Done"><svg class="ico" viewBox="0 0 24 24"><path d="M5.5 12.5l4 4 9-9.5"/></svg></button></div>
-    <div class="pick-hint play-hint" id="playHint" hidden><button type="button" id="playGo" class="hx" aria-label="Play"></button><span id="playN"></span><input type="range" id="playPos" min="0" max="1000" value="0" data-tal="进度|Progress"><button type="button" id="playRec" class="hx" data-tt="录成视频|Record a video"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2.5"/><path d="M16 10.5l5-3v9l-5-3z"/></svg></button><button type="button" id="playDone" class="hx ok" data-tt="完成|Done"><svg class="ico" viewBox="0 0 24 24"><path d="M5.5 12.5l4 4 9-9.5"/></svg></button></div>
-    <div class="pick-hint stay-hint" id="stayHint" hidden><span class="rg-seg" id="staySeg" role="group" data-tal="哪几天|Which days" hidden></span><span id="stayN" aria-live="polite"></span><button type="button" id="stayRing" class="hx" data-tt="在这一片画步行圈|Walking rings around this spot"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" stroke-dasharray="2.4 2.6"/><circle cx="12" cy="7.6" r="1.5"/><path d="M12 10.2v4.2l-2 3.2M12 14.4l2 3.2M9.6 12.2h4.8"/></svg></button><button type="button" id="stayDone" class="hx ok" data-tt="完成|Done"><svg class="ico" viewBox="0 0 24 24"><path d="M5.5 12.5l4 4 9-9.5"/></svg></button></div>
+    <div class="pick-hint sel-hint" id="selHint" hidden><span id="selN"></span><button type="button" id="selMv" class="hx" data-tt="排进某一天或新的一天|Move to a day or a new day" aria-haspopup="menu"><svg class="ico" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M9 15h6M13 12.8l2.2 2.2-2.2 2.2"/></svg></button><button type="button" id="selOpt" class="hx" data-tt="这几站按顺路重排|Reorder these the shortest way" hidden><svg class="ico" viewBox="0 0 24 24"><circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M8 18h6.5a3.5 3.5 0 0 0 0-7h-5a3.5 3.5 0 0 1 0-7H16"/></svg></button><button type="button" id="selBk" class="hx" data-tt="放回备选|Move to backups"><svg class="ico" viewBox="0 0 24 24"><path d="M7 4h10v16l-5-3.6L7 20z"/></svg></button><button type="button" id="selRm" class="hx" data-tt="从行程移除|Remove from the trip"><svg class="ico" viewBox="0 0 24 24"><path d="M5 7h14M10 7V5h4v2M7 7l1 13h8l1-13"/></svg></button><button type="button" id="selDone" class="hx" data-tt="退出|Close"><svg class="ico" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></div>
+    <div class="pick-hint ring-hint" id="ringHint" hidden><span class="rg-seg" role="group" data-tal="步行几分钟|Minutes on foot"><button type="button" class="rg" data-rm="10" aria-pressed="false">10</button><button type="button" class="rg" data-rm="15" aria-pressed="false">15</button><button type="button" class="rg" data-rm="20" aria-pressed="false">20</button><button type="button" class="rg" data-rm="30" aria-pressed="false">30</button></span><span class="rg-u" data-t="分钟|min"></span><span id="ringN" aria-live="polite"></span><button type="button" id="ringDone" class="hx" data-tt="退出|Close"><svg class="ico" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></div>
+    <div class="pick-hint meas-hint" id="measHint" hidden><span id="measN" aria-live="polite"></span><button type="button" id="measUndo" class="hx" data-tt="撤回一点|Remove the last point"><svg class="ico" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button><button type="button" id="measClr" class="hx" data-tt="清空|Clear" hidden><svg class="ico" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><button type="button" id="measDone" class="hx" data-tt="退出|Close"><svg class="ico" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></div>
+    <div class="pick-hint play-hint" id="playHint" hidden><button type="button" id="playGo" class="hx" aria-label="Play"></button><span id="playN"></span><input type="range" id="playPos" min="0" max="1000" value="0" data-tal="进度|Progress"><button type="button" id="playRec" class="hx" data-tt="录成视频|Record a video"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2.5"/><path d="M16 10.5l5-3v9l-5-3z"/></svg></button><button type="button" id="playDone" class="hx" data-tt="退出回放|Close the replay"><svg class="ico" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></div>
+    <div class="pb-clk pb-big" id="playClk" role="slider" tabindex="0" hidden data-tal="拖动指针调进度|Turn the hands to move through the replay"></div>
+    <div class="pick-hint stay-hint" id="stayHint" hidden><span class="rg-seg" id="staySeg" role="group" data-tal="哪几天|Which days" hidden></span><span id="stayN" aria-live="polite"></span><button type="button" id="stayRing" class="hx" data-tt="在这一片画步行圈|Walking rings around this spot"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" stroke-dasharray="2.4 2.6"/><circle cx="12" cy="7.6" r="1.5"/><path d="M12 10.2v4.2l-2 3.2M12 14.4l2 3.2M9.6 12.2h4.8"/></svg></button><button type="button" id="stayDone" class="hx" data-tt="退出|Close"><svg class="ico" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></div>
     <div class="legend glass" id="legend">
       <button type="button" class="xbtn lx" id="lgx" data-tt="关闭图例|Close legend">✕</button>
       <span><i class="lg s"></i><span data-t="景点和餐厅，按当天顺序编号|Sights and food, numbered in order each day"></span></span>
@@ -2144,13 +2179,13 @@ input.t24.tpk-on{background:var(--field);outline:1px solid var(--accent)}
       <span><i class="lg r"></i><span data-t="长途或航班|Long trip or flight"></span></span>
       <span class="lg-attr" id="lgAttr"></span>
     </div>
-    <div class="drag-hint" id="dragHint" hidden><span data-t="拖动标记调整位置|Drag a marker to move it"></span><button type="button" id="dragDone" class="hx ok" data-tt="完成|Done"><svg class="ico" viewBox="0 0 24 24"><path d="M5.5 12.5l4 4 9-9.5"/></svg></button></div>
-    <div class="tbar glass" id="tbar" role="toolbar"><button type="button" id="undo" data-tt="撤销（Ctrl+Z），按住或按 H 看历史记录|Undo (Ctrl+Z), hold or press H for history" aria-haspopup="dialog" aria-expanded="false" disabled><svg class="ico" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg><span class="l" data-t="撤销|Undo"></span><span class="s" data-t="撤销|Undo"></span></button><button type="button" id="redo" data-tt="重做（Ctrl+Shift+Z）|Redo (Ctrl+Shift+Z)" disabled><svg class="ico" viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg><span class="l" data-t="重做|Redo"></span><span class="s" data-t="重做|Redo"></span></button><span class="tsep"></span><button type="button" id="pick" data-tt="点击地图添加地点|Click the map to add a place" aria-pressed="false"><svg class="ico" viewBox="0 0 24 24"><path d="M12 21.5s-6.5-6-6.5-11.5a6.5 6.5 0 0 1 13 0c0 5.5-6.5 11.5-6.5 11.5z"/><path d="M12 7v6M9 10h6"/></svg><span class="l" data-t="添加|Add"></span><span class="s" data-t="添加|Add"></span></button><button type="button" id="moveBtn" data-tt="拖动地图上的地点调整位置|Drag places on the map" aria-pressed="false"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg><span class="l" data-t="移动|Move"></span><span class="s" data-t="移动|Move"></span></button><button type="button" id="linkBtn" data-tt="选一天，依次点地点连成路线|Pick a day, then click places in order" aria-pressed="false"><svg class="ico" viewBox="0 0 24 24"><circle cx="5" cy="18" r="2.2"/><circle cx="12" cy="7" r="2.2"/><circle cx="19" cy="15" r="2.2"/><path d="M6.3 16.2l4.4-7.4M13.6 8.6l4 4.8"/></svg><span class="l" data-t="连线|Connect"></span><span class="s" data-t="连线|Connect"></span></button><button type="button" id="boxBtn" data-tt="圈选几站，一起排进某一天、排成新的一天或按顺路重排（电脑上也可以按住 Shift 拖）|Circle several places to move them, make a day of them or reorder them (or Shift + drag)" aria-pressed="false"><svg class="ico" viewBox="0 0 24 24"><path d="M14.5 15.8c3.6-.9 6-3 6-5.6 0-3.6-3.8-6.2-8.5-6.2S3.5 6.6 3.5 10.2c0 2.2 1.6 4.1 4 5.2" stroke-dasharray="2.6 2.3"/><path d="M11 12.5l8.5 3.4-3.6 1.4-1.4 3.6z"/></svg><span class="l" data-t="圈选|Select"></span><span class="s" data-t="圈选|Select"></span></button><button type="button" id="ringBtn" data-tt="步行能到哪：圈里的地点标出分钟，也在圈里找吃的和超市|What is within walking distance" aria-pressed="false"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" stroke-dasharray="2.4 2.6"/><circle cx="12" cy="7.6" r="1.5"/><path d="M12 10.2v4.2l-2 3.2M12 14.4l2 3.2M9.6 12.2h4.8"/></svg><span class="l" data-t="周边|Nearby"></span><span class="s" data-t="周边|Nearby"></span></button><button type="button" id="measBtn" data-tt="测距：依次点地图上的位置，点到地点会对准它|Measure: click points on the map; places snap" aria-pressed="false"><svg class="ico" viewBox="0 0 24 24"><path d="M3.2 16.3L16.3 3.2l4.5 4.5L7.7 20.8z"/><path d="M7.2 12.3l2 2M9.7 9.8l1.4 1.4M12.2 7.3l2 2M14.7 4.8l1.4 1.4"/></svg><span class="l" data-t="测距|Measure"></span><span class="s" data-t="测距|Measure"></span></button><button type="button" id="stayBtn" data-tt="住哪最方便：每天往返最短的一片，和已订的住处比|Where to stay: the area with the shortest way out and back each day" aria-pressed="false"><svg class="ico" viewBox="0 0 24 24"><path d="M3 20V9.5M3 16h18v4M21 16v-2A2.5 2.5 0 0 0 18.5 11.5H11V16"/><circle cx="7" cy="13" r="1.7"/><path d="M17.5 9s-3-2.7-3-5a3 3 0 0 1 6 0c0 2.3-3 5-3 5z"/></svg><span class="l" data-t="住哪|Stay"></span><span class="s" data-t="住哪|Stay"></span></button><button type="button" id="playBtn" data-tt="回放这一天：按时间走一遍，到站停一下|Replay the day in time order" aria-pressed="false"><svg class="ico" viewBox="0 0 24 24"><path d="M5 3.8v7.4l6.2-3.7z"/><path d="M4 20c3.2 0 3.8-4.5 7.5-4.5S16 18 19 18"/><circle cx="19" cy="11" r="2"/><path d="M19 13v5"/></svg><span class="l" data-t="回放|Replay"></span><span class="s" data-t="回放|Replay"></span></button><span class="tsep"></span><button type="button" id="shareBtn" data-tt="分享图片、导出到日历、打印|Image, calendar or print" ><svg class="ico" viewBox="0 0 24 24"><path d="M12 3.5v11M8 7.5l4-4 4 4"/><path d="M8.5 10.5H6.5a1.5 1.5 0 0 0-1.5 1.5v7a1.5 1.5 0 0 0 1.5 1.5h11a1.5 1.5 0 0 0 1.5-1.5v-7a1.5 1.5 0 0 0-1.5-1.5h-2"/></svg><span class="l" data-t="分享|Share"></span><span class="s" data-t="分享|Share"></span></button><button type="button" id="exportBtn" data-tt="备份 JSON|Back up as JSON" aria-haspopup="menu"><svg class="ico" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg><span class="l" data-t="备份|Backup"></span><span class="s" data-t="备份|Backup"></span></button></div>
+    <div class="drag-hint" id="dragHint" hidden><span data-t="拖动标记调整位置|Drag a marker to move it"></span><button type="button" id="dragDone" class="hx" data-tt="退出|Close"><svg class="ico" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></div>
+    <div class="tbar glass" id="tbar" role="toolbar"><button type="button" id="undo" data-tt="撤销（Ctrl+Z），按住或按 H 看历史记录|Undo (Ctrl+Z), hold or press H for history" aria-haspopup="dialog" aria-expanded="false" disabled><svg class="ico" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg><span class="l" data-t="撤销|Undo"></span><span class="s" data-t="撤销|Undo"></span></button><button type="button" id="redo" data-tt="重做（Ctrl+Shift+Z）|Redo (Ctrl+Shift+Z)" disabled><svg class="ico" viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg><span class="l" data-t="重做|Redo"></span><span class="s" data-t="重做|Redo"></span></button><span class="tsep"></span><button type="button" id="pick" data-tt="点击地图添加地点|Click the map to add a place" aria-pressed="false"><svg class="ico" viewBox="0 0 24 24"><path d="M12 21.5s-6.5-6-6.5-11.5a6.5 6.5 0 0 1 13 0c0 5.5-6.5 11.5-6.5 11.5z"/><path d="M12 7v6M9 10h6"/></svg><span class="l" data-t="添加|Add"></span><span class="s" data-t="添加|Add"></span></button><button type="button" id="moveBtn" data-tt="拖动地图上的地点调整位置|Drag places on the map" aria-pressed="false"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg><span class="l" data-t="移动|Move"></span><span class="s" data-t="移动|Move"></span></button><button type="button" id="linkBtn" data-tt="选一天，依次点地点连成路线|Pick a day, then click places in order" aria-pressed="false"><svg class="ico" viewBox="0 0 24 24"><circle cx="5" cy="18" r="2.2"/><circle cx="12" cy="7" r="2.2"/><circle cx="19" cy="15" r="2.2"/><path d="M6.3 16.2l4.4-7.4M13.6 8.6l4 4.8"/></svg><span class="l" data-t="连线|Connect"></span><span class="s" data-t="连线|Connect"></span></button><button type="button" id="boxBtn" data-tt="圈选几站，一起排进某一天、排成新的一天或按顺路重排（电脑上也可以按住 Shift 拖）|Circle several places to move them, make a day of them or reorder them (or Shift + drag)" aria-pressed="false"><svg class="ico" viewBox="0 0 24 24"><path d="M14.5 15.8c3.6-.9 6-3 6-5.6 0-3.6-3.8-6.2-8.5-6.2S3.5 6.6 3.5 10.2c0 2.2 1.6 4.1 4 5.2" stroke-dasharray="2.6 2.3"/><path d="M11 12.5l8.5 3.4-3.6 1.4-1.4 3.6z"/></svg><span class="l" data-t="圈选|Select"></span><span class="s" data-t="圈选|Select"></span></button><button type="button" id="ringBtn" data-tt="步行能到哪：圈里的地点标出分钟，也在圈里找吃的和超市|What is within walking distance" aria-pressed="false"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" stroke-dasharray="2.4 2.6"/><circle cx="12" cy="7.6" r="1.5"/><path d="M12 10.2v4.2l-2 3.2M12 14.4l2 3.2M9.6 12.2h4.8"/></svg><span class="l" data-t="周边|Nearby"></span><span class="s" data-t="周边|Nearby"></span></button><button type="button" id="measBtn" data-tt="测距：依次点地图上的位置，点到地点会对准它|Measure: click points on the map; places snap" aria-pressed="false"><svg class="ico" viewBox="0 0 24 24"><path d="M3.2 16.3L16.3 3.2l4.5 4.5L7.7 20.8z"/><path d="M7.2 12.3l2 2M9.7 9.8l1.4 1.4M12.2 7.3l2 2M14.7 4.8l1.4 1.4"/></svg><span class="l" data-t="测距|Measure"></span><span class="s" data-t="测距|Measure"></span></button><button type="button" id="stayBtn" data-tt="住哪最方便：每天往返最短的一片，和已订的住处比|Where to stay: the area with the shortest way out and back each day" aria-pressed="false"><svg class="ico" viewBox="0 0 24 24"><path d="M3 20V9.5M3 16h18v4M21 16v-2A2.5 2.5 0 0 0 18.5 11.5H11V16"/><circle cx="7" cy="13" r="1.7"/><path d="M17.5 9s-3-2.7-3-5a3 3 0 0 1 6 0c0 2.3-3 5-3 5z"/></svg><span class="l" data-t="住哪|Stay"></span><span class="s" data-t="住哪|Stay"></span></button><button type="button" id="playBtn" data-tt="回放：按时间走一遍，选「全部」时回放整个旅程|Replay in time order; with All, the whole trip" aria-pressed="false"><svg class="ico" viewBox="0 0 24 24"><path d="M5 3.8v7.4l6.2-3.7z"/><path d="M4 20c3.2 0 3.8-4.5 7.5-4.5S16 18 19 18"/><circle cx="19" cy="11" r="2"/><path d="M19 13v5"/></svg><span class="l" data-t="回放|Replay"></span><span class="s" data-t="回放|Replay"></span></button><span class="tsep"></span><button type="button" id="shareBtn" data-tt="分享图片、导出到日历、打印|Image, calendar or print" ><svg class="ico" viewBox="0 0 24 24"><path d="M12 3.5v11M8 7.5l4-4 4 4"/><path d="M8.5 10.5H6.5a1.5 1.5 0 0 0-1.5 1.5v7a1.5 1.5 0 0 0 1.5 1.5h11a1.5 1.5 0 0 0 1.5-1.5v-7a1.5 1.5 0 0 0-1.5-1.5h-2"/></svg><span class="l" data-t="分享|Share"></span><span class="s" data-t="分享|Share"></span></button><button type="button" id="exportBtn" data-tt="备份 JSON|Back up as JSON" aria-haspopup="menu"><svg class="ico" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg><span class="l" data-t="备份|Backup"></span><span class="s" data-t="备份|Backup"></span></button></div>
     <button type="button" class="dockx glass" id="dockX" hidden><svg class="ico" viewBox="0 0 24 24"><path class="i-x" d="M6.5 6.5l11 11M17.5 6.5l-11 11"/><path class="i-in" d="M9.5 6l6 6-6 6"/><path class="i-out" d="M14.5 6l-6 6 6 6"/></svg></button>
   </div>
 </div>
 
-<div class="poster" id="poster" hidden><div class="pv-img"><img alt=""></div><div class="pv-bar"><button type="button" class="btn primary" id="pvShare" data-t="分享|Share"></button><button type="button" class="btn" id="pvSave" data-t="保存|Save"></button><button type="button" class="btn" id="pvClose" data-t="关闭|Close"></button></div></div>
+<div class="poster" id="poster" hidden><div class="pv-img"><img alt=""><div class="pv-prog"><i id="pvProg"></i></div></div><div class="pv-bar"><button type="button" class="btn primary" id="pvShare" data-t="分享|Share"></button><button type="button" class="btn" id="pvSave" data-t="保存|Save"></button><button type="button" class="btn" id="pvClose" data-t="关闭|Close"></button></div></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div><div class="gtip" id="gtip" aria-hidden="true"></div>
 <div class="sr" id="sr" role="status" aria-live="polite"></div>
 <div class="dropzone" id="dropzone" hidden><div data-t="松开以导入|Drop to import"></div></div>
@@ -2969,14 +3004,26 @@ function histOpen(focus){
   if(!mob.matches)lsSet(HIST_KEY,'1');
   $('#undo').setAttribute('aria-expanded','true');$('#histBtn').setAttribute('aria-pressed','true');
   histRender();
-  if(focus){const n=histEl.querySelector('.hp-r.on');if(n)n.focus({preventScroll:true});}}
-function histClose(back){const el=histEl;if(!el)return;histEl=null;if(!mob.matches)lsSet(HIST_KEY,'');
+  if(focus){const n=histEl.querySelector('.hp-r.on');if(n)n.focus({preventScroll:true});}
+  if(playMode)requestAnimationFrame(pbPlace);}
+function histClose(back){const el=histEl;if(!el)return;histEl=null;if(playMode)requestAnimationFrame(pbPlace);if(!mob.matches)lsSet(HIST_KEY,'');
   $('#undo').setAttribute('aria-expanded','false');$('#histBtn').setAttribute('aria-pressed','false');el.classList.remove('in');setTimeout(()=>el.remove(),220);if(back)(histClose.from==='btn'&&!mob.matches?$('#histBtn'):$('#undo')).focus({preventScroll:true});}
 function histToggle(focus){histEl?histClose(focus):histOpen(focus);}
 /* phone: a tap outside the sheet (not on undo or redo) puts it away */
 document.addEventListener('pointerdown',e=>{if(histEl&&mob.matches&&!e.target.closest('#hist,#undo,#redo,.toast'))histClose();},true);
 function histMenu(){histOpen(true);}
-function syncUndo(){$('#undo').disabled=!undoStack.length&&!redoStack.length;$('#undo').classList.toggle('nothing',!undoStack.length);$('#redo').disabled=!redoStack.length;histKeep();histRender();const hb=$('#histBtn');if(hb)hb.setAttribute('aria-pressed',!!histEl);}
+/* Leaving a map tool: ✕ while nothing changed, ✓ once something did (Tian: a tick only means "keep what I changed").
+   Each tool's bar is watched: when it shows, the undo stack is noted; syncUndo swaps the icon when that changes. */
+const EXIT_X='<svg class="ico" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>',EXIT_OK='<svg class="ico" viewBox="0 0 24 24"><path d="M5.5 12.5l4 4 9-9.5"/></svg>';
+const EXITS=[['linkHint','linkDone'],['selHint','selDone'],['ringHint','ringDone'],['measHint','measDone'],['stayHint','stayDone'],['dragHint','dragDone'],['playHint','playDone']];
+function exitMark(b,changed){if(!b||b._chg===changed)return;b._chg=changed;b.innerHTML=changed?EXIT_OK:EXIT_X;b.classList.toggle('ok',changed);
+  const v=changed?tr('完成','Done'):tr('退出','Close');b.dataset.tt=changed?'完成|Done':'退出|Close';b.title=v;b.setAttribute('aria-label',v);}
+function exitSync(){EXITS.forEach(([h,k])=>{const el=$('#'+h),b=$('#'+k);if(!el||!b)return;
+  if(el.hidden){b._u0=null;exitMark(b,false);return;}
+  if(!b._u0)b._u0={n:undoStack.length,top:undoStack[undoStack.length-1]};
+  exitMark(b,undoStack.length!==b._u0.n||undoStack[undoStack.length-1]!==b._u0.top);});}
+{const mo=new MutationObserver(exitSync);EXITS.forEach(([h])=>{const el=$('#'+h);if(el)mo.observe(el,{attributes:true,attributeFilter:['hidden']});});}
+function syncUndo(){exitSync();$('#undo').disabled=!undoStack.length&&!redoStack.length;$('#undo').classList.toggle('nothing',!undoStack.length);$('#redo').disabled=!redoStack.length;histKeep();histRender();const hb=$('#histBtn');if(hb)hb.setAttribute('aria-pressed',!!histEl);}
 function afterHistory(){
   if(selected&&!T.places[selected])selected=null;
   if(typeof activeDay==='number'&&activeDay>=T.days.length)activeDay=null;
@@ -3336,7 +3383,7 @@ const PIN_ICO='<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="
 const canScan=()=>!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia);
 $('#newBlank').onclick=e=>{e.stopPropagation();
   openMenu(e.currentTarget,`<button type="button" role="menuitem" class="mi" data-m="blank">${DI.add}${tr('新建行程','New trip')}</button>${canScan()?`<button type="button" role="menuitem" class="mi" data-m="scan">${SCAN_ICO}${tr('扫一扫','Scan')}</button>`:''}<button type="button" role="menuitem" class="mi" data-m="pin">${PIN_ICO}${tr('输入代码','Enter code')}</button><hr>${allBackupItems()}`,
-    m=>{if(m==='blank')newBlank();else if(m==='scan')scanOpen();else if(m==='pin')pinOpen();else allBackup(m);});};
+    m=>{if(m==='blank')newBlank();else if(m==='scan')scanOpen();else if(m==='pin')pinOpen();else allBackup(m);},'end');};
 const lsGet=k=>{try{return localStorage.getItem(k);}catch(e){return null;}},lsSet=(k,v)=>{try{localStorage.setItem(k,String(v));}catch(e){}};
 /* The trips live only in this browser. Remind to back up when there are changes and no backup for two weeks, and on
    iPhone and iPad (not installed), that the browser may clear sites not opened for seven days. */
@@ -3471,12 +3518,14 @@ function renderHead(){
   if(editTrip&&h.querySelector('.trip-ed'))return;
   h.innerHTML=editTrip
     ?`<div class="trip-ed"><input class="qi eyebrow" id="tRange" value="${esc(T.dateRange)}" placeholder="${tr('日期范围，例如 11.19–11.22','Dates, for example 11.19–11.22')}" aria-label="${tr('日期范围','Dates')}"><div class="trip-ed-row"><input class="qi h1" id="tTitle" value="${esc(T.title)}" placeholder="${tr('标题','Title')}" aria-label="${tr('标题','Title')}">${ibtn('id="tripOk"',ICON.done,tr('完成','Done'),'pri')}</div></div>`
-    :`<div class="eyebrow">${curId&&curId!=='demo'?(y=>`<button type="button" class="e-yr${y?'':' add'}" id="tYear" aria-haspopup="menu" aria-label="${y?tr(`年份 ${yearLabel(y,T)}，点按修改`,`Year ${yearLabel(y,T)}, tap to change`):tr('填写年份','Set the year')}">${y?yearLabel(y,T):tr('＋年份','+ Year')}</button>`)(tripYear(T)):''}${esc([T.dateRange||autoRange(T.days)||tr(`${T.days.length} 天`,`${T.days.length} day${T.days.length===1?"":"s"}`),costHead(costSums(T.days))].filter(Boolean).join(' · '))}</div><div class="ttl-row"><button type="button" class="ttl" id="tripMenu" aria-haspopup="menu"><h1>${esc(T.title)}</h1>${ICON.down}</button>${issPill()}</div>`;
+    :`<div class="eyebrow">${curId&&curId!=='demo'?(y=>`<button type="button" class="e-yr${y?'':' add'}" id="tYear" aria-haspopup="menu" aria-label="${y?tr(`年份 ${yearLabel(y,T)}，点按修改`,`Year ${yearLabel(y,T)}, tap to change`):tr('填写年份','Set the year')}">${y?yearLabel(y,T):tr('＋年份','+ Year')}</button>`)(tripYear(T)):''}${esc([T.dateRange||autoRange(T.days)||tr(`${T.days.length} 天`,`${T.days.length} day${T.days.length===1?"":"s"}`),costHead(costSums(T.days))].filter(Boolean).join(' · '))}</div><div class="ttl-row"><button type="button" class="ttl" id="tripMenu" aria-haspopup="menu"><h1>${esc(T.title)}</h1>${ICON.down}</button>${issPill()}${tripPlayBtn()}</div>`;
   if(editTrip){
     const ti=$('#tTitle'),ra=$('#tRange');
     [ti,ra].forEach(el=>el.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();endTripEdit(true);toFirstPlace();}else if(e.key==='Escape'){e.preventDefault();endTripEdit(false);}});
     $('#tripOk').onclick=()=>{endTripEdit(true);toFirstPlace();};
-  }else{$('#tripMenu').onclick=tripMenu;const ip=$('#issPill');if(ip)ip.onclick=e=>{e.stopPropagation();issOpen=!issOpen;renderHead();if(!selected){renderList();if(issOpen)panel.scrollTop=0;}else if(issOpen)closePlace();};const yb=$('#tYear');if(yb)yb.onclick=e=>{e.stopPropagation();setYear(yb);};}
+    {const ok=$('#tripOk'),t0=ti.value,r0=ra.value,sync=()=>{const ch=ti.value!==t0||ra.value!==r0;ok.innerHTML=ch?ICON.done:EXIT_X;const v=ch?tr('完成','Done'):tr('退出','Close');ok.title=v;ok.setAttribute('aria-label',v);ok.classList.toggle('pri',ch);};
+      ti.addEventListener('input',sync);ra.addEventListener('input',sync);sync();}
+  }else{const pn=$('#panel');if(pn)h.style.setProperty('--sbw',Math.max(0,pn.offsetWidth-pn.clientWidth)+'px');$('#tripMenu').onclick=tripMenu;const ip=$('#issPill');if(ip)ip.onclick=e=>{e.stopPropagation();issOpen=!issOpen;renderHead();if(!selected){renderList();if(issOpen)panel.scrollTop=0;}else if(issOpen)closePlace();};const yb=$('#tYear');if(yb)yb.onclick=e=>{e.stopPropagation();setYear(yb);};const tp=$('#tripPlay');if(tp)tp.onclick=e=>{e.stopPropagation();if(playMode&&playDi==='all')setPlay(false);else setPlay(true,'all');};}
 }
 function renderChips(){
   const items=[{v:'all',l:tr('全部','All')}].concat(T.days.map((d,i)=>({v:String(i),l:dayName(d,i),c:dvar(i)})));
@@ -3492,6 +3541,7 @@ function renderChips(){
 function chipEdges(){const b=$('#chips'),m=b.scrollWidth-b.clientWidth;b.classList.toggle('more-l',b.scrollLeft>2);b.classList.toggle('more-r',b.scrollLeft<m-2);}
 $('#chips').addEventListener('scroll',chipEdges,{passive:true});
 addEventListener('resize',chipEdges);
+addEventListener('resize',()=>{if(playMode)pbPlace();});
 /* a mouse wheel scrolls the row sideways */
 /* a mouse wheel scrolls any row of pills that scrolls sideways (days, quick searches, weather days, nights); a finger swipes them */
 function hRow(el){
@@ -4965,7 +5015,7 @@ function initMap(){
   if(map)return;
   if(!window.L){$('#map').innerHTML=`<div style="padding:24px;color:var(--muted)">${tr('地图组件没有加载，请检查网络后刷新。','The map library did not load. Check the connection and reload.')}</div>`;return;}
   tileSrc=0;
-  map=L.map('map',{zoomControl:false,attributionControl:false,fadeAnimation:false,worldCopyJump:true,zoomSnap:.25,wheelPxPerZoomLevel:90}).setView([30,10],2);
+  map=L.map('map',{zoomControl:false,attributionControl:false,renderer:L.svg({padding:1}),fadeAnimation:false,worldCopyJump:true,zoomSnap:.25,wheelPxPerZoomLevel:90}).setView([30,10],2);
   setTiles();
   L.control.scale({imperial:false,position:'bottomright'}).addTo(map);
   routeLayer=L.layerGroup().addTo(map);markerLayer=L.layerGroup().addTo(map);
@@ -5010,39 +5060,44 @@ function placeAttr(){
   attrCtl=L.control.attribution({prefix:pre,position:'bottomright'}).addTo(map);
   list.forEach(a=>attrCtl.addAttribution(a));
 }
-/* walking legs follow the streets: FOSSGIS's OSRM foot router (routing.openstreetmap.de). Its terms: at most one request a
-   second, OpenStreetMap credit and a fix-the-map link, light non-commercial use. Asked once per leg of the open trip (the day
-   on screen first); routes are kept in itinmap.walk (newest 400, points thinned to ~4 m). Transit legs stay curves. No network, an error or a detour four times the straight line: the curve stays. */
-const WALK_API='https://routing.openstreetmap.de/routed-foot/route/v1/driving/',WALK_KEY='itinmap.walk',WALK_MAX=400;
+/* walking and driving legs (car, taxi) follow the roads: FOSSGIS's OSRM routers (routing.openstreetmap.de, foot and car).
+   Their terms: at most one request a second, OpenStreetMap credit and a fix-the-map link, light non-commercial use. Asked
+   once per leg of the open trip (the day on screen first); routes are kept in itinmap.walk (newest 400, points thinned to
+   ~4 m). Transit legs stay curves: their real lines are not known. No network, an error or a big detour: the curve stays. */
+const WALK_API=pf=>`https://routing.openstreetmap.de/routed-${pf}/route/v1/driving/`,WALK_KEY='itinmap.walk',WALK_MAX=400;
+/* which router a means of transport takes, if any: on foot, or by road */
+const roadPf=m=>m==='walk'?'foot':m==='car'?'car':'';
 let walkMem=null,walkQ=Promise.resolve(),walkLast=0,walkFail=0,walkVer=0,walkWant=null;
 function walkStore(){if(!walkMem){try{walkMem=JSON.parse(lsGet(WALK_KEY)||'{}')||{};}catch(e){walkMem={};}}return walkMem;}
-const walkK=(p,q)=>[p.lat,p.lng,q.lat,q.lng].map(x=>(+x).toFixed(5)).join(',');
-const walkOK=(p,q)=>{const d=km(p,q);return d>=.08&&d<=6;};
-function walkGet(p,q){const v=walkStore()[walkK(p,q)];return v&&v.c?[L.latLng(p.lat,p.lng),...v.c.map(([a,b])=>L.latLng(a,b)),L.latLng(q.lat,q.lng)]:null;}
-function walkFetch(p,q){
-  const k=walkK(p,q);if(walkStore()[k])return Promise.resolve(walkGet(p,q));
-  if(navigator.onLine===false||walkFail>=3||!walkOK(p,q))return Promise.resolve(null);
-  const run=async()=>{if(walkStore()[k])return walkGet(p,q);if(walkWant&&!walkWant.has(k))return null;
+const walkK=(p,q,pf='foot')=>(pf==='foot'?'':pf+'|')+[p.lat,p.lng,q.lat,q.lng].map(x=>(+x).toFixed(5)).join(',');
+/* on foot up to 6 km; by car from 300 m up to a long day's drive */
+const walkOK=(p,q,pf='foot')=>{const d=km(p,q);return pf==='car'?d>=.3&&d<=900:d>=.08&&d<=6;};
+function walkGet(p,q,pf='foot'){const v=walkStore()[walkK(p,q,pf)];return v&&v.c?[L.latLng(p.lat,p.lng),...v.c.map(([a,b])=>L.latLng(a,b)),L.latLng(q.lat,q.lng)]:null;}
+function walkFetch(p,q,pf='foot'){
+  const k=walkK(p,q,pf);if(walkStore()[k])return Promise.resolve(walkGet(p,q,pf));
+  if(navigator.onLine===false||walkFail>=3||!walkOK(p,q,pf))return Promise.resolve(null);
+  const run=async()=>{if(walkStore()[k])return walkGet(p,q,pf);if(walkWant&&!walkWant.has(k))return null;
     const w=Math.max(0,1100-(Date.now()-walkLast));if(w)await new Promise(r=>setTimeout(r,w));walkLast=Date.now();
-    const f=x=>(+x).toFixed(6),r=await tfetch(`${WALK_API}${f(p.lng)},${f(p.lat)};${f(q.lng)},${f(q.lat)}?overview=full&geometries=geojson`,6000);
+    const f=x=>(+x).toFixed(6),r=await tfetch(`${WALK_API(pf)}${f(p.lng)},${f(p.lat)};${f(q.lng)},${f(q.lat)}?overview=full&geometries=geojson`,6000);
     if(!r.ok)throw new Error(r.status);const j=await r.json(),g=j&&j.code==='Ok'&&j.routes&&j.routes[0];walkFail=0;
-    if(!g||!g.geometry||g.distance>km(p,q)*4000+300)return null;
-    const st=walkStore();st[k]={c:walkThin(g.geometry.coordinates.map(([x,y])=>[+y.toFixed(5),+x.toFixed(5)])),t:Date.now()};walkVer++;
+    if(!g||!g.geometry||g.distance>(pf==='car'?km(p,q)*3000+3000:km(p,q)*4000+300))return null;
+    const st=walkStore();st[k]={c:walkThin(g.geometry.coordinates.map(([x,y])=>[+y.toFixed(5),+x.toFixed(5)]),Math.max(4,km(p,q)*.5)),t:Date.now()};walkVer++;
     const ks=Object.keys(st);if(ks.length>WALK_MAX)ks.sort((a,b)=>st[a].t-st[b].t).slice(0,ks.length-WALK_MAX).forEach(x=>delete st[x]);
-    lsSet(WALK_KEY,JSON.stringify(st));return walkGet(p,q);};
+    lsSet(WALK_KEY,JSON.stringify(st));return walkGet(p,q,pf);};
   const pr=walkQ.then(run,run);walkQ=pr.catch(()=>{walkFail++;});return pr.catch(()=>null);
 }
-/* drop points that sit within ~4 m of the line through their neighbours (Douglas–Peucker) */
-function walkThin(c){if(c.length<3)return c;const C=L.CRS.EPSG3857,P=c.map(([a,b])=>C.project(L.latLng(a,b))),keep=L.LineUtil.simplify(P,4);
+/* drop points that sit within tol metres (~4 m; half a metre per km on long drives) of the line through their neighbours (Douglas–Peucker) */
+function walkThin(c,tol=4){if(c.length<3)return c;const C=L.CRS.EPSG3857,P=c.map(([a,b])=>C.project(L.latLng(a,b))),keep=L.LineUtil.simplify(P,tol);
   return keep.map(pt=>{const i=P.indexOf(pt);return i>=0?c[i]:(ll=>[+ll.lat.toFixed(5),+ll.lng.toFixed(5)])(C.unproject(pt));});}
-/* the line a leg is drawn with: along the streets for a walk once known, else the curve */
-function legLine(a,b,info,bend){const walk=!!info&&!info.long&&mainMode(info)==='walk'&&walkOK(a,b),w=walk&&walkGet(a,b);return {walk,real:!!w,line:w||arc(a,b,bend)};}
+/* the line a leg is drawn with: along the roads for a walk or a drive once known, else the curve.
+   walk: the leg could follow the roads (pf: which router) */
+function legLine(a,b,info,bend){const pf=info?roadPf(mainMode(info)):'',walk=!!pf&&(pf==='car'||!info.long)&&walkOK(a,b,pf),w=walk&&walkGet(a,b,pf);return {walk,pf,real:!!w,line:w||arc(a,b,bend)};}
 /* the middle of a street line by distance, and the direction there in screen degrees (for the arrow) */
 function lineMid(pts){const s=segLine({},pts),a=lineAt(s,.47).ll,m=lineAt(s,.5).ll,b=lineAt(s,.53).ll,C=L.CRS.EPSG3857,p=C.project(a),q=C.project(b);return {ll:m,ang:Math.atan2(-(q.y-p.y),q.x-p.x)*180/Math.PI};}
 /* ask for the open trip's walking legs, the day on screen first; a new one redraws the map (once a second at most) */
-function walkNeed(list){/* tests.html (?test) asks on its own, with a stand-in fetch */if(SKEY==='itinmap.test')return;walkWant=new Set(list.map(([a,b])=>walkK(a,b)));let n=0;
-  list.forEach(([a,b])=>walkFetch(a,b).then(w=>{if(!w||!map)return;clearTimeout(walkNeed.t);walkNeed.t=setTimeout(()=>{if(T)renderMap();},n++?1000:150);}));}
-const WALK_SRC=()=>`${tr('步行路线','Walking routes')} <a href="https://routing.openstreetmap.de/about.html" target="_blank" rel="noopener">FOSSGIS OSRM</a> · <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">${tr('报告地图错误','Report a map error')}</a>`;
+function walkNeed(list){/* tests.html (?test) asks on its own, with a stand-in fetch */if(SKEY==='itinmap.test')return;walkWant=new Set(list.map(([a,b,,pf])=>walkK(a,b,pf)));let n=0;
+  list.forEach(([a,b,,pf])=>walkFetch(a,b,pf).then(w=>{if(!w||!map)return;clearTimeout(walkNeed.t);walkNeed.t=setTimeout(()=>{if(T)renderMap();},n++?1000:150);}));}
+const WALK_SRC=()=>`${tr('道路路线','Road routes')} <a href="https://routing.openstreetmap.de/about.html" target="_blank" rel="noopener">FOSSGIS OSRM</a> · <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">${tr('报告地图错误','Report a map error')}</a>`;
 /* a line and the distance along it at each point, so the dot moves at an even pace on uneven street points */
 function segLine(s,line){s.line=line;const c=[0];for(let i=1;i<line.length;i++)c.push(c[i-1]+line[i-1].distanceTo(line[i]));s.cum=c;return s;}
 function lineAt(s,g){const c=s.cum,L0=s.line,d=g*c[c.length-1];let k=0;while(k<c.length-2&&c[k+1]<d)k++;
@@ -5161,11 +5216,12 @@ function drawRoutesAndMarkers(refocus){
     for(let i=1;i<d.stops.length;i++){
       const a=T.places[d.stops[i-1].place],b=T.places[d.stops[i].place];
       if(!a||!b||(a.lat===b.lat&&a.lng===b.lng))continue;
-      const long=isLong(a,b,d.stops[i-1].leg)||d.stops[i-1].mode==='flight',info=long?null:legInfo(d,i-1),lw=legLine(a,b,info,long?.2:.16),pts=lw.line;
-      if(lw.real)nWalk++;else if(lw.walk)wantW.push([a,b,di===activeDay]);
+      const long=isLong(a,b,d.stops[i-1].leg)||d.stops[i-1].mode==='flight',info=legInfo(d,i-1),lw=legLine(a,b,info,long?.2:.16),pts=lw.line;
+      if(lw.real)nWalk++;else if(lw.walk)wantW.push([a,b,di===activeDay,lw.pf]);
       const at=lw.real?lineMid(pts):{ll:pts[16],ang:arcAngle(pts)};
-      if(!faded&&!long)L.polyline(pts,{className:'rt-case',weight:7,opacity:.75,interactive:false}).addTo(routeLayer);
-      L.polyline(pts,{className:'rt '+dcls(di),weight:long?2.5:4,dashArray:long?'7 7':null,opacity:faded?.14:.92,interactive:false,attribution:lw.real?WALK_SRC():undefined}).addTo(routeLayer);
+      const road=!long||lw.real;
+      if(!faded&&road)L.polyline(pts,{className:'rt-case',weight:7,opacity:.75,interactive:false}).addTo(routeLayer);
+      L.polyline(pts,{className:'rt '+dcls(di),weight:road?4:2.5,dashArray:road?null:'7 7',opacity:faded?.14:.92,interactive:false,attribution:lw.real?WALK_SRC():undefined}).addTo(routeLayer);
       if(!faded)L.marker(at.ll,{icon:L.divIcon({className:'mkw',html:`<svg class="arw" viewBox="0 0 10 10" style="color:${dvar(di)};transform:rotate(${at.ang.toFixed(1)}deg)"><path d="M1.5 1.5L9 5 1.5 8.5 3.5 5z"/></svg>`,iconSize:[12,12],iconAnchor:[6,6]}),interactive:false,keyboard:false,zIndexOffset:-2000}).addTo(routeLayer);
     }
   });
@@ -6210,7 +6266,9 @@ function openMenu(anchor,html,onPick,left,cls){
   if(h>room){menuEl.style.maxHeight=Math.max(120,room)+'px';menuEl.style.overflowY='auto';menuEl.style.overscrollBehavior='contain';menuEl.style.scrollbarGutter='stable';h=menuEl.offsetHeight;}
   const w=menuEl.offsetWidth;
   menuEl.style.top=(up?Math.max(lo,r.top-h-8):Math.min(r.bottom+6,hi-h))+'px';
-  menuEl.style.left=Math.max(8,Math.min(innerWidth-w-8,left?r.left:r.left+r.width/2-w/2))+'px';
+  /* left: true = start at the anchor's left edge, 'end' = end at its right edge (opens leftwards); the page's scrollbar is not room */
+  const vw=document.documentElement.clientWidth||innerWidth;
+  menuEl.style.left=Math.max(8,Math.min(vw-w-8,left==='end'?r.right-w:left?r.left:r.left+r.width/2-w/2))+'px';
   const f=menuEl.querySelector('button');if(f)f.focus();
   menuEl.onclick=ev=>{const b=ev.target.closest('button[data-m]');if(!b)return;closeMenu();onPick(b.dataset.m);};
 }
@@ -6360,7 +6418,7 @@ const PICK_ICO='<svg class="ico" viewBox="0 0 24 24"><path d="M12 21.5s-6.5-6-6.
 /* tools left out of the dock (setting) stay reachable from the trip menu, as a row of tiles */
 function dockMenuItems(){
   const L=[['pick','pick',PICK_ICO,tr('添加','Add'),tr('点地图添加地点','Add a place on the map')],['moveBtn','move',MOVE_ICO,tr('移动','Move'),tr('移动地图标记','Move map markers')],['linkBtn','link',LINK_ICO,tr('连线','Connect'),tr('连线','Connect places')],['boxBtn','box',LASSO_ICO,tr('圈选','Select'),tr('圈选多站','Select several places')]].filter(()=>!readOnly);
-  L.push(['ringBtn','ring',RING_ICO,tr('周边','Nearby'),tr('步行能到哪','Within walking distance')],['measBtn','meas',MEAS_ICO,tr('测距','Measure'),tr('测距离','Measure a distance')],['stayBtn','stay',STAY_ICO,tr('住哪','Stay'),tr('住哪最方便','Where to stay')],['playBtn','play',PLAY_ICO,tr('回放','Replay'),tr('回放这一天','Replay the day')]);
+  L.push(['ringBtn','ring',RING_ICO,tr('周边','Nearby'),tr('步行能到哪','Within walking distance')],['measBtn','meas',MEAS_ICO,tr('测距','Measure'),tr('测距离','Measure a distance')],['stayBtn','stay',STAY_ICO,tr('住哪','Stay'),tr('住哪最方便','Where to stay')],['playBtn','play',PLAY_ICO,tr('回放','Replay'),tr('按时间回放','Replay in time order')]);
   L.push(['shareBtn','share',SHARE_ICO,tr('分享','Share'),dockOn('exportBtn')?tr('分享…','Share…'):tr('分享与备份…','Share and back up…')]);
   const H=L.filter(x=>!dockOn(x[0]));if(!H.length)return '';
   /* two or more: a row of tiles; just one: an ordinary item */
@@ -6973,20 +7031,50 @@ $('#staySeg').addEventListener('click',e=>{const b=e.target.closest('[data-sg]')
 /* walking rings around the best spot, to look for a stay there */
 $('#stayRing').onclick=()=>{const r=stayRes;if(!r)return;const ll=[r.best.lat,r.best.lng];setStay(false);setRing(true,{ll,id:null});};
 
-/* ---- replay a day: a dot goes through the day in time order and stops at each place ----
+/* ---- replay: a dot goes through a day, or the whole trip, in time order and stops at each place ----
    Times are the day's own, or the ones planDay works out from stays and transport. Screen time per leg grows with the
-   square root of its minutes, so a 3-hour train and a 5-minute walk both stay watchable. No network; the video
-   (share) draws the same plan on a canvas with the share image's map and records it with MediaRecorder. */
-var playMode=false,playLayer=null,playDot=null,playTrail=null,playP=null,playT=0,playRun=false,playRaf=0,playLast=0,playDi=null,playSeg=-1,playPan=0;
+   square root of its minutes, so a 3-hour train and a 5-minute walk both stay watchable. The camera frames each leg
+   (close on a short walk, far for a flight) and glides to the next one during the stop between. A clock face turns with the time. The video (share) draws the same plan on a
+   canvas with the share image's map and records it with MediaRecorder. */
+var playMode=false,playLayer=null,playDot=null,playTrails={},playP=null,playT=0,playRun=false,playRaf=0,playLast=0,playDi=null,playSeg=-1,playHold=0,playNow=null;
 const PLAY_ICO='<svg class="ico" viewBox="0 0 24 24"><path d="M5 3.8v7.4l6.2-3.7z"/><path d="M4 20c3.2 0 3.8-4.5 7.5-4.5S16 18 19 18"/><circle cx="19" cy="11" r="2"/><path d="M19 13v5"/></svg>';
 const PB_PLAY='<svg class="ico" viewBox="0 0 24 24"><path d="M7.5 5v14l11-7z"/></svg>',PB_PAUSE='<svg class="ico" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg>',PB_AGAIN='<svg class="ico" viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4.5 4v4h4"/></svg>';
 const pbClock=m=>{if(m==null||!isFinite(m))return '';const x=((Math.round(m)%1440)+1440)%1440;return `${String(Math.floor(x/60)).padStart(2,'0')}:${String(x%60).padStart(2,'0')}`;};
-/* fetch the day's walking legs in order; each one found replaces its curve while the replay runs */
+/* the clock face: hands at an angle from minutes since midnight; minutes keep counting past 1440 so the hands never turn back */
+function pbHands(m){return {h:(m%720+720)%720/2,m:(m%60+60)%60*6};}
+function pbNight(m){const x=((m%1440)+1440)%1440;return x<360||x>=1140;}
+/* the clock face, drawn in a 120 × 120 box, hands turning about (60, 60): a slim graphite case, a flat warm dial
+   (deep ink at night), fine minute ticks, rounded hour bars, the day's date under the centre, open "capsule" hour and
+   minute hands on thin stems (they glow at night), and a fine red sweep hand that runs with the replay. */
+function pbFace(){const P=(r,a)=>[60+Math.sin(a)*r,60-Math.cos(a)*r].map(v=>v.toFixed(2)).join(' ');let tk='',tq='',ix='';
+  for(let k=0;k<60;k++){const a=k*Math.PI/30;if(k%5)tk+=`M${P(53,a)}L${P(50.6,a)}`;else tq+=`M${P(53,a)}L${P(49.4,a)}`;}
+  for(let k=0;k<12;k++){const q=k%3===0,len=k===0?12:q?9.5:7.5;ix+=`<rect x="${60-(q?1.9:1.6)}" y="${12.5}" width="${q?3.8:3.2}" height="${len}" rx="${q?1.9:1.6}" transform="rotate(${k*30} 60 60)"/>`;}
+  const hand=(cls,stem,tip,w)=>`<g class="k${cls}"><rect class="kst" x="59.2" y="${60-stem}" width="1.6" height="${stem+5}" rx=".8"/><rect class="kcp" x="${60-w/2}" y="${tip}" width="${w}" height="${60-stem-tip+w/2}" rx="${w/2}"/></g>`;
+  return `<svg viewBox="0 0 120 120" aria-hidden="true"><defs>
+<linearGradient id="pbCase" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5A5F67"/><stop offset=".45" stop-color="#1C1F24"/><stop offset=".7" stop-color="#2E3238"/><stop offset="1" stop-color="#0E1013"/></linearGradient>
+<radialGradient id="pbDial" cx=".5" cy=".38" r=".7"><stop offset="0" stop-color="#F7F4EC"/><stop offset="1" stop-color="#E3DDCF"/></radialGradient>
+<radialGradient id="pbNight" cx=".5" cy=".38" r=".7"><stop offset="0" stop-color="#202A3B"/><stop offset="1" stop-color="#0C111A"/></radialGradient>
+</defs>
+<circle cx="60" cy="60" r="59.5" fill="url(#pbCase)"/><circle cx="60" cy="60" r="58.6" fill="none" stroke="#fff" stroke-opacity=".16" stroke-width=".8"/>
+<circle class="kdl" cx="60" cy="60" r="55.4" fill="url(#pbDial)"/><circle class="kdn" cx="60" cy="60" r="55.4" fill="url(#pbNight)"/>
+<path class="ktk" d="${tk}"/><path class="ktq" d="${tq}"/><g class="kix">${ix}</g>
+<text class="kdw" x="60" y="84.5" text-anchor="middle"></text>
+${hand('h',9,29,5.6)}${hand('m',10,13,4.6)}
+<g class="ks"><path d="M60 72V9.5" /><circle cx="60" cy="72.5" r="2.1"/></g>
+<circle class="kc0" cx="60" cy="60" r="3.3"/><circle class="kc1" cx="60" cy="60" r="1.4"/></svg>`;}
+/* sd: the red sweep hand, in degrees (one turn per minute of replay) */
+function pbClockSet(el,m,sd){if(!el)return;if(m==null||!isFinite(m)){el.hidden=true;return;}el.hidden=false;el.setAttribute('aria-valuetext',pbClock(m));
+  const a=pbHands(m),h=el.querySelector('.kh'),n=el.querySelector('.km'),x=el.querySelector('.ks');
+  if(h)h.setAttribute('transform',`rotate(${a.h.toFixed(2)} 60 60)`);if(n)n.setAttribute('transform',`rotate(${a.m.toFixed(2)} 60 60)`);
+  if(x&&sd!=null)x.setAttribute('transform',`rotate(${(sd%360).toFixed(2)} 60 60)`);
+  el.classList.toggle('night',pbNight(m));}
+/* fetch the walking legs in order; each one found replaces its curve while the replay runs */
 function playWalks(P,done){const todo=P.segs.filter(s=>s.walk&&!s.real);
-  return Promise.all(todo.map(s=>walkFetch(T.places[s.from],T.places[s.to]).then(w=>{if(w){segLine(s,w);s.real=true;if(done)done(s);}})));}
+  return Promise.all(todo.map(s=>walkFetch(T.places[s.from],T.places[s.to],s.pf).then(w=>{if(w){segLine(s,w);s.real=true;if(done)done(s);}})));}
 
-/* the day as segments: a stay at each place, then the way to the next. ms: where the segment starts on screen */
-function playPlan(di){
+/* one day as segments: a stay at each place, then the way to the next. ms: where the segment starts on screen.
+   sc: screen time scale (the whole trip plays each day a little quicker) */
+function playPlan(di,sc=1){
   const d=T.days[di];if(!d)return null;const S=d.stops;let pl=null,guess=false;try{pl=planDay(d);}catch(e){}
   /* a day with no time at all plays on the times "fill times" would give it, shown as about */
   if(!pl||S.every((_,i)=>pl.A[i]==null&&pl.E[i]==null)){try{pl=planDay(d,undefined,true);guess=true;}catch(e){}}
@@ -7008,11 +7096,48 @@ function playPlan(di){
     const info=legInfo(d,i),long=!!(info&&info.long),a1=A[j]??E[j]??null;
     let min=e!=null&&a1!=null&&a1>e?a1-e:null;if(min==null&&info){try{min=wayEst(d,i,info);}catch(_){}}
     const gd=Math.round(Math.min(5200,Math.max(1100,700+380*Math.sqrt(min||km(p,q)*4))));
-    const mode=info?mainMode(info):'route',walk=mode==='walk'&&!long&&walkOK(p,q),w=walk&&walkGet(p,q);
-    segs.push(segLine({k:'go',i,j,from:S[i].place,to:S[j].place,long,mode,walk,real:!!w,min,t0:e,t1:a1,ms,dur:gd},w||arc(p,q,long?.2:.16)));ms+=gd;
+    const mode=info?mainMode(info):'route',pf=roadPf(mode),walk=!!pf&&(pf==='car'||!long)&&walkOK(p,q,pf),w=walk&&walkGet(p,q,pf);
+    segs.push(segLine({k:'go',i,j,from:S[i].place,to:S[j].place,long,mode,walk,pf,real:!!w,min,t0:e,t1:a1,ms,dur:gd},w||arc(p,q,long?.2:.16)));ms+=gd;
   });
+  ms=playPlanFix(d,di,segs,guess,sc);
   return {di,segs,total:ms,guess,sig:JSON.stringify(S)};
 }
+/* the whole trip: every day one after another. Clock minutes run on across days (day n adds n × 1440), so the hands
+   spin through each night. Between days the dot sleeps where the day ended, or travels on to where the next one starts. */
+/* screen time: each day a little quicker than on its own, and a long trip quicker still, to about a minute and a half (not under half speed) */
+function playTripSc(){let raw=0;T.days.forEach((d,di)=>{const P=playPlan(di);if(P)raw+=P.total;});return Math.max(.5,Math.min(.8,90000/Math.max(1,raw)));}
+function playPlanAll(){
+  const segs=[],sc=playTripSc();let guess=false,prev=null,n=0;
+  T.days.forEach((d,di)=>{
+    const P=playPlan(di,sc);if(!P)return;n++;
+    const off=1440*di;P.segs.forEach(s=>{if(s.t0!=null)s.t0+=off;if(s.t1!=null)s.t1+=off;});
+    const first=P.segs[0];
+    if(prev){const a=T.places[prev.id],b=T.places[first.id],t0=prev.t1??prev.t0,t1=first.t0??first.t1;
+      /* a day ending and the next starting at the same place shows it once, briefly */
+      prev.dur=Math.min(prev.dur,500);first.dur=Math.min(first.dur,500);
+      if(prev.id===first.id||(a.lat===b.lat&&a.lng===b.lng))segs.push({k:'stay',night:true,di,id:first.id,t0,t1,dur:1700,meals:[],guess:P.guess});
+      else{const long=km(a,b)>LONG_KM,dur=Math.min(4200,Math.max(1400,900+300*Math.sqrt(km(a,b)*4)));
+        segs.push(segLine({k:'go',night:true,di,from:prev.id,to:first.id,long,mode:'route',walk:false,real:false,min:null,t0,t1,dur:Math.round(dur*sc/.8),guess:P.guess},arc(a,b,long?.2:.16)));}}
+    segs.push(...P.segs);guess=guess||P.guess;prev=P.segs[P.segs.length-1];
+  });
+  if(!segs.length)return null;
+  let ms=0;segs.forEach(s=>{s.ms=ms;ms+=s.dur;});
+  return {di:'all',segs,total:ms,guess,days:n,sig:JSON.stringify(T.days.map(d=>d.stops))};
+}
+/* after the plan: which day each segment is on, times written on the rides, the screen time scale and where each starts */
+function playPlanFix(d,di,segs,guess,sc){
+  segs.forEach((s,k)=>{s.di=di;s.guess=guess;if(s.k!=='go')return;
+    /* times written on the ride itself ("17:14–18:41 train") win: the clock turns through the ride, not the stop before */
+    const rs=legParts(d.stops[s.i].leg).map(x=>x.match(RANGE)).filter(Boolean);if(!rs.length)return;
+    let t0=mins(normTime(rs[0][1])),t1=mins(normTime(rs[rs.length-1][2]));if(t0==null||t1==null)return;
+    if(s.t0!=null)while(t0<s.t0-720)t0+=1440;if(t1<t0)t1+=1440;
+    if(s.t0===t0&&s.t1===t1)return;s.t0=t0;s.t1=t1;s.min=t1-t0||s.min;
+    s.dur=Math.round(Math.min(5200,Math.max(1100,700+380*Math.sqrt(s.min||km(T.places[s.from],T.places[s.to])*4))));
+    const st=segs[k-1];if(st&&st.k==='stay'&&st.t0!=null&&st.t0<=t0)st.t1=t0;});
+  let ms=0;segs.forEach(s=>{s.dur=Math.round(s.dur*sc);s.ms=ms;ms+=s.dur;});return ms;}
+const playOf=di=>di==='all'?playPlanAll():playPlan(di);
+/* can it play: two places or more, on one day or across the trip */
+function playable(di){return di==='all'?T.days.reduce((a,d)=>a+realStops(d).length,0)>1:!!(T.days[di]&&realStops(T.days[di]).length>1);}
 const pbEase=f=>f<.5?2*f*f:1-2*(1-f)*(1-f);
 /* where the dot is at ms: the segment, how far into it, the position on the map and the clock */
 function playState(P,ms){
@@ -7021,132 +7146,367 @@ function playState(P,ms){
   let ll,clock=null;
   if(s.k==='stay'){const p=T.places[s.id];ll=L.latLng(p.lat,p.lng);clock=s.t0!=null&&s.t1!=null?s.t0+(s.t1-s.t0)*f:s.t0??s.t1;}
   else{ll=lineAt(s,g).ll;
-    clock=s.t0!=null&&s.t1!=null?s.t0+(s.t1-s.t0)*g:null;}
+    /* a ride with a start and a length but no written arrival still turns the clock */
+    const t1=s.t1??(s.t0!=null&&s.min?s.t0+s.min:null);
+    clock=s.t0!=null&&t1!=null&&t1>=s.t0?s.t0+(t1-s.t0)*g:s.t0;}
+  /* no time here: the last time before it, so the clock stands still instead of vanishing */
+  if(clock==null)for(let k=n-1;k>=0;k--){const v=segs[k].t1??segs[k].t0;if(v!=null){clock=v;break;}}
   return {n,s,f,g,ll,clock};
 }
-/* the way already gone, up to the dot */
-function playPath(P,st){const o=[];for(let k=0;k<st.n;k++){const s=P.segs[k];if(s.k==='go')o.push(...s.line);}
-  if(st.s.k==='go'){o.push(...st.s.line.slice(0,lineAt(st.s,st.g).k+1),st.ll);}else o.push(st.ll);return o;}
+/* the way already gone, up to the dot, per day (the whole trip draws each day in its colour) */
+function playRuns(P,st){const o=new Map(),add=(di,pts)=>{if(!o.has(di))o.set(di,[]);o.get(di).push(...pts);};
+  for(let k=0;k<st.n;k++){const s=P.segs[k];if(s.k==='go')add(s.di,s.line);}
+  if(st.s.k==='go')add(st.s.di,[...st.s.line.slice(0,lineAt(st.s,st.g).k+1),st.ll]);else add(st.s.di,[st.ll]);
+  return o;}
+function playPath(P,st){return [...playRuns(P,st).values()].flat();}
 function playCap(P,st){const s=st.s,nm=id=>T.places[id]?T.places[id].name:'';
-  if(s.k==='stay')return {head:nm(s.id),sub:[s.meals.join(tr('、',', ')),s.t0!=null&&s.t1!=null&&s.t1>s.t0?fmtHM(Math.round(s.t1-s.t0)):''].filter(Boolean).join(' · ')};
+  if(s.k==='stay'){if(s.night)return {head:nm(s.id),sub:tr('过夜','Overnight')};
+    return {head:nm(s.id),sub:[s.meals.join(tr('、',', ')),s.t0!=null&&s.t1!=null&&s.t1>s.t0?fmtHM(Math.round(s.t1-s.t0)):''].filter(Boolean).join(' · ')};}
   return {head:`${modeName(s.mode)?modeName(s.mode)+' ':''}→ ${nm(s.to)}`,sub:s.min?tr('约 ','~')+fmtHM(Math.round(s.min)):''};}
 function playFirstDay(){const ok=i=>realStops(T.days[i]).length>1;
   const td=todayIdx();if(td!=null&&ok(td))return td;
   for(let i=0;i<T.days.length;i++)if(ok(i))return i;return null;}
-function playFit(){if(!map||!playP)return;const pts=[];playP.segs.forEach(s=>{if(s.k==='stay'){const p=T.places[s.id];pts.push([p.lat,p.lng]);}else if(!s.long)pts.push(...s.line);else pts.push(s.line[0],s.line[s.line.length-1]);});
+function playPts(P){const pts=[];P.segs.forEach(s=>{if(s.k==='stay'){const p=T.places[s.id];pts.push(L.latLng(p.lat,p.lng));}else if(!s.long)pts.push(...s.line);else pts.push(s.line[0],s.line[s.line.length-1]);});return pts;}
+function playFit(){if(!map||!playP)return;const pts=playPts(playP);pbShot=null;
   if(pts.length)map.fitBounds(L.latLngBounds(pts),{...fitPad(),maxZoom:16,animate:true});}
+
+/* ---- the camera: still while the dot moves, moving only between legs ----
+   Tian: moving and zooming the map every frame made the base map flicker. So the map holds still while the dot travels a
+   leg, framed so the whole leg is in view; partway into each stop it glides (an animated zoom, or flyTo for a big jump,
+   both keep the old tiles on screen) to frame the next leg. A short walk is framed close, a flight or a cross-city ride far. */
+const PB_ZMAX=16;
+/* the part of the map not under the panel, the sheet, the replay bar or the clock (read only when the shot changes) */
+function playPad(){const sz=map.getSize(),p=fitPad();let a=p.paddingTopLeft,b=p.paddingBottomRight;
+  const m=map.getContainer().getBoundingClientRect(),o=[];
+  ['#playHint','#playClk'].forEach(k=>{const h=$(k);if(h&&!h.hidden){const q=h.getBoundingClientRect();if(q.height)o.push({top:q.top-m.top,bottom:q.bottom-m.top});}});
+  o.forEach(r=>{if(r.top>sz.y/2)b=[b[0],Math.max(b[1],sz.y-r.top+16)];else a=[a[0],Math.max(a[1],r.bottom+16)];});
+  return {paddingTopLeft:a,paddingBottomRight:b};}
+/* which leg to frame now: the one under way; at a stop the one before until 40 % in, then the next one */
+function playShot(P,st){const s=st.s;
+  if(s.k==='go')return st.n;
+  const nx=P.segs[st.n+1];if(st.f>=.4&&nx&&nx.k==='go')return st.n+1;
+  for(let k=st.n-1;k>=0;k--)if(P.segs[k].k==='go')return k;
+  return nx&&nx.k==='go'?st.n+1:null;}
+function playShotBounds(P,k){const s=P.segs[k],f=T.places[s.from],t=T.places[s.to];
+  return L.latLngBounds([...s.line,L.latLng(f.lat,f.lng),L.latLng(t.lat,t.lng)]);}
+/* pbMoving: when the camera started gliding; the replay waits for it, so a leg never runs while the map is still moving */
+let pbShot=null,pbMoving=0;
+function playCamStep(st,dt,snap){
+  if(!map||!playP)return;if(performance.now()<playHold){pbShot=null;return;}
+  const k=playShot(playP,st);if(k==null||(k===pbShot&&!snap))return;pbShot=k;
+  const bd=playShotBounds(playP,k),pad=playPad(),t=map._getBoundsCenterZoom(bd,{...pad,maxZoom:PB_ZMAX}),z0=map.getZoom();
+  if(Math.abs(t.zoom-z0)<.05&&map.latLngToContainerPoint(t.center).distanceTo(map.latLngToContainerPoint(map.getCenter()))<3)return;
+  if(snap){map.setView(t.center,t.zoom,{animate:false});return;}
+  pbMoving=performance.now();map.once('moveend',()=>{pbMoving=0;});
+  /* a few zoom levels: Leaflet's animated zoom; further: flyTo, which zooms out and back in over the way */
+  if(Math.abs(t.zoom-z0)<=2.5)map.setView(t.center,t.zoom,{animate:true,duration:.9});
+  else map.flyTo(t.center,t.zoom,{duration:1.2});
+}
+/* the person moves the map: the camera lets go for 3 s, then frames the leg again */
+function playLetGo(){if(playMode&&playRun)playHold=performance.now()+3000;}
+['pointerdown','wheel','touchstart'].forEach(ev=>$('#map').addEventListener(ev,e=>{if(e.target.closest&&e.target.closest('.pick-hint'))return;playLetGo();},{passive:true,capture:true}));
+
 function playLoad(di,go){
-  const P=playPlan(di);
-  if(!P||P.segs.length<2){toast(tr('这一天不到两站','This day has fewer than two places'),null,null,'err');setPlay(false);return;}
-  playP=P;playDi=di;playT=0;playSeg=-1;playRun=false;cancelAnimationFrame(playRaf);
-  if(!playLayer)playLayer=L.layerGroup().addTo(map);playLayer.clearLayers();
+  const P=playOf(di);
+  if(!P||P.segs.length<2){toast(di==='all'?tr('行程里不到两站','The trip has fewer than two places'):tr('这一天不到两站','This day has fewer than two places'),null,null,'err');setPlay(false);return;}
+  playP=P;playDi=di;playT=0;playSeg=-1;playRun=false;pbShot=null;pbMoving=0;playNow=null;cancelAnimationFrame(playRaf);
+  if(!playLayer)playLayer=L.layerGroup().addTo(map);playLayer.clearLayers();playTrails={};
   /* the dot rides above the place names */
   if(!map.getPane('pbPane')){const pn=map.createPane('pbPane');pn.style.zIndex=660;pn.style.pointerEvents='none';}
-  playTrail=L.polyline([],{className:'pb-trail '+dcls(di),interactive:false}).addTo(playLayer);
   playDot=L.marker(playState(P,0).ll,{icon:L.divIcon({className:'mkw pb-w',html:'',iconSize:[0,0]}),interactive:false,keyboard:false,pane:'pbPane'}).addTo(playLayer);
   playFit();playFrame();playSync();
   playWalks(P,()=>{if(playP!==P)return;playSeg=-1;playFrame();});
   if(go)setTimeout(()=>{if(playMode&&playP===P&&!playRun)playToggle(true);},650);
 }
-function playFrame(){
-  if(!playP||!playDot)return;const st=playState(playP,playT),s=st.s;
-  playDot.setLatLng(st.ll);playTrail.setLatLngs(playPath(playP,st));
+function playTrail(di){if(!playTrails[di])playTrails[di]=L.polyline([],{className:'pb-trail '+dcls(di),interactive:false}).addTo(playLayer);return playTrails[di];}
+/* the big clock keeps clear of the replay bar and the history panel: it steps down below whatever it would cover */
+function pbPlace(){const c=$('#playClk'),hb=$('#playHint');if(!c||c.hidden)return;c.style.top='';hb.style.width=hb.style.left='';if(mob.matches)return;
+  /* the history panel sits above the bar: narrow the bar (or slide it left) so its buttons stay in reach */
+  if(histEl){const m=$('#mapwrap').getBoundingClientRect(),hr=histEl.getBoundingClientRect(),r=hb.getBoundingClientRect(),edge=hr.left-12;
+    if(r.right>edge&&r.top<hr.bottom&&r.bottom>hr.top){const cx=m.left+m.width/2,half=edge-cx;
+      if(half*2>=380)hb.style.width=Math.round(half*2)+'px';else{hb.style.width='380px';hb.style.left=Math.round(edge-m.left-190)+'px';}}}
+  const m=$('#mapwrap').getBoundingClientRect(),cr=c.getBoundingClientRect();let top=0;
+  [$('#playHint'),histEl].forEach(el=>{if(!el||el.hidden)return;const r=el.getBoundingClientRect();
+    if(r.height&&r.left<cr.right+8&&r.right>cr.left-8&&r.top<cr.bottom+8&&r.bottom>cr.top-8)top=Math.max(top,r.bottom-m.top+12);});
+  if(top)c.style.top=top+'px';}
+let pbPlaceAt=0;
+function playFrame(dt){if(performance.now()-pbPlaceAt>400){pbPlaceAt=performance.now();pbPlace();}
+  if(!playP||!playDot)return;const st=playState(playP,playT),s=st.s,trip=playP.di==='all';
+  playDot.setLatLng(st.ll);
+  const runs=playRuns(playP,st);Object.keys(playTrails).forEach(k=>{if(!runs.has(+k))playTrails[k].setLatLngs([]);});
+  runs.forEach((pts,di)=>playTrail(di).setLatLngs(pts));
   if(st.n!==playSeg){playSeg=st.n;const el=playDot.getElement();
-    if(el)el.innerHTML=`<div class="pb-dot${s.k==='stay'?' at':''}" style="--c:${dvar(playDi)}">${s.k==='go'?MODE_ICON[s.mode]||MODE_ICON.route:''}</div>`;
-    hlMarker(s.k==='stay'?s.id:null);if(s.k==='stay')syncListTo(s.id);}
-  const c=playCap(playP,st),ck=(playP.guess&&st.clock!=null?'~':'')+pbClock(st.clock);
-  $('#playN').innerHTML=`<b>${ck?`<span class="pb-ck">${ck}</span>`:''}${esc(c.head)}</b>${c.sub?`<small>${esc(c.sub)}</small>`:''}`;
+    if(el)el.innerHTML=`<div class="pb-dot${s.k==='stay'?' at':''}" style="--c:${dvar(s.di)}">${s.k==='go'?MODE_ICON[s.mode]||MODE_ICON.route:''}</div>`;
+    hlMarker(s.k==='stay'?s.id:null);if(s.k==='stay'&&!s.night)syncListTo(s.id);}
+  if(trip&&playNow!==s.di){playNow=s.di;playChip();}
+  const c=playCap(playP,st),ck=(s.guess&&st.clock!=null?'~':'')+pbClock(st.clock),dl=trip?`<span class="pb-day" style="--c:${dvar(s.di)}">${esc(dayName(T.days[s.di],s.di))}</span>`:'';
+  $('#playN').innerHTML=`<b>${ck?`<span class="pb-ck">${ck}</span>`:''}${esc(c.head)}</b>${c.sub||dl?`<small>${dl}${esc(c.sub)}</small>`:''}`;
+  pbClockSet($('#playClk'),st.clock,playT/1000*6);{const dw=$('#playClk .kdw'),t=T.days[s.di].date||String(s.di+1);if(dw&&dw.textContent!==t)dw.textContent=t;}$('#playClk').classList.toggle('gs',!!s.guess);
   $('#playPos').value=Math.round(playT/playP.total*1000);
-  /* keep the dot in sight: pan when it nears the edge, at most every 700 ms */
-  if(map&&playRun&&Date.now()-playPan>700){const sz=map.getSize(),pt=map.latLngToContainerPoint(st.ll),pad=fitPad(),m0=pad.paddingTopLeft,m1=pad.paddingBottomRight;
-    if(pt.x<m0[0]||pt.y<m0[1]||pt.x>sz.x-m1[0]||pt.y>sz.y-m1[1]){playPan=Date.now();map.panTo(st.ll,{animate:true,duration:.6});}}
+  /* the camera: eases after the dot while playing; jumps with it when the bar is dragged */
+  if(map&&(playRun||dt==='snap'))playCamStep(st,typeof dt==='number'?dt:16,dt==='snap');
 }
+/* the whole trip: the day being played is marked in the day row */
+function playChip(){const box=$('#chips');if(!box)return;box.querySelectorAll('.chip.pb-now').forEach(c=>c.classList.remove('pb-now'));
+  if(!playP||playP.di!=='all'||playNow==null)return;const c=box.querySelector(`.chip[data-v="${playNow}"]`);if(!c)return;c.classList.add('pb-now');
+  const l=c.offsetLeft-box.offsetLeft,r=l+c.offsetWidth;if(l<box.scrollLeft||r>box.scrollLeft+box.clientWidth)box.scrollTo({left:l-box.clientWidth/2+c.offsetWidth/2,behavior:'smooth'});}
 function playTick(now){
   if(!playRun)return;const dt=playLast?Math.min(100,now-playLast):16;playLast=now;
-  playT=Math.min(playP.total,playT+dt);playFrame();
-  if(playT>=playP.total){playRun=false;playSync();return;}
+  /* the camera is gliding to the next leg: hold the replay until it is there (at most 2 s) */
+  if(pbMoving&&performance.now()-pbMoving>2000)pbMoving=0;
+  if(!pbMoving)playT=Math.min(playP.total,playT+dt);playFrame(dt);
+  if(playT>=playP.total){playRun=false;playSync();setTimeout(()=>{if(playMode&&!playRun&&playT>=playP.total)playFit();},900);return;}
   playRaf=requestAnimationFrame(playTick);}
 function playToggle(on){if(!playP)return;on=on??!playRun;if(on&&playT>=playP.total)playT=0;
-  playRun=on;playLast=0;cancelAnimationFrame(playRaf);if(on)playRaf=requestAnimationFrame(playTick);playSync();}
+  playRun=on;playLast=0;playHold=0;cancelAnimationFrame(playRaf);if(on)playRaf=requestAnimationFrame(playTick);playSync();}
 function playSync(){const b=$('#playGo');if(!b)return;const end=playP&&playT>=playP.total;
   b.innerHTML=playRun?PB_PAUSE:end?PB_AGAIN:PB_PLAY;const l=playRun?tr('暂停','Pause'):end?tr('重新播放','Play again'):tr('播放','Play');b.title=l;b.setAttribute('aria-label',l);
+  const tp=$('#tripPlay');if(tp)tp.setAttribute('aria-pressed',playMode&&playDi==='all');
   ringPlace();}
-/* the day on screen changed (day chips) or the day was edited while playing */
+/* the day on screen changed (day chips) or the trip was edited while playing */
 function playCheck(){if(!playMode)return;
-  if(typeof activeDay!=='number'){setPlay(false);return;}
-  if(activeDay!==playDi){playLoad(activeDay,true);return;}
-  if(playP&&T.days[playDi]&&JSON.stringify(T.days[playDi].stops)!==playP.sig){const f=playT/playP.total,P=playPlan(playDi);
-    if(!P||P.segs.length<2){setPlay(false);return;}playP=P;playT=f*P.total;playSeg=-1;playFrame();}}
+  const want=activeDay==null?'all':typeof activeDay==='number'?activeDay:null;
+  if(want==null){setPlay(false);return;}
+  if(want!==playDi){playLoad(want,true);return;}
+  if(playP){const sig=want==='all'?JSON.stringify(T.days.map(d=>d.stops)):T.days[playDi]?JSON.stringify(T.days[playDi].stops):'';
+    if(sig!==playP.sig){const f=playT/playP.total,P=playOf(playDi);
+      if(!P||P.segs.length<2){setPlay(false);return;}playP=P;playT=f*P.total;playSeg=-1;playNow=null;playFrame();}}
+  playChip();}
+/* di: a day, 'all' for the whole trip; none: the day on screen, or the whole trip when all days are shown */
 function setPlay(on,di){
   if(on){
-    const d=di??(typeof activeDay==='number'?activeDay:playFirstDay());
-    if(d==null||!T.days[d]){toast(tr('没有能回放的一天','No day to replay'),null,null,'err');return;}
+    const d=di??(typeof activeDay==='number'?activeDay:activeDay==null&&playable('all')?'all':playFirstDay());
+    if(d==null||(d!=='all'&&!T.days[d])){toast(tr('没有能回放的一天','No day to replay'),null,null,'err');return;}
     if(pickMode)setPick(false);if(moveMode)setMove(false);if(linkMode)setLink(false);offTools('play');clearPreview();if(mob.matches)setSheet('peek');
-    playMode=true;playDi=d;$('#playBtn').setAttribute('aria-pressed',true);$('#playHint').hidden=false;$('#map').classList.add('playing');
-    if(activeDay!==d)setDay(d);playLoad(d,true);return;}
-  playMode=false;playRun=false;cancelAnimationFrame(playRaf);playP=null;playDi=null;playDot=null;playTrail=null;
-  if(playLayer)playLayer.clearLayers();hlMarker(null);
-  $('#playBtn').setAttribute('aria-pressed',false);$('#playHint').hidden=true;$('#map').classList.remove('playing');ringPlace();
+    playMode=true;playDi=d;$('#playBtn').setAttribute('aria-pressed',true);$('#playHint').hidden=false;$('#playClk').hidden=false;pbPlaceAt=0;$('#map').classList.add('playing');
+    const want=d==='all'?null:d;if(activeDay!==want)setDay(want);playLoad(d,true);return;}
+  playMode=false;playRun=false;cancelAnimationFrame(playRaf);playP=null;playDi=null;playDot=null;playTrails={};pbShot=null;playNow=null;
+  if(playLayer)playLayer.clearLayers();hlMarker(null);playChip();
+  $('#playBtn').setAttribute('aria-pressed',false);$('#playHint').hidden=true;$('#playClk').hidden=true;$('#map').classList.remove('playing');
+  const tp=$('#tripPlay');if(tp)tp.setAttribute('aria-pressed',false);ringPlace();
 }
 $('#playBtn').onclick=()=>setPlay(!playMode);
 $('#playDone').onclick=()=>setPlay(false);
 $('#playGo').onclick=()=>playToggle();
-$('#playPos').addEventListener('input',e=>{if(!playP)return;playT=e.target.value/1000*playP.total;playFrame();if(!playRun)playSync();});
+$('#playPos').addEventListener('input',e=>{if(!playP)return;playT=e.target.value/1000*playP.total;playHold=0;playFrame('snap');if(!playRun)playSync();});
 $('#playRec').onclick=()=>{if(playDi==null)return;const di=playDi;playToggle(false);playVideo(di);};
+$('#playClk').innerHTML=pbFace();
+/* where the replay is when the clock shows m: the first moment it reaches m (sampled every 40 ms, kept with the plan) */
+function playAtClock(P,m){if(!P.ck){P.ck=[];for(let t=0;t<=P.total+39;t+=40)P.ck.push(playState(P,Math.min(t,P.total)).clock);}
+  const c=P.ck;for(let k=0;k<c.length;k++)if(c[k]!=null&&c[k]>=m)return Math.min(P.total,k*40);return P.total;}
+function playClockRange(P){playAtClock(P,0);const v=P.ck.filter(x=>x!=null);return v.length?[Math.min(...v),Math.max(...v)]:null;}
+/* turning the clock: the hour hand follows the finger, one turn = 12 hours */
+{const el=$('#playClk');let drag=null;
+  const ang=e=>{const r=el.getBoundingClientRect();return Math.atan2(e.clientX-(r.left+r.width/2),-(e.clientY-(r.top+r.height/2)))*180/Math.PI;};
+  const go=m=>{const P=playP,rg=P&&playClockRange(P);if(!rg)return;m=Math.max(rg[0],Math.min(rg[1],m));playT=playAtClock(P,m);playHold=0;playFrame('snap');playSync();};
+  el.addEventListener('pointerdown',e=>{if(!playP)return;const st=playState(playP,playT);if(st.clock==null)return;e.preventDefault();el.setPointerCapture(e.pointerId);
+    playToggle(false);drag={a:ang(e),m:st.clock};el.classList.add('drag');});
+  el.addEventListener('pointermove',e=>{if(!drag)return;const a=ang(e);let d=a-drag.a;if(d>180)d-=360;if(d<-180)d+=360;drag.a=a;drag.m+=d*2;go(drag.m);});
+  const end=()=>{if(!drag)return;drag=null;el.classList.remove('drag');};
+  el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);
+  el.addEventListener('keydown',e=>{if(!playP)return;const k={ArrowRight:15,ArrowUp:15,ArrowLeft:-15,ArrowDown:-15,PageUp:60,PageDown:-60}[e.key];if(!k)return;e.preventDefault();
+    const st=playState(playP,playT);if(st.clock==null)return;playToggle(false);go(st.clock+k+(k>0?.5:-.5));});}
+/* the play button beside the trip's title: the whole trip */
+function tripPlayBtn(){if(!playable('all'))return '';const on=playMode&&playDi==='all',l=tr('回放整个旅程','Replay the whole trip');
+  return `<button type="button" class="ibtn ttl-play" id="tripPlay" aria-pressed="${on}" aria-label="${l}" data-tt="${l}"><svg class="ico" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></svg></button>`;}
 
-/* the replay as a video: the share image's map of the day, the dot, the clock and what is happening, 1080 × 1350 */
+/* the same clock face on a canvas, for the video; sd: the red sweep hand in degrees */
+function pbDrawClock(ctx,cx,cy,r,m,date,sd){const nt=pbNight(m),a=pbHands(m),k=r/60,ink=nt?'#C9D6E6':'#28303D';
+  const disc=(rr,f)=>{ctx.fillStyle=f;ctx.beginPath();ctx.arc(cx,cy,rr*k,0,7);ctx.fill();};
+  ctx.save();ctx.shadowColor='rgba(0,0,0,.3)';ctx.shadowBlur=18*k;ctx.shadowOffsetY=6*k;
+  {const g=ctx.createLinearGradient(cx-r,cy-r,cx+r,cy+r);[[0,'#5A5F67'],[.45,'#1C1F24'],[.7,'#2E3238'],[1,'#0E1013']].forEach(([o,c])=>g.addColorStop(o,c));disc(59.5,g);}ctx.restore();
+  {const g=ctx.createRadialGradient(cx,cy-r*.12,0,cx,cy-r*.12,r*.84);(nt?[[0,'#202A3B'],[1,'#0C111A']]:[[0,'#F7F4EC'],[1,'#E3DDCF']]).forEach(([o,c])=>g.addColorStop(o,c));disc(55.4,g);}
+  const at=(rr,t)=>[cx+Math.sin(t)*rr*k,cy-Math.cos(t)*rr*k];ctx.lineCap='round';
+  for(let i=0;i<60;i++){const t=i*Math.PI/30,q=i%5===0;ctx.strokeStyle=nt?(q?'#5B6880':'#3C475B'):(q?'#8A8272':'#B7AF9F');ctx.lineWidth=(q?1.2:.8)*k;ctx.beginPath();ctx.moveTo(...at(53,t));ctx.lineTo(...at(q?49.4:50.6,t));ctx.stroke();}
+  for(let i=0;i<12;i++){const q=i%3===0,w=q?3.8:3.2,len=i===0?12:q?9.5:7.5;ctx.save();ctx.translate(cx,cy);ctx.rotate(i*Math.PI/6);ctx.fillStyle=nt?'#DCE8F5':'#28303D';rr(ctx,-w/2*k,-47.5*k,w*k,len*k,w/2*k);ctx.fill();ctx.restore();}
+  if(date){ctx.fillStyle=nt?'#7F8CA3':'#7A7262';ctx.font=pfont(600,8*k);ctx.textAlign='center';ctx.fillText(date,cx,cy+24.5*k);ctx.textAlign='left';}
+  const hand=(deg,stem,tip,w)=>{ctx.save();ctx.translate(cx,cy);ctx.rotate(deg*Math.PI/180);ctx.shadowColor='rgba(0,0,0,.3)';ctx.shadowBlur=1*k;ctx.shadowOffsetY=1.2*k;
+    ctx.fillStyle=ink;rr(ctx,-.8*k,-stem*k,1.6*k,(stem+5)*k,.8*k);ctx.fill();
+    ctx.fillStyle=nt?'#CFF3DA':'#fff';ctx.strokeStyle=ink;ctx.lineWidth=1.3*k;rr(ctx,-w/2*k,-(60-tip)*k,w*k,(60-stem-tip+w/2)*k,w/2*k);ctx.fill();ctx.stroke();ctx.restore();};
+  hand(a.h,9,29,5.6);hand(a.m,10,13,4.6);
+  if(sd!=null){ctx.save();ctx.translate(cx,cy);ctx.rotate(sd*Math.PI/180);ctx.strokeStyle='#E0442F';ctx.lineWidth=.9*k;ctx.beginPath();ctx.moveTo(0,12*k);ctx.lineTo(0,-50.5*k);ctx.stroke();ctx.fillStyle='#E0442F';ctx.beginPath();ctx.arc(0,12.5*k,2.1*k,0,7);ctx.fill();ctx.restore();}
+  disc(3.3,ink);disc(1.4,'#E0442F');}
+/* ---- the replay as a video, 1080 × 1350 ----
+   Built like a film: the whole day (or trip) first, then the camera glides in to frame the first leg; the dot travels
+   each leg while the camera holds still, and at each stop the camera flies on to frame the next leg (the van Wijk
+   "zoom out, move, zoom in" path Leaflet's flyTo uses); at the end it pulls back to the whole map and rests there.
+   The map is drawn from tiles fetched before recording starts (every zoom the camera passes through), so no frame
+   waits on the network; a tile not there is stood in for by its parent, scaled up. Recorded in real time. */
 const PB_MIME=()=>window.MediaRecorder&&MediaRecorder.isTypeSupported?['video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm'].find(t=>MediaRecorder.isTypeSupported(t)):null;
 let pbRec=null,pbBlob=null;
+const VID={W:1080,H:1350,MX:40,MY:190,R:28,INTRO:1300,OUTRO:2000,HOLD:500};
+VID.MW=VID.W-2*VID.MX;VID.MH=VID.H-VID.MY-40;
+/* the camera's views ({z, cx, cy}, cx and cy in zoom-0 pixels) for the whole plan and for each leg */
+/* the caption at the foot of the map takes ~140 px: frame in the space above it */
+function vidView(pts,pad=110){const h=VID.MH-140,v=posterView(pts.length?pts:[{lat:0,lng:0}],VID.MW,h,h,pad),z=Math.min(v.z,16);return {z,cx:v.cx,cy:v.cy+70/2**z};}
+function vidShots(P){const all=[];P.segs.forEach(s=>{if(s.k==='stay')all.push(T.places[s.id]);else all.push(...(s.long?[s.line[0],s.line[s.line.length-1]]:s.line));});
+  const over=vidView(all,90),shots={};
+  P.segs.forEach((s,k)=>{if(s.k!=='go')return;shots[k]=vidView([...s.line,T.places[s.from],T.places[s.to]]);});
+  return {over,shots};}
+/* the film: pieces of replay (the plan's own ms, camera still) and camera moves (replay still) */
+function vidCut(P){const {over,shots}=vidShots(P),parts=[];let cur=over;
+  const move=(B,d)=>{if(!B||(Math.abs(B.z-cur.z)<.02&&Math.hypot(B.cx-cur.cx,B.cy-cur.cy)*2**B.z<2))return;parts.push({k:'cam',A:cur,B,d:d??vidFlyMs(cur,B),ms:parts.length?parts[parts.length-1].ms1??parts[parts.length-1].ms:0});cur=B;};
+  const play=(a,b)=>{if(b>a)parts.push({k:'play',ms:a,ms1:b,d:b-a,v:cur});};
+  parts.push({k:'hold',d:VID.INTRO,v:over,ms:0});
+  P.segs.forEach((s,k)=>{
+    if(s.k==='go'){move(shots[k]);play(s.ms,s.ms+s.dur);return;}
+    const nx=P.segs[k+1],cut=s.ms+s.dur*.4;
+    if(nx&&nx.k==='go'&&shots[k+1]){play(s.ms,cut);move(shots[k+1]);play(cut,s.ms+s.dur);}
+    else play(s.ms,s.ms+s.dur);});
+  parts.push({k:'hold',d:VID.HOLD,v:cur,ms:P.total});move(over,Math.max(1400,vidFlyMs(cur,over)));parts.push({k:'hold',d:VID.OUTRO,v:over,ms:P.total});
+  let t=0;parts.forEach(p=>{p.t=t;t+=p.d;});return {parts,total:t,over};}
+/* van Wijk & Nuij's smooth zoom-and-pan, as in Leaflet's flyTo; f in 0..1 */
+function vidFly(A,B){const w0=Math.max(VID.MW,VID.MH),za=A.z,s0=2**za,ux=(B.cx-A.cx)*s0,uy=(B.cy-A.cy)*s0,u1=Math.hypot(ux,uy)||1e-6,w1=w0*2**(za-B.z),rho=1.42,r2=rho*rho;
+  const sinh=n=>(Math.exp(n)-Math.exp(-n))/2,cosh=n=>(Math.exp(n)+Math.exp(-n))/2,tanh=n=>sinh(n)/cosh(n);
+  const r=i=>{const s1=i?-1:1,s2=i?w1:w0,t1=w1*w1-w0*w0+s1*r2*r2*u1*u1,b1=2*s2*r2*u1,b=t1/b1,sq=Math.sqrt(b*b+1)-b;return sq<1e-9?-18:Math.log(sq);};
+  const r0=r(0),S=(r(1)-r0)/rho,w=s=>w0*(cosh(r0)/cosh(r0+rho*s)),u=s=>w0*(cosh(r0)*tanh(r0+rho*s)-sinh(r0))/r2;
+  return {S,at:f=>{const s=f*S,k=u(s)/u1;return {cx:A.cx+(B.cx-A.cx)*k,cy:A.cy+(B.cy-A.cy)*k,z:za+Math.log2(w0/w(s))};}};}
+function vidFlyMs(A,B){const S=Math.abs(vidFly(A,B).S);return Math.round(Math.max(900,Math.min(3200,700+560*S)));}
+/* gentle at both ends, and never faster than 1.6× the mean: long flights do not whip through the zoom */
+const vidEase=f=>(1-Math.cos(Math.PI*f))/2;
+/* at film time t: the camera view and the replay's ms */
+function vidAt(C,t){const ps=C.parts;let i=ps.length-1;while(i>0&&ps[i].t>t)i--;const p=ps[i],f=Math.max(0,Math.min(1,(t-p.t)/p.d));
+  if(p.k==='cam'){if(!p.fly)p.fly=vidFly(p.A,p.B);const e=vidEase(f),v=p.fly.at(e);if(!isFinite(v.z)||!isFinite(v.cx))return {v:f<.5?p.A:p.B,ms:p.ms};return {v,ms:p.ms};}
+  if(p.k==='hold')return {v:p.v,ms:p.ms};
+  return {v:p.v,ms:p.ms+(p.ms1-p.ms)*f};}
+/* tiles: the zoom drawn is the one nearest the view's, its parent stands in until it is there */
+const vidTz=z=>Math.max(1,Math.min(18,Math.round(z)));
+function vidTileList(v){const tz=vidTz(v.z),s=2**(v.z-tz),n=2**tz,ox=v.cx*n-VID.MW/2/s,oy=v.cy*n-VID.MH/2/s,o=[];
+  for(let tx=Math.floor(ox/256);tx<=Math.floor((ox+VID.MW/s)/256);tx++)for(let ty=Math.floor(oy/256);ty<=Math.floor((oy+VID.MH/s)/256);ty++)if(ty>=0&&ty<n)o.push([tz,tx,ty]);
+  return o;}
+async function vidLoadTiles(C,cache,prog){
+  const want=new Map(),add=v=>vidTileList(v).forEach(([z,x,y])=>{const n=2**z,k=`${z}/${((x%n)+n)%n}/${y}`;if(!want.has(k))want.set(k,[z,((x%n)+n)%n,y]);});
+  C.parts.forEach(p=>{if(p.k==='cam'){for(let f=0;f<=1.0001;f+=.05)add(vidAt(C,p.t+p.d*f).v);}else add(p.v);});
+  const list=[...want.entries()].filter(([k])=>!cache.has(k));let done=0,i=0;
+  const one=async([k,[z,x,y]])=>{const img=baseMode!=='sat'&&cnTileOn(z,x,y)?await cnTile(z,x,y).then(c=>c||loadImgT(tileUrl(z,x,y))):await loadImgT(tileUrl(z,x,y));
+    const ov=baseMode==='sat'?await loadImgT(tileUrl(z,x,y,true)):null;cache.set(k,img?{img,ov}:null);done++;if(prog)prog(done/list.length);};
+  await Promise.all(Array.from({length:8},async()=>{while(i<list.length)await one(list[i++]);}));
+  return want.size;}
+/* how dark the map is at this clock time: dusk 18–20 h, dawn 5–7 h */
+function vidDusk(m){if(m==null)return 0;const h=((m%1440)+1440)%1440/60,e=x=>x<=0?0:x>=1?1:x*x*(3-2*x);return h>=12?e((h-18)/2):1-e((h-5)/2);}
+function vidDrawTiles(ctx,v,cache){const {MX,MY,MW,MH}=VID,tz=vidTz(v.z),s=2**(v.z-tz),n=2**tz,ox=v.cx*n-MW/2/s,oy=v.cy*n-MH/2/s,ts=256*s;
+  vidTileList(v).forEach(([z,x,y])=>{const dx=MX+(x*256-ox)*s,dy=MY+(y*256-oy)*s,wx=((x%n)+n)%n;
+    let t=cache.get(`${z}/${wx}/${y}`),sx=0,sy=0,sw=256;
+    /* not there: a part of a parent tile, scaled up */
+    for(let d=1;!t&&d<=4&&z-d>=1;d++){const px=wx>>d,py=y>>d;t=cache.get(`${z-d}/${px}/${py}`);if(t){sw=256/2**d;sx=(wx-(px<<d))*sw;sy=(y-(py<<d))*sw;}}
+    if(!t)return;ctx.drawImage(t.img,sx,sy,sw,sw,dx,dy,ts+.6,ts+.6);if(t.ov)ctx.drawImage(t.ov,sx,sy,sw,sw,dx,dy,ts+.6,ts+.6);});}
+/* a plain MP4 (H.264) built by hand from encoded frames: plays on phones, in chat apps and on the desktop */
+function mp4Mux(S,desc,W,H,fps){
+  const u32=n=>[n>>>24&255,n>>>16&255,n>>>8&255,n&255],u16=n=>[n>>8&255,n&255],str=x=>[...x].map(c=>c.charCodeAt(0)),z=n=>new Array(n).fill(0);
+  const B=x=>x instanceof Uint8Array?x:Uint8Array.from(x),cat=a=>{const o=new Uint8Array(a.reduce((s,x)=>s+x.length,0));let i=0;for(const x of a){o.set(x,i);i+=x.length;}return o;};
+  const box=(t,...p)=>{const b=cat(p.map(B));return cat([B([...u32(b.length+8),...str(t)]),b]);},full=(t,v,f,...p)=>box(t,[v,...u32(f).slice(1)],...p);
+  const n=S.length,ms=Math.round(n*1000/fps),mx=[...u32(0x10000),...z(12),...u32(0x10000),...z(12),...u32(0x40000000)];
+  const keys=[];S.forEach((x,i)=>{if(x.key)keys.push(i+1);});
+  const ftyp=box('ftyp',str('isom'),u32(512),str('isomiso2avc1mp41')),size=S.reduce((s,x)=>s+x.data.length,0);
+  const stbl=box('stbl',
+    full('stsd',0,0,u32(1),box('avc1',z(6),u16(1),z(16),u16(W),u16(H),u32(0x480000),u32(0x480000),u32(0),u16(1),z(32),u16(24),u16(0xffff),box('avcC',desc))),
+    full('stts',0,0,u32(1),u32(n),u32(1)),full('stss',0,0,u32(keys.length),keys.flatMap(u32)),
+    full('stsz',0,0,u32(0),u32(n),S.flatMap(x=>u32(x.data.length))),full('stsc',0,0,u32(1),u32(1),u32(n),u32(1)),
+    full('stco',0,0,u32(1),u32(ftyp.length+8)));
+  const moov=box('moov',
+    full('mvhd',0,0,u32(0),u32(0),u32(1000),u32(ms),u32(0x10000),u16(0x100),z(10),mx,z(24),u32(2)),
+    box('trak',full('tkhd',0,3,u32(0),u32(0),u32(1),u32(0),u32(ms),z(8),u16(0),u16(0),u16(0),u16(0),mx,u32(W*65536),u32(H*65536)),
+      box('mdia',full('mdhd',0,0,u32(0),u32(0),u32(fps),u32(n),u16(0x55c4),u16(0)),full('hdlr',0,0,u32(0),str('vide'),z(12),str('Itinera'),[0]),
+        box('minf',full('vmhd',0,1,z(8)),box('dinf',full('dref',0,0,u32(1),full('url ',0,1))),stbl))));
+  return new Blob([ftyp,B(u32(size+8)),B(str('mdat')),...S.map(x=>x.data),moov],{type:'video/mp4'});}
+/* the H.264 codec this browser can encode at this size, or null (then the video is recorded live) */
+async function vidCodec(W,H){if(!window.VideoEncoder||!window.VideoFrame)return null;
+  for(const c of ['avc1.640028','avc1.4d0028','avc1.42e028']){try{const cf={codec:c,width:W,height:H,bitrate:8e6,framerate:30,avc:{format:'avc'}};if((await VideoEncoder.isConfigSupported(cf)).supported)return cf;}catch(e){}}
+  return null;}
 async function playVideo(di){
-  const mime=PB_MIME(),cv0=document.createElement('canvas');
-  if(!mime||!cv0.captureStream){toast(tr('这个浏览器不能录视频','This browser cannot record video'),null,null,'err');return;}
-  const P=playPlan(di);if(!P||P.segs.length<2){toast(tr('这一天不到两站','This day has fewer than two places'),null,null,'err');return;}
-  toast(tr('正在准备视频…','Preparing the video…'),null,null,'busy');
+  const cv0=document.createElement('canvas'),codec=await vidCodec(VID.W,VID.H),mime=codec?'video/mp4':PB_MIME();
+  if(!mime||!codec&&!cv0.captureStream){toast(tr('这个浏览器不能录视频','This browser cannot record video'),null,null,'err');return;}
+  const trip=di==='all',P=playOf(di);if(!P||P.segs.length<2){toast(trip?tr('行程里不到两站','The trip has fewer than two places'):tr('这一天不到两站','This day has fewer than two places'),null,null,'err');return;}
+  const busy=x=>toast(tr(`正在准备视频… ${Math.round(x*100)}%`,`Preparing the video… ${Math.round(x*100)}%`),null,null,'busy');busy(0);
   await Promise.race([playWalks(P),new Promise(r=>setTimeout(r,6000))]);
-  const W=1080,H=1350,MX=40,MY=190,MW=W-2*MX,MH=H-MY-40,D=T.days[di],col=POSTER_C[di%7];
-  const fit=[];P.segs.forEach(s=>{if(s.k==='stay')fit.push(T.places[s.id]);else fit.push(...(s.long?[s.line[0],s.line[s.line.length-1]]:s.line));});
-  const v=posterView(fit,MW,MH,MH,110),tl=posterTiles(v);await posterLoad(tl);
-  const base=document.createElement('canvas');base.width=W;base.height=H;const b=base.getContext('2d');
-  b.fillStyle='#F6F5F0';b.fillRect(0,0,W,H);
-  b.fillStyle=POSTER_INK;b.font=pfont(700,46);b.fillText(fitText(b,T.title||'',W-360),MX+8,96);
-  b.fillStyle=POSTER_MUT;b.font=pfont(500,30);b.fillText(fitText(b,[dayName(D,di),D.title].filter(Boolean).join(' · '),W-360),MX+8,146);
-  posterMap(b,MX,MY,v,tl,{days:[di],num:di,labels:true});
-  const C=L.CRS.EPSG3857,n=2**tl.tz,sp=p=>{const q=C.latLngToPoint(L.latLng(p.lat,p.lng),0);return [MX+(q.x*n-tl.ox)*tl.s,MY+(q.y*n-tl.oy)*tl.s];};
-  /* walking legs along the streets, over the curves */
-  b.save();rr(b,MX,MY,MW,MH,24);b.clip();b.lineCap='round';b.lineJoin='round';
-  P.segs.filter(s=>s.real).forEach(s=>{const pts=s.line.map(sp),path=()=>{b.beginPath();pts.forEach((p,k)=>k?b.lineTo(...p):b.moveTo(...p));};b.strokeStyle='rgba(255,255,255,.95)';b.lineWidth=10;path();b.stroke();b.strokeStyle=col;b.lineWidth=5;path();b.stroke();});
-  b.restore();
+  const {W,H,MX,MY,MW,MH,R}=VID,D=trip?null:T.days[di],C=vidCut(P),cache=vidCut.cache||(vidCut.cache=new Map());
+  if(vidCut.cacheBase!==baseMode){cache.clear();vidCut.cacheBase=baseMode;}
+  let shown=0;await vidLoadTiles(C,cache,x=>{if(x-shown>.04){shown=x;busy(x);}});
+  const days=trip?[...new Set(P.segs.map(s=>s.di))]:[di],colOf=d=>POSTER_C[d%7];
+  /* everything to draw, in zoom-0 pixels once */
+  const Cr=L.CRS.EPSG3857,z0=p=>{const q=Cr.latLngToPoint(L.latLng(p.lat,p.lng),0);return [q.x,q.y];};
+  const legs=[];days.forEach(d=>posterLegs(d).forEach(l=>legs.push({d,long:l.long,pts:l.line.map(z0)})));
+  P.segs.forEach(s=>{if(s.k==='go'&&s.night)legs.push({d:s.di,long:s.long,pts:s.line.map(z0)});});
+  const marks=new Map();days.forEach(d=>realStops(T.days[d]).forEach(st=>{const p=T.places[st.place];if(p&&!marks.has(p))marks.set(p,{d,xy:z0(p),id:st.place});}));
+  /* the header, drawn once */
+  const head=document.createElement('canvas');head.width=W;head.height=MY;const h=head.getContext('2d');
+  h.fillStyle='#F6F5F0';h.fillRect(0,0,W,MY);
+  h.fillStyle=POSTER_INK;h.font=pfont(700,46);h.fillText(fitText(h,T.title||'',W-420),MX+8,92);
+  h.fillStyle=POSTER_MUT;h.font=pfont(500,29);h.fillText(fitText(h,trip?(T.dateRange||autoRange(T.days)||''):[dayName(D,di),D.title].filter(Boolean).join(' · '),W-420),MX+8,140);
   cv0.width=W;cv0.height=H;const ctx=cv0.getContext('2d');
-  const frame=ms=>{const st=playState(P,ms),s=st.s,[x,y]=sp(st.ll);
-    ctx.drawImage(base,0,0);
-    ctx.save();rr(ctx,MX,MY,MW,MH,24);ctx.clip();
-    const tr0=playPath(P,st).map(sp);if(tr0.length>1){ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle=POSTER_INK;ctx.globalAlpha=.55;ctx.lineWidth=5;ctx.beginPath();tr0.forEach((p,k)=>k?ctx.lineTo(...p):ctx.moveTo(...p));ctx.stroke();ctx.globalAlpha=1;}
-    if(s.k==='stay'){const r=26+10*Math.sin(Math.min(1,st.f*2)*Math.PI);ctx.fillStyle=col;ctx.globalAlpha=.22;ctx.beginPath();ctx.arc(x,y,r+8,0,7);ctx.fill();ctx.globalAlpha=1;}
-    ctx.fillStyle=col;ctx.strokeStyle='#fff';ctx.lineWidth=6;ctx.beginPath();ctx.arc(x,y,s.k==='go'?24:14,0,7);ctx.fill();ctx.stroke();
-    if(s.k==='go')drawIco(ctx,MODE_ICON[s.mode]||MODE_ICON.route,x-15,y-15,30,'#fff',2.2);
-    /* what is happening, in a pill at the foot of the map */
-    const c=playCap(P,st);ctx.font=pfont(700,34);const t1=fitText(ctx,c.head,MW-120);ctx.font=pfont(500,26);const t2=fitText(ctx,c.sub,MW-120);
-    ctx.font=pfont(700,34);const pw=Math.max(ctx.measureText(t1).width,(ctx.font=pfont(500,26),ctx.measureText(t2).width))+56,ph=t2?104:72,px=MX+24,py=MY+MH-ph-24;
-    ctx.fillStyle='rgba(255,255,255,.94)';rr(ctx,px,py,pw,ph,ph/2>36?36:ph/2);ctx.fill();
-    ctx.fillStyle=POSTER_INK;ctx.font=pfont(700,34);ctx.fillText(t1,px+28,py+48);if(t2){ctx.fillStyle=POSTER_MUT;ctx.font=pfont(500,26);ctx.fillText(t2,px+28,py+84);}
-    ctx.restore();
-    /* the clock and the progress */
-    const ck=(P.guess&&st.clock!=null?'~':'')+pbClock(st.clock);if(ck){ctx.fillStyle=POSTER_INK;ctx.font=pfont(700,72);ctx.textAlign='right';ctx.fillText(ck,W-MX-8,126);ctx.textAlign='left';}
-    ctx.fillStyle='#E3E2DB';rr(ctx,MX+8,166,W-2*MX-16,6,3);ctx.fill();ctx.fillStyle=col;rr(ctx,MX+8,166,Math.max(6,(W-2*MX-16)*ms/P.total),6,3);ctx.fill();};
+  const frame=t=>{const at=vidAt(C,t),v=at.v,st=playState(P,Math.min(P.total,at.ms)),s=st.s,col=colOf(s.di),sc=2**v.z,ox=v.cx*sc-MW/2,oy=v.cy*sc-MH/2;
+    const sp=xy=>[MX+xy[0]*sc-ox,MY+xy[1]*sc-oy],spl=ll=>sp(z0(ll));
+    ctx.fillStyle='#F6F5F0';ctx.fillRect(0,0,W,H);ctx.drawImage(head,0,0);
+    ctx.save();rr(ctx,MX,MY,MW,MH,R);ctx.clip();ctx.fillStyle='#E9E8E1';ctx.fillRect(MX,MY,MW,MH);
+    vidDrawTiles(ctx,v,cache);if(baseMode!=='sat'){ctx.fillStyle='rgba(255,255,255,.18)';ctx.fillRect(MX,MY,MW,MH);}
+    {const dk=vidDusk(st.clock);if(dk>0){ctx.fillStyle=`rgba(14,30,72,${(.2*dk).toFixed(3)})`;ctx.fillRect(MX,MY,MW,MH);}}
+    ctx.lineCap='round';ctx.lineJoin='round';
+    const path=pts=>{ctx.beginPath();pts.forEach((p,k)=>k?ctx.lineTo(...p):ctx.moveTo(...p));};
+    /* the routes, quiet; the way already gone, bold in the day's colour */
+    legs.forEach(l=>{const pts=l.pts.map(sp);ctx.setLineDash(l.long?[12,10]:[]);if(!l.long){ctx.strokeStyle='rgba(255,255,255,.85)';ctx.lineWidth=9;path(pts);ctx.stroke();}
+      ctx.strokeStyle=colOf(l.d);ctx.globalAlpha=.42;ctx.lineWidth=l.long?3.5:5;path(pts);ctx.stroke();ctx.globalAlpha=1;});ctx.setLineDash([]);
+    {const runs=playRuns(P,st);runs.forEach((pts,d)=>{const q=pts.map(spl);if(q.length<2)return;ctx.strokeStyle='#fff';ctx.lineWidth=12;path(q);ctx.stroke();ctx.strokeStyle=colOf(d);ctx.lineWidth=7;path(q);ctx.stroke();});}
+    /* the places: small marks; the two ends of the leg under way named */
+    const named=new Set(s.k==='go'?[s.from,s.to]:[s.id]);
+    marks.forEach(m=>{const [x,y]=sp(m.xy);if(x<MX-30||x>MX+MW+30||y<MY-30||y>MY+MH+30)return;const c=colOf(m.d);
+      ctx.lineWidth=3.5;if(T.places[m.id]&&T.places[m.id].kind==='hotel'){ctx.fillStyle='#fff';ctx.strokeStyle=POSTER_INK;rr(ctx,x-10,y-10,20,20,6);ctx.fill();ctx.stroke();}
+      else{ctx.fillStyle='#fff';ctx.strokeStyle=c;ctx.beginPath();ctx.arc(x,y,9,0,7);ctx.fill();ctx.stroke();ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,4,0,7);ctx.fill();}});
+    ctx.font=pfont(600,24);
+    named.forEach(id=>{const p=T.places[id];if(!p)return;const [x,y]=spl(p),t1=fitText(ctx,p.name,MW*.42),tw=ctx.measureText(t1).width,left=x+tw+56>MX+MW,lx=left?x-26-tw:x+26;
+      ctx.fillStyle='rgba(255,255,255,.95)';ctx.shadowColor='rgba(0,0,0,.16)';ctx.shadowBlur=10;rr(ctx,lx-12,y-21,tw+24,42,21);ctx.fill();ctx.shadowBlur=0;ctx.fillStyle=POSTER_INK;ctx.fillText(t1,lx,y+8);});
+    /* the dot */
+    {const [x,y]=spl(st.ll);
+      if(s.k==='stay'){const r=24+10*Math.sin(Math.min(1,st.f*2)*Math.PI);ctx.fillStyle=col;ctx.globalAlpha=.2;ctx.beginPath();ctx.arc(x,y,r+8,0,7);ctx.fill();ctx.globalAlpha=1;}
+      ctx.shadowColor='rgba(0,0,0,.3)';ctx.shadowBlur=12;ctx.fillStyle=col;ctx.strokeStyle='#fff';ctx.lineWidth=6;ctx.beginPath();ctx.arc(x,y,s.k==='go'?25:15,0,7);ctx.fill();ctx.stroke();ctx.shadowBlur=0;
+      if(s.k==='go')drawIco(ctx,MODE_ICON[s.mode]||MODE_ICON.route,x-15,y-15,30,'#fff',2.2);}
+    /* what is happening, at the foot of the map */
+    {const c=playCap(P,st),hd=trip?`${dayName(T.days[s.di],s.di)} · ${c.head}`:c.head;ctx.font=pfont(700,34);const t1=fitText(ctx,hd,MW-120);ctx.font=pfont(500,26);const t2=fitText(ctx,c.sub,MW-120);
+      ctx.font=pfont(700,34);const pw=Math.max(ctx.measureText(t1).width,(ctx.font=pfont(500,26),ctx.measureText(t2).width))+56,ph=t2?104:72,px=MX+24,py=MY+MH-ph-24;
+      ctx.fillStyle='rgba(255,255,255,.95)';ctx.shadowColor='rgba(0,0,0,.14)';ctx.shadowBlur=16;rr(ctx,px,py,pw,ph,Math.min(36,ph/2));ctx.fill();ctx.shadowBlur=0;
+      ctx.fillStyle=POSTER_INK;ctx.font=pfont(700,34);ctx.fillText(t1,px+28,py+48);if(t2){ctx.fillStyle=POSTER_MUT;ctx.font=pfont(500,26);ctx.fillText(t2,px+28,py+84);}}
+    /* credit for the map data */
+    ctx.font=pfont(500,15);const cr=baseMode==='sat'?'© Esri':'© OpenStreetMap',cw=ctx.measureText(cr).width;ctx.fillStyle='rgba(255,255,255,.8)';rr(ctx,MX+MW-cw-22,MY+MH-30,cw+14,22,8);ctx.fill();ctx.fillStyle=POSTER_MUT;ctx.fillText(cr,MX+MW-cw-15,MY+MH-13);
+    ctx.restore();ctx.strokeStyle='#D9DDD5';ctx.lineWidth=2;rr(ctx,MX,MY,MW,MH,R);ctx.stroke();
+    /* the clock face and the time beside it, and how far along */
+    const ck=(s.guess&&st.clock!=null?'~':'')+pbClock(st.clock);if(ck){ctx.fillStyle=POSTER_INK;ctx.font=pfont(700,60);ctx.textAlign='right';ctx.fillText(ck,W-MX-8,118);const tw=ctx.measureText(ck).width;ctx.textAlign='left';
+      pbDrawClock(ctx,W-MX-8-tw-66,96,52,st.clock,T.days[s.di].date||String(s.di+1),at.ms/1000*6);}
+    ctx.fillStyle='#E3E2DB';rr(ctx,MX+8,164,W-2*MX-16,6,3);ctx.fill();ctx.fillStyle=col;rr(ctx,MX+8,164,Math.max(6,(W-2*MX-16)*Math.min(1,t/C.total)),6,3);ctx.fill();};
   frame(0);
   const pv=$('#poster'),box=pv.querySelector('.pv-img');
   box.querySelectorAll('canvas,video').forEach(x=>x.remove());pv.querySelector('img').hidden=true;cv0.className='pv-live';box.append(cv0);
-  pv.classList.add('rec','vid');pv.hidden=false;$('#toast').classList.remove('show');
-  const chunks=[],rec=new MediaRecorder(cv0.captureStream(30),{mimeType:mime,videoBitsPerSecond:6e6});pbRec=rec;
+  pv.classList.add('rec','vid');pv.hidden=false;$('#pvProg').style.width='0';$('#toast').classList.remove('show');
+  const FR=1000/30,tok={};pbRec=tok;
+  if(codec){
+    /* every frame drawn at its exact time and encoded: even motion however fast the device draws */
+    const S=[];let desc=null,err=null;
+    const enc=new VideoEncoder({output:(ch,md)=>{const b=new Uint8Array(ch.byteLength);ch.copyTo(b);S.push({data:b,key:ch.type==='key'});if(md&&md.decoderConfig&&md.decoderConfig.description)desc=new Uint8Array(md.decoderConfig.description.buffer||md.decoderConfig.description);},error:e=>{err=e;}});
+    enc.configure(codec);
+    const N=Math.ceil(C.total/FR)+1;
+    for(let k=0;k<N&&!err;k++){if(pbRec!==tok)break;
+      frame(Math.min(C.total,k*FR));const vf=new VideoFrame(cv0,{timestamp:Math.round(k*1e6/30),duration:Math.round(1e6/30)});enc.encode(vf,{keyFrame:k%60===0});vf.close();
+      if(enc.encodeQueueSize>4)await new Promise(r=>{const f=()=>{enc.encodeQueueSize>4?setTimeout(f,4):r();};f();});
+      if(k%2===1){$('#pvProg')&&($('#pvProg').style.width=(k/N*100).toFixed(1)+'%');await new Promise(r=>requestAnimationFrame(r));}}
+    const cancelled=pbRec!==tok;
+    if(!cancelled&&!err){try{await enc.flush();}catch(e){err=e;}}
+    try{enc.close();}catch(e){}
+    pbRec=null;pv.classList.remove('rec');if(cancelled)return;
+    if(err||!desc||!S.length){toast(tr('视频没录成','The video could not be made'),null,null,'err');pv.hidden=true;pv.classList.remove('vid');return;}
+    pbBlob=mp4Mux(S,desc,W,H,30);
+  }else{
+  /* no encoder: record the canvas live; frames are pushed by hand, one every 1/30 s of timeline, so the motion is even */
+  const strm=cv0.captureStream(0),trk=strm.getVideoTracks()[0];
+  const chunks=[],rec=new MediaRecorder(strm,{mimeType:mime,videoBitsPerSecond:8e6});
   rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data);};
   const done=new Promise(r=>{rec.onstop=r;});
   rec.start(500);
-  const HOLD0=700,HOLD1=1600,t0=performance.now();
-  await new Promise(res=>{const step=now=>{if(pbRec!==rec){res();return;}const t=now-t0-HOLD0;frame(Math.max(0,Math.min(P.total,t)));
-    if(t>=P.total+HOLD1){res();return;}requestAnimationFrame(step);};requestAnimationFrame(step);});
-  const cancelled=pbRec!==rec;rec.stop();await done;pbRec=null;pv.classList.remove('rec');
+  const t0=performance.now();
+  let k=-1;
+  await new Promise(res=>{const step=now=>{if(pbRec!==tok){res();return;}const n=Math.floor((now-t0)/FR);
+    if(n>k){k=n;const t=Math.min(C.total,k*FR);frame(t);if(trk.requestFrame)trk.requestFrame();else if(strm.requestFrame)strm.requestFrame();if(t>=C.total){setTimeout(res,FR*2);return;}}
+    requestAnimationFrame(step);};requestAnimationFrame(step);});
+  const cancelled=pbRec!==tok;rec.stop();await done;pbRec=null;pv.classList.remove('rec');
   if(cancelled)return;
-  pbBlob=new Blob(chunks,{type:mime.split(';')[0]});
+  pbBlob=new Blob(chunks,{type:mime.split(';')[0]});}
   const vd=document.createElement('video');vd.src=URL.createObjectURL(pbBlob);vd.controls=true;vd.autoplay=true;vd.muted=true;vd.loop=true;vd.playsInline=true;vd.className='pv-live';
   cv0.replaceWith(vd);posterBlob=null;
   const f=pbFile();$('#pvShare').hidden=!(navigator.canShare&&navigator.canShare({files:[f]}));
@@ -7220,7 +7580,7 @@ function posterGroups(pts){
 /* the legs of a day between places, with the curve the map draws for each */
 function posterLegs(di){const d={...T.days[di],stops:realStops(T.days[di])},out=[];
   for(let i=1;i<d.stops.length;i++){const a=T.places[d.stops[i-1].place],c=T.places[d.stops[i].place];if(!a||!c||(a.lat===c.lat&&a.lng===c.lng))continue;
-    const info=legInfo(d,i-1),long=!!(info&&info.long);out.push({a,c,long,line:legLine(a,c,info,long?.2:.16).line});}
+    const info=legInfo(d,i-1),long=!!(info&&info.long),lw=legLine(a,c,info,long?.2:.16);out.push({a,c,long:long&&!lw.real,line:lw.line});}
   return out;}
 /* a map view {z, w, h, cx, cy} (cx, cy in zoom-0 pixels) that holds every point with room to spare;
    the height follows the shape of the area between hMin and hMax */
@@ -7451,10 +7811,10 @@ function dayRouteUrl(di){
 $('#shareBtn').setAttribute('aria-haspopup','menu');
 $('#shareBtn').onclick=e=>{e.stopPropagation();shareMenu(e.currentTarget);};
 function shareMenu(anchor){
-  openMenu(anchor,`<button type="button" role="menuitem" data-m="link">${tr('分享链接','Share a link')}</button>${curId!=='demo'&&!readOnly?`<button type="button" role="menuitem" data-m="qr">${tr('传到另一台设备','Send to another device')}</button>`:''}<button type="button" role="menuitem" data-m="text">${typeof activeDay==='number'?tr('复制这一天的文字','Copy this day as text'):tr('复制为文字','Copy as text')}</button>${typeof activeDay==='number'&&dayRouteUrl(activeDay)?`<button type="button" role="menuitem" data-m="gday">${tr('在 Google 地图看这一天','This day in Google Maps')}</button>`:''}<button type="button" role="menuitem" data-m="img">${tr('分享图片','Share as an image')}</button>${typeof activeDay==='number'&&realStops(T.days[activeDay]).length>1&&PB_MIME()?`<button type="button" role="menuitem" data-m="vid">${tr('这一天的回放视频','Replay video of this day')}</button>`:''}<button type="button" role="menuitem" data-m="ics">${tr('导出到日历（.ics）','Export to calendar (.ics)')}</button><button type="button" role="menuitem" data-m="docx">${tr('导出 Word（.docx）','Export to Word (.docx)')}</button><button type="button" role="menuitem" data-m="xlsx">${tr('导出 Excel（.xlsx）','Export to Excel (.xlsx)')}</button><button type="button" role="menuitem" data-m="print">${tr('打印或存为 PDF','Print or save as PDF')}</button>`+
+  openMenu(anchor,`<button type="button" role="menuitem" data-m="link">${tr('分享链接','Share a link')}</button>${curId!=='demo'&&!readOnly?`<button type="button" role="menuitem" data-m="qr">${tr('传到另一台设备','Send to another device')}</button>`:''}<button type="button" role="menuitem" data-m="text">${typeof activeDay==='number'?tr('复制这一天的文字','Copy this day as text'):tr('复制为文字','Copy as text')}</button>${typeof activeDay==='number'&&dayRouteUrl(activeDay)?`<button type="button" role="menuitem" data-m="gday">${tr('在 Google 地图看这一天','This day in Google Maps')}</button>`:''}<button type="button" role="menuitem" data-m="img">${tr('分享图片','Share as an image')}</button>${(typeof activeDay==='number'?realStops(T.days[activeDay]).length>1:activeDay==null&&playable('all'))&&PB_MIME()?`<button type="button" role="menuitem" data-m="vid">${typeof activeDay==='number'?tr('这一天的回放视频','Replay video of this day'):tr('整个旅程的回放视频','Replay video of the whole trip')}</button>`:''}<button type="button" role="menuitem" data-m="ics">${tr('导出到日历（.ics）','Export to calendar (.ics)')}</button><button type="button" role="menuitem" data-m="docx">${tr('导出 Word（.docx）','Export to Word (.docx)')}</button><button type="button" role="menuitem" data-m="xlsx">${tr('导出 Excel（.xlsx）','Export to Excel (.xlsx)')}</button><button type="button" role="menuitem" data-m="print">${tr('打印或存为 PDF','Print or save as PDF')}</button>`+
     /* backup joins this menu when its own dock button is turned off */
     (dockOn('exportBtn')?'':'<hr>'+backupItems()),
-    m=>{if(m==='gday'){const u=dayRouteUrl(activeDay);if(u)window.open(u,'_blank','noopener');return;}if(m==='dl'||m==='cp')backup(m);else if(m==='link')shareLink();else if(m==='qr')sendToDevice();else if(m==='text')copyTripText();else if(m==='img')shareImage();else if(m==='vid')playVideo(activeDay);else if(m==='ics')exportICS();else if(m==='docx'||m==='xlsx')exportOffice(m);else printTrip();});}
+    m=>{if(m==='gday'){const u=dayRouteUrl(activeDay);if(u)window.open(u,'_blank','noopener');return;}if(m==='dl'||m==='cp')backup(m);else if(m==='link')shareLink();else if(m==='qr')sendToDevice();else if(m==='text')copyTripText();else if(m==='img')shareImage();else if(m==='vid')playVideo(typeof activeDay==='number'?activeDay:'all');else if(m==='ics')exportICS();else if(m==='docx'||m==='xlsx')exportOffice(m);else printTrip();});}
 async function shareImage(){
   const btn=$('#shareBtn');btn.disabled=true;toast(tr('正在生成图片…','Making the image…'));
   try{
@@ -7799,11 +8159,11 @@ function shortcutHelp(anchor){
   openMenu(anchor,`<div class="mh">${tr('快捷键','Keyboard shortcuts')}</div><dl class="keys">${rows.map(([k,v])=>`<dt><kbd>${k}</kbd></dt><dd>${v}</dd>`).join('')}</dl><button type="button" role="menuitem" data-m="x">${tr('知道了','Got it')}</button>`,()=>{});
 }
 addEventListener('keydown',e=>{
-  if($('#app').hidden||e.ctrlKey||e.metaKey||e.altKey||!T)return;
+  if($('#app').hidden||e.ctrlKey||e.metaKey||e.altKey||!T||e.defaultPrevented)return;
   const t=e.target,tag=(t.tagName||'').toLowerCase();
   if(tag==='input'||tag==='textarea'||tag==='select'||t.isContentEditable||dnd)return;
   if(t.closest&&t.closest('.leaflet-container')&&e.key.startsWith('Arrow'))return;
-  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){if(t.closest&&t.closest('.grip,.htabs'))return;e.preventDefault();stepDay(e.key==='ArrowLeft'?-1:1);}
+  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){if(t.closest&&t.closest('.grip,.htabs,.pb-big'))return;e.preventDefault();stepDay(e.key==='ArrowLeft'?-1:1);}
   else if(e.key==='/'){e.preventDefault();ms.q.focus();ms.q.select();}
   else if(e.key==='f'||e.key==='F'){fitView(true);}
   else if(e.key==='l'||e.key==='L'){locate();}

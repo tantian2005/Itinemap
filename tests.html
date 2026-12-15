@@ -1213,10 +1213,15 @@ async function run(W){
       ok(W.getComputedStyle(dot.querySelector('.me-cone')).display==='none','没有朝向时不显示扇形');dot.classList.add('hd');dot.style.setProperty('--hd','90deg');
       ok(W.getComputedStyle(dot.querySelector('.me-cone')).display==='block','有朝向时显示扇形');dot.remove();}
     W.showHome();I.T=keep;I.store=keepStore;if(keepM==null)W.localStorage.removeItem('itinmap.dmore');else W.localStorage.setItem('itinmap.dmore',keepM);}
+  group('首页加号菜单');
+  {const nb=doc.createElement('button');nb.style.cssText='position:fixed;top:40px;right:12px;width:40px;height:40px';doc.body.append(nb);
+    W.openMenu(nb,'<button type="button" role="menuitem" data-m="a">一个很长很长的菜单项目文字</button>',()=>{},'end');const m=doc.querySelector('.menu');m.style.animation='none';const mr=m.getBoundingClientRect(),br=nb.getBoundingClientRect();
+    ok(Math.abs(mr.right-br.right)<1.5||mr.left<=8.5&&mr.right<br.right+1.5,'向左展开：菜单右边和按钮右边对齐 '+[mr.left,mr.right,br.right,doc.documentElement.clientWidth].map(Math.round));ok(mr.right<=doc.documentElement.clientWidth-7,'菜单不超出右边');W.closeMenu();nb.remove();
+    ok(String(W.document.getElementById('newBlank').onclick).includes("'end')"),'首页加号用向左展开');}
   group('路线回放');
   {const keep=I.T,keepStore=I.store,$d=id=>doc.getElementById(id);
     const t=trip({h:P('酒店',48.8600,2.3400,'hotel'),a:P('A',48.8610,2.3420),b:P('B',48.8700,2.3700),c:P('C',48.8550,2.3300),l:P('里昂',45.7640,4.8357)},
-      [{date:'',title:'',stops:[{place:'h',time:'09:00',leg:''},{place:'a',time:'09:20',end:'11:00',leg:'地铁'},{meal:'lunch',time:'11:30',here:1},{place:'b',time:'13:00',end:'15:00',leg:''},{place:'h',time:'16:00',leg:''}]},
+      [{date:'',title:'',stops:[{place:'h',time:'09:00',leg:''},{place:'a',time:'09:20',end:'11:00',leg:'地铁'},{meal:'lunch',time:'11:30',here:1},{place:'b',time:'13:00',end:'15:00',leg:'打车'},{place:'h',time:'16:00',leg:''}]},
        {date:'',title:'',stops:[{place:'h',time:'',leg:''},{place:'c',time:'',leg:''},{place:'h',time:'',leg:''}]},
        {date:'',title:'',stops:[{place:'l',time:'',leg:''}]}]);
     I.store={trips:[{id:'pb',updated:1,trip:t}]};W.openTrip('pb');
@@ -1251,6 +1256,13 @@ async function run(W){
       ok(calls.length>=1&&/routing\.openstreetmap\.de\/routed-foot\/route\/v1\/driving\/2\.340000,48\.860000;2\.342000,48\.861000/.test(calls[0]),'按步行向 FOSSGIS 的 OSRM 要路线',calls[0]);
       ok(w.real&&w.line.length===5&&w.line[1].lat===48.86&&w.line[2].lng===2.3405,'步行的一段换成沿街道的路线');
       ok(!P.segs[3].walk,'坐地铁的一段不要步行路线');
+      ok(P.segs[5].walk&&P.segs[5].pf==='car'&&P.segs[5].real,'打车的一段沿驾车路线');
+      ok(calls.some(u=>/routed-car\/route\/v1\/driving\/2\.370000,48\.870000;2\.340000,48\.860000/.test(u)),'开车、打车向驾车路由要路线',calls.join(' '));
+      {const ks=Object.keys(JSON.parse(W.localStorage.getItem('itinmap.walk')||'{}'));ok(ks.some(k=>k.startsWith('car|'))&&ks.some(k=>!k.includes('|')),'步行和驾车分开存',ks.join(' '));}
+      {const far={lat:45.76,lng:4.84},info={dk:W.km(I.T.places.h,far),items:[{text:'自驾',mode:'car'}],long:true},lw=W.legLine(I.T.places.h,far,info,.2);
+        ok(lw.walk&&lw.pf==='car','几百公里的自驾也走公路');
+        ok(!W.legLine(I.T.places.h,far,{...info,items:[{text:'',mode:'walk'}]},.2).walk,'长距离不算步行');
+        ok(!W.legLine(I.T.places.h,I.T.places.b,{dk:2.6,items:[{text:'',mode:'bus'}],long:false},.16).walk,'公交仍是弧线');}
       const m=W.playState(P,w.ms+w.dur/2);ok(Math.abs(m.ll.distanceTo(W.L.latLng(48.86,2.34))-m.ll.distanceTo(W.L.latLng(48.861,2.342)))<60,'点按路程匀速走，一半时在路线中间附近');
       ok(W.playPlan(0).segs[1].real,'存在本地，下次直接用');
       ok(Object.keys(JSON.parse(W.localStorage.getItem('itinmap.walk')||'{}')).length>0,'路线存在 itinmap.walk');
@@ -1265,7 +1277,68 @@ async function run(W){
     W.setMeas(true);ok(!W.playMode&&$d('playHint').hidden,'和其他工具同一时间只开一个');W.setMeas(false);
     W.setDay(2);W.setPlay(true);ok(!W.playMode,'不到两站的一天不回放');
     W.setDay(0);W.setPlay(true);W.dispatchEvent(new W.KeyboardEvent('keydown',{key:'Escape',bubbles:true}));ok(!W.playMode&&!doc.querySelector('#map .pb-dot'),'Esc 退出并清掉点');
-    W.setDay(null);W.setPlay(true);eq(W.playDi,0,'没选天时从第一天放');ok(I.activeDay===0,'并选中那一天');W.setPlay(false);
+    W.setDay(null);W.setPlay(true);eq(W.playDi,'all','选「全部」时回放整个旅程');ok(I.activeDay==null,'仍是全部');W.setPlay(false);
+    /* the whole trip */
+    {const A=W.playPlanAll(),st=A.segs.filter(s=>s.k==='stay'&&!s.night);
+      eq(A.di,'all','整个旅程的回放');eq(st.map(s=>s.id),['h','a','b','h','h','c','h','l'],'一天接一天经过每个地点');
+      const n1=A.segs.find(s=>s.night&&s.k==='stay');ok(n1&&n1.id==='h'&&n1.di===1,'第一天和第二天都在酒店：中间在酒店过夜');
+      const n2=A.segs.find(s=>s.night&&s.k==='go');ok(n2&&n2.to==='l'&&n2.long&&n2.di===2,'下一天在别的城市：夜里走过去');
+      ok(A.segs.every((s,k)=>k===0||s.ms===A.segs[k-1].ms+A.segs[k-1].dur)&&A.total===A.segs.reduce((a,s)=>a+s.dur,0),'整个旅程一段接一段');
+      let last=-1,back=0;for(let t=0;t<=A.total;t+=97){const c=W.playState(A,t).clock;if(c!=null){if(c<last-.01)back++;last=c;}}
+      eq(back,0,'整个旅程的时钟一直往前走，跨天也不倒转');ok(last>1440,'第二天以后的时间加上一天',String(last));
+      const m=W.playState(A,n1.ms+n1.dur/2);eq(m.s,n1,'过夜那段停在酒店');ok(m.clock>n1.t0&&m.clock<n1.t1,'过夜时钟从晚上转到第二天早上');}
+    {const st=I.T.days[0].stops[1],kl=st.leg;st.leg='11:10–11:50 地铁';const g=W.playPlan(0).segs[3];st.leg=kl;
+      eq([g.t0,g.t1],[670,710],'交通里写了时刻：时钟按这段车的时刻走');}
+    /* the clock face */
+    eq(W.pbHands(9*60),{h:270,m:0},'九点：时针指 9，分针指 12');eq(W.pbHands(1440+90),{h:45,m:180},'第二天 1:30');
+    ok(W.pbNight(22*60)&&!W.pbNight(12*60)&&W.pbNight(1440+3*60),'晚上换成深色表盘');
+    {const P=W.playPlan(0),g=P.segs[1],st=W.playState({segs:[{...g,t1:null,min:40,ms:0}],total:g.dur},g.dur/2);ok(Math.abs(st.clock-(g.t0+20))<.5,'只有出发时间和时长的一段，时钟也在走',String(st.clock));}
+    W.setDay(0);W.setPlay(true);W.playToggle(false);W.playT=P0.segs[2].ms+10;W.playFrame('snap');
+    {const ck=$d('playClk');ok(!ck.hidden&&ck.querySelector('.kh').getAttribute('transform'),'回放时显示会转的时钟');
+      const a=W.pbHands(W.playState(W.playP,W.playT).clock);ok(ck.querySelector('.km').getAttribute('transform').startsWith(`rotate(${a.m.toFixed(2)}`),'分针跟着回放的时间');}
+    {const ck=$d('playClk'),P=W.playP;ok(!ck.closest('#playHint'),'表盘不在提示条里，单独放在地图右上角');
+      const ms=W.playAtClock(P,10*60);ok(Math.abs(W.playState(P,ms).clock-600)<6,'按表盘时间找到回放的位置',String(W.playState(P,ms).clock));
+      const c0=W.playState(P,W.playT).clock;ck.dispatchEvent(new W.KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true}));ok(W.playState(P,W.playT).clock>c0,'按方向键往后拨表');
+      W.playT=0;W.playFrame('snap');ck.dispatchEvent(new W.KeyboardEvent('keydown',{key:'ArrowLeft',bubbles:true}));eq(W.playT,0,'拨不到第一站之前');}
+    ok(/M6\.5 6\.5/.test($d('playDone').innerHTML)&&!$d('playDone').classList.contains('ok'),'退出是 ✕');
+    W.setPlay(false);W.setLink(true);await new Promise(r=>setTimeout(r));{const b=$d('linkDone');ok(/M6\.5 6\.5/.test(b.innerHTML)&&!b.classList.contains('ok'),'没改动时退出是 ✕');
+      W.commit(()=>{I.T.title=I.T.title+' ';},'t');ok(/M5\.5 12\.5/.test(b.innerHTML)&&b.classList.contains('ok'),'有改动后退出变成 ✓');W.undo();
+      ok(/M6\.5 6\.5/.test(b.innerHTML),'撤销回去又是 ✕');W.setLink(false);}
+    W.setDay(0);W.setPlay(true);W.playToggle(false);W.playT=P0.segs[2].ms+10;W.playFrame('snap');
+    /* the camera */
+    {const Pd=W.playP,sh=Pd.segs[1],A=W.playPlanAll(),lg=A.segs.find(s=>s.night&&s.k==='go'),zb=b=>I.map.getBoundsZoom(b);
+      ok(zb(W.playShotBounds(Pd,1))>zb(W.playShotBounds(A,A.segs.indexOf(lg)))+3,'短的一段拉近，去别的城市拉远');
+      eq(W.playShot(Pd,W.playState(Pd,sh.ms+sh.dur*.5)),1,'路上框住正在走的这一段');
+      const st=Pd.segs[2];eq(W.playShot(Pd,W.playState(Pd,st.ms+st.dur*.2)),1,'刚到站时镜头不动');eq(W.playShot(Pd,W.playState(Pd,st.ms+st.dur*.6)),3,'停到一半再移到下一段');
+      W.playT=sh.ms+sh.dur*.5;W.playFrame('snap');const c0=I.map.getCenter().toString(),z0=I.map.getZoom();
+      ok(I.map.getBounds().pad(.01).contains(W.playShotBounds(Pd,1)),'拖进度条时直接框住这一段');
+      W.playRun=true;for(const f of [.55,.7,.9])W.playT=sh.ms+sh.dur*f,W.playFrame(16);W.playRun=false;
+      ok(I.map.getCenter().toString()===c0&&I.map.getZoom()===z0,'点在路上走时底图不动（不闪）');
+      W.playRun=true;W.playLetGo();ok(W.playHold>W.performance.now(),'手动拖地图时镜头先让开');W.playRun=false;W.playHold=0;}
+    /* the video: camera script, night shade, the MP4 file */
+    {const A=W.playPlanAll(),C=W.vidCut(A);let t=0,okT=true,okMs=true,last=0;
+      C.parts.forEach(p=>{if(Math.abs(p.t-t)>1e-6)okT=false;t+=p.d;if(p.k==='play'){if(p.ms<last-1e-6)okMs=false;last=p.ms1;}});
+      ok(okT&&Math.abs(C.total-t)<1e-6,'视频分镜首尾相接');ok(okMs,'视频里的时间只往前走');
+      eq(C.parts[0].k,'hold','视频先看全程');eq(C.parts[C.parts.length-1].k,'hold','最后停在全程');
+      ok(C.parts.some(p=>p.k==='cam'),'镜头会在路段之间移动');
+      let jump=0;for(let x=0;x<C.total;x+=1000/30){const a=W.vidAt(C,x),b=W.vidAt(C,x+1000/30);jump=Math.max(jump,Math.abs(b.v.z-a.v.z));}
+      ok(jump<.35,'每帧缩放变化很小，没有跳 '+jump.toFixed(2));
+      eq(W.vidDusk(12*60),0,'白天地图不暗');eq(W.vidDusk(23*60),1,'夜里地图暗');ok(W.vidDusk(19*60)>0&&W.vidDusk(19*60)<1,'傍晚渐暗');ok(W.vidDusk(1440+3*60)===1&&W.vidDusk(1440+7*60)===0,'第二天清晨渐亮');
+      const S=[{data:new Uint8Array([0,0,0,2,9,9]),key:true},{data:new Uint8Array([0,0,0,1,7]),key:false}],bl=W.mp4Mux(S,new Uint8Array([1,100,0,40]),1080,1350,30);
+      eq(bl.type,'video/mp4','导出 MP4');const u=new Uint8Array(await bl.arrayBuffer()),tag=i=>String.fromCharCode(...u.slice(i+4,i+8)),sz=i=>(u[i]<<24|u[i+1]<<16|u[i+2]<<8|u[i+3])>>>0;
+      const top=[];for(let i=0;i<u.length;i+=sz(i))top.push(tag(i));eq(top.join(),'ftyp,mdat,moov','MP4 的三段结构');
+      eq(sz(sz(0)),8+11,'mdat 装着所有帧');}
+    /* desktop: the history panel, the bar and the clock do not cover each other */
+    if(!W.matchMedia('(max-width:600px)').matches){W.histOpen();W.pbPlace();const R=el=>el.getBoundingClientRect(),hit=(a,b)=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top;
+      const h=R($d('hist')),b=R($d('playHint')),c=R($d('playClk'));ok(!hit(h,b)&&!hit(h,c)&&!hit(b,c),'历史面板、回放条和时钟互不遮挡');W.histClose();W.pbPlace();}
+    W.setPlay(false);
+    /* the button beside the title */
+    W.setDay(0);W.renderAll();{const b=$d('tripPlay');ok(b&&b.closest('.ttl-row')&&b.classList.contains('ibtn'),'标题旁有回放整个旅程的按钮，和每天的 ⋯ 一样的普通按钮');
+      b.click();ok(W.playMode&&W.playDi==='all'&&I.activeDay==null,'点了回放整个旅程，并切到全部');eq($d('tripPlay').getAttribute('aria-pressed'),'true','按钮按下');
+      W.playToggle(false);W.playT=W.playP.segs.find(s=>s.di===1).ms+5;W.playFrame('snap');ok(doc.querySelector('#chips .chip.pb-now[data-v="1"]'),'正在放的那天在日期里标出来');
+      ok(/1|2/.test(doc.querySelector('#playN .pb-day').textContent),'提示条写是哪一天');
+      W.setDay(1);eq(W.playDi,1,'点某一天就只放那一天');ok(!doc.querySelector('#chips .chip.pb-now'),'不再标');
+      W.setDay(null);eq(W.playDi,'all','点全部又放整个旅程');$d('tripPlay').click();ok(!W.playMode,'再点一次停下');}
     ok(!W.dockBtns().includes('playBtn')&&doc.getElementById('playBtn').hidden,'回放按钮默认不在底栏');
     W.setDay(0);W.dayMenu($d('playBtn'),0);ok(doc.querySelector('.menu [data-m="play"]'),'这一天的菜单里有回放');W.closeMenu();
     W.setDay(null);W.showHome();I.T=keep;I.store=keepStore;}
