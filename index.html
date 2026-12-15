@@ -756,6 +756,8 @@ button,a,label,select,.chip,.trip,.sample,.ms-item,.mk,.mkw,.tbar,.cg,.grab,.gri
 @media (max-width:820px){.cg.zoomg{display:none}}
 /* the home page keeps room for the scrollbar, so switching tabs does not shift it sideways */
 html:not(:has(body.in-app)){scrollbar-gutter:stable}
+/* scrolling panels and lists keep room for their scrollbar too, so opening More or loading results does not shift the content sideways */
+.scroll,.ms-res,.menu.gsel,.cp-l,.hp-l,.meal-menu,.meal-menu .mk-own,.errs ul,.pv pre,.poster .pv-img{scrollbar-gutter:stable}
 /* ---------- motion: short, eased, and off for people who ask for less ---------- */
 @keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @keyframes fadeIn{from{opacity:0}to{opacity:1}}
@@ -4729,7 +4731,9 @@ function renderDetail(id){
   const me=distFromMe(p),op=todayIdx()!=null?openNow(p):null;
   const meta=[op?`<span class="d-open ${op.open?'on':'off'}">${esc(op.text)}</span>`:'',isB?`<span class="d-bk">${tr('备选','Backup')}</span>`:'',me!=null?`<span class="me-km" title="${tr('离你的直线距离','Straight-line distance from you')}">${tr('距你','From you')} ${fmtKm(me)}</span>`:''].filter(Boolean).join('');
   /* the English (or other) name, the description, the position and the website sit under More unless they say something */
-  const otherTop=lang==='en'?!!p.nameZh:!!p.nameEn,aboutTop=!!(str(p.desc)||(p.facts||[]).length),moreOpen=!!fl||lsGet('itinmap.dmore')==='1';
+  const same=(a,b)=>!!a&&!!b&&str(a).toLowerCase()===str(b).toLowerCase(),oth=lang==='en'?p.nameZh:p.nameEn;
+  /* a second name that only repeats the local name or the title stays under More */
+  const otherTop=!!oth&&!same(oth,p.nameLocal)&&!same(oth,p.name),aboutTop=!!(str(p.desc)||(p.facts||[]).length),moreOpen=!!fl||lsGet('itinmap.dmore')==='1';
   const other=lang==='en'?(p.nameZh?`<input class="qi local" data-f="nameZh" value="${esc(p.nameZh)}" placeholder="Other name" aria-label="Other name">`:''):`<input class="qi local" data-f="nameEn" value="${esc(p.nameEn||'')}" placeholder="英文名称" aria-label="英文名称">`;
   const about=`<div class="fl">${tr('介绍','About')}</div>
     <div class="grp"><textarea class="qi" data-f="desc" rows="1" placeholder="${tr('添加介绍','Add a description')}" aria-label="${tr('介绍','Description')}">${esc(p.desc)}</textarea>
@@ -5671,7 +5675,7 @@ function addFromPreview(){
   commit(()=>{
     curVisit=null;const nm=x.names||{},loc=nm.local&&nm.local!==name?nm.local:x.addr&&x.addr!==name?x.addr:'';
     T.places[id]={name,nameLocal:loc,lat:x.lat,lng:x.lng,approx:false,kind:x.kind,desc:x.desc||'',facts:(x.facts||[]).map(f=>f.slice()),link:x.link||''};
-    if(nm.en&&nm.en!==name&&lang!=='en')T.places[id].nameEn=nm.en;
+    if(nm.en&&nm.en!==name&&nm.en!==loc&&lang!=='en')T.places[id].nameEn=nm.en;
     if(nm.zh&&nm.zh!==name&&lang==='en')T.places[id].nameZh=nm.zh;
     if(day==='b'){if(!T.backups.includes(id))T.backups.push(id);}
     else if(day!==''&&T.days[+day]){const D=T.days[+day],st={place:id,time:'',leg:''};curVisit={di:+day,i:x.slot==='end'&&!isStay(id)?insertStop(D,st):insertBest(D,st)};}
@@ -5754,7 +5758,7 @@ function placeFromItem(it){
   const own=nearOwn(+it.lat,+it.lng);if(own&&[T.places[own].name,T.places[own].nameLocal,T.places[own].nameEn,T.places[own].nameZh].includes(it.name))return own;
   const name=it.name||tr('新地点','New place'),id=slug(name,T.places),loc=it.local&&it.local!==name?it.local:it.addr&&it.addr!==name?it.addr:'';
   T.places[id]={name,nameLocal:loc,lat:+(+it.lat).toFixed(6),lng:+(+it.lng).toFixed(6),approx:false,kind:it.kind||'sight',desc:'',facts:itemFacts(it),link:xtInfo(it).link};
-  if(it.en&&it.en!==name&&lang!=='en')T.places[id].nameEn=it.en;
+  if(it.en&&it.en!==name&&it.en!==loc&&lang!=='en')T.places[id].nameEn=it.en;
   if(it.zh&&it.zh!==name&&lang==='en')T.places[id].nameZh=it.zh;
   return id;
 }
@@ -6081,7 +6085,7 @@ function openMenu(anchor,html,onPick,left,cls){
   /* open on the side with room, inside the safe area (never under the status bar or the home indicator); scroll if longer */
   const sa=safeInsets(),lo=sa.t+8,hi=innerHeight-sa.b-8,below=hi-(r.bottom+6),above=r.top-8-lo;
   let h=menuEl.offsetHeight;const up=h>below&&above>below,room=up?above:below;
-  if(h>room){menuEl.style.maxHeight=Math.max(120,room)+'px';menuEl.style.overflowY='auto';menuEl.style.overscrollBehavior='contain';h=menuEl.offsetHeight;}
+  if(h>room){menuEl.style.maxHeight=Math.max(120,room)+'px';menuEl.style.overflowY='auto';menuEl.style.overscrollBehavior='contain';menuEl.style.scrollbarGutter='stable';h=menuEl.offsetHeight;}
   const w=menuEl.offsetWidth;
   menuEl.style.top=(up?Math.max(lo,r.top-h-8):Math.min(r.bottom+6,hi-h))+'px';
   menuEl.style.left=Math.max(8,Math.min(innerWidth-w-8,left?r.left:r.left+r.width/2-w/2))+'px';
