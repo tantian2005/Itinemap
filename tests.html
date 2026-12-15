@@ -924,6 +924,59 @@ async function run(W){
     const e=I.exportObj(I.T);ok(e.dest&&e.dest.box,'导出带上目的地');const r=W.normalize(JSON.parse(JSON.stringify(e)));eq(r.t.dest,I.T.dest,'导入保留目的地');
     I.T=keep;}
 
+  group('搜索结果的详细信息');
+  {const kf=W.fetch,lang0=W.eval('lang');W.eval("lang='zh'");
+    eq(W.ohRead('Tu-Su 09:00-18:00; Mo off'),{txt:'周二至周日 09:00–18:00',closed:[1]},'周一闭馆');
+    eq(W.ohRead('Mo-Fr 08:00-20:00; Sa,Su 10:00-16:00'),{txt:'周一至周五 08:00–20:00；周六、周日 10:00–16:00',closed:[]},'工作日和周末不同');
+    eq(W.ohRead('Mo-Su 11:30-14:30,18:00-22:30'),{txt:'11:30–14:30、18:00–22:30',closed:[]},'每天两段');
+    eq(W.ohRead('24/7').txt,'全天开放','全天');
+    eq(W.ohRead('Apr-Oct: Mo-Su 09:00-19:00'),null,'按月份的看不懂就不写');eq(W.ohRead('sunrise-sunset'),null,'日出日落不写');
+    eq(W.ohRead('Mo-Sa 10:00-18:00; PH off').closed,[0],'节假日规则跳过');
+    eq(W.ohRead('Mo,Th,Sa-Su 09:00-18:00; Tu off; We,Fr 09:00-21:00; Jan 01,May 01,Dec 25 off'),{txt:'周一、周四、周六、周日 09:00–18:00；周三、周五 09:00–21:00',closed:[2]},'卢浮宫：几个固定日期闭馆跳过');
+    eq(W.shortIntro('卢浮宫博物馆 （法语：Musée du Louvre） 是位于法国巴黎的博物馆。'),'卢浮宫博物馆是位于法国巴黎的博物馆。','中文里不留空格');
+    eq(W.priceTxt('15 EUR'),'€15','门票价格');eq(W.priceTxt('0 EUR'),'免费','0 元是免费');
+    {const x=W.xtInfo({kind:'sight',xt:{website:'www.louvre.fr',fee:'no','contact:phone':'+33 1 40 20 50 50',opening_hours:'We-Mo 09:00-18:00',wikidata:'Q19675'}});
+      eq(x.link,'https://www.louvre.fr','没有 http 的官网补上');eq(x.wd,'Q19675','记下 Wikidata');
+      ok(x.facts.some(f=>f[0]==='门票'&&f[1]==='免费')&&x.facts.some(f=>f[0]==='电话')&&x.facts.some(f=>f[0]==='闭馆'&&f[1]==='周二'),'免费、电话、周二闭馆',JSON.stringify(x.facts));}
+    {const x=W.xtInfo({kind:'food',xt:{fee:'no',cuisine:'japanese',opening_hours:'Mo-Sa 11:00-22:00'}});
+      ok(!x.facts.some(f=>f[0]==='门票')&&x.facts.some(f=>f[0]==='营业')&&x.facts.some(f=>f[0]==='休息日'&&f[1]==='周日'),'餐厅不写门票，用营业/休息日',JSON.stringify(x.facts));}
+    eq(W.xtInfo({kind:'hotel',xt:{stars:'4',website:'javascript:alert(1)'}}).facts,[['星级','★★★★']],'酒店星级；不是网址的不当官网');
+    eq(W.xtInfo({kind:'hotel',xt:{website:'javascript:alert(1)'}}).link,'','');
+    {const yr=new Date().getFullYear(),c=(amt,unit,y,rank)=>({rank:rank||'normal',mainsnak:{datavalue:{value:{amount:'+'+amt,unit:'http://www.wikidata.org/entity/'+unit}}},qualifiers:y?{P585:[{datavalue:{value:{time:'+'+y+'-01-01T00:00:00Z'}}}]}:undefined});
+      eq(W.wdFee([c(22,'Q4916',yr),c(0,'Q4916',yr)]),'€22','维基数据门票：有免费的（儿童）只写成人价');
+      eq(W.wdFee([c(10,'Q4916',yr),c(17,'Q4916',yr-1)]),'€10–17','几种价格写成范围');eq(W.wdFee([c(15,'Q4916')]),'','没写年份的价格不写（常常过时）');
+      eq(W.wdFee([c(12,'Q4916',yr-5)]),'','太旧的价格不写');eq(W.wdFee([c(5,'Q999')]),'','不认识的货币不写');}
+    eq(W.shortIntro('卢浮宫（法语：Musée du Louvre）是位于法国巴黎市中心的美术馆，是世界上最大的艺术博物馆之一。它原是法国王宫。后来又改建。'),'卢浮宫是位于法国巴黎市中心的美术馆，是世界上最大的艺术博物馆之一。','简介取前一两句，去掉括号');
+    /* the whole chain: Wikidata gives the website, ticket price and the Chinese Wikipedia page, whose summary is the introduction */
+    const seen=[];W.fetch=async u=>{u=String(u);seen.push(u);
+      if(/wikidata\.org/.test(u))return {ok:true,json:async()=>({entities:{Q1:{claims:{P856:[{rank:'normal',mainsnak:{datavalue:{value:'https://museum.example'}}}],P2555:[{rank:'normal',mainsnak:{datavalue:{value:{amount:'+17',unit:'http://www.wikidata.org/entity/Q4916'}}},qualifiers:{P585:[{datavalue:{value:{time:'+'+new Date().getFullYear()+'-01-01T00:00:00Z'}}}]}}]},sitelinks:{zhwiki:{site:'zhwiki',title:'某 博物馆'},enwiki:{site:'enwiki',title:'Some Museum'}}}}})};
+      if(/zh\.wikipedia\.org/.test(u))return {ok:true,json:async()=>({type:'standard',extract:'某博物馆是一座博物馆。收藏很多。'})};
+      if(/nominatim.*lookup/.test(u))return {ok:true,json:async()=>[{extratags:{wikidata:'Q1',opening_hours:'Mo-Su 10:00-18:00'}}]};
+      throw new Error('unexpected '+u);};
+    try{
+      let o=await W.placeInfo({kind:'sight',xt:{wikidata:'Q1'}});
+      eq(o.link,'https://museum.example','官网来自维基数据');ok(o.facts.some(f=>f[0]==='门票'&&f[1]==='€17'),'门票来自维基数据',JSON.stringify(o.facts));eq(o.desc,'某博物馆是一座博物馆。收藏很多。','简介来自中文维基百科');
+      ok(seen.some(u=>/zh\.wikipedia\.org\/api\/rest_v1\/page\/summary\/%E6%9F%90_/.test(u)),'空格换成下划线',seen.join(' '));
+      seen.length=0;o=await W.placeInfo({kind:'sight',ref:'N42',name:'X'});ok(seen[0]&&/lookup\?.*osm_ids=N42/.test(seen[0]),'Photon 的结果先查一次 OSM 标签');ok(o.facts.some(f=>f[1]==='10:00–18:00')&&o.link==='https://museum.example','查到后同样补全',JSON.stringify(o));
+      W.fetch=async()=>{throw new Error('net');};o=await W.placeInfo({kind:'sight',xt:{wikidata:'Q2',website:'https://a.example'}});eq(o.link,'https://a.example','网络出错时仍有 OSM 里的信息');
+      o=await W.placeInfo({kind:'transport',xt:{wikidata:'Q1'}});eq(o.desc,'','交通站点不写简介');
+    }finally{W.fetch=kf;}
+    /* the add card shows it, and adding keeps it */
+    {const keep=I.T;I.T=trip({h:P('H',48.86,2.35,'hotel')},[{date:'',weekday:'',title:'',stops:[{place:'h',time:'',leg:''}]}]);W.renderAll();
+      W.fetch=async u=>{u=String(u);if(/wikidata/.test(u))return {ok:true,json:async()=>({entities:{Q3:{claims:{},sitelinks:{zhwiki:{site:'zhwiki',title:'T'}}}}})};
+        if(/wikipedia/.test(u))return {ok:true,json:async()=>({extract:'一座塔。'})};throw new Error('x');};
+      try{W.pvItem({name:'塔',lat:48.858,lng:2.294,kind:'sight',ref:'',xt:{wikidata:'Q3',website:'https://tower.example',opening_hours:'Mo-Su 09:00-23:00'}});
+        ok(doc.querySelector('.pv-info a[href^="https://tower.example"]')&&/09:00–23:00/.test(doc.querySelector('.pv-info').textContent),'卡片立刻显示官网和营业时间',doc.querySelector('.ms-card')&&doc.querySelector('.ms-card').innerHTML.slice(0,600));
+        await new Promise(r=>setTimeout(r,30));ok(/一座塔/.test(doc.querySelector('.pv-desc')&&doc.querySelector('.pv-desc').textContent||''),'简介随后出现');
+        {const d=doc.querySelector('.pv-desc');d.click();const d2=doc.querySelector('.pv-desc');ok(d2.getAttribute('aria-expanded')==='true','点介绍展开');d2.click();ok(doc.querySelector('.pv-desc').getAttribute('aria-expanded')==='false','再点收起');}
+        {const pd=doc.querySelector('.pv-days');ok(W.hRow(pd.firstElementChild)===pd||pd.scrollWidth<=pd.clientWidth+1,'日期胶囊这一行能被滚轮横向滚动');
+          const rows=[...doc.querySelectorAll('.chips,.pv-days,.ms-quick,.wx-days,.nights')].map(e=>getComputedStyle(e).overflowX);ok(rows.every(v=>v==='auto'),'胶囊行都能横向滑动',rows.join());}
+        I.pv.day='';doc.getElementById('pvAdd').click();const p=Object.values(I.T.places).find(x=>x.name==='塔');
+        ok(p&&p.link==='https://tower.example'&&p.desc==='一座塔。'&&p.facts.some(f=>f[1]==='09:00–23:00'),'加进行程后地点带着官网、简介和营业时间',JSON.stringify(p));
+      }finally{W.fetch=kf;W.clearPreview();I.T=keep;W.renderAll();}}
+    W.eval(`lang='${lang0}'`);
+  }
+
   group('导出 Word 和 Excel');
   {const keep=I.T;const ps={a:P('机场',41,29,'transport'),b:P('城堡 <老城> & 桥',50.09,14.4),h:P('酒店',50.07,14.4,'hotel')};ps.b.desc='古堡';ps.b.link='https://x.cz';
     I.T=trip(ps,[{date:'1.5',weekday:'周二',title:'布拉格',notes:'早起',passes:[{name:'PID 24h',cost:'140',cur:'CZK',days:1,modes:['bus']}],stops:[
@@ -1035,7 +1088,8 @@ async function run(W){
       I.T.days[0].stops[1].leg='10:00 步行';W.commit(()=>{I.T.places.m=P('M',48.864,2.3503);W.insertBest(I.T.days[0],{place:'m',time:'',leg:''});});
       eq(D(0),['h','q1','m','q2','q3','h'],'按顺路插进去');eq(I.T.days[0].stops[1].leg,'','原来跨过去的那段交通清掉');W.undo();delete I.T.places.m;I.T.days[0].stops[1].leg='';
       {const f=W.itemFacts({oh:'Mo-Su 09:00-18:00',cuisine:'italian;pizza'});ok(f.length===2&&f[0][1]==='09:00–18:00'&&/意大利菜 · 披萨|italian · pizza/.test(f[1][1]),'搜索结果的每天营业时间和菜系存进地点',JSON.stringify(f));}
-      eq(W.itemFacts({oh:'Mo-Fr 09:00-18:00'}),[],'每天不一样的营业时间不存（免得误报）');
+      {const f=W.itemFacts({oh:'Mo-Fr 09:00-18:00'});eq(f.map(x=>x[1]),W.eval('lang')==='en'?['Mon–Fri 09:00–18:00','Saturday, Sunday']:['周一至周五 09:00–18:00','周六、周日'],'每天不一样的营业时间写成按星期的文字，没写的日子算闭馆');
+        const p={facts:f};eq(W.openHours(p),null,'按星期的营业时间不当成每天的（免得误报）');eq(W.closedDays(p),[0,6],'闭馆日能被检查读到');}
       /* the add card says where the place will go, and can put it at the end instead */
       W.setDay(null);W.previewAt([48.864,2.3503],'新咖啡馆','','food',true);I.pv.day='0';W.renderCard();const sl=()=>doc.querySelector('.pv-slot');
       ok(sl()&&/Q1.*Q2/.test(sl().textContent),'添加卡片写出插在哪两站之间',sl()&&sl().textContent);
@@ -1072,7 +1126,7 @@ async function run(W){
       const r=W.planRank([{name:'近',lat:48.8601,lng:2.3401},{name:'圈外',lat:48.88,lng:2.30},{name:'中',lat:48.862,lng:2.342}],'cafe');
       eq(r.map(x=>x.name),['近','中'],'周边打开时只留圈里的结果，近的在前');ok(/^\d+ (分|min)$/.test(r[0].lab),'结果标出步行分钟',r[0].lab);
       W.setRing(false);W.setDay(null);delete I.T.places.e;I.T.backups=[];
-      W.openPlace('b');doc.querySelector('#panel [data-ringat]').click();ok(W.ringMode&&W.ringId==='b','地点详情里的「周边」以这个地点为中心');W.setRing(false);W.closePlace();}
+      W.openPlace('b');ok(!doc.querySelector('#panel [data-ringat]'),'地点详情里不再有「周边」按钮');W.setRing(true);ok(W.ringMode&&W.ringId==='b','打开地点时，工具栏的「周边」以这个地点为中心');W.setRing(false);W.closePlace();}
     W.showHome();I.T=keep;I.store=keepStore;if(keepR==null)W.localStorage.removeItem('itinmap.ringMin');else W.localStorage.setItem('itinmap.ringMin',keepR);}
 
   group('测距、住哪最方便、地点详情、朝向');
