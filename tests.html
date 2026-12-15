@@ -1221,7 +1221,7 @@ async function run(W){
   group('路线回放');
   {const keep=I.T,keepStore=I.store,$d=id=>doc.getElementById(id);
     const t=trip({h:P('酒店',48.8600,2.3400,'hotel'),a:P('A',48.8610,2.3420),b:P('B',48.8700,2.3700),c:P('C',48.8550,2.3300),l:P('里昂',45.7640,4.8357)},
-      [{date:'',title:'',stops:[{place:'h',time:'09:00',leg:''},{place:'a',time:'09:20',end:'11:00',leg:'地铁'},{meal:'lunch',time:'11:30',here:1},{place:'b',time:'13:00',end:'15:00',leg:''},{place:'h',time:'16:00',leg:''}]},
+      [{date:'',title:'',stops:[{place:'h',time:'09:00',leg:''},{place:'a',time:'09:20',end:'11:00',leg:'地铁'},{meal:'lunch',time:'11:30',here:1},{place:'b',time:'13:00',end:'15:00',leg:'打车'},{place:'h',time:'16:00',leg:''}]},
        {date:'',title:'',stops:[{place:'h',time:'',leg:''},{place:'c',time:'',leg:''},{place:'h',time:'',leg:''}]},
        {date:'',title:'',stops:[{place:'l',time:'',leg:''}]}]);
     I.store={trips:[{id:'pb',updated:1,trip:t}]};W.openTrip('pb');
@@ -1256,6 +1256,13 @@ async function run(W){
       ok(calls.length>=1&&/routing\.openstreetmap\.de\/routed-foot\/route\/v1\/driving\/2\.340000,48\.860000;2\.342000,48\.861000/.test(calls[0]),'按步行向 FOSSGIS 的 OSRM 要路线',calls[0]);
       ok(w.real&&w.line.length===5&&w.line[1].lat===48.86&&w.line[2].lng===2.3405,'步行的一段换成沿街道的路线');
       ok(!P.segs[3].walk,'坐地铁的一段不要步行路线');
+      ok(P.segs[5].walk&&P.segs[5].pf==='car'&&P.segs[5].real,'打车的一段沿驾车路线');
+      ok(calls.some(u=>/routed-car\/route\/v1\/driving\/2\.370000,48\.870000;2\.340000,48\.860000/.test(u)),'开车、打车向驾车路由要路线',calls.join(' '));
+      {const ks=Object.keys(JSON.parse(W.localStorage.getItem('itinmap.walk')||'{}'));ok(ks.some(k=>k.startsWith('car|'))&&ks.some(k=>!k.includes('|')),'步行和驾车分开存',ks.join(' '));}
+      {const far={lat:45.76,lng:4.84},info={dk:W.km(I.T.places.h,far),items:[{text:'自驾',mode:'car'}],long:true},lw=W.legLine(I.T.places.h,far,info,.2);
+        ok(lw.walk&&lw.pf==='car','几百公里的自驾也走公路');
+        ok(!W.legLine(I.T.places.h,far,{...info,items:[{text:'',mode:'walk'}]},.2).walk,'长距离不算步行');
+        ok(!W.legLine(I.T.places.h,I.T.places.b,{dk:2.6,items:[{text:'',mode:'bus'}],long:false},.16).walk,'公交仍是弧线');}
       const m=W.playState(P,w.ms+w.dur/2);ok(Math.abs(m.ll.distanceTo(W.L.latLng(48.86,2.34))-m.ll.distanceTo(W.L.latLng(48.861,2.342)))<60,'点按路程匀速走，一半时在路线中间附近');
       ok(W.playPlan(0).segs[1].real,'存在本地，下次直接用');
       ok(Object.keys(JSON.parse(W.localStorage.getItem('itinmap.walk')||'{}')).length>0,'路线存在 itinmap.walk');
