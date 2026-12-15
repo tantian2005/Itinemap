@@ -1294,16 +1294,16 @@ async function run(W){
       ok(/M6\.5 6\.5/.test(b.innerHTML),'撤销回去又是 ✕');W.setLink(false);}
     W.setDay(0);W.setPlay(true);W.playToggle(false);W.playT=P0.segs[2].ms+10;W.playFrame('snap');
     /* the camera */
-    {const Pd=W.playP,sh=Pd.segs[1],z1=W.playAim(Pd,W.playState(Pd,sh.ms+sh.dur*.2)).z;
-      const A=W.playPlanAll(),lg=A.segs.find(s=>s.night&&s.k==='go'),z2=W.playAim(A,W.playState(A,lg.ms+lg.dur*.2)).z;
-      ok(z1>z2+3,'短的一段拉近，去别的城市拉远',z1+' / '+z2);ok(z1<=16.5&&z2>=3,'缩放有上下限');
-      const zA=W.playAim(Pd,W.playState(Pd,sh.ms+sh.dur*.2)).z,zB=W.playAim(Pd,W.playState(Pd,sh.ms+sh.dur*.9)).z;ok(zB>=zA,'快到站时不再拉远');
-      ok(I.map.options.zoomSnap===0,'回放时缩放不吸附，能平滑变化');
-      const c0=I.map.getCenter(),pt=I.map.latLngToContainerPoint(W.playState(Pd,W.playT).ll),sz=I.map.getSize(),v=W.playView();
-      ok(Math.abs(pt.x-(sz.x/2+v.ox))<2&&Math.abs(pt.y-(sz.y/2+v.oy))<2,'拖进度条时镜头直接对准点',JSON.stringify([pt,sz,v]));
-      W.playRun=true;W.playLetGo();ok(W.playHold>W.performance.now(),'手动拖地图时镜头先让开');W.playRun=false;W.playHold=0;
-      const ll=I.map.getCenter();W.playT=Pd.segs[3].ms+Pd.segs[3].dur*.5;W.playFrame(16);eq(I.map.getCenter().toString(),ll.toString(),'暂停时镜头不动');}
-    W.setPlay(false);ok(I.map.options.zoomSnap===.25&&Math.abs(I.map.getZoom()*4-Math.round(I.map.getZoom()*4))<1e-6,'退出后缩放恢复按 0.25 吸附');
+    {const Pd=W.playP,sh=Pd.segs[1],A=W.playPlanAll(),lg=A.segs.find(s=>s.night&&s.k==='go'),zb=b=>I.map.getBoundsZoom(b);
+      ok(zb(W.playShotBounds(Pd,1))>zb(W.playShotBounds(A,A.segs.indexOf(lg)))+3,'短的一段拉近，去别的城市拉远');
+      eq(W.playShot(Pd,W.playState(Pd,sh.ms+sh.dur*.5)),1,'路上框住正在走的这一段');
+      const st=Pd.segs[2];eq(W.playShot(Pd,W.playState(Pd,st.ms+st.dur*.2)),1,'刚到站时镜头不动');eq(W.playShot(Pd,W.playState(Pd,st.ms+st.dur*.6)),3,'停到一半再移到下一段');
+      W.playT=sh.ms+sh.dur*.5;W.playFrame('snap');const c0=I.map.getCenter().toString(),z0=I.map.getZoom();
+      ok(I.map.getBounds().pad(.01).contains(W.playShotBounds(Pd,1)),'拖进度条时直接框住这一段');
+      W.playRun=true;for(const f of [.55,.7,.9])W.playT=sh.ms+sh.dur*f,W.playFrame(16);W.playRun=false;
+      ok(I.map.getCenter().toString()===c0&&I.map.getZoom()===z0,'点在路上走时底图不动（不闪）');
+      W.playRun=true;W.playLetGo();ok(W.playHold>W.performance.now(),'手动拖地图时镜头先让开');W.playRun=false;W.playHold=0;}
+    W.setPlay(false);
     /* the button beside the title */
     W.setDay(0);W.renderAll();{const b=$d('tripPlay');ok(b&&b.closest('.ttl-row')&&b.classList.contains('ibtn'),'标题旁有回放整个旅程的按钮，和每天的 ⋯ 一样的普通按钮');
       b.click();ok(W.playMode&&W.playDi==='all'&&I.activeDay==null,'点了回放整个旅程，并切到全部');eq($d('tripPlay').getAttribute('aria-pressed'),'true','按钮按下');

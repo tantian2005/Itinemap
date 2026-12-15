@@ -1137,16 +1137,21 @@ li.stop.fresh .st-node i{animation:ring .9s ease-out 2}
 .pb-big:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
 @media (max-width:600px){.pb-big{top:calc(max(12px,var(--sat)) + 58px);right:calc(max(12px,env(safe-area-inset-right)) + 54px);width:84px;height:84px}}
 .pb-clk svg{display:block;width:100%;height:100%;overflow:visible}
-.pb-clk .f{fill:#FBFAF6;stroke:#FBFAF6;stroke-width:1.5;transition:fill var(--dur-3) var(--ease-out)}
-.pb-clk .t{stroke:#22252B;stroke-width:1.3;stroke-linecap:round;opacity:.55;transition:stroke var(--dur-3)}
-.pb-clk .h,.pb-clk .m{stroke:#22252B;stroke-linecap:round;transition:stroke var(--dur-3)}
-.pb-clk .h{stroke-width:2.8}
-.pb-clk .m{stroke-width:1.7}
-.pb-clk .c{fill:var(--accent)}
-.pb-clk.nt .f{fill:#1F2633;stroke:#1F2633}
-.pb-clk.nt .t,.pb-clk.nt .h,.pb-clk.nt .m{stroke:#F2F0E8}
-.pb-clk.gs .f{stroke:#22252B;stroke-dasharray:2.6 2.2}
-.pb-clk.gs.nt .f{stroke:#F2F0E8}
+.pb-clk .dn{opacity:0;transition:opacity var(--dur-3) var(--ease-out)}
+.pb-clk.night .dn{opacity:1}
+.pb-clk .tk{stroke:#3A3B3F;stroke-width:.7;stroke-linecap:round;opacity:.6}
+.pb-clk.night .tk{stroke:#C9D3E6;opacity:.45}
+.pb-clk .ix rect{stroke:#4A4E55;stroke-width:.35}
+.pb-clk.night .ix rect{fill:#E8F3E4;stroke:#9DB5A0}
+.pb-clk .dt rect{fill:#fff;stroke:#8A8E95;stroke-width:.7}
+.pb-clk .dw{font:600 8.4px/1 var(--font-sign);fill:#26282C;letter-spacing:.02em;font-variant-numeric:tabular-nums}
+.pb-clk.night .dt rect{fill:#0E1628;stroke:#55617A}
+.pb-clk.night .dw{fill:#DDE6F5}
+.pb-clk .h,.pb-clk .m{filter:drop-shadow(0 1.6px 1.2px rgba(0,0,0,.38))}
+.pb-clk .hl{fill:#4B4F57}
+.pb-clk .hr{fill:#1E2024}
+.pb-clk.night .hl{fill:#EAF7E6}
+.pb-clk.night .hr{fill:#B8D9B4}
 .pb-day{display:inline-block;padding:0 6px;margin-right:6px;border-radius:var(--r-pill);background:color-mix(in srgb,var(--c) 24%,transparent);color:var(--ink);font-size:11px;font-weight:700;line-height:16px;font-variant-numeric:tabular-nums}
 #chips .chip.pb-now{outline:2px solid var(--c);outline-offset:-2px;background:color-mix(in srgb,var(--c) 18%,transparent)}
 .ttl-play.ibtn{margin-left:auto;margin-right:var(--sbw,0px)}
@@ -7013,23 +7018,44 @@ $('#stayRing').onclick=()=>{const r=stayRes;if(!r)return;const ll=[r.best.lat,r.
 
 /* ---- replay: a dot goes through a day, or the whole trip, in time order and stops at each place ----
    Times are the day's own, or the ones planDay works out from stays and transport. Screen time per leg grows with the
-   square root of its minutes, so a 3-hour train and a 5-minute walk both stay watchable. While it plays the camera
-   follows the dot on its own: it eases after it every frame and zooms to fit what is left of the leg, in close on a
-   short walk and out for a flight. A clock face turns with the time. The video (share) draws the same plan on a
+   square root of its minutes, so a 3-hour train and a 5-minute walk both stay watchable. The camera frames each leg
+   (close on a short walk, far for a flight) and glides to the next one during the stop between. A clock face turns with the time. The video (share) draws the same plan on a
    canvas with the share image's map and records it with MediaRecorder. */
-var playMode=false,playLayer=null,playDot=null,playTrails={},playP=null,playT=0,playRun=false,playRaf=0,playLast=0,playDi=null,playSeg=-1,playCam=null,playHold=0,playNow=null;
+var playMode=false,playLayer=null,playDot=null,playTrails={},playP=null,playT=0,playRun=false,playRaf=0,playLast=0,playDi=null,playSeg=-1,playHold=0,playNow=null;
 const PLAY_ICO='<svg class="ico" viewBox="0 0 24 24"><path d="M5 3.8v7.4l6.2-3.7z"/><path d="M4 20c3.2 0 3.8-4.5 7.5-4.5S16 18 19 18"/><circle cx="19" cy="11" r="2"/><path d="M19 13v5"/></svg>';
 const PB_PLAY='<svg class="ico" viewBox="0 0 24 24"><path d="M7.5 5v14l11-7z"/></svg>',PB_PAUSE='<svg class="ico" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg>',PB_AGAIN='<svg class="ico" viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4.5 4v4h4"/></svg>';
 const pbClock=m=>{if(m==null||!isFinite(m))return '';const x=((Math.round(m)%1440)+1440)%1440;return `${String(Math.floor(x/60)).padStart(2,'0')}:${String(x%60).padStart(2,'0')}`;};
 /* the clock face: hands at an angle from minutes since midnight; minutes keep counting past 1440 so the hands never turn back */
 function pbHands(m){return {h:(m%720+720)%720/2,m:(m%60+60)%60*6};}
 function pbNight(m){const x=((m%1440)+1440)%1440;return x<360||x>=1140;}
-function pbFace(){let t='';for(let k=0;k<12;k++){const a=k*Math.PI/6,r0=k%3?15.2:13.6;t+=`M${(20+Math.sin(a)*r0).toFixed(2)} ${(20-Math.cos(a)*r0).toFixed(2)}L${(20+Math.sin(a)*17).toFixed(2)} ${(20-Math.cos(a)*17).toFixed(2)}`;}
-  return `<svg viewBox="0 0 40 40" aria-hidden="true"><circle class="f" cx="20" cy="20" r="18.6"/><path class="t" d="${t}"/><path class="h" d="M20 22.5V10.6"/><path class="m" d="M20 23.5V5.4"/><circle class="c" cx="20" cy="20" r="1.9"/></svg>`;}
+/* the clock face: brushed steel case, a domed crystal, a cream dial (navy at night) with applied steel indices, a date window
+   and two-tone dauphine hands that glow at night. Everything is drawn in a 120 × 120 box; the hands turn about (60, 60). */
+function pbFace(){const P=(r,a)=>[60+Math.sin(a)*r,60-Math.cos(a)*r].map(v=>v.toFixed(2)).join(' ');let tk='',ix='';
+  for(let k=0;k<60;k++){if(k%5===0)continue;const a=k*Math.PI/30;tk+=`M${P(50.6,a)}L${P(48.4,a)}`;}
+  for(let k=0;k<12;k++){if(k===3)continue;const deg=k*30,w=k===0?2.2:2.6;
+    ix+=k===0?`<g transform="rotate(0 60 60)"><rect x="${57.6-w/2}" y="11.6" width="${w}" height="10.5" rx=".6"/><rect x="${62.4-w/2}" y="11.6" width="${w}" height="10.5" rx=".6"/></g>`
+      :`<rect x="${60-w/2}" y="12" width="${w}" height="${k%3?8:10}" rx=".6" transform="rotate(${deg} 60 60)"/>`;}
+  const hand=(L,w,t)=>`<path class="hl" d="M60 ${60-L}L${60-w} ${54}L60 ${60+t}z"/><path class="hr" d="M60 ${60-L}L${60+w} ${54}L60 ${60+t}z"/>`;
+  return `<svg viewBox="0 0 120 120" aria-hidden="true"><defs>
+<linearGradient id="pbCase" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FAFAF8"/><stop offset=".38" stop-color="#B9BBBE"/><stop offset=".55" stop-color="#EEEFEF"/><stop offset="1" stop-color="#7E8186"/></linearGradient>
+<linearGradient id="pbCase2" x1="1" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#F4F5F5"/><stop offset=".5" stop-color="#A7AAAE"/><stop offset="1" stop-color="#5E6166"/></linearGradient>
+<radialGradient id="pbDial" cx=".5" cy=".42" r=".62"><stop offset="0" stop-color="#FFFDF8"/><stop offset=".72" stop-color="#F1ECE1"/><stop offset="1" stop-color="#DCD4C4"/></radialGradient>
+<radialGradient id="pbNight" cx=".5" cy=".4" r=".65"><stop offset="0" stop-color="#2C3D5C"/><stop offset=".75" stop-color="#16213A"/><stop offset="1" stop-color="#0B1222"/></radialGradient>
+<linearGradient id="pbSteel" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5D6168"/><stop offset=".5" stop-color="#E6E8EA"/><stop offset="1" stop-color="#70747B"/></linearGradient>
+<linearGradient id="pbGlass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+</defs>
+<circle cx="60" cy="60" r="59.5" fill="url(#pbCase)" stroke="#000" stroke-opacity=".28" stroke-width=".6"/><circle cx="60" cy="60" r="55" fill="url(#pbCase2)"/>
+<circle class="dl" cx="60" cy="60" r="52.6" fill="url(#pbDial)"/><circle class="dn" cx="60" cy="60" r="52.6" fill="url(#pbNight)"/>
+<circle cx="60" cy="60" r="52.6" fill="none" stroke="#000" stroke-opacity=".22" stroke-width="1.4"/>
+<path class="tk" d="${tk}"/><g class="ix" fill="url(#pbSteel)">${ix}</g>
+<g class="dt"><rect x="81" y="54.2" width="22" height="11.6" rx="1.6"/><text class="dw" x="92" y="62.9" text-anchor="middle"></text></g>
+<g class="h">${hand(29,4.4,9)}</g><g class="m">${hand(44,3.3,11)}</g>
+<circle cx="60" cy="60" r="4.1" fill="url(#pbSteel)"/><circle cx="60" cy="60" r="1.5" fill="#2A2D33"/>
+<ellipse cx="60" cy="33" rx="40" ry="24" fill="url(#pbGlass)" pointer-events="none"/></svg>`;}
 function pbClockSet(el,m){if(!el)return;if(m==null||!isFinite(m)){el.hidden=true;return;}el.hidden=false;el.setAttribute('aria-valuetext',pbClock(m));
   const a=pbHands(m),h=el.querySelector('.h'),n=el.querySelector('.m');
-  if(h)h.setAttribute('transform',`rotate(${a.h.toFixed(2)} 20 20)`);if(n)n.setAttribute('transform',`rotate(${a.m.toFixed(2)} 20 20)`);
-  el.classList.toggle('nt',pbNight(m));}
+  if(h)h.setAttribute('transform',`rotate(${a.h.toFixed(2)} 60 60)`);if(n)n.setAttribute('transform',`rotate(${a.m.toFixed(2)} 60 60)`);
+  el.classList.toggle('night',pbNight(m));}
 /* fetch the walking legs in order; each one found replaces its curve while the replay runs */
 function playWalks(P,done){const todo=P.segs.filter(s=>s.walk&&!s.real);
   return Promise.all(todo.map(s=>walkFetch(T.places[s.from],T.places[s.to]).then(w=>{if(w){segLine(s,w);s.real=true;if(done)done(s);}})));}
@@ -7129,66 +7155,50 @@ function playFirstDay(){const ok=i=>realStops(T.days[i]).length>1;
   const td=todayIdx();if(td!=null&&ok(td))return td;
   for(let i=0;i<T.days.length;i++)if(ok(i))return i;return null;}
 function playPts(P){const pts=[];P.segs.forEach(s=>{if(s.k==='stay'){const p=T.places[s.id];pts.push(L.latLng(p.lat,p.lng));}else if(!s.long)pts.push(...s.line);else pts.push(s.line[0],s.line[s.line.length-1]);});return pts;}
-function playFit(){if(!map||!playP)return;const pts=playPts(playP);playCam=null;playMoveEnd();
+function playFit(){if(!map||!playP)return;const pts=playPts(playP);pbShot=null;
   if(pts.length)map.fitBounds(L.latLngBounds(pts),{...fitPad(),maxZoom:16,animate:true});}
 
-/* ---- the camera: follows the dot and zooms to fit what is left of the way ----
-   Works in zoom-0 pixels. Each frame the centre eases toward the dot (τ 0.38 s) and the zoom toward a target (τ 0.9 s):
-   on a ride, the zoom where the rest of the line fits around the dot; at a stop, first close in, then out to
-   show the next leg. Leaflet's zoomSnap is set to 0 while playing so zoom can change smoothly. */
-const PB_ZMAX=16,PB_ZMIN=3;
-/* the part of the map not under the panel, the sheet or the replay bar (the bar's place is read at most twice a second) */
-let pbBox=null;
-function playView(){const sz=map.getSize(),p=fitPad();let a=p.paddingTopLeft,b=p.paddingBottomRight;
-  const now=performance.now();if(!pbBox||now-pbBox.at>500){const h=$('#playHint'),m=map.getContainer().getBoundingClientRect();let r=null;
-    if(h&&!h.hidden){const q=h.getBoundingClientRect();if(q.height)r={top:q.top-m.top,bottom:q.bottom-m.top};}pbBox={at:now,r};}
-  const r=pbBox.r;if(r){if(r.top>sz.y/2)b=[b[0],Math.max(b[1],sz.y-r.top+16)];else a=[a[0],Math.max(a[1],r.bottom+16)];}
-  return {hw:Math.max(50,(sz.x-a[0]-b[0])/2),hh:Math.max(50,(sz.y-a[1]-b[1])/2),ox:(a[0]-b[0])/2,oy:(a[1]-b[1])/2};}
-function playAim(P,st){
-  const s=st.s;let pts=[];
-  if(s.k==='go')pts=s.line.slice(lineAt(s,st.g).k+1);
-  else{const nx=P.segs[st.n+1];if(st.f>.4&&nx&&nx.k==='go')pts=nx.line;}
-  const v=playView(),c=map.project(st.ll,0);let mx=0,my=0;
-  pts.forEach(p=>{const q=map.project(p,0);mx=Math.max(mx,Math.abs(q.x-c.x));my=Math.max(my,Math.abs(q.y-c.y));});
-  let z=PB_ZMAX;if(mx>1e-12||my>1e-12)z=Math.min(z,Math.log2(Math.min(v.hw*.86/Math.max(mx,1e-12),v.hh*.86/Math.max(my,1e-12))));
-  return {x:c.x,y:c.y,z:Math.max(PB_ZMIN,Math.min(PB_ZMAX,z))};
-}
-function playCamFrom(){const z=map.getZoom(),v=playView(),c=map.project(map.getCenter(),z);return {x:(c.x+v.ox)/2**z,y:(c.y+v.oy)/2**z,z};}
+/* ---- the camera: still while the dot moves, moving only between legs ----
+   Tian: moving and zooming the map every frame made the base map flicker. So the map holds still while the dot travels a
+   leg, framed so the whole leg is in view; partway into each stop it glides (an animated zoom, or flyTo for a big jump,
+   both keep the old tiles on screen) to frame the next leg. A short walk is framed close, a flight or a cross-city ride far. */
+const PB_ZMAX=16;
+/* the part of the map not under the panel, the sheet, the replay bar or the clock (read only when the shot changes) */
+function playPad(){const sz=map.getSize(),p=fitPad();let a=p.paddingTopLeft,b=p.paddingBottomRight;
+  const m=map.getContainer().getBoundingClientRect(),o=[];
+  ['#playHint','#playClk'].forEach(k=>{const h=$(k);if(h&&!h.hidden){const q=h.getBoundingClientRect();if(q.height)o.push({top:q.top-m.top,bottom:q.bottom-m.top});}});
+  o.forEach(r=>{if(r.top>sz.y/2)b=[b[0],Math.max(b[1],sz.y-r.top+16)];else a=[a[0],Math.max(a[1],r.bottom+16)];});
+  return {paddingTopLeft:a,paddingBottomRight:b};}
+/* which leg to frame now: the one under way; at a stop the one before until 40 % in, then the next one */
+function playShot(P,st){const s=st.s;
+  if(s.k==='go')return st.n;
+  const nx=P.segs[st.n+1];if(st.f>=.4&&nx&&nx.k==='go')return st.n+1;
+  for(let k=st.n-1;k>=0;k--)if(P.segs[k].k==='go')return k;
+  return nx&&nx.k==='go'?st.n+1:null;}
+function playShotBounds(P,k){const s=P.segs[k],f=T.places[s.from],t=T.places[s.to];
+  return L.latLngBounds([...s.line,L.latLng(f.lat,f.lng),L.latLng(t.lat,t.lng)]);}
+let pbShot=null;
 function playCamStep(st,dt,snap){
-  if(!map||!playP)return;if(performance.now()<playHold){playCam=null;playMoveEnd();return;}
-  const aim=playAim(playP,st);if(!playCam)playCam=playCamFrom();const c=playCam;
-  if(snap){c.x=aim.x;c.y=aim.y;c.z=aim.z;}
-  else{const k=1-Math.exp(-dt/380),kz=1-Math.exp(-dt/900);
-    /* far behind (a jump, or coming back from the overview): catch up in pixels at the current zoom, not in degrees */
-    c.x+=(aim.x-c.x)*k;c.y+=(aim.y-c.y)*k;c.z+=(aim.z-c.z)*kz;}
-  /* never let the dot drift far from the middle: at most a quarter of the view behind (zooming in magnifies the lag) */
-  const v=playView(),z=c.z,s2=2**z,lx=v.hw*.25/s2,ly=v.hh*.25/s2;
-  c.x=Math.max(aim.x-lx,Math.min(aim.x+lx,c.x));c.y=Math.max(aim.y-ly,Math.min(aim.y+ly,c.y));
-  const ctr=map.unproject(L.point(c.x*2**z-v.ox,c.y*2**z-v.oy),z);
-  const cur=map.getCenter(),cz=map.getZoom(),dp=map.project(cur,z).distanceTo(map.project(ctr,z));
-  if(Math.abs(cz-z)<.002&&dp<.25)return;
-  playMove(ctr,z);if(snap)playMoveEnd();
+  if(!map||!playP)return;if(performance.now()<playHold){pbShot=null;return;}
+  const k=playShot(playP,st);if(k==null||(k===pbShot&&!snap))return;pbShot=k;
+  const bd=playShotBounds(playP,k),pad=playPad(),z=Math.min(PB_ZMAX,map.getBoundsZoom(bd,false,L.point(pad.paddingTopLeft).add(pad.paddingBottomRight)));
+  if(snap){map.fitBounds(bd,{...pad,maxZoom:PB_ZMAX,animate:false});return;}
+  /* a few zoom levels: Leaflet's animated zoom; further: flyTo, which zooms out and back in over the way */
+  if(Math.abs(z-map.getZoom())<=2.5)map.fitBounds(bd,{...pad,maxZoom:PB_ZMAX,animate:true,duration:.9});
+  else map.flyToBounds(bd,{...pad,maxZoom:PB_ZMAX,duration:1.1});
 }
-/* Moving the map the way a pinch does (moveStart, then _move each frame) instead of setView: setView without animation
-   resets the whole view and drops every tile each frame, so the base map flickered. Tiles and routes are brought up to date
-   with a moveend at most every 300 ms and when the camera stops. */
-let pbMov=0;
-function playMove(ctr,z){const now=performance.now();if(!pbMov){map._stop();map._moveStart(true,false);pbMov=now;}
-  map._move(ctr,z);if(now-pbMov>300){map._moveEnd(true);pbMov=0;}}
-function playMoveEnd(){if(pbMov&&map){pbMov=0;map._moveEnd(true);}}
-/* the person moves the map: the camera lets go for 3 s, then eases back to the dot */
+/* the person moves the map: the camera lets go for 3 s, then frames the leg again */
 function playLetGo(){if(playMode&&playRun)playHold=performance.now()+3000;}
 ['pointerdown','wheel','touchstart'].forEach(ev=>$('#map').addEventListener(ev,e=>{if(e.target.closest&&e.target.closest('.pick-hint'))return;playLetGo();},{passive:true,capture:true}));
 
 function playLoad(di,go){
   const P=playOf(di);
   if(!P||P.segs.length<2){toast(di==='all'?tr('行程里不到两站','The trip has fewer than two places'):tr('这一天不到两站','This day has fewer than two places'),null,null,'err');setPlay(false);return;}
-  playP=P;playDi=di;playT=0;playSeg=-1;playRun=false;playCam=null;playNow=null;cancelAnimationFrame(playRaf);
+  playP=P;playDi=di;playT=0;playSeg=-1;playRun=false;pbShot=null;playNow=null;cancelAnimationFrame(playRaf);
   if(!playLayer)playLayer=L.layerGroup().addTo(map);playLayer.clearLayers();playTrails={};
   /* the dot rides above the place names */
   if(!map.getPane('pbPane')){const pn=map.createPane('pbPane');pn.style.zIndex=660;pn.style.pointerEvents='none';}
   playDot=L.marker(playState(P,0).ll,{icon:L.divIcon({className:'mkw pb-w',html:'',iconSize:[0,0]}),interactive:false,keyboard:false,pane:'pbPane'}).addTo(playLayer);
-  pbBox=null;
   playFit();playFrame();playSync();
   playWalks(P,()=>{if(playP!==P)return;playSeg=-1;playFrame();});
   if(go)setTimeout(()=>{if(playMode&&playP===P&&!playRun)playToggle(true);},650);
@@ -7205,7 +7215,7 @@ function playFrame(dt){
   if(trip&&playNow!==s.di){playNow=s.di;playChip();}
   const c=playCap(playP,st),ck=(s.guess&&st.clock!=null?'~':'')+pbClock(st.clock),dl=trip?`<span class="pb-day" style="--c:${dvar(s.di)}">${esc(dayName(T.days[s.di],s.di))}</span>`:'';
   $('#playN').innerHTML=`<b>${ck?`<span class="pb-ck">${ck}</span>`:''}${esc(c.head)}</b>${c.sub||dl?`<small>${dl}${esc(c.sub)}</small>`:''}`;
-  pbClockSet($('#playClk'),st.clock);$('#playClk').classList.toggle('gs',!!s.guess);
+  pbClockSet($('#playClk'),st.clock);{const dw=$('#playClk .dw'),t=T.days[s.di].date||String(s.di+1);if(dw&&dw.textContent!==t)dw.textContent=t;}$('#playClk').classList.toggle('gs',!!s.guess);
   $('#playPos').value=Math.round(playT/playP.total*1000);
   /* the camera: eases after the dot while playing; jumps with it when the bar is dragged */
   if(map&&(playRun||dt==='snap'))playCamStep(st,typeof dt==='number'?dt:16,dt==='snap');
@@ -7217,10 +7227,10 @@ function playChip(){const box=$('#chips');if(!box)return;box.querySelectorAll('.
 function playTick(now){
   if(!playRun)return;const dt=playLast?Math.min(100,now-playLast):16;playLast=now;
   playT=Math.min(playP.total,playT+dt);playFrame(dt);
-  if(playT>=playP.total){playRun=false;playMoveEnd();playSync();setTimeout(()=>{if(playMode&&!playRun&&playT>=playP.total)playFit();},900);return;}
+  if(playT>=playP.total){playRun=false;playSync();setTimeout(()=>{if(playMode&&!playRun&&playT>=playP.total)playFit();},900);return;}
   playRaf=requestAnimationFrame(playTick);}
 function playToggle(on){if(!playP)return;on=on??!playRun;if(on&&playT>=playP.total)playT=0;
-  playRun=on;playLast=0;playHold=0;cancelAnimationFrame(playRaf);if(!on)playMoveEnd();if(on)playRaf=requestAnimationFrame(playTick);playSync();}
+  playRun=on;playLast=0;playHold=0;cancelAnimationFrame(playRaf);if(on)playRaf=requestAnimationFrame(playTick);playSync();}
 function playSync(){const b=$('#playGo');if(!b)return;const end=playP&&playT>=playP.total;
   b.innerHTML=playRun?PB_PAUSE:end?PB_AGAIN:PB_PLAY;const l=playRun?tr('暂停','Pause'):end?tr('重新播放','Play again'):tr('播放','Play');b.title=l;b.setAttribute('aria-label',l);
   const tp=$('#tripPlay');if(tp)tp.setAttribute('aria-pressed',playMode&&playDi==='all');
@@ -7241,12 +7251,9 @@ function setPlay(on,di){
     if(d==null||(d!=='all'&&!T.days[d])){toast(tr('没有能回放的一天','No day to replay'),null,null,'err');return;}
     if(pickMode)setPick(false);if(moveMode)setMove(false);if(linkMode)setLink(false);offTools('play');clearPreview();if(mob.matches)setSheet('peek');
     playMode=true;playDi=d;$('#playBtn').setAttribute('aria-pressed',true);$('#playHint').hidden=false;$('#playClk').hidden=false;$('#map').classList.add('playing');
-    if(map)map.options.zoomSnap=0;
     const want=d==='all'?null:d;if(activeDay!==want)setDay(want);playLoad(d,true);return;}
-  const was=playMode;playMoveEnd();
-  playMode=false;playRun=false;cancelAnimationFrame(playRaf);playP=null;playDi=null;playDot=null;playTrails={};playCam=null;playNow=null;
+  playMode=false;playRun=false;cancelAnimationFrame(playRaf);playP=null;playDi=null;playDot=null;playTrails={};pbShot=null;playNow=null;
   if(playLayer)playLayer.clearLayers();hlMarker(null);playChip();
-  if(map){map.options.zoomSnap=.25;if(was){const z=map.getZoom(),zs=Math.round(z*4)/4;if(Math.abs(z-zs)>1e-6)map.setZoom(zs,{animate:false});}}
   $('#playBtn').setAttribute('aria-pressed',false);$('#playHint').hidden=true;$('#playClk').hidden=true;$('#map').classList.remove('playing');
   const tp=$('#tripPlay');if(tp)tp.setAttribute('aria-pressed',false);ringPlace();
 }
@@ -7278,13 +7285,25 @@ function tripPlayBtn(){if(!playable('all'))return '';const on=playMode&&playDi==
 /* the replay as a video: the share image's map of the day (or the trip), the dot, the clock and what is happening, 1080 × 1350 */
 const PB_MIME=()=>window.MediaRecorder&&MediaRecorder.isTypeSupported?['video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm'].find(t=>MediaRecorder.isTypeSupported(t)):null;
 let pbRec=null,pbBlob=null;
-/* the clock face on a canvas: white face, ink hands; dark face at night */
-function pbDrawClock(ctx,cx,cy,r,m){const nt=pbNight(m),a=pbHands(m),fg=nt?'#F6F5F0':POSTER_INK;
-  ctx.save();ctx.fillStyle=nt?POSTER_INK:'#fff';ctx.strokeStyle=POSTER_INK;ctx.lineWidth=r*.07;ctx.beginPath();ctx.arc(cx,cy,r,0,7);ctx.fill();ctx.stroke();
-  ctx.strokeStyle=fg;ctx.lineCap='round';
-  for(let k=0;k<12;k++){const t=k*Math.PI/6,r0=r*(k%3?.8:.7);ctx.lineWidth=r*(k%3?.04:.07);ctx.beginPath();ctx.moveTo(cx+Math.sin(t)*r0,cy-Math.cos(t)*r0);ctx.lineTo(cx+Math.sin(t)*r*.88,cy-Math.cos(t)*r*.88);ctx.stroke();}
-  const hand=(deg,len,w)=>{const t=deg*Math.PI/180;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(cx-Math.sin(t)*r*.12,cy+Math.cos(t)*r*.12);ctx.lineTo(cx+Math.sin(t)*len,cy-Math.cos(t)*len);ctx.stroke();};
-  hand(a.h,r*.5,r*.11);hand(a.m,r*.76,r*.07);ctx.fillStyle=fg;ctx.beginPath();ctx.arc(cx,cy,r*.09,0,7);ctx.fill();ctx.restore();}
+/* the same clock face on a canvas, for the video: steel case, cream or navy dial, steel indices, date window, two-tone hands */
+function pbDrawClock(ctx,cx,cy,r,m,date){const nt=pbNight(m),a=pbHands(m),k=r/60,lin=(x0,y0,x1,y1,st)=>{const g=ctx.createLinearGradient(x0,y0,x1,y1);st.forEach(([o,c])=>g.addColorStop(o,c));return g;};
+  const disc=(rr,f)=>{ctx.fillStyle=f;ctx.beginPath();ctx.arc(cx,cy,rr*k,0,7);ctx.fill();};
+  ctx.save();ctx.shadowColor='rgba(0,0,0,.3)';ctx.shadowBlur=18*k;ctx.shadowOffsetY=6*k;
+  disc(59.5,lin(cx-r,cy-r,cx+r,cy+r,[[0,'#FAFAF8'],[.38,'#B9BBBE'],[.55,'#EEEFEF'],[1,'#7E8186']]));ctx.restore();
+  disc(55,lin(cx+r,cy+r,cx-r,cy-r,[[0,'#F4F5F5'],[.5,'#A7AAAE'],[1,'#5E6166']]));
+  {const g=ctx.createRadialGradient(cx,cy-r*.13,0,cx,cy-r*.13,r*.95);(nt?[[0,'#2C3D5C'],[.75,'#16213A'],[1,'#0B1222']]:[[0,'#FFFDF8'],[.72,'#F1ECE1'],[1,'#DCD4C4']]).forEach(([o,c])=>g.addColorStop(o,c));disc(52.6,g);}
+  const at=(rr,t)=>[cx+Math.sin(t)*rr*k,cy-Math.cos(t)*rr*k];
+  ctx.lineCap='round';ctx.strokeStyle=nt?'rgba(201,211,230,.45)':'rgba(58,59,63,.6)';ctx.lineWidth=.7*k;
+  for(let i=0;i<60;i++){if(i%5===0)continue;const t=i*Math.PI/30;ctx.beginPath();ctx.moveTo(...at(50.6,t));ctx.lineTo(...at(48.4,t));ctx.stroke();}
+  const bar=(t,x,len,w)=>{ctx.save();ctx.translate(cx,cy);ctx.rotate(t);ctx.fillStyle=nt?'#E8F3E4':lin(x-w/2*k,0,x+w/2*k,0,[[0,'#5D6168'],[.5,'#E6E8EA'],[1,'#70747B']]);rr(ctx,x-w/2*k,-48*k,w*k,len*k,.6*k);ctx.fill();ctx.restore();};
+  for(let i=0;i<12;i++){if(i===3)continue;const t=i*Math.PI/6;if(i===0){bar(t,-2.4*k,10.5,2.2);bar(t,2.4*k,10.5,2.2);}else bar(t,0,i%3?8:10,2.6);}
+  if(date){ctx.fillStyle=nt?'#0E1628':'#fff';ctx.strokeStyle=nt?'#55617A':'#8A8E95';ctx.lineWidth=.7*k;rr(ctx,cx+21*k,cy-5.8*k,22*k,11.6*k,1.6*k);ctx.fill();ctx.stroke();
+    ctx.fillStyle=nt?'#DDE6F5':'#26282C';ctx.font=pfont(600,8.4*k);ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(date,cx+32*k,cy+.4*k);ctx.textAlign='left';ctx.textBaseline='alphabetic';}
+  const hand=(deg,L,w,tl)=>{ctx.save();ctx.translate(cx,cy);ctx.rotate(deg*Math.PI/180);ctx.shadowColor='rgba(0,0,0,.38)';ctx.shadowBlur=1.5*k;ctx.shadowOffsetY=1.6*k;
+    [[-w,nt?'#EAF7E6':'#4B4F57'],[w,nt?'#B8D9B4':'#1E2024']].forEach(([x,c])=>{ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(0,-L*k);ctx.lineTo(x*k,-6*k);ctx.lineTo(0,tl*k);ctx.closePath();ctx.fill();});ctx.restore();};
+  hand(a.h,29,4.4,9);hand(a.m,44,3.3,11);
+  disc(4.1,lin(cx-4*k,cy,cx+4*k,cy,[[0,'#5D6168'],[.5,'#E6E8EA'],[1,'#70747B']]));disc(1.5,'#2A2D33');
+  ctx.save();ctx.beginPath();ctx.ellipse(cx,cy-27*k,40*k,24*k,0,0,7);ctx.fillStyle=lin(0,cy-51*k,0,cy-3*k,[[0,'rgba(255,255,255,.55)'],[1,'rgba(255,255,255,0)']]);ctx.fill();ctx.restore();}
 async function playVideo(di){
   const mime=PB_MIME(),cv0=document.createElement('canvas');
   if(!mime||!cv0.captureStream){toast(tr('这个浏览器不能录视频','This browser cannot record video'),null,null,'err');return;}
@@ -7321,7 +7340,7 @@ async function playVideo(di){
     ctx.restore();
     /* the clock face and the time beside it, and the progress */
     const ck=(s.guess&&st.clock!=null?'~':'')+pbClock(st.clock);if(ck){ctx.fillStyle=POSTER_INK;ctx.font=pfont(700,64);ctx.textAlign='right';ctx.fillText(ck,W-MX-8,124);const tw=ctx.measureText(ck).width;ctx.textAlign='left';
-      pbDrawClock(ctx,W-MX-8-tw-62,102,46,st.clock);}
+      pbDrawClock(ctx,W-MX-8-tw-62,102,50,st.clock,T.days[s.di].date||String(s.di+1));}
     ctx.fillStyle='#E3E2DB';rr(ctx,MX+8,166,W-2*MX-16,6,3);ctx.fill();ctx.fillStyle=col;rr(ctx,MX+8,166,Math.max(6,(W-2*MX-16)*ms/P.total),6,3);ctx.fill();};
   frame(0);
   const pv=$('#poster'),box=pv.querySelector('.pv-img');
