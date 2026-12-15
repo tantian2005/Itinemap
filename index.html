@@ -1382,6 +1382,7 @@ button.fi.addstop{appearance:none;cursor:pointer;text-align:left;font:inherit;fo
 body.dnd-on .stops:empty{min-height:40px;border:1.5px dashed var(--line);margin:12px 0 4px}
 body.dnd-on .stops:empty::after{display:block}
 .adds{gap:10px;padding-top:18px}
+.imp-dev{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 14px}
 .add-pill{appearance:none;display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 16px 0 12px;border:0;border-radius:var(--r-pill);cursor:pointer;font:600 13.5px/1 var(--font-ui);color:var(--ink);
   background:var(--lg-btn);box-shadow:var(--lg-btn-edge);transition:scale .2s var(--lg-spring),background .15s}
 .add-pill .ico{width:17px;height:17px;color:var(--accent)}
@@ -1712,6 +1713,7 @@ body.ro #panel input,body.ro #panel textarea,body.ro #panel select,body.ro #pane
 @media (pointer:coarse){
   /* check results: the text with the hide button beside it, fixes on a short row underneath */
   .warnbox summary{min-height:44px;margin:-10px 0;box-sizing:border-box}
+  .add-pill{height:42px}
   .warnbox .iss li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 10px;align-items:start;padding:10px 0}
   .warnbox .iss li>span:first-child{line-height:1.45;align-self:center}
   .warnbox .iss li>.wb-x{grid-column:2;grid-row:1;order:0}
@@ -2012,6 +2014,7 @@ input.t24.tpk-on{background:var(--field);outline:1px solid var(--accent)}
         <label class="imp-tile" for="file"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M7 9l5-5 5 5M5 20h14"/></svg><b data-t="打开文件|Open a file"></b><small>.json</small></label>
       </div>
       <details class="pv imp-pv"><summary data-t="查看提示词|Show prompt"></summary><pre id="promptPre"></pre></details>
+      <div class="imp-dev" id="impDev" hidden></div>
       <div class="imp-box">
         <textarea id="paste" class="paste" spellcheck="false" data-tph="粘贴 AI 的回复|Paste the AI's reply" data-tal="粘贴 AI 的回复|Paste the AI's reply"></textarea>
         <input type="file" id="file" accept=".json,.txt,.md,application/json,text/plain" hidden>
@@ -3005,6 +3008,8 @@ function renderTrips(){
   const onTrip=e=>{try{return /旅行中|On the trip/.test(tripWhen(e.trip))?1:0;}catch(_){return 0;}},all=[...store.trips].sort((a,b)=>onTrip(b)-onTrip(a)||startKey(b.trip)-startKey(a.trip)||b.updated-a.updated),list=all.filter(e=>tripMatches(e,tripFilter));
   const fb=$('#tripFind');if(fb){fb.hidden=all.length<2&&!tripFilter;}
   {const nb=$('#newBlank');if(nb)nb.style.display=all.length?'':'none';}
+  /* no trips yet: the Import tab (opened first) also takes a trip from another device */
+  {const d=$('#impDev');if(d){d.hidden=!!all.length;d.innerHTML=all.length?'':`${canScan()?`<button type="button" class="add-pill" data-goscan>${SCAN_ICO}${tr('扫一扫','Scan')}</button>`:''}<button type="button" class="add-pill" data-gopin>${PIN_ICO}${tr('输入代码','Enter code')}</button>`;}}
   const card=(e,k)=>{
     const t=e.trip,np=Object.keys(t.places).length;
     return `<li class="trip" data-id="${esc(e.id)}" tabindex="0" role="button" style="--i:${k}">${cardThumb(sketchOf(t),t.dateRange,(y=>`<button type="button" class="c-yr${y?'':' add'}" data-year="${esc(e.id)}" aria-label="${y?tr(`年份 ${yearLabel(y,t)}，点按修改`,`Year ${yearLabel(y,t)}, tap to change`):tr('填写年份','Set the year')}">${y?yearLabel(y,t):tr('＋年份','+ Year')}</button>`)(tripYear(t)))}<div class="tt">${(w=>w?`<span class="c-when">${esc(w)}</span>`:'')(tripWhen(t))}<b>${esc(t.title)}</b>${cardMeta(t.days.length,np,e.updated)}</div><button type="button" class="tdel glass" data-del="${esc(e.id)}" title="${tr('删除','Delete')}" aria-label="${tr(`删除「${t.title}」`,`Delete "${t.title}"`)}">${ICON.trash}</button></li>`;
@@ -3013,7 +3018,7 @@ function renderTrips(){
   const groups=new Map();list.forEach(e=>{const y=tripYear(e.trip)||0;if(!groups.has(y))groups.set(y,[]);groups.get(y).push(e);});
   const ys=[...groups.keys()].sort((a,b)=>(b||-1)-(a||-1));let k=0;
   const html=ys.map(y=>`<li class="ygrp" role="presentation"><h3>${y?y:tr('未填年份','No year yet')}</h3></li>`+groups.get(y).map(e=>card(e,k++)).join('')).join('');
-  $('#trips').innerHTML=!list.length&&all.length?`<li class="empty"><span>${tr('没有符合的行程','No matching trips')}</span></li>`:list.length?(ys.length>1||ys[0]!==0?html:groups.get(ys[0]).map((e,i)=>card(e,i)).join('')):`<li class="empty"><button type="button" class="add-pill pri" data-goblank>${DI.add}${tr('新建行程','New trip')}</button>${canScan()?`<button type="button" class="add-pill" data-goscan>${SCAN_ICO}${tr('扫一扫','Scan')}</button>`:''}<button type="button" class="add-pill" data-goimp>${DI.dl}${tr('导入','Import')}</button></li>`;
+  $('#trips').innerHTML=!list.length&&all.length?`<li class="empty"><span>${tr('没有符合的行程','No matching trips')}</span></li>`:list.length?(ys.length>1||ys[0]!==0?html:groups.get(ys[0]).map((e,i)=>card(e,i)).join('')):`<li class="empty"><button type="button" class="add-pill pri" data-goblank>${DI.add}${tr('新建行程','New trip')}</button>${canScan()?`<button type="button" class="add-pill" data-goscan>${SCAN_ICO}${tr('扫一扫','Scan')}</button>`:''}<button type="button" class="add-pill" data-gopin>${PIN_ICO}${tr('输入代码','Enter code')}</button><button type="button" class="add-pill" data-goimp>${DI.dl}${tr('导入','Import')}</button></li>`;
 }
 function yearMenu(anchor,cur,onPick,t){const y=new Date().getFullYear(),ys=[y+1,y,y-1,y-2,y-3],x=t&&crossesYear(t);
   openMenu(anchor,`<div class="mh">${x?tr('哪年出发？','Year it starts'):tr('哪一年？','Which year?')}</div>`+ys.map(v=>`<button type="button" role="menuitem" data-m="${v}" class="${cur===v?'on':''}">${cur===v?'✓ ':''}${x?`${v}–${String(v+1).slice(2)}`:v}</button>`).join('')+(cur?`<hr><button type="button" role="menuitem" data-m="0">${tr('不填年份','No year')}</button>`:''),m=>onPick(+m),true);}
@@ -3029,10 +3034,12 @@ $('#trips').addEventListener('click',e=>{
       toast(tr(`已删除「${en.trip.title}」`,`Deleted "${en.trip.title}"`),()=>{store.trips.push(en);saveStore();renderTrips();});});return;}
   if(e.target.closest('[data-goimp]')){setHomeTab('import');return;}
   if(e.target.closest('[data-goscan]')){scanOpen();return;}
+  if(e.target.closest('[data-gopin]')){pinOpen();return;}
   if(e.target.closest('[data-goblank]')){newBlank();return;}
   const li=e.target.closest('.trip');if(li)openTrip(li.dataset.id);
 });
 $('#tripFind').addEventListener('input',e=>{tripFilter=e.target.value.trim();renderTrips();});
+$('#impDev').addEventListener('click',e=>{if(e.target.closest('[data-goscan]'))scanOpen();else if(e.target.closest('[data-gopin]'))pinOpen();});
 $('#trips').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.classList.contains('trip')){e.preventDefault();openTrip(e.target.dataset.id);}});
 
 function showErrors(list,pending){
@@ -7107,7 +7114,10 @@ function fromTripBytes(b){const z=b.indexOf(0);if(z<1||z+2>b.length)throw new Er
 /* Online, a whole trip fits in one small code: the trip is encrypted (AES-GCM, a fresh key each time) and left on the
    public relay ntfy.sh as a few text messages under a random topic, kept there 12 hours. The code holds only the topic
    and the key, so the relay never sees the trip. #rx=<topic>.<key>; a phone camera can open it as a link too. */
-const RELAY='https://ntfy.sh/',RELAY_PART=3800,RELAY_WAIT=8000;
+const RELAY='https://ntfy.sh/',RELAY_PART=3800,RELAY_WAIT=4000;
+/* a weak connection goes straight to the loop of codes: no waiting on the relay */
+function weakNet(){const c=navigator.connection;if(navigator.onLine===false)return true;if(!c)return false;
+  return !!(c.saveData||/^(slow-2g|2g)$/.test(c.effectiveType||'')||c.rtt>800||(c.downlink>0&&c.downlink<0.4));}
 /* The same trip can also be fetched with a 4-digit code typed on the other device (a computer has no camera): topic and
    key both come from the digits through PBKDF2, so each guess costs slow work plus one relay request. Before sending,
    a code whose topic already holds something is skipped. */
@@ -7166,10 +7176,13 @@ function pinOpen(){
 async function qrFrames(id,packed){
   const url=shareBase()+'#trip='+packed+'&id='+id;if(url.length<=QR_ONE)return [url];
   const t=b45(tripBytes(id,packed)),n=Math.ceil(t.length/QR_PART),sid=Math.random().toString(36).slice(2,6).toUpperCase();
-  return [...Array(n)].map((_,k)=>`IT2/${sid}/${k+1}/${n}/`+t.slice(k*QR_PART,(k+1)*QR_PART));}
+  const per=Math.ceil(t.length/n);/* even parts, so every code in the loop is the same size */
+  return [...Array(n)].map((_,k)=>`IT2/${sid}/${k+1}/${n}/`+t.slice(k*per,(k+1)*per));}
 /* one code as rows of dark modules */
-function qrMatrix(text){const q=qrcode(0,'L');q.addData(text,/^[0-9A-Z $%*+\-./:]*$/.test(text)?'Alphanumeric':'Byte');q.make();const n=q.getModuleCount(),m=new Uint8Array(n*n);
+function qrMatrix(text,ver){const q=qrcode(ver||0,'L');q.addData(text,/^[0-9A-Z $%*+\-./:]*$/.test(text)?'Alphanumeric':'Byte');q.make();const n=q.getModuleCount(),m=new Uint8Array(n*n);
   for(let r=0;r<n;r++)for(let c=0;c<n;c++)m[r*n+c]=q.isDark(r,c)?1:0;return {n,m};}
+/* a loop of codes all at the version of the largest one */
+function qrSame(texts){const f=texts.map(x=>qrMatrix(x)),v=Math.max(...f.map(x=>(x.n-17)/4));return f.map((x,k)=>x.n===v*4+17?x:qrMatrix(texts[k],v));}
 function qrDraw(cv,{n,m}){const q=4,px=Math.max(2,Math.floor(cv.width/(n+q*2))),o=Math.floor((cv.width-px*n)/2),g=cv.getContext('2d');
   g.fillStyle='#fff';g.fillRect(0,0,cv.width,cv.height);g.fillStyle='#111';
   for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(m[r*n+c])g.fillRect(o+c*px,o+r*px,px,px);}
@@ -7179,8 +7192,8 @@ async function sendToDevice(){
   let packed,frames;try{await loadLib('lib/qrcode-generator-2.0.4.js');packed=await packTrip(T);}
   catch(e){toast(tr('无法生成二维码','Could not make the QR code'),null,null,'err');return;}
   /* online: one code through the relay; offline, or when the relay does not answer in time: the loop of codes */
-  const id=curId,local=async()=>(await qrFrames(id,packed)).map(qrMatrix);let relayed=false;
-  if(navigator.onLine!==false&&window.crypto&&crypto.subtle){
+  const id=curId,local=async()=>qrSame(await qrFrames(id,packed));let relayed=false;
+  if(!weakNet()&&window.crypto&&crypto.subtle){
     toast(tr('正在准备二维码…','Preparing the QR code…'),null,null,'busy');
     try{const r=await relaySend(tripBytes(id,packed));frames=[qrMatrix(shareBase()+'#rx='+r.code)];relayed=r.pin;}catch(e){frames=null;}
     toastHide();}
