@@ -805,6 +805,11 @@ li.stop.fresh .st-node i{animation:ring .9s ease-out 2}
 .ctab+.ctab{border-top:1px solid var(--line);padding-top:4px}
 .ctab .linkbtn{font-weight:500}
 .ctab td small{display:block;font-size:11.5px;color:var(--muted)}
+.ctab td.ct-t{padding-right:12px;vertical-align:top}
+.ct-tx{display:inline-flex;align-items:center;gap:3px;font-size:12px;color:var(--muted);white-space:nowrap}
+.ct-tx .ico{width:14px;height:14px}
+.st-name .tix{flex:none;margin-left:auto;font-size:11.5px;font-weight:500;line-height:1;padding:3px 7px;border-radius:var(--r-pill);color:var(--muted);background:color-mix(in srgb,var(--ink) 6%,transparent);font-variant-numeric:tabular-nums;white-space:nowrap}
+.st-name .tix.free{color:var(--c)}
 .fx-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 8px;font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}
 .fx-row .cur-to{margin-left:auto}
 .fx-src{margin:-4px 0 0;font-size:11px;text-align:right}
@@ -2150,7 +2155,7 @@ input.t24.tpk-on{background:var(--field);outline:1px solid var(--accent)}
    过午夜或跨时区的夜车、航班，时间都按当地时间写：出发那站写当地出发时间，到达那天的第一站写当地到达时间。
 10. leg 写在出发的那一站，说明怎么去下一站。多段交通用"；"分开。只有攻略给了时间的那段才以时间段开头，例如"08:05–09:13 Thameslink 到 Brighton；09:21–10:21 12X 巴士到 Seven Sisters"；没给时间就只写交通，例如"地铁 4 号线"。火车、航班、轮渡有车次或航班号时，写上车次或航班号和时刻表上的出发、到达时间，例如"14:31–15:57 Eurostar 9031 到伦敦圣潘克拉斯"、"07:50–10:55 MU5101 上海虹桥→北京首都"：App 把 leg 里的时间段当作固定班次，下一站的到达时间就用它。同一段交通只写一次。
 11. mode 写去下一站的主要交通方式，只能是 walk、bike、subway、bus、tram、train、hsr、car、boat、flight 之一。train 是市郊和普通火车（RER、S-Bahn、地区火车），hsr 是高铁、动车和城际快车（TGV、ICE、欧洲之星、新干线等）。
-12. 费用和预订写在这一站：cost 是数字（不带币种符号），cur 是币种代码，ref 是预订号、确认号或票号。门票写在景点那一站，住宿写在入住那一站。车票、机票、船票、打车和租车这类途中的费用写在出发那一站的 legCost（数字）和 legCur（币种代码），车票、航班的订单号写在这一站的 ref。费用用攻略里写的币种，不同国家各用当地币种，不要自己换算：App 会把合计换算成用户选的币种。攻略没写就省略。
+12. 费用和预订写在这一站：cost 是数字（不带币种符号），cur 是币种代码，ref 是预订号、确认号或票号。门票写在景点那一站，免费的景点写 "cost":0，住宿写在入住那一站。车票、机票、船票、打车和租车这类途中的费用写在出发那一站的 legCost（数字）和 legCur（币种代码），车票、航班的订单号写在这一站的 ref。费用用攻略里写的币种，不同国家各用当地币种，不要自己换算：App 会把合计换算成用户选的币种。攻略没写就省略。
    公交地铁的一日票、多日票、周票、72 小时卡和按天封顶（如伦敦 Oyster 每日封顶）写在开始用的那一天的 passes 里，例如 "passes":[{"name":"Navigo 周票","cost":31.6,"cur":"EUR","days":5,"modes":["subway","bus","tram","train"]}]。days 是覆盖的天数（一日票省略）；按小时算的票（24、48、72 小时）不写 days，写 "hours":24，攻略写了从几点开始用就写 "start":"10:00"，没写就省略（App 从当天第一次能用票的乘车算起）。坐飞机离开后票就不再用于之后的交通。modes 是能坐的交通方式，只能是 subway、bus、tram、train、boat，省略就是地铁、公交、电车和火车（train，不含高铁）。这几天里票能坐的那几段不用再写 legCost，App 不会重复计算。高铁（hsr）从不算进交通票。攻略说某段不能用这张票（如机场线要另买票），就在出发那一站写 "pass":false；modes 以外但能用票的段写 "pass":true。
    连住几晚的住处：每天开头和结尾都用同一个 hotel 的 id，desc 写"住 N 晚"，整段住宿的总价只写一次，写在入住那天到达住处的那一站。
 13. 交通安排都写进 leg，不要写进 notes。notes 只写起床、提醒等不在具体地点的事。
@@ -2219,7 +2224,7 @@ Requirements:
    For night trains and flights that pass midnight or change time zone, use local times: the local departure on the stop you leave from, and the local arrival on the first stop of the day you arrive.
 10. leg belongs to the stop you leave from and describes how to get to the next stop. Separate several legs with ";". Start a leg with its time period only when the guide gives the time, for example "08:05–09:13 Thameslink to Brighton; 09:21–10:21 bus 12X to Seven Sisters"; otherwise write just the transport, such as "Metro line 4". For a train, flight or ferry with a number, write the number and the timetabled departure and arrival, for example "14:31–15:57 Eurostar 9031 to London St Pancras" or "07:50–10:55 BA 304 London Heathrow → Paris CDG": the app treats a time period in leg as a fixed timetable and uses it for the arrival at the next stop. Write each leg only once.
 11. mode is the main way to the next stop: one of walk, bike, subway, bus, tram, train, hsr, car, boat, flight. train is a suburban or regional train (RER, S-Bahn, regional services); hsr is a high-speed or intercity train (TGV, ICE, Eurostar, Shinkansen and the like).
-12. Costs and bookings go on the stop: cost is a number (no currency sign), cur the currency code, and ref the booking, confirmation or ticket number. Tickets go on the sight's stop and a hotel on the stop where you check in. Fares on the way (train, flight, ferry, taxi, car hire) go in legCost (a number) and legCur (currency code) on the stop you leave from, with the train or flight booking number in that stop's ref. Keep each price in the currency the guide gives, each country in its own currency, and do not convert: the app converts the totals into the currency the user picks. Leave them out if the guide does not give them.
+12. Costs and bookings go on the stop: cost is a number (no currency sign), cur the currency code, and ref the booking, confirmation or ticket number. Tickets go on the sight's stop ("cost":0 when it is free) and a hotel on the stop where you check in. Fares on the way (train, flight, ferry, taxi, car hire) go in legCost (a number) and legCur (currency code) on the stop you leave from, with the train or flight booking number in that stop's ref. Keep each price in the currency the guide gives, each country in its own currency, and do not convert: the app converts the totals into the currency the user picks. Leave them out if the guide does not give them.
    Day passes, multi-day passes, weekly passes, 72-hour cards and daily fare caps for public transport (such as the London Oyster daily cap) go in "passes" on the day they start, for example "passes":[{"name":"Navigo weekly pass","cost":31.6,"cur":"EUR","days":5,"modes":["subway","bus","tram","train"]}]. days is how many days it covers (leave it out for a day pass); a pass counted in hours (24, 48, 72 hours) has no days but "hours":24, plus "start":"10:00" when the guide says when it starts (without it the app starts it at the first ride it can take that day). Once a flight leaves, the pass no longer covers later rides. modes what it can be used on, only subway, bus, tram, train or boat; without modes it covers metro, bus, tram and train (not hsr). Rides on those days that the pass covers need no legCost: the app does not count them twice. High-speed trains (hsr) are never on a pass. When the guide says a ride is not covered (an airport line needing its own ticket, say), write "pass":false on the stop it leaves from; write "pass":true for a ride outside modes that the pass does cover.
    A stay of several nights: use the same hotel id at the start and end of each day, write "N nights" in desc, and write the price of the whole stay only once, on the stop where you arrive on the check-in day.
 13. All transport goes into leg, never into notes. notes is only for things without a place, such as wake-up time and reminders.
@@ -2653,7 +2658,7 @@ function normalize(raw){
       const md=normMode(pick(s,A.mode));
       const lc=parseFloat(String(pick(s,['legCost','fare','legPrice','交通费用','车费'])??'').replace(/[^\d.]/g,'')),lcur=str(pick(s,['legCur','fareCur','legCurrency'])).toUpperCase();
       const note=str(pick(s,A.snote)),cost=parseFloat(String(pick(s,A.scost)??'').replace(/[^\d.]/g,'')),cur=str(pick(s,A.scur)).toUpperCase(),bref=str(pick(s,A.sref));
-      return {place:pid,time:t0,end:normTime(pick(s,A.end))||t1,leg:str(pick(s,A.leg)),...(md?{mode:md}:{}),...(note?{note}:{}),...(cost>0?{cost:String(cost)}:{}),...(cost>0&&/^[A-Z]{3}$/.test(cur)?{cur}:{}),...(bref?{ref:bref}:{}),...(lc>0?{legCost:String(lc)}:{}),...(lc>0&&/^[A-Z]{3}$/.test(lcur)?{legCur:lcur}:{}),...(+s.stay>0&&+s.stay<=1440?{stay:Math.round(+s.stay)}:{}),...(s.ta?{ta:1}:{}),...(s.ea?{ea:1}:{}),...(s.pass===true||s.pass===1?{pass:1}:s.pass===false||s.pass===0?{pass:0}:{})};
+      return {place:pid,time:t0,end:normTime(pick(s,A.end))||t1,leg:str(pick(s,A.leg)),...(md?{mode:md}:{}),...(note?{note}:{}),...(cost>0?{cost:String(cost)}:cost===0&&String(pick(s,A.scost)).trim()!==''?{cost:'0'}:{}),...(cost>0&&/^[A-Z]{3}$/.test(cur)?{cur}:{}),...(bref?{ref:bref}:{}),...(lc>0?{legCost:String(lc)}:{}),...(lc>0&&/^[A-Z]{3}$/.test(lcur)?{legCur:lcur}:{}),...(+s.stay>0&&+s.stay<=1440?{stay:Math.round(+s.stay)}:{}),...(s.ta?{ta:1}:{}),...(s.ea?{ea:1}:{}),...(s.pass===true||s.pass===1?{pass:1}:s.pass===false||s.pass===0?{pass:0}:{})};
     }).filter(Boolean);
     const wd=pick(d,A.weekday);
     /* meals listed apart from the stops go in by their time */
@@ -3593,7 +3598,7 @@ function stopRow(d,di,s,i){
   const stay=s.time&&s.end?dur(s.time,s.end):null;
   /* meals right after this stop come before the way on from it: eat here, then go */
   const leg=hereOK(d,i+1)?'':legView(d,i,di);
-  return `<li class="stop" data-drag="stop" data-di="${di}" data-i="${i}"><div class="st-row"><button type="button" class="st-time tq" data-tq aria-label="${tr('改时间','Change the time')}">${time||`<i class="tq-add">${ICON.clock}</i>`}</button><span class="st-node"><i class="${pc}">${nodeNum(d,s,p)}</i></span><button type="button" class="place" data-id="${esc(s.place)}"><span class="st-name"><span>${esc(p.name)}</span></span>${sub?`<span class="st-sub${s.note?' has-note':''}"><span>${esc(sub)}</span></span>`:''}</button>${grip(p.name,i,d.stops.length)}</div>${stopIss(di,i)}${leg}</li>`;
+  return `<li class="stop" data-drag="stop" data-di="${di}" data-i="${i}"><div class="st-row"><button type="button" class="st-time tq" data-tq aria-label="${tr('改时间','Change the time')}">${time||`<i class="tq-add">${ICON.clock}</i>`}</button><span class="st-node"><i class="${pc}">${nodeNum(d,s,p)}</i></span><button type="button" class="place" data-id="${esc(s.place)}"><span class="st-name"><span>${esc(p.name)}</span>${tixTag(s,p)}</span>${sub?`<span class="st-sub${s.note?' has-note':''}"><span>${esc(sub)}</span></span>`:''}</button>${grip(p.name,i,d.stops.length)}</div>${stopIss(di,i)}${leg}</li>`;
 }
 /* ---------- dates: a day's real date and weekday, closed days of a place ---------- */
 const WD_ZH='日一二三四五六',WD_EN=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
@@ -3749,6 +3754,13 @@ function defCur(){return T&&T.cur||guessCur()||(lang==='en'?'EUR':'CNY');}
 function money(sums){
   return Object.entries(sums).filter(([,v])=>v>0).map(([c,v])=>{try{return new Intl.NumberFormat(lang==='en'?'en-GB':'zh-CN',{style:'currency',currency:c,maximumFractionDigits:v%1?2:0}).format(v);}catch(e){return v+' '+c;}}).join(' + ');
 }
+/* a sight's entry ticket, for the small tag in the list: a price, 'free' when 0 was entered, null when there is none */
+function isTixKind(p){return !!p&&!['hotel','transport','food'].includes(p.kind);}
+function tixOf(s,p){if(!s||isMeal(s)||!isTixKind(p)||s.cost==null||String(s.cost).trim()==='')return null;const v=parseFloat(s.cost);
+  return v>0?money({[s.cur||stopCur(s)]:v}):v===0?'free':null;}
+function tixTag(s,p){const t=tixOf(s,p);return t==null?'':`<span class="tix${t==='free'?' free':''}" aria-label="${t==='free'?tr('免费','Free'):tr('门票 ','Ticket ')+esc(t)}">${t==='free'?tr('免费','Free'):esc(t)}</span>`;}
+/* entry tickets of some days, by currency */
+function tixSums(days){const o={};days.forEach(d=>d.stops.forEach(s=>{if(isMeal(s))return;const v=parseFloat(s.cost);if(v>0&&isTixKind(T.places[s.place])){const c=s.cur||stopCur(s);o[c]=(o[c]||0)+v;}}));return o;}
 /* totals in one currency the user picks: rates from open.er-api.com (USD base), kept for 12 hours, the last copy used offline */
 const FX_KEY='itinmap.fx',FX_TO='itinmap.curTo';
 let fxRates=null,fxDate='',fxBusy=false;
@@ -7479,8 +7491,9 @@ function costBox(){
   const all=costSums(T.days);if(!Object.keys(all).some(c=>all[c]>0))return '';
   const to=curTo(),cv=needFx(all,to);if(cv)loadFx();
   const amt=sums=>{const o=money(sums);if(!cv)return esc(o);const m=moneyTo(sums,to);return m?(needFx(sums,to)?`≈ ${esc(m)}<small>${esc(o)}</small>`:esc(m)):esc(o);};
-  const bk=costByKind(T),rows=['hotel','transport','sight','food'].filter(k=>bk[k]).map(k=>`<tr><th>${kindName(k)}</th><td>${amt(bk[k])}</td></tr>`).join('');
-  const days=T.days.map((d,di)=>{const c=costSums([d]);return Object.keys(c).some(k=>c[k]>0)?`<tr><th><button type="button" class="linkbtn" data-day="${di}">${esc(dayName(d,di))}</button></th><td>${amt(c)}</td></tr>`:'';}).join('');
+  const bk=costByKind(T),rows=['hotel','transport','sight','food'].filter(k=>bk[k]).map(k=>`<tr><th>${k==='sight'?tr('门票','Tickets'):kindName(k)}</th><td>${amt(bk[k])}</td></tr>`).join('');
+  const tx=sums=>{const k=Object.keys(sums);if(!k.length)return '';const m=cv&&needFx(sums,to)?moneyTo(sums,to):null;return `<span class="ct-tx" title="${tr('门票','Tickets')}">${DI.ticket}${esc(m?'≈ '+m:money(sums))}</span>`;};
+  const days=T.days.map((d,di)=>{const c=costSums([d]);return Object.keys(c).some(k=>c[k]>0)?`<tr><th><button type="button" class="linkbtn" data-day="${di}">${esc(dayName(d,di))}</button></th><td class="ct-t">${tx(tixSums([d]))}</td><td>${amt(c)}</td></tr>`:'';}).join('');
   const tot=cv&&moneyTo(all,to),head=tot?`≈ ${tot}`:money(all);
   const pick=`<span class="v-cost cur-to"><select data-curto aria-label="${tr('合计换算成','Show totals in')}">${curOrder(to).map(c=>`<option ${c===to?'selected':''}>${c}</option>`).join('')}</select></span>`;
   const foot=`<div class="fx-row">${tot?`<span>${esc(money(all))}</span>`:''}${pick}</div>`,src=cv&&fxRates?`<p class="fx-src"><a href="https://www.exchangerate-api.com" target="_blank" rel="noopener">${tr('汇率','Rates')} ${esc(fxDate)}</a></p>`:'';
