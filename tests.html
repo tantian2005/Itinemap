@@ -1265,7 +1265,43 @@ async function run(W){
     W.setMeas(true);ok(!W.playMode&&$d('playHint').hidden,'和其他工具同一时间只开一个');W.setMeas(false);
     W.setDay(2);W.setPlay(true);ok(!W.playMode,'不到两站的一天不回放');
     W.setDay(0);W.setPlay(true);W.dispatchEvent(new W.KeyboardEvent('keydown',{key:'Escape',bubbles:true}));ok(!W.playMode&&!doc.querySelector('#map .pb-dot'),'Esc 退出并清掉点');
-    W.setDay(null);W.setPlay(true);eq(W.playDi,0,'没选天时从第一天放');ok(I.activeDay===0,'并选中那一天');W.setPlay(false);
+    W.setDay(null);W.setPlay(true);eq(W.playDi,'all','选「全部」时回放整个旅程');ok(I.activeDay==null,'仍是全部');W.setPlay(false);
+    /* the whole trip */
+    {const A=W.playPlanAll(),st=A.segs.filter(s=>s.k==='stay'&&!s.night);
+      eq(A.di,'all','整个旅程的回放');eq(st.map(s=>s.id),['h','a','b','h','h','c','h','l'],'一天接一天经过每个地点');
+      const n1=A.segs.find(s=>s.night&&s.k==='stay');ok(n1&&n1.id==='h'&&n1.di===1,'第一天和第二天都在酒店：中间在酒店过夜');
+      const n2=A.segs.find(s=>s.night&&s.k==='go');ok(n2&&n2.to==='l'&&n2.long&&n2.di===2,'下一天在别的城市：夜里走过去');
+      ok(A.segs.every((s,k)=>k===0||s.ms===A.segs[k-1].ms+A.segs[k-1].dur)&&A.total===A.segs.reduce((a,s)=>a+s.dur,0),'整个旅程一段接一段');
+      let last=-1,back=0;for(let t=0;t<=A.total;t+=97){const c=W.playState(A,t).clock;if(c!=null){if(c<last-.01)back++;last=c;}}
+      eq(back,0,'整个旅程的时钟一直往前走，跨天也不倒转');ok(last>1440,'第二天以后的时间加上一天',String(last));
+      const m=W.playState(A,n1.ms+n1.dur/2);eq(m.s,n1,'过夜那段停在酒店');ok(m.clock>n1.t0&&m.clock<n1.t1,'过夜时钟从晚上转到第二天早上');}
+    {const st=I.T.days[0].stops[1],kl=st.leg;st.leg='11:10–11:50 地铁';const g=W.playPlan(0).segs[3];st.leg=kl;
+      eq([g.t0,g.t1],[670,710],'交通里写了时刻：时钟按这段车的时刻走');}
+    /* the clock face */
+    eq(W.pbHands(9*60),{h:270,m:0},'九点：时针指 9，分针指 12');eq(W.pbHands(1440+90),{h:45,m:180},'第二天 1:30');
+    ok(W.pbNight(22*60)&&!W.pbNight(12*60)&&W.pbNight(1440+3*60),'晚上换成深色表盘');
+    {const P=W.playPlan(0),g=P.segs[1],st=W.playState({segs:[{...g,t1:null,min:40,ms:0}],total:g.dur},g.dur/2);ok(Math.abs(st.clock-(g.t0+20))<.5,'只有出发时间和时长的一段，时钟也在走',String(st.clock));}
+    W.setDay(0);W.setPlay(true);W.playToggle(false);W.playT=P0.segs[2].ms+10;W.playFrame('snap');
+    {const ck=$d('playClk');ok(!ck.hidden&&ck.querySelector('.h').getAttribute('transform'),'回放时显示会转的时钟');
+      const a=W.pbHands(W.playState(W.playP,W.playT).clock);ok(ck.querySelector('.m').getAttribute('transform').startsWith(`rotate(${a.m.toFixed(2)}`),'分针跟着回放的时间');}
+    /* the camera */
+    {const Pd=W.playP,sh=Pd.segs[1],z1=W.playAim(Pd,W.playState(Pd,sh.ms+sh.dur*.2)).z;
+      const A=W.playPlanAll(),lg=A.segs.find(s=>s.night&&s.k==='go'),z2=W.playAim(A,W.playState(A,lg.ms+lg.dur*.2)).z;
+      ok(z1>z2+3,'短的一段拉近，去别的城市拉远',z1+' / '+z2);ok(z1<=16.5&&z2>=3,'缩放有上下限');
+      const zA=W.playAim(Pd,W.playState(Pd,sh.ms+sh.dur*.2)).z,zB=W.playAim(Pd,W.playState(Pd,sh.ms+sh.dur*.9)).z;ok(zB>=zA,'快到站时不再拉远');
+      ok(I.map.options.zoomSnap===0,'回放时缩放不吸附，能平滑变化');
+      const c0=I.map.getCenter(),pt=I.map.latLngToContainerPoint(W.playState(Pd,W.playT).ll),sz=I.map.getSize(),v=W.playView();
+      ok(Math.abs(pt.x-(sz.x/2+v.ox))<2&&Math.abs(pt.y-(sz.y/2+v.oy))<2,'拖进度条时镜头直接对准点',JSON.stringify([pt,sz,v]));
+      W.playRun=true;W.playLetGo();ok(W.playHold>W.performance.now(),'手动拖地图时镜头先让开');W.playRun=false;W.playHold=0;
+      const ll=I.map.getCenter();W.playT=Pd.segs[3].ms+Pd.segs[3].dur*.5;W.playFrame(16);eq(I.map.getCenter().toString(),ll.toString(),'暂停时镜头不动');}
+    W.setPlay(false);ok(I.map.options.zoomSnap===.25&&Math.abs(I.map.getZoom()*4-Math.round(I.map.getZoom()*4))<1e-6,'退出后缩放恢复按 0.25 吸附');
+    /* the button beside the title */
+    W.setDay(0);W.renderAll();{const b=$d('tripPlay');ok(b&&b.closest('.ttl-row'),'标题旁有回放整个旅程的按钮');
+      b.click();ok(W.playMode&&W.playDi==='all'&&I.activeDay==null,'点了回放整个旅程，并切到全部');eq($d('tripPlay').getAttribute('aria-pressed'),'true','按钮按下');
+      W.playToggle(false);W.playT=W.playP.segs.find(s=>s.di===1).ms+5;W.playFrame('snap');ok(doc.querySelector('#chips .chip.pb-now[data-v="1"]'),'正在放的那天在日期里标出来');
+      ok(/1|2/.test(doc.querySelector('#playN .pb-day').textContent),'提示条写是哪一天');
+      W.setDay(1);eq(W.playDi,1,'点某一天就只放那一天');ok(!doc.querySelector('#chips .chip.pb-now'),'不再标');
+      W.setDay(null);eq(W.playDi,'all','点全部又放整个旅程');$d('tripPlay').click();ok(!W.playMode,'再点一次停下');}
     ok(!W.dockBtns().includes('playBtn')&&doc.getElementById('playBtn').hidden,'回放按钮默认不在底栏');
     W.setDay(0);W.dayMenu($d('playBtn'),0);ok(doc.querySelector('.menu [data-m="play"]'),'这一天的菜单里有回放');W.closeMenu();
     W.setDay(null);W.showHome();I.T=keep;I.store=keepStore;}
