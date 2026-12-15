@@ -1116,6 +1116,7 @@ li.stop.fresh .st-node i{animation:ring .9s ease-out 2}
 .stay-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--accent);margin-right:4px;vertical-align:1px}
 .st-tab tbody th{text-align:left;font-weight:400;display:flex;flex-direction:column;max-width:150px}
 .st-tab tbody th b{font-weight:600}
+.st-ow{font-style:normal;font-weight:400;font-size:11px;color:var(--muted);margin-left:4px}
 .st-tab tbody th small{color:var(--muted);font-size:11.5px;overflow:hidden;text-overflow:ellipsis}
 .st-tab .st-sum th,.st-tab .st-sum td{font-weight:600}
 .st-tab td.lo{color:var(--accent)}
@@ -6477,24 +6478,48 @@ $('#measClr').onclick=()=>{measPts=[];measDraw();};
    is where those add up least; the area around it is where the total is at most about a tenth more. No network. */
 var stayMode=false,stayLayer=null,stayG=null,stayPt=null,stayRes=null;
 const STAY_ICO='<svg class="ico" viewBox="0 0 24 24"><path d="M3 20V9.5M3 16h18v4M21 16v-2A2.5 2.5 0 0 0 18.5 11.5H11V16"/><circle cx="7" cy="13" r="1.7"/><path d="M17.5 9s-3-2.7-3-5a3 3 0 0 1 6 0c0 2.3-3 5-3 5z"/></svg>';
-/* each day with places to see: its first and last sight (stays and stations left out) */
+/* each day's stretch of sights in a city (a day that rides to another city has one in each), with the ways that touch
+   the stay: out to its first sight when the night before was spent in this city (am), back from its last sight when
+   the night after is (pm). A way to or from a station or airport is not counted, nor one from a stay in another city.
+   hs: the stays those ways go from or to. Stays and stations are not sights. */
+const STAY_KM=100;
 function stayDays(){
-  return T.days.map((d,di)=>{const r=realStops(d).map(s=>s.place).filter(id=>{const p=T.places[id];return p&&p.lat!=null&&p.kind!=='hotel'&&p.kind!=='transport';});
-    if(!r.length)return null;const ps=r.map(id=>T.places[id]);
-    return {di,a:r[0],b:r[r.length-1],lat:ps.reduce((s,p)=>s+p.lat,0)/ps.length,lng:ps.reduce((s,p)=>s+p.lng,0)/ps.length};}).filter(Boolean);
+  const P=s=>s&&!isMeal(s)?T.places[s.place]:null,isSight=p=>p&&p.lat!=null&&p.kind!=='hotel'&&p.kind!=='transport',out=[];
+  T.days.forEach((D,di)=>{const S=realStops(D).filter(s=>{const p=P(s);return p&&p.lat!=null;});
+    const runs=[];let cur=null;
+    S.forEach((s,i)=>{const p=P(s);if(!isSight(p)){cur=null;return;}
+      if(cur&&km(T.places[cur.b],p)<STAY_KM){cur.b=s.place;cur.ps.push(p);cur.j1=i;}
+      else{cur={a:s.place,b:s.place,ps:[p],j0:i,j1:i};runs.push(cur);}});
+    /* what the way at one end of a stretch reaches: a stay in this city counts, a station or airport does not. At the
+       day's edge it is the night: the other day's stop next to it (its station still means the night was in town) */
+    const reach=(s,ref,edge)=>{if(!s)return {ok:true,id:null};const p=P(s);if(km(p,ref)>=STAY_KM)return {ok:false};
+      return p.kind==='hotel'?{ok:true,id:s.place}:{ok:edge||p.kind!=='transport',id:null};};
+    const nb=(dj,last)=>{const E=T.days[dj];if(!E)return null;const R=realStops(E).filter(s=>{const p=P(s);return p&&p.lat!=null;});return R.length?R[last?R.length-1:0]:null;};
+    runs.forEach(r=>{const pa=T.places[r.a],pb=T.places[r.b];
+      const A=r.j0>0?reach(S[r.j0-1],pa,false):reach(nb(di-1,true),pa,true),
+        B=r.j1<S.length-1?reach(S[r.j1+1],pb,false):reach(nb(di+1,false),pb,true);
+      if(!A.ok&&!B.ok)return;
+      out.push({di,a:r.a,b:r.b,am:A.ok,pm:B.ok,hs:[A.ok&&A.id,B.ok&&B.id].filter(Boolean),
+        lat:r.ps.reduce((s,p)=>s+p.lat,0)/r.ps.length,lng:r.ps.reduce((s,p)=>s+p.lng,0)/r.ps.length});});
+  });
+  return out;
 }
 /* days in the same city, in trip order */
 function stayGroups(){return posterGroups(stayDays()).map(g=>g.sort((x,y)=>x.di-y.di)).sort((x,y)=>x[0].di-y[0].di);}
+/* the minutes from a point for one day of a group: out to its first sight and back from its last, where those count */
+function stayDay(x,d,m){return (d.am?goMin(x,T.places[d.a],m).min:0)+(d.pm?goMin(T.places[d.b],x,m).min:0);}
 /* the minutes out and back for the days of a group from a point (walking, or the city's transport when quicker) */
-function stayCost(x,g,m){if(m===undefined)m=goMode(T.places[g[0].a]);return g.reduce((s,d)=>s+goMin(x,T.places[d.a],m).min+goMin(T.places[d.b],x,m).min,0);}
+function stayCost(x,g,m){if(m===undefined)m=goMode(T.places[g[0].a]);return g.reduce((s,d)=>s+stayDay(x,d,m),0);}
 /* start from the point with the least straight-line distance, then step around it while the minutes drop */
 function stayBest(g){const m=goMode(T.places[g[0].a]);let x=stayMid(g),f=stayCost(x,g,m);
   for(let st=1.2;st>.03;){let moved=false;
     for(let k=0;k<8;k++){const th=k/8*2*Math.PI,y={lat:x.lat+st/111.32*Math.cos(th),lng:x.lng+st/(111.32*Math.cos(x.lat*Math.PI/180))*Math.sin(th)},v=stayCost(y,g,m);if(v<f-1e-9){x=y;f=v;moved=true;}}
     if(!moved)st/=2;}
   return x;}
+/* the ends that count, for the starting point */
+const stayEnds=g=>g.flatMap(d=>[d.am&&T.places[d.a],d.pm&&T.places[d.b]].filter(Boolean));
 function stayMid(g){
-  const P=g.flatMap(d=>[T.places[d.a],T.places[d.b]]);
+  const P=stayEnds(g);
   let x={lat:P.reduce((s,p)=>s+p.lat,0)/P.length,lng:P.reduce((s,p)=>s+p.lng,0)/P.length};
   for(let k=0;k<200;k++){let wx=0,wy=0,w=0,hit=null;
     for(const p of P){const d=km(x,p);if(d<1e-6){hit=p;break;}wx+=p.lat/d;wy+=p.lng/d;w+=1/d;}
@@ -6512,21 +6537,25 @@ function stayArea(x,g){
     out.push(at(th,r));}
   return out;
 }
-/* the stays already in these days, most nights first (two at most) */
-function stayHotels(g){const n={};g.forEach(d=>realStops(T.days[d.di]).forEach(s=>{const p=T.places[s.place];if(p&&p.kind==='hotel'&&p.lat!=null)n[s.place]=(n[s.place]||0)+1;}));
+/* the stays these days go out from and come back to (in this city only), most used first (two at most) */
+function stayHotels(g){const n={};g.forEach(d=>d.hs.forEach(id=>{n[id]=(n[id]||0)+1;}));
   return Object.keys(n).sort((a,b)=>n[b]-n[a]).slice(0,2);}
+/* which group a point belongs to (its nearest counted sight within reach), or -1 */
+function stayNear(gs,ll){let k=-1,b=STAY_KM;gs.forEach((g,j)=>stayEnds(g).forEach(p=>{const d=km(p,ll);if(d<b){b=d;k=j;}}));return k;}
 function stayGroup(){const gs=stayGroups();if(!gs.length)return {gs,k:-1};
   let k=stayG!=null&&stayG<gs.length?stayG:-1;
   if(k<0&&typeof activeDay==='number')k=gs.findIndex(g=>g.some(d=>d.di===activeDay));
   if(k<0){k=0;gs.forEach((g,j)=>{if(g.length>gs[k].length)k=j;});}
   return {gs,k};}
-const dayRange=g=>{const a=g[0].di,b=g[g.length-1].di;return a===b?dayName(T.days[a],a):tr(`第${a+1}–${b+1}天`,`Days ${a+1}–${b+1}`);};
+/* the day numbers of a group as runs: 2–4, 9 */
+const stayRuns=g=>{const n=[...new Set(g.map(d=>d.di+1))],o=[];n.forEach(x=>{const r=o[o.length-1];if(r&&r[1]===x-1)r[1]=x;else o.push([x,x]);});return o.map(([a,b])=>a===b?String(a):`${a}–${b}`).join(', ');};
+const dayRange=g=>{const a=g[0].di,one=g.every(d=>d.di===a);return one?dayName(T.days[a],a):tr(`第${stayRuns(g)}天`,`Days ${stayRuns(g)}`);};
 /* the columns: the best spot, the stays, and a spot tapped on the map */
 function stayCols(g,best){
   const c=[{k:'best',name:tr('最方便','Best'),ll:best}];
   stayHotels(g).forEach(id=>{const p=T.places[id];c.push({k:'h:'+id,name:p.name,ll:{lat:p.lat,lng:p.lng},id});});
   if(stayPt)c.push({k:'pt',name:stayPt.id&&T.places[stayPt.id]?T.places[stayPt.id].name:tr('这里','Here'),ll:stayPt.ll,id:stayPt.id});
-  const m=goMode(T.places[g[0].a]);c.forEach(x=>{x.days=g.map(d=>goMin(x.ll,T.places[d.a],m).min+goMin(T.places[d.b],x.ll,m).min);x.sum=x.days.reduce((s,v)=>s+v,0);});
+  const m=goMode(T.places[g[0].a]);c.forEach(x=>{x.days=g.map(d=>stayDay(x.ll,d,m));x.sum=x.days.reduce((s,v)=>s+v,0);});
   return c;
 }
 function stayCalc(){const {gs,k}=stayGroup();if(k<0)return null;const g=gs[k],best=stayBest(g);return {gs,k,g,best,area:stayArea(best,g),cols:stayCols(g,best)};}
@@ -6541,7 +6570,7 @@ function stayDraw(fit){
   const n=r.g.length,b=r.cols[0];
   $('#stayN').innerHTML=`<b>${tr('最方便','Best spot')}</b><small>${tr(`每天路上平均 ${fmtHM(Math.round(b.sum/n))}`,`${fmtHM(Math.round(b.sum/n))} on the way a day`)}</small>`;
   const sg=$('#staySeg');sg.hidden=r.gs.length<2;
-  sg.innerHTML=r.gs.map((g,j)=>`<button type="button" class="rg" data-sg="${j}" aria-pressed="${j===r.k}">${esc(g[0].di===g[g.length-1].di?String(g[0].di+1):`${g[0].di+1}–${g[g.length-1].di+1}`)}</button>`).join('');
+  sg.innerHTML=r.gs.map((g,j)=>`<button type="button" class="rg" data-sg="${j}" aria-pressed="${j===r.k}">${esc(stayRuns(g))}</button>`).join('');
   $('#stayRing').hidden=false;
   stayList();ringPlace();
   if(fit){const pts=[...r.area,...r.g.flatMap(d=>[T.places[d.a],T.places[d.b]]),...r.cols.map(c=>c.ll)];
@@ -6553,14 +6582,18 @@ function stayList(){
   const r=stayRes;if(!stayMode||!r||pv||ms.q.value.trim())return;
   const lo=Math.min(...r.cols.map(c=>c.sum)),open=ms.res.classList.contains('rl-open');
   const head=`<tr><th></th>${r.cols.map(c=>`<th class="${c.k==='best'?'sb':''}">${c.k==='best'?`<i class="stay-dot"></i>`:c.id&&T.places[c.id]&&T.places[c.id].kind==='hotel'?BED:''}${esc(c.name)}</th>`).join('')}</tr>`;
-  const rows=r.g.map((d,j)=>`<tr><th><b>${esc(dayName(T.days[d.di],d.di))}</b><small>${esc(T.places[d.a].name)}</small></th>${r.cols.map(c=>`<td>${fmtHM(c.days[j])}</td>`).join('')}</tr>`).join('');
+  const one=d=>d.am&&d.pm?'':d.am?tr('只去','Out'):tr('只回','Back'),
+    rows=r.g.map((d,j)=>`<tr><th><b>${esc(dayName(T.days[d.di],d.di))}${one(d)?` <i class="st-ow">${one(d)}</i>`:''}</b><small>${esc(T.places[d.am?d.a:d.b].name)}</small></th>${r.cols.map(c=>`<td>${fmtHM(c.days[j])}</td>`).join('')}</tr>`).join('');
   const sum=`<tr class="st-sum"><th>${tr('合计','Total')}</th>${r.cols.map(c=>`<td class="${r.cols.length>1&&c.sum-lo<1?'lo':''}">${fmtHM(c.sum)}</td>`).join('')}</tr>`;
   const sumTxt=r.cols.map(c=>`${c.name} ${fmtHM(c.sum)}`).join(' · ');
   ms.res.hidden=false;ms.items=[];ms.near=null;ms.res.classList.add('rl');
   ms.res.innerHTML=`<button type="button" class="ms-sec rl-tg" aria-expanded="${open}"><span class="st-h">${tr(`每天往返路上的时间 · ${dayRange(r.g)}`,`Time out and back each day · ${dayRange(r.g)}`)}<small>${esc(sumTxt)}</small></span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>`
     +`<div class="rl-rows"><table class="st-tab"><thead>${head}</thead><tbody>${rows}${sum}</tbody></table></div>`;
 }
-function stayAt(ll,id){stayPt={ll:L.latLng(ll),id:id||null};stayDraw(false);}
+/* a spot in another city switches to that city's days; one far from all of them is left out */
+function stayAt(ll,id){const r=stayRes;if(!r)return;let fit=false;ll=L.latLng(ll);
+  if(stayNear([r.g],ll)<0){const k=stayNear(r.gs,ll);if(k<0){toast(tr('离这几天的景点太远','Too far from these days'),null,null,'err');return;}stayG=k;fit=true;}
+  stayPt={ll,id:id||null};stayDraw(fit);}
 function setStay(on){
   if(on){if(pickMode)setPick(false);if(moveMode)setMove(false);if(linkMode)setLink(false);offTools('stay');clearPreview();if(mob.matches)setSheet('peek');}
   stayMode=on;stayPt=null;stayG=null;$('#stayBtn').setAttribute('aria-pressed',on);$('#stayHint').hidden=!on;$('#map').classList.toggle('staying',on);
