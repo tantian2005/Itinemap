@@ -89,6 +89,7 @@ async function run(W){
   eq([cm('',{dk:.8}),cm('',{dk:50}),cm('',{dk:800})],['walk','motor','flight'],'没写时间：按距离');
   eq([cm('',{dk:3,min:60}),cm('',{dk:10,min:60}),cm('',{dk:1000,min:120})],['walk','motor','flight'],'写了时间：按速度');
   eq([cm('坐有轨电车'),cm('骑共享单车'),cm('JR 特急'),cm('地铁 2 号线'),cm('打车')],['tram','bike','train','subway','car'],'关键词');
+  eq([cm('2号线 春熙路–天府广场'),cm('G1234 成都东–重庆北'),cm('C6203'),cm('K818'),cm('滴滴'),cm('机场摆渡车')],['subway','hsr','hsr','train','car','bus'],'国内关键词：号线、车次、滴滴、摆渡车');
   eq(cm('',{forced:'bus',dk:50}),'bus','手动选的方式优先');
   eq([I.MODE_ICON.motor===I.MODE_ICON.route,I.modeName('motor'),I.MODE_EMOJI.motor],[true,'','↓'],'认不出交通工具：画箭头，不写机动车');
   {const t=trip({a:P('A',1,1),b:P('B',1.3,1)},[{date:'',weekday:'',title:'',notes:'',stops:[{place:'a',time:'',leg:''},{place:'b',time:'',leg:''}]}]);
@@ -1416,6 +1417,27 @@ async function run(W){
     ok(t.days.every((d,i)=>i===t.days.length-1||kind(d.stops.at(-1).place)==='hotel'),name+'：每天回到住处');
     ok(Object.values(t.places).every(p=>Math.abs(p.lat)<=90&&Math.abs(p.lng)<=180&&!(p.lat===0&&p.lng===0)),name+'：坐标有效');
   }
+  group('粘贴 App 分享的文字');
+  {const cases=[['【高德地图】成都大熊猫繁育研究基地 https://surl.amap.com/2abcDEF','成都大熊猫繁育研究基地'],
+      ['我在高德地图发现了「宽窄巷子」，快来看看 https://surl.amap.com/xyz','宽窄巷子'],
+      ['【大众点评】陈麻婆豆腐(青华路店) 人均¥70 https://dpurl.cn/abcd','陈麻婆豆腐 青华路店'],
+      ['陈麻婆豆腐(青华路店)\n地址：成都市青羊区青华路10号\nhttps://dpurl.cn/abcd','陈麻婆豆腐 青华路店'],
+      ['人民公园 https://j.map.baidu.com/abc','人民公园'],
+      ['https://surl.amap.com/2abcDEF',''],['宽窄巷子','']];
+    for(const [v,want] of cases)eq(I.shareName(v),want,'分享文字：'+v.replace(/\n/g,' ').slice(0,30));}
+  group('国内底图');
+  {ok(I.cnTileOn(16,...(()=>{const n=2**16;return [Math.floor((104.0659+180)/360*n),Math.floor((1-Math.log(Math.tan(30.6595*Math.PI/180)+1/Math.cos(30.6595*Math.PI/180))/Math.PI)/2*n)];})()),'成都的瓦片用高德');
+    ok(!I.cnTileOn(16,33195,22545),'巴黎的瓦片不用高德');ok(!I.cnTileOn(3,6,3),'缩得很小时不用高德');
+    /* fake Amap tiles: a red dot where a known place sits in GCJ-02; the corrected tile must show it at the WGS-84 spot */
+    const keep=W.loadImgT,C=W.L.CRS.EPSG3857,P={lat:30.6595,lng:104.0659},G=W.wgs2gcj(P.lat,P.lng);
+    W.loadImgT=u=>{const [,z,x,y]=u.match(/z=(\d+)/)?[0,+u.match(/z=(\d+)/)[1],+u.match(/x=(\d+)/)[1],+u.match(/y=(\d+)/)[1]]:[];
+      const c=doc.createElement('canvas');c.width=c.height=256;const q=C.latLngToPoint(W.L.latLng(G[0],G[1]),z),ctx=c.getContext('2d');
+      ctx.fillStyle='#fff';ctx.fillRect(0,0,256,256);ctx.fillStyle='#f00';ctx.fillRect(q.x-x*256-2,q.y-y*256-2,4,4);return Promise.resolve(c);};
+    try{for(const z of [12,16,18,19]){const p=C.latLngToPoint(W.L.latLng(P.lat,P.lng),z),tx=Math.floor(p.x/256),ty=Math.floor(p.y/256);
+      const cv=await W.cnTile(z,tx,ty),px=cv.getContext('2d').getImageData(Math.round(p.x-tx*256)-1,Math.round(p.y-ty*256)-1,3,3).data;
+      let red=false;for(let i=0;i<px.length;i+=4)if(px[i]>200&&px[i+1]<80)red=true;
+      ok(red,`z${z}：高德瓦片纠偏后，地点落在 WGS-84 的位置上`);}}
+    finally{W.loadImgT=keep;}}
   group('设计规范：机器能查的部分');
   {const keep=I.T,app=doc.querySelector('#app'),hid=app.hidden;
     const sm=I.SAMPLES[0];I.T=W.normalize(JSON.parse(doc.querySelector(sm.zh).textContent)).t;app.hidden=false;W.derive();W.renderAll();
