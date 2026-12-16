@@ -1175,6 +1175,11 @@ li.stop.fresh .st-node i{animation:ring .9s ease-out 2}
 .ttl-play .ico{width:14px;height:14px;fill:currentColor;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;margin-left:2px}
 .ttl-play[aria-pressed="true"]{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 50%,transparent);background:color-mix(in srgb,var(--accent) 12%,transparent)}
 #playPos{flex:0 1 120px;min-width:56px;accent-color:var(--accent);margin:0}
+/* while replaying, the search bar and the home button step aside (the map is the show); the replay bar takes the top spot on wide screens */
+body.pb-solo #homeBtn,body.pb-solo #msearch{visibility:hidden;opacity:0;pointer-events:none}
+#homeBtn,#msearch{transition:opacity var(--dur-2) var(--ease-out),visibility var(--dur-2)}
+@media (min-width:601px){body.pb-solo .pick-hint.play-hint{top:max(12px,var(--sat))}}
+@media (max-width:600px){body.pb-solo #mapwrap .ctl{visibility:hidden;opacity:0;pointer-events:none}}
 /* phone: while replaying, the sheet and the tool dock step aside and the bottom is a player: a big clock on the left
    (turn it to scrub), the time and the leg beside it, big play / video / exit buttons, and a full-width progress bar.
    Tablets in portrait (601–820px) use the same bottom-sheet layout, so they get the same player, at most 460px wide */
@@ -7623,7 +7628,7 @@ async function playVideo(di){
   pbBlob=new Blob(chunks,{type:mime.split(';')[0]});}
   const vd=document.createElement('video');vd.src=URL.createObjectURL(pbBlob);vd.controls=true;vd.autoplay=true;vd.muted=true;vd.loop=true;vd.playsInline=true;vd.className='pv-live';
   cv0.replaceWith(vd);posterBlob=null;
-  const f=pbFile();$('#pvShare').hidden=!(navigator.canShare&&navigator.canShare({files:[f]}));
+  const f=pbFile();$('#pvShare').hidden=!(navigator.canShare&&navigator.canShare({files:[f]}));pvSaveSync();
 }
 const pbFile=()=>{const ext=/mp4/.test(pbBlob.type)?'mp4':'webm';return new File([pbBlob],`${fileBase()}-${tr('回放','replay')}.${ext}`,{type:pbBlob.type});};
 
@@ -7939,12 +7944,16 @@ async function shareImage(){
     pv.querySelectorAll('.pv-live').forEach(x=>x.remove());pv.classList.remove('vid');pv.querySelector('img').hidden=false;
     pv.querySelector('img').src=url;pv.hidden=false;
     const file=new File([posterBlob],fileBase()+'.png',{type:'image/png'});
-    $('#pvShare').hidden=!(navigator.canShare&&navigator.canShare({files:[file]}));
+    $('#pvShare').hidden=!(navigator.canShare&&navigator.canShare({files:[file]}));pvSaveSync();
     $('#toast').classList.remove('show');
   }catch(e){toast(tr('图片生成失败','Could not make the image'),null,null,'err');}
   btn.disabled=false;
 };
-$('#pvShare').onclick=async()=>{try{await navigator.share({files:[posterBlob?new File([posterBlob],fileBase()+'.png',{type:'image/png'}):pbFile()],title:T.title});}catch(e){}};
+/* share the file alone: on iPhone a title next to a video makes some apps (and Save Video) refuse it; if the sheet fails, download instead */
+$('#pvShare').onclick=async()=>{const f=posterBlob?new File([posterBlob],fileBase()+'.png',{type:'image/png'}):pbFile();
+  try{await navigator.share({files:[f]});}catch(e){if(e&&e.name==='AbortError')return;download(f,f.name);toast(tr('没能打开分享，已改为下载','Could not open sharing, downloaded instead'),null,null,'err');}};
+/* phones and tablets: the share sheet saves too (Save Video / Save Image), so no separate save button when it can share */
+function pvSaveSync(){$('#pvSave').hidden=matchMedia('(pointer:coarse)').matches&&!$('#pvShare').hidden;}
 $('#pvSave').onclick=()=>{if(posterBlob)download(posterBlob,fileBase()+'.png');else if(pbBlob){const f=pbFile();download(f,f.name);}};
 /* closing while a video records stops it; the image and the video share this overlay */
 $('#pvClose').onclick=()=>{const pv=$('#poster'),img=pv.querySelector('img');pbRec=null;pv.hidden=true;pv.classList.remove('rec','vid');
