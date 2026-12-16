@@ -1127,7 +1127,7 @@ li.stop.fresh .st-node i{animation:ring .9s ease-out 2}
 #playN{display:flex;flex-direction:column;min-width:0;flex:1 1 auto;overflow:hidden;line-height:1.2}
 #playN b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #playN small{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
-.pb-ck{font-variant-numeric:tabular-nums;margin-right:7px}
+.pb-ck{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums;margin-right:7px}
 /* the replay's clock face: a real clock, light by day and dark at night, hands turned by the replay's time */
 .pb-clk{display:block}
 .pb-clk[hidden]{display:none}
@@ -1140,10 +1140,10 @@ li.stop.fresh .st-node i{animation:ring .9s ease-out 2}
 .pb-clk svg{display:block;width:100%;height:100%;overflow:visible}
 .pb-clk .kdn{opacity:0;transition:opacity var(--dur-3) var(--ease-out)}
 .pb-clk.night .kdn{opacity:1}
-.pb-clk .ktk{stroke:#B7AF9F;stroke-width:.8;stroke-linecap:round}
-.pb-clk .ktq{stroke:#8A8272;stroke-width:1.2;stroke-linecap:round}
+.pb-clk .ktk{stroke:#CDD2DA;stroke-width:.8;stroke-linecap:round}
+.pb-clk .ktq{stroke:#8E97A5;stroke-width:1.2;stroke-linecap:round}
 .pb-clk .kix rect{fill:#28303D}
-.pb-clk .kdw{font:600 8px/1 var(--font-sign);fill:#7A7262;letter-spacing:.08em;font-variant-numeric:tabular-nums}
+.pb-clk .kdw{font:600 8px/1 var(--font-sign);fill:#8E97A5;letter-spacing:.08em;font-variant-numeric:tabular-nums}
 .pb-clk .kst{fill:#28303D}
 .pb-clk .kcp{fill:#FFFFFF;stroke:#28303D;stroke-width:1.3}
 .pb-clk .ks path{stroke:#E0442F;stroke-width:.9;stroke-linecap:round}
@@ -7051,9 +7051,9 @@ function pbFace(){const P=(r,a)=>[60+Math.sin(a)*r,60-Math.cos(a)*r].map(v=>v.to
   for(let k=0;k<12;k++){const q=k%3===0,len=k===0?12:q?9.5:7.5;ix+=`<rect x="${60-(q?1.9:1.6)}" y="${12.5}" width="${q?3.8:3.2}" height="${len}" rx="${q?1.9:1.6}" transform="rotate(${k*30} 60 60)"/>`;}
   const hand=(cls,stem,tip,w)=>`<g class="k${cls}"><rect class="kst" x="59.2" y="${60-stem}" width="1.6" height="${stem+5}" rx=".8"/><rect class="kcp" x="${60-w/2}" y="${tip}" width="${w}" height="${60-stem-tip+w/2}" rx="${w/2}"/></g>`;
   return `<svg viewBox="0 0 120 120" aria-hidden="true"><defs>
-<linearGradient id="pbCase" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5A5F67"/><stop offset=".45" stop-color="#1C1F24"/><stop offset=".7" stop-color="#2E3238"/><stop offset="1" stop-color="#0E1013"/></linearGradient>
-<radialGradient id="pbDial" cx=".5" cy=".38" r=".7"><stop offset="0" stop-color="#F7F4EC"/><stop offset="1" stop-color="#E3DDCF"/></radialGradient>
-<radialGradient id="pbNight" cx=".5" cy=".38" r=".7"><stop offset="0" stop-color="#202A3B"/><stop offset="1" stop-color="#0C111A"/></radialGradient>
+<linearGradient id="pbCase" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3A3F47"/><stop offset="1" stop-color="#16191E"/></linearGradient>
+<radialGradient id="pbDial" cx=".5" cy=".38" r=".7"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#EEF1F5"/></radialGradient>
+<radialGradient id="pbNight" cx=".5" cy=".38" r=".7"><stop offset="0" stop-color="#1A2230"/><stop offset="1" stop-color="#11161F"/></radialGradient>
 </defs>
 <circle cx="60" cy="60" r="59.5" fill="url(#pbCase)"/><circle cx="60" cy="60" r="58.6" fill="none" stroke="#fff" stroke-opacity=".16" stroke-width=".8"/>
 <circle class="kdl" cx="60" cy="60" r="55.4" fill="url(#pbDial)"/><circle class="kdn" cx="60" cy="60" r="55.4" fill="url(#pbNight)"/>
@@ -7314,12 +7314,12 @@ function tripPlayBtn(){if(!playable('all'))return '';const on=playMode&&playDi==
 function pbDrawClock(ctx,cx,cy,r,m,date,sd){const nt=pbNight(m),a=pbHands(m),k=r/60,ink=nt?'#C9D6E6':'#28303D';
   const disc=(rr,f)=>{ctx.fillStyle=f;ctx.beginPath();ctx.arc(cx,cy,rr*k,0,7);ctx.fill();};
   ctx.save();ctx.shadowColor='rgba(0,0,0,.3)';ctx.shadowBlur=18*k;ctx.shadowOffsetY=6*k;
-  {const g=ctx.createLinearGradient(cx-r,cy-r,cx+r,cy+r);[[0,'#5A5F67'],[.45,'#1C1F24'],[.7,'#2E3238'],[1,'#0E1013']].forEach(([o,c])=>g.addColorStop(o,c));disc(59.5,g);}ctx.restore();
-  {const g=ctx.createRadialGradient(cx,cy-r*.12,0,cx,cy-r*.12,r*.84);(nt?[[0,'#202A3B'],[1,'#0C111A']]:[[0,'#F7F4EC'],[1,'#E3DDCF']]).forEach(([o,c])=>g.addColorStop(o,c));disc(55.4,g);}
+  {const g=ctx.createLinearGradient(cx-r,cy-r,cx+r,cy+r);[[0,'#3A3F47'],[1,'#16191E']].forEach(([o,c])=>g.addColorStop(o,c));disc(59.5,g);}ctx.restore();
+  {const g=ctx.createRadialGradient(cx,cy-r*.12,0,cx,cy-r*.12,r*.84);(nt?[[0,'#1A2230'],[1,'#11161F']]:[[0,'#FFFFFF'],[1,'#EEF1F5']]).forEach(([o,c])=>g.addColorStop(o,c));disc(55.4,g);}
   const at=(rr,t)=>[cx+Math.sin(t)*rr*k,cy-Math.cos(t)*rr*k];ctx.lineCap='round';
-  for(let i=0;i<60;i++){const t=i*Math.PI/30,q=i%5===0;ctx.strokeStyle=nt?(q?'#5B6880':'#3C475B'):(q?'#8A8272':'#B7AF9F');ctx.lineWidth=(q?1.2:.8)*k;ctx.beginPath();ctx.moveTo(...at(53,t));ctx.lineTo(...at(q?49.4:50.6,t));ctx.stroke();}
+  for(let i=0;i<60;i++){const t=i*Math.PI/30,q=i%5===0;ctx.strokeStyle=nt?(q?'#5B6880':'#3C475B'):(q?'#8E97A5':'#CDD2DA');ctx.lineWidth=(q?1.2:.8)*k;ctx.beginPath();ctx.moveTo(...at(53,t));ctx.lineTo(...at(q?49.4:50.6,t));ctx.stroke();}
   for(let i=0;i<12;i++){const q=i%3===0,w=q?3.8:3.2,len=i===0?12:q?9.5:7.5;ctx.save();ctx.translate(cx,cy);ctx.rotate(i*Math.PI/6);ctx.fillStyle=nt?'#DCE8F5':'#28303D';rr(ctx,-w/2*k,-47.5*k,w*k,len*k,w/2*k);ctx.fill();ctx.restore();}
-  if(date){ctx.fillStyle=nt?'#7F8CA3':'#7A7262';ctx.font=pfont(600,8*k);ctx.textAlign='center';ctx.fillText(date,cx,cy+24.5*k);ctx.textAlign='left';}
+  if(date){ctx.fillStyle=nt?'#7F8CA3':'#8E97A5';ctx.font=pfont(600,8*k);ctx.textAlign='center';ctx.fillText(date,cx,cy+24.5*k);ctx.textAlign='left';}
   const hand=(deg,stem,tip,w)=>{ctx.save();ctx.translate(cx,cy);ctx.rotate(deg*Math.PI/180);ctx.shadowColor='rgba(0,0,0,.3)';ctx.shadowBlur=1*k;ctx.shadowOffsetY=1.2*k;
     ctx.fillStyle=ink;rr(ctx,-.8*k,-stem*k,1.6*k,(stem+5)*k,.8*k);ctx.fill();
     ctx.fillStyle=nt?'#CFF3DA':'#fff';ctx.strokeStyle=ink;ctx.lineWidth=1.3*k;rr(ctx,-w/2*k,-(60-tip)*k,w*k,(60-stem-tip+w/2)*k,w/2*k);ctx.fill();ctx.stroke();ctx.restore();};
@@ -7382,6 +7382,9 @@ async function vidLoadTiles(C,cache,prog){
     const ov=baseMode==='sat'?await loadImgT(tileUrl(z,x,y,true)):null;cache.set(k,img?{img,ov}:null);done++;if(prog)prog(done/list.length);};
   await Promise.all(Array.from({length:8},async()=>{while(i<list.length)await one(list[i++]);}));
   return want.size;}
+/* text with every digit in a cell as wide as the widest digit (canvas has no tabular-nums): the time does not jiggle as it runs; right-aligned at x, returns the width */
+function vidTabText(ctx,t,x,y){const dw=Math.max(...'0123456789'.split('').map(d=>ctx.measureText(d).width)),cw=c=>/\d/.test(c)?dw:ctx.measureText(c).width;
+  const w=[...t].reduce((a,c)=>a+cw(c),0);let cx=x-w;ctx.textAlign='center';for(const c of t){const k=cw(c);ctx.fillText(c,cx+k/2,y);cx+=k;}ctx.textAlign='left';return w;}
 /* how dark the map is at this clock time: dusk 18–20 h, dawn 5–7 h */
 function vidDusk(m){if(m==null)return 0;const h=((m%1440)+1440)%1440/60,e=x=>x<=0?0:x>=1?1:x*x*(3-2*x);return h>=12?e((h-18)/2):1-e((h-5)/2);}
 function vidDrawTiles(ctx,v,cache){const {MX,MY,MW,MH}=VID,tz=vidTz(v.z),s=2**(v.z-tz),n=2**tz,ox=v.cx*n-MW/2/s,oy=v.cy*n-MH/2/s,ts=256*s;
@@ -7468,7 +7471,7 @@ async function playVideo(di){
     ctx.font=pfont(500,15);const cr=baseMode==='sat'?'© Esri':'© OpenStreetMap',cw=ctx.measureText(cr).width;ctx.fillStyle='rgba(255,255,255,.8)';rr(ctx,MX+MW-cw-22,MY+MH-30,cw+14,22,8);ctx.fill();ctx.fillStyle=POSTER_MUT;ctx.fillText(cr,MX+MW-cw-15,MY+MH-13);
     ctx.restore();ctx.strokeStyle='#D9DDD5';ctx.lineWidth=2;rr(ctx,MX,MY,MW,MH,R);ctx.stroke();
     /* the clock face and the time beside it, and how far along */
-    const ck=(s.guess&&st.clock!=null?'~':'')+pbClock(st.clock);if(ck){ctx.fillStyle=POSTER_INK;ctx.font=pfont(700,60);ctx.textAlign='right';ctx.fillText(ck,W-MX-8,118);const tw=ctx.measureText(ck).width;ctx.textAlign='left';
+    const ck=(s.guess&&st.clock!=null?'~':'')+pbClock(st.clock);if(ck){ctx.fillStyle=POSTER_INK;ctx.font=pfont(700,60);const tw=vidTabText(ctx,ck,W-MX-8,118);
       pbDrawClock(ctx,W-MX-8-tw-66,96,52,st.clock,T.days[s.di].date||String(s.di+1),at.ms/1000*6);}
     ctx.fillStyle='#E3E2DB';rr(ctx,MX+8,164,W-2*MX-16,6,3);ctx.fill();ctx.fillStyle=col;rr(ctx,MX+8,164,Math.max(6,(W-2*MX-16)*Math.min(1,t/C.total)),6,3);ctx.fill();};
   frame(0);
