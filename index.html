@@ -1161,8 +1161,8 @@ li.stop.fresh .st-node i{animation:ring .9s ease-out 2}
 .pb-clk.night .ktq{stroke:#5B6880}
 .pb-clk.night .kix rect{fill:#E6EBF2}
 .pb-clk.night .kdw{fill:#7F8CA3}
-.pb-clk.night .kst,.pb-clk.night .kc0{fill:#C9D6E6}
-.pb-clk.night .kcp{fill:#F2F5F9;stroke:#F2F5F9}
+.pb-clk.night .kst,.pb-clk.night .kc0{fill:#F2F5F9}
+.pb-clk.night .kcp{fill:#F2F5F9;stroke:#0E131B}
 .pb-day{display:inline-block;padding:0 6px;margin-right:6px;border-radius:var(--r-pill);background:color-mix(in srgb,var(--c) 24%,transparent);color:var(--ink);font-size:var(--fs-xs);font-weight:700;line-height:16px;font-variant-numeric:tabular-nums}
 #chips .chip.pb-now{outline:2px solid var(--c);outline-offset:-2px;background:color-mix(in srgb,var(--c) 18%,transparent)}
 .ttl-play.ibtn{margin-left:auto;margin-right:var(--sbw,0px)}
@@ -1180,8 +1180,10 @@ li.stop.fresh .st-node i{animation:ring .9s ease-out 2}
   #playN{grid-area:txt;padding:2px 0 0 4px;align-self:end}
   #playN b{font-size:var(--fs-m)}
   #playN .pb-ck{display:block;font-size:var(--fs-xl);font-weight:700;line-height:1.1;margin:0 0 3px}
-  .play-hint #playGo{grid-area:go;justify-self:start;width:52px;height:52px;margin-left:2px;background:var(--accent);color:var(--accent-ink,#fff)}
-  .play-hint #playRec,.play-hint #playDone{width:44px;height:44px;justify-self:center}
+  .play-hint #playGo{grid-area:go;justify-self:start;margin-left:2px;background:var(--accent);color:var(--accent-ink,#fff)}
+  /* the three buttons one size: big enough to hit while the map moves */
+  .play-hint #playGo,.play-hint #playRec,.play-hint #playDone{width:48px;height:48px}
+  .play-hint #playRec,.play-hint #playDone{justify-self:center}
   #playRec{grid-area:rec}#playDone{grid-area:done}
   #playPos{grid-area:pos;position:static;width:100%;min-width:0;height:36px}
 }
@@ -7105,7 +7107,7 @@ function pbNight(m){const x=((m%1440)+1440)%1440;return x<360||x>=1140;}
    minute hands on thin stems (they glow at night), and a fine red sweep hand that runs with the replay. */
 function pbFace(){const P=(r,a)=>[60+Math.sin(a)*r,60-Math.cos(a)*r].map(v=>v.toFixed(2)).join(' ');let tk='',tq='',ix='';
   for(let k=0;k<60;k++){const a=k*Math.PI/30;if(k%5)tk+=`M${P(53,a)}L${P(50.6,a)}`;else tq+=`M${P(53,a)}L${P(49.4,a)}`;}
-  for(let k=0;k<12;k++){const q=k%3===0,len=k===0?12:q?9.5:7.5;ix+=`<rect x="${60-(q?1.9:1.6)}" y="${12.5}" width="${q?3.8:3.2}" height="${len}" rx="${q?1.9:1.6}" transform="rotate(${k*30} 60 60)"/>`;}
+  for(let k=0;k<12;k++){const q=k%3===0,len=k===0?12:q?9.5:7.5;ix+=`<rect x="${60-(q?1.4:1.3)}" y="${12.5}" width="${q?2.8:2.6}" height="${len}" rx="${q?1.4:1.3}" transform="rotate(${k*30} 60 60)"/>`;}
   const hand=(cls,stem,tip,w)=>`<g class="k${cls}"><rect class="kst" x="59.2" y="${60-stem}" width="1.6" height="${stem+5}" rx=".8"/><rect class="kcp" x="${60-w/2}" y="${tip}" width="${w}" height="${60-stem-tip+w/2}" rx="${w/2}"/></g>`;
   return `<svg viewBox="0 0 120 120" aria-hidden="true"><defs>
 <linearGradient id="pbCase" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3A3F47"/><stop offset="1" stop-color="#16191E"/></linearGradient>
@@ -7371,18 +7373,18 @@ function tripPlayBtn(){if(!playable('all'))return '';const on=playMode&&playDi==
   return `<button type="button" class="ibtn ttl-play" id="tripPlay" aria-pressed="${on}" aria-label="${l}" data-tt="${l}"><svg class="ico" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></svg></button>`;}
 
 /* the same clock face on a canvas, for the video; sd: the red sweep hand in degrees */
-function pbDrawClock(ctx,cx,cy,r,m,date,sd){const nt=pbNight(m),a=pbHands(m),k=r/60,ink=nt?'#C9D6E6':'#28303D';
+function pbDrawClock(ctx,cx,cy,r,m,date,sd){const nt=pbNight(m),a=pbHands(m),k=r/60,ink=nt?'#F2F5F9':'#28303D';
   const disc=(rr,f)=>{ctx.fillStyle=f;ctx.beginPath();ctx.arc(cx,cy,rr*k,0,7);ctx.fill();};
   ctx.save();ctx.shadowColor='rgba(0,0,0,.3)';ctx.shadowBlur=18*k;ctx.shadowOffsetY=6*k;
   {const g=ctx.createLinearGradient(cx-r,cy-r,cx+r,cy+r);[[0,'#3A3F47'],[1,'#16191E']].forEach(([o,c])=>g.addColorStop(o,c));disc(59.5,g);}ctx.restore();
   {const g=ctx.createRadialGradient(cx,cy-r*.12,0,cx,cy-r*.12,r*.84);(nt?[[0,'#1A2230'],[1,'#11161F']]:[[0,'#FFFFFF'],[1,'#EEF1F5']]).forEach(([o,c])=>g.addColorStop(o,c));disc(55.4,g);}
   const at=(rr,t)=>[cx+Math.sin(t)*rr*k,cy-Math.cos(t)*rr*k];ctx.lineCap='round';
   for(let i=0;i<60;i++){const t=i*Math.PI/30,q=i%5===0;ctx.strokeStyle=nt?(q?'#5B6880':'#3C475B'):(q?'#8E97A5':'#CDD2DA');ctx.lineWidth=(q?1.2:.8)*k;ctx.beginPath();ctx.moveTo(...at(53,t));ctx.lineTo(...at(q?49.4:50.6,t));ctx.stroke();}
-  for(let i=0;i<12;i++){const q=i%3===0,w=q?3.8:3.2,len=i===0?12:q?9.5:7.5;ctx.save();ctx.translate(cx,cy);ctx.rotate(i*Math.PI/6);ctx.fillStyle=nt?'#E6EBF2':'#28303D';rr(ctx,-w/2*k,-47.5*k,w*k,len*k,w/2*k);ctx.fill();ctx.restore();}
+  for(let i=0;i<12;i++){const q=i%3===0,w=q?2.8:2.6,len=i===0?12:q?9.5:7.5;ctx.save();ctx.translate(cx,cy);ctx.rotate(i*Math.PI/6);ctx.fillStyle=nt?'#E6EBF2':'#28303D';rr(ctx,-w/2*k,-47.5*k,w*k,len*k,w/2*k);ctx.fill();ctx.restore();}
   if(date){ctx.fillStyle=nt?'#7F8CA3':'#8E97A5';ctx.font=pfont(600,8*k);ctx.textAlign='center';ctx.fillText(date,cx,cy+24.5*k);ctx.textAlign='left';}
   const hand=(deg,stem,tip,w)=>{ctx.save();ctx.translate(cx,cy);ctx.rotate(deg*Math.PI/180);ctx.shadowColor='rgba(0,0,0,.3)';ctx.shadowBlur=1*k;ctx.shadowOffsetY=1.2*k;
     ctx.fillStyle=ink;rr(ctx,-.8*k,-stem*k,1.6*k,(stem+5)*k,.8*k);ctx.fill();
-    ctx.fillStyle=nt?'#F2F5F9':'#fff';ctx.strokeStyle=nt?'#F2F5F9':ink;ctx.lineWidth=1.3*k;rr(ctx,-w/2*k,-(60-tip)*k,w*k,(60-stem-tip+w/2)*k,w/2*k);ctx.fill();ctx.stroke();ctx.restore();};
+    ctx.fillStyle=nt?'#F2F5F9':'#fff';ctx.strokeStyle=nt?'#0E131B':ink;ctx.lineWidth=1.3*k;rr(ctx,-w/2*k,-(60-tip)*k,w*k,(60-stem-tip+w/2)*k,w/2*k);ctx.fill();ctx.stroke();ctx.restore();};
   hand(a.h,9,29,5.6);hand(a.m,10,13,4.6);
   if(sd!=null){ctx.save();ctx.translate(cx,cy);ctx.rotate(sd*Math.PI/180);ctx.strokeStyle='#E0442F';ctx.lineWidth=.9*k;ctx.beginPath();ctx.moveTo(0,12*k);ctx.lineTo(0,-50.5*k);ctx.stroke();ctx.fillStyle='#E0442F';ctx.beginPath();ctx.arc(0,12.5*k,2.1*k,0,7);ctx.fill();ctx.restore();}
   disc(3.3,ink);disc(1.4,'#E0442F');}
