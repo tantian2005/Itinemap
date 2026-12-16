@@ -263,7 +263,13 @@ async function run(W){
     eq(W.travelMin(D,0).min,29,'推算用查到的 29 分钟（含步行）');
     W.fetch=async()=>({ok:true,json:async()=>({itineraries:[]})});const was=S.leg;ok(!(await W.transitLookup(0,0,null)),'查不到时返回 false');eq(S.leg,was,'查不到时交通不变');
     W.fetch=async()=>{throw new Error('net');};ok(!(await W.transitLookup(0,0,null)),'网络出错不报错');
-    W.fetch=kf;W.legCard(doc.body,0,0);ok(doc.querySelector('.lc-menu .lc-q'),'交通卡片里有查线路的图标');W.closeMenu();I.T=keep;}
+    W.fetch=kf;W.legCard(doc.body,0,0);ok(doc.querySelector('.lc-menu .lc-q'),'交通卡片里有查线路的图标');
+    {const q=doc.querySelector('.lc-menu .lc-q'),t=doc.querySelector('.lc-menu .lc-t'),qr=q.getBoundingClientRect(),tr=t.getBoundingClientRect();
+      ok(W.getComputedStyle(q).position==='absolute'&&qr.top<tr.top+12&&qr.right>tr.right-12,'查线路图标在输入框右上角，不掉到下面',qr.top+' '+tr.top);
+      const dn=doc.querySelector('.lc-menu .tq-done');ok(dn&&/M6\.5 6\.5/.test(dn.innerHTML)&&!dn.classList.contains('ok'),'没改动时卡片的退出键是 ✕');
+      const f=doc.querySelector('.lc-menu [data-lc="legCost"]');f.value='3';f.dispatchEvent(new W.Event('input',{bubbles:true}));
+      ok(/M5\.5 12\.5/.test(dn.innerHTML)&&dn.classList.contains('ok'),'改了以后变成 ✓');}
+    W.closeMenu();I.T=keep;}
 
   group('导航带出发时间');
   {const keep=I.T,kn=W.localStorage.getItem('itinmap.navNow');W.localStorage.removeItem('itinmap.navNow');

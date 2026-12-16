@@ -64,6 +64,8 @@
 [hidden]{display:none!important}
 html,body{margin:0;min-height:100%}
 body{background:var(--bg);color:var(--ink);font:var(--fs-s)/1.5 var(--font-ui);-webkit-text-size-adjust:100%}
+/* <small> would shrink to 5/6 of its parent (10px, 11.7px…): it is always the smallest step of the scale */
+small{font-size:var(--fs-xs)}
 button,input,select,textarea{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .btn{appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:8px 14px;border-radius:var(--r-s);border:1px solid var(--line);background:var(--panel);color:var(--ink);font-weight:600;font-size:var(--fs-s);text-decoration:none;cursor:pointer;white-space:nowrap;line-height:1.2}
@@ -639,7 +641,9 @@ body.dnd-on,body.dnd-on *{cursor:grabbing!important;user-select:none!important}
 .tbar button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .tbar .ico{width:18px;height:18px}
 .tbar .tsep{width:1px;height:22px;background:var(--line);margin:0 3px}
-@media (min-width:821px) and (max-width:1080px){.tbar button span{display:none}.tbar button{padding:9px 11px}}
+@media (min-width:821px) and (max-width:1080px){.tbar button span{display:none}.tbar button{padding:9px 11px}
+  /* narrow map (iPad Pro portrait, small laptops): the scale sits above the dock instead of under its end */
+  .leaflet-bottom .leaflet-control-scale{margin-bottom:64px}}
 .side .tbar{position:static;transform:none;justify-content:space-between;padding:0 0 2px;margin:0 -6px;background:transparent;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
 .side .tbar button{flex-direction:column;gap:3px;padding:5px 8px;font-size:var(--fs-xs);font-weight:500;color:var(--muted)}
 .side .tbar button .ico{color:var(--ink)}
@@ -1172,8 +1176,9 @@ li.stop.fresh .st-node i{animation:ring .9s ease-out 2}
 .ttl-play[aria-pressed="true"]{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 50%,transparent);background:color-mix(in srgb,var(--accent) 12%,transparent)}
 #playPos{flex:0 1 120px;min-width:56px;accent-color:var(--accent);margin:0}
 /* phone: while replaying, the sheet and the tool dock step aside and the bottom is a player: a big clock on the left
-   (turn it to scrub), the time and the leg beside it, big play / video / exit buttons, and a full-width progress bar */
-@media (max-width:600px){
+   (turn it to scrub), the time and the leg beside it, big play / video / exit buttons, and a full-width progress bar.
+   Tablets in portrait (601–820px) use the same bottom-sheet layout, so they get the same player, at most 460px wide */
+@media (max-width:820px){
   body.pb-solo #side{transform:translateY(calc(100% + 24px));pointer-events:none}
   body.pb-solo #tbar,body.pb-solo #dockX{display:none}
   #side{transition:height .32s var(--ease-out),transform var(--dur-3) var(--ease-out)}
@@ -1189,6 +1194,7 @@ li.stop.fresh .st-node i{animation:ring .9s ease-out 2}
   #playRec{grid-area:rec}#playDone{grid-area:done}
   #playPos{grid-area:pos;position:static;width:100%;min-width:0;height:32px;margin:0}
 }
+@media (min-width:601px) and (max-width:820px){.pick-hint.play-hint{width:min(460px,calc(100% - 20px))}}
 .poster.rec #pvShare,.poster.rec #pvSave{display:none}
 .pv-img{position:relative}.pv-prog{display:none;position:absolute;left:12px;right:12px;bottom:10px;height:4px;border-radius:2px;background:rgba(0,0,0,.12);overflow:hidden}.poster.rec .pv-prog{display:block}.pv-prog i{display:block;height:100%;width:0;background:#2B3340}
 .poster.vid .pv-img{flex:0 1 auto;display:flex;overflow:hidden;background:#F6F5F0}
@@ -1317,6 +1323,8 @@ li.stop.fresh .st-node i{animation:ring .9s ease-out 2}
 .scan-x{position:absolute;top:max(16px,var(--sat));right:16px;width:44px;height:44px;display:grid;place-items:center;border:0;border-radius:50%;background:rgba(20,24,30,.6);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);color:#fff;cursor:pointer}
 .scan-x .ico{width:22px;height:22px}
 .poster .pv-bar .btn.primary{background:var(--accent);color:var(--accent-ink)}
+/* exit buttons are a ✕ (nothing to save here); same round size in every overlay bar */
+.pv-bar .btn.pv-x{width:40px;min-width:40px;height:40px;padding:0;display:grid;place-items:center}.pv-bar .btn.pv-x .ico{width:18px;height:18px}
 .hbtn,.ibtn:not(.sm):not(.pri){border:0;border-radius:50%;background:var(--lg-ctl);box-shadow:var(--lg-edge),0 3px 10px var(--lg-tsh);transition:scale .3s var(--lg-spring),background .2s}
 .hbtn:active,.ibtn:active,.tdel:active{scale:.9}
 /* the light: a soft highlight under the mouse on any glass control */
@@ -1493,7 +1501,7 @@ body.dnd-on .stops:empty{min-height:40px;border:1.5px dashed var(--line);margin:
 body.dnd-on .stops:empty::after{display:block}
 .adds{gap:10px;padding-top:18px}
 .imp-dev{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 14px}
-.add-pill{appearance:none;display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 16px 0 12px;border:0;border-radius:var(--r-pill);cursor:pointer;font:600 var(--fs-s)/1 var(--font-ui);color:var(--ink);
+.add-pill{appearance:none;flex:none;white-space:nowrap;display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 16px 0 12px;border:0;border-radius:var(--r-pill);cursor:pointer;font:600 var(--fs-s)/1 var(--font-ui);color:var(--ink);
   background:var(--lg-btn);box-shadow:var(--lg-btn-edge);transition:scale .2s var(--lg-spring),background .15s}
 .add-pill .ico{width:17px;height:17px;color:var(--accent)}
 .add-pill:hover{background:var(--lg-lens)}
@@ -1558,7 +1566,7 @@ body.dnd-on .stops:empty::after{display:block}
 .add-pill.pri{background:var(--accent);color:var(--accent-ink);box-shadow:none}
 .add-pill.pri .ico{color:currentColor}
 .add-pill.pri:hover{background:var(--accent);filter:brightness(1.08)}
-.trips.gal .empty{justify-content:center;padding:26px 18px;border:1px dashed var(--lg-hair,var(--line));background:transparent}
+.trips.gal .empty{justify-content:center;flex-wrap:wrap;padding:26px 18px;border:1px dashed var(--lg-hair,var(--line));background:transparent}
 .add-pill:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 
 /* spacing pass: one left edge for text inside cards, section labels over the card content, buttons on the content's right edge */
@@ -1679,6 +1687,8 @@ body.dnd-chips #chips .chip:not(.drop-on){opacity:.75}
 #chips .chip.drop-done{animation:chipPop .6s var(--ease-out)}
 @keyframes chipPop{0%{background:color-mix(in srgb,var(--c,var(--accent)) 35%,var(--panel));box-shadow:inset 0 0 0 2px var(--c,var(--accent))}100%{box-shadow:inset 0 0 0 2px transparent}}
 .menu button.tq-done{justify-content:center;width:100%}
+.menu button.tq-done{display:flex;align-items:center}.menu button.tq-done .ico{width:18px;height:18px;stroke-width:2.2}
+.menu button.tq-done.ok{background:var(--accent);color:var(--accent-ink)}
 .dnd-tag{position:fixed;z-index:6000;pointer-events:none;padding:7px 14px;border-radius:var(--r-pill);font-weight:600;font-size:var(--fs-s);white-space:nowrap;color:var(--ink);
   background:var(--panel);border:1px solid var(--lg-hair,var(--line));box-shadow:0 10px 26px -8px rgba(0,0,0,.35);opacity:0;scale:.9;transition:opacity .15s,scale .15s}
 body.dnd-chips .dnd-tag{opacity:1;scale:1}
@@ -1967,6 +1977,8 @@ button.si-dot:focus-visible{outline:2px solid var(--accent)}
 .menu .iss-mh{max-width:300px;white-space:normal;line-height:1.45;color:var(--ink);font-weight:500;font-size:var(--fs-s)}
 .hist{position:absolute;z-index:1003;top:max(12px,var(--sat));right:calc(max(12px,env(safe-area-inset-right)) + 52px);width:288px;max-height:min(520px,calc(100% - 120px));display:flex;flex-direction:column;border-radius:var(--r-2xl);background:var(--lg-pop);overflow:hidden;opacity:0;transform:translateY(-6px);transition:opacity var(--dur-2) var(--ease-out),transform var(--dur-2) var(--ease-out)}
 .hist.in{opacity:1;transform:none}
+/* tablets in portrait: the panel lines up with the trip sheet instead of spanning the whole screen */
+@media (min-width:601px) and (max-width:820px){#mapwrap>.hist{right:auto;left:max(12px,env(safe-area-inset-left));width:min(460px,calc(100% - 24px))}}
 .hp-h{display:flex;align-items:center;gap:var(--sp-2);padding:8px 8px 6px 16px;touch-action:none}
 .hp-h b{flex:1;font-size:var(--fs-s);font-weight:700}
 .hp-grab{display:none}
@@ -2099,7 +2111,8 @@ li.stop.loc>.st-row,.bkw.loc{animation:locBg 1.6s var(--ease-out);border-radius:
 .tpk .tpk-g button:disabled{opacity:.35;cursor:default}
 .tpk-m{padding-top:8px;border-top:1px solid var(--lg-hair,var(--line))}
 .tpk-f{display:flex;justify-content:space-between;gap:8px}
-.tpk .tpk-f button{text-align:center;font:inherit;font-size:var(--fs-s);border:0;border-radius:var(--r-m);padding:8px 14px;background:color-mix(in srgb,var(--ink) 6%,transparent);color:var(--ink);cursor:pointer}
+.tpk .tpk-f button{text-align:center;font:inherit;font-size:var(--fs-s);border:0;border-radius:var(--r-m);padding:8px 14px;background:color-mix(in srgb,var(--ink) 6%,transparent);color:var(--ink);cursor:pointer;white-space:nowrap;flex:none}
+.tpk .tpk-f .tq-done{flex:1}
 input.t24.tpk-on{background:var(--field);outline:1px solid var(--accent)}
 .lc-menu{width:min(360px,calc(100vw - 16px))}
 .lc-modes{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
@@ -2111,8 +2124,9 @@ input.t24.tpk-on{background:var(--field);outline:1px solid var(--accent)}
 .lc-t:focus,.dc-title:focus,.dc-notes:focus,.dc-date input:focus{box-shadow:inset 0 0 0 1px var(--accent)}
 .lc-fl{display:inline-flex;align-items:center;gap:6px}
 .lc-tw{position:relative}.lc-tw .lc-t{padding-right:40px}
-.lc-q{position:absolute;top:4px;right:4px;width:32px;height:32px;display:grid;place-items:center;border:0;border-radius:var(--r-sm,8px);background:none;color:var(--accent);cursor:pointer}
-.lc-q:hover{background:color-mix(in srgb,var(--accent) 10%,transparent)}.lc-q[aria-busy=true]{opacity:.5;pointer-events:none}.lc-q[aria-busy=true] svg{animation:lcq 1s linear infinite}
+@media (pointer:coarse){.menu .lc-q{width:40px;height:40px;top:0;right:0}.lc-tw .lc-t{padding-right:44px}}
+.lc-q,.menu .lc-q{box-sizing:border-box;position:absolute;top:4px;right:4px;width:32px;height:32px;display:grid;place-items:center;border:0;border-radius:var(--r-sm,8px);background:none;color:var(--accent);cursor:pointer}
+.lc-q:hover,.menu .lc-q:hover{background:color-mix(in srgb,var(--accent) 10%,transparent)}.lc-q[aria-busy=true]{opacity:.5;pointer-events:none}.lc-q[aria-busy=true] svg{animation:lcq 1s linear infinite}
 @keyframes lcq{to{rotate:360deg}}
 .lc-fl .pass-tg{all:unset;display:inline-flex;cursor:pointer;color:var(--muted)}.lc-fl .pass-tg.on{color:var(--accent)}
 .dc-menu{width:min(340px,calc(100vw - 16px))}
@@ -2246,7 +2260,7 @@ input.t24.tpk-on{background:var(--field);outline:1px solid var(--accent)}
   </div>
 </div>
 
-<div class="poster" id="poster" hidden><div class="pv-img"><img alt=""><div class="pv-prog"><i id="pvProg"></i></div></div><div class="pv-bar"><button type="button" class="btn primary" id="pvShare" data-t="分享|Share"></button><button type="button" class="btn" id="pvSave" data-t="保存|Save"></button><button type="button" class="btn" id="pvClose" data-t="关闭|Close"></button></div></div>
+<div class="poster" id="poster" hidden><div class="pv-img"><img alt=""><div class="pv-prog"><i id="pvProg"></i></div></div><div class="pv-bar"><button type="button" class="btn primary" id="pvShare" data-t="分享|Share"></button><button type="button" class="btn" id="pvSave" data-t="保存|Save"></button><button type="button" class="btn pv-x" id="pvClose" data-tal="关闭|Close" data-tt="关闭|Close"><svg class="ico" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></div></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div><div class="gtip" id="gtip" aria-hidden="true"></div>
 <div class="sr" id="sr" role="status" aria-live="polite"></div>
 <div class="dropzone" id="dropzone" hidden><div data-t="松开以导入|Drop to import"></div></div>
@@ -3066,8 +3080,8 @@ function histOpen(focus){
   $('#undo').setAttribute('aria-expanded','true');$('#histBtn').setAttribute('aria-pressed','true');
   histRender();
   if(focus){const n=histEl.querySelector('.hp-r.on');if(n)n.focus({preventScroll:true});}
-  if(playMode)requestAnimationFrame(pbPlace);}
-function histClose(back){const el=histEl;if(!el)return;histEl=null;if(playMode)requestAnimationFrame(pbPlace);if(!mob.matches)lsSet(HIST_KEY,'');
+  if(playMode)requestAnimationFrame(pbPlace);requestAnimationFrame(ringPlace);}
+function histClose(back){const el=histEl;if(!el)return;histEl=null;if(playMode)requestAnimationFrame(pbPlace);requestAnimationFrame(ringPlace);if(!mob.matches)lsSet(HIST_KEY,'');
   $('#undo').setAttribute('aria-expanded','false');$('#histBtn').setAttribute('aria-pressed','false');el.classList.remove('in');setTimeout(()=>el.remove(),220);if(back)(histClose.from==='btn'&&!mob.matches?$('#histBtn'):$('#undo')).focus({preventScroll:true});}
 function histToggle(focus){histEl?histClose(focus):histOpen(focus);}
 /* phone: a tap outside the sheet (not on undo or redo) puts it away */
@@ -3084,7 +3098,8 @@ function exitSync(){EXITS.forEach(([h,k])=>{const el=$('#'+h),b=$('#'+k);if(!el|
   if(!b._u0)b._u0={n:undoStack.length,top:undoStack[undoStack.length-1]};
   exitMark(b,undoStack.length!==b._u0.n||undoStack[undoStack.length-1]!==b._u0.top);});}
 {const mo=new MutationObserver(exitSync);EXITS.forEach(([h])=>{const el=$('#'+h);if(el)mo.observe(el,{attributes:true,attributeFilter:['hidden']});});}
-function syncUndo(){exitSync();$('#undo').disabled=!undoStack.length&&!redoStack.length;$('#undo').classList.toggle('nothing',!undoStack.length);$('#redo').disabled=!redoStack.length;histKeep();histRender();const hb=$('#histBtn');if(hb)hb.setAttribute('aria-pressed',!!histEl);}
+function menuExitSync(){const M=menuEl;if(!M||!M._u0)return;const dn=M.querySelector('button.tq-done[data-m="done"]');if(dn)exitMark(dn,!!M._dirty||undoStack.length!==M._u0.n||undoStack[undoStack.length-1]!==M._u0.top);}
+function syncUndo(){exitSync();menuExitSync();$('#undo').disabled=!undoStack.length&&!redoStack.length;$('#undo').classList.toggle('nothing',!undoStack.length);$('#redo').disabled=!redoStack.length;histKeep();histRender();const hb=$('#histBtn');if(hb)hb.setAttribute('aria-pressed',!!histEl);}
 function afterHistory(){
   if(selected&&!T.places[selected])selected=null;
   if(typeof activeDay==='number'&&activeDay>=T.days.length)activeDay=null;
@@ -6297,6 +6312,8 @@ let menuEl=null;
 function closeMenu(){if(menuEl){menuEl.remove();menuEl=null;}}
 /* menu items get a leading icon by what they do, so a menu reads at a glance */
 const MENU_ICO={
+  qr:'<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h2.5v2.5M20 14v.01M14 20h2.5M19.5 17v3"/>',
+  vid:'<rect x="3" y="6" width="13" height="12" rx="2.5"/><path d="M16 10.5l5-3v9l-5-3"/>',
   hist:'<path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5"/><path d="M4 4v4.5h4.5M12 8v4.5l3 2"/>',
   link:'<path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/>',
   text:'<path d="M5 6h14M5 10.5h14M5 15h9M5 19.5h6"/>',
@@ -6338,12 +6355,17 @@ function openMenu(anchor,html,onPick,left,cls){
   /* open on the side with room, inside the safe area (never under the status bar or the home indicator); scroll if longer */
   const sa=safeInsets(),lo=sa.t+8,hi=innerHeight-sa.b-8,below=hi-(r.bottom+6),above=r.top-8-lo;
   let h=menuEl.offsetHeight;const up=h>below&&above>below,room=up?above:below;
-  if(h>room){menuEl.style.maxHeight=Math.max(120,room)+'px';menuEl.style.overflowY='auto';menuEl.style.overscrollBehavior='contain';menuEl.style.scrollbarGutter='stable';h=menuEl.offsetHeight;}
+  /* too tall for either side but fits the screen: show it whole and let it cover the anchor, rather than scroll a few items away */
+  const whole=h>room&&h<=hi-lo;
+  if(h>room&&!whole){menuEl.style.maxHeight=Math.max(120,room)+'px';menuEl.style.overflowY='auto';menuEl.style.overscrollBehavior='contain';menuEl.style.scrollbarGutter='stable';h=menuEl.offsetHeight;}
   const w=menuEl.offsetWidth;
-  menuEl.style.top=(up?Math.max(lo,r.top-h-8):Math.min(r.bottom+6,hi-h))+'px';
+  menuEl.style.top=(whole?(up?lo:hi-h):up?Math.max(lo,r.top-h-8):Math.min(r.bottom+6,hi-h))+'px';
   /* left: true = start at the anchor's left edge, 'end' = end at its right edge (opens leftwards); the page's scrollbar is not room */
   const vw=document.documentElement.clientWidth||innerWidth;
   menuEl.style.left=Math.max(8,Math.min(vw-w-8,left==='end'?r.right-w:left?r.left:r.left+r.width/2-w/2))+'px';
+  /* a card's exit button: ✕ until something in it changes, then ✓ */
+  {const dn=menuEl.querySelector('button.tq-done[data-m="done"]');if(dn){const M=menuEl;M._u0={n:undoStack.length,top:undoStack[undoStack.length-1]};exitMark(dn,false);
+    M.addEventListener('input',()=>{M._dirty=true;exitMark(dn,true);});}}
   const f=menuEl.querySelector('button');if(f)f.focus();
   menuEl.onclick=ev=>{const b=ev.target.closest('button[data-m]');if(!b)return;closeMenu();onPick(b.dataset.m);};
 }
@@ -6879,7 +6901,10 @@ function ringDraw(){
 }
 /* keep the whole ring in view, a little zoomed in if it is tiny */
 /* on a phone the list of finds sits under the search box, so the minutes go to the foot of the map, above the sheet */
-function ringPlace(){[['#ringHint',ringMode],['#selHint',selMode],['#measHint',measMode],['#stayHint',stayMode],['#playHint',playMode]].forEach(([k,on])=>{const h=$(k);if(!h)return;if(mob.matches&&on){h.style.top='auto';h.style.bottom=k==='#playHint'?'calc(max(10px,env(safe-area-inset-bottom)) + 4px)':(sheetOffset()+14)+'px';}else{h.style.top='';h.style.bottom='';}});}
+function ringPlace(){[['#ringHint',ringMode],['#selHint',selMode],['#measHint',measMode],['#stayHint',stayMode],['#playHint',playMode]].forEach(([k,on])=>{const h=$(k);if(!h)return;if(mob.matches&&on){h.style.top='auto';h.style.bottom=k==='#playHint'?'calc(max(10px,env(safe-area-inset-bottom)) + 4px)':(sheetOffset()+14)+'px';}else{h.style.top='';h.style.bottom='';
+    /* desktop: the history panel holds the map's top right; a tool bar that would sit under it moves down below it */
+    if(on&&histEl&&k!=='#playHint'&&!h.hidden){const hr=histEl.getBoundingClientRect(),r=h.getBoundingClientRect();
+      if(r.left<hr.right&&r.right>hr.left&&r.top<hr.bottom&&r.bottom>hr.top)h.style.top=Math.round(hr.bottom-$('#mapwrap').getBoundingClientRect().top+10)+'px';}}});}
 function ringFit(){if(!map||!ringC)return;const r=ringKm(ringMin())*1000,b=L.latLng(ringC).toBounds(r*2.3),v=map.getBounds(),px=map.latLngToContainerPoint(b.getNorthEast()).x-map.latLngToContainerPoint(b.getSouthWest()).x;
   const s=map.getSize();if(s.x<80||s.y<80)return;
   const mr=$('#map').getBoundingClientRect(),lb=!ms.res.hidden?ms.res.getBoundingClientRect().bottom-mr.top+12:0,top=mob.matches?Math.max(130,lb):80,bot=mob.matches?sheetOffset()+70:20;
@@ -7301,11 +7326,16 @@ function playTrail(di){if(!playTrails[di])playTrails[di]=L.polyline([],{classNam
 function pbPlace(){const c=$('#playClk'),hb=$('#playHint');if(!c)return;
   /* phones: the clock goes into the player card; wider screens: back on the map's top right */
   if(mob.matches){if(c.parentNode!==hb)hb.prepend(c);}else if(c.parentNode===hb)hb.after(c);
-  if(c.hidden)return;c.style.top='';hb.style.width=hb.style.left='';if(mob.matches)return;
+  if(c.hidden)return;c.style.top=c.style.right='';hb.style.width=hb.style.left='';if(mob.matches)return;hb.style.top='';
   /* the history panel sits above the bar: narrow the bar (or slide it left) so its buttons stay in reach */
   if(histEl){const m=$('#mapwrap').getBoundingClientRect(),hr=histEl.getBoundingClientRect(),r=hb.getBoundingClientRect(),edge=hr.left-12;
     if(r.right>edge&&r.top<hr.bottom&&r.bottom>hr.top){const cx=m.left+m.width/2,half=edge-cx;
-      if(half*2>=380)hb.style.width=Math.round(half*2)+'px';else{hb.style.width='380px';hb.style.left=Math.round(edge-m.left-190)+'px';}}}
+      if(half*2>=380)hb.style.width=Math.round(half*2)+'px';
+      /* no room left of the panel (a narrow map): slide left only while the bar stays on the map, else go below the panel */
+      else if(edge-380>=m.left+60){hb.style.width='380px';hb.style.left=Math.round(edge-m.left-190)+'px';}
+      else{hb.style.width=Math.min(380,m.width-136)+'px';hb.style.top=Math.round(hr.bottom-m.top+10)+'px';}}}
+  /* the clock steps left of the history panel; on a narrow map that would push it off the map, so it stays right and goes below */
+  if(histEl&&$('#mapwrap').clientWidth<12+352+112+12)c.style.right='calc(max(12px,env(safe-area-inset-right)) + 56px)';
   const m=$('#mapwrap').getBoundingClientRect(),cr=c.getBoundingClientRect();let top=0;
   [$('#playHint'),histEl].forEach(el=>{if(!el||el.hidden)return;const r=el.getBoundingClientRect();
     if(r.height&&r.left<cr.right+8&&r.right>cr.left-8&&r.top<cr.bottom+8&&r.bottom>cr.top-8)top=Math.max(top,r.bottom-m.top+12);});
@@ -8102,11 +8132,11 @@ function pinOpen(){
   box=document.createElement('div');box.id='pinx';box.className='qrx';box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.setAttribute('aria-label',tr('输入代码','Enter code'));
   box.innerHTML=`<div class="qrx-card pin-card"><p class="pin-h">${tr('输入代码','Enter code')}</p>
     <input class="pin-in" inputmode="numeric" pattern="[0-9]*" maxlength="${PIN_N}" autocomplete="one-time-code" placeholder="${'0'.repeat(PIN_N)}" aria-label="${tr('代码','Code')}"></div>
-    <div class="pv-bar"><button type="button" class="btn" id="pinxClose">${tr('关闭','Close')}</button></div>`;
+    <div class="pv-bar"><button type="button" class="btn pv-x" id="pinxClose" aria-label="${tr('关闭','Close')}">${EXIT_X}</button></div>`;
   document.body.append(box);const inp=box.querySelector('.pin-in');let busy=false;
   const close=()=>{box.remove();document.removeEventListener('keydown',esc,true);};
   const esc=e=>{if(e.key==='Escape'){e.stopPropagation();close();}};document.addEventListener('keydown',esc,true);
-  box.addEventListener('click',e=>{if(e.target===box||e.target.id==='pinxClose')close();});
+  box.addEventListener('click',e=>{if(e.target===box||e.target.closest('#pinxClose'))close();});
   inp.addEventListener('input',async()=>{inp.value=inp.value.replace(/\D/g,'').slice(0,PIN_N);if(inp.value.length<PIN_N||busy)return;
     busy=true;inp.disabled=true;const ok=await receiveRelay(inp.value,true);busy=false;
     if(ok)close();else{inp.disabled=false;inp.value='';inp.classList.remove('pin-bad');void inp.offsetWidth;inp.classList.add('pin-bad');inp.focus();}});
@@ -8142,13 +8172,13 @@ async function sendToDevice(){
     <div class="qrx-n"${frames.length>1?'':' hidden'}><span class="trk"><i></i></span><span class="num"></span></div>
     ${relayed?`<div class="qrx-pin" aria-label="${tr('代码','Code')}">${relayed}</div>`:''}
     <p>${relayed?tr('另一台设备点 + → 扫一扫或输入代码 · 12 小时内有效','On the other device: Itinera → + → Scan or Enter code · valid for 12 hours'):tr('在另一台设备的路书里点 + → 扫一扫','On the other device: Itinera → + → Scan')}</p></div>
-    <div class="pv-bar"><button type="button" class="btn" id="qrxClose">${tr('关闭','Close')}</button></div>`;
+    <div class="pv-bar"><button type="button" class="btn pv-x" id="qrxClose" aria-label="${tr('关闭','Close')}">${EXIT_X}</button></div>`;
   document.body.append(box);const cv=box.querySelector('canvas'),bar=box.querySelector('.qrx-n i'),num=box.querySelector('.qrx-n .num');
   let k=0;const step=()=>{qrDraw(cv,frames[k]);if(frames.length>1){bar.style.width=((k+1)/frames.length*100)+'%';num.textContent=`${k+1} / ${frames.length}`;}k=(k+1)%frames.length;};
   step();clearInterval(qrTimer);if(frames.length>1)qrTimer=setInterval(step,1000/QR_FPS);
   const close=()=>{clearInterval(qrTimer);box.remove();document.removeEventListener('keydown',esc,true);};
   const esc=e=>{if(e.key==='Escape'){e.stopPropagation();close();}};document.addEventListener('keydown',esc,true);
-  box.addEventListener('click',e=>{if(e.target===box||e.target.id==='qrxClose')close();});$('#qrxClose').focus();
+  box.addEventListener('click',e=>{if(e.target===box||e.target.closest('#qrxClose'))close();});$('#qrxClose').focus();
 }
 /* reading codes: parts are kept per session until all n are in; a share link (with or without &id) is a whole trip */
 function scanState(){return {sid:null,n:0,parts:[]};}
