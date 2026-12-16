@@ -1180,9 +1180,9 @@ li.stop.fresh .st-node i{animation:ring .9s ease-out 2}
   #playN{grid-area:txt;padding:2px 0 0 4px;align-self:end}
   #playN b{font-size:var(--fs-m)}
   #playN .pb-ck{display:block;font-size:var(--fs-xl);font-weight:700;line-height:1.1;margin:0 0 3px}
-  .play-hint #playGo{grid-area:go;justify-self:start;margin-left:2px;background:var(--accent);color:var(--accent-ink,#fff)}
-  /* the three buttons one size: big enough to hit while the map moves */
-  .play-hint #playGo,.play-hint #playRec,.play-hint #playDone{width:48px;height:48px}
+  /* play is the main button: a wide pill that fills the row up to video / exit (same height as those two) */
+  .play-hint #playGo{grid-area:go;justify-self:stretch;width:auto;border-radius:var(--r-pill);margin:0 4px 0 2px;background:var(--accent);color:var(--accent-ink,#fff)}
+  .play-hint #playGo,.play-hint #playRec,.play-hint #playDone{height:48px}.play-hint #playRec,.play-hint #playDone{width:48px}
   .play-hint #playRec,.play-hint #playDone{justify-self:center}
   #playRec{grid-area:rec}#playDone{grid-area:done}
   #playPos{grid-area:pos;position:static;width:100%;min-width:0;height:36px}
