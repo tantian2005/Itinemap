@@ -1580,6 +1580,10 @@ async function run(W){
     const t={days:[{stops:[{place:'a'},{place:'b'}]},{stops:[{place:'c'}]},{stops:[{place:'a'}]}],places:{a:{lat:48.86,lng:2.34},b:{lat:48.87,lng:2.36},c:{lat:51.5,lng:-.12}}};
     const ar=W.vecAreas(t);eq(ar.map(a=>a.days),[[0,2],[1]],'按城市分区，记下哪几天在这里');
     ok(ar[0].s<48.86&&ar[0].n>48.87&&ar[0].w<2.34&&ar[0].e>2.36,'区域把地点都包在里面，四周留出余地');
+    {const a=ar[0],z14=ts=>ts.filter(x=>x[0]===14).length;ok(a.pts&&a.pts.length>=3,'记下地点和路上的点');
+      ok(z14(W.vecTilesOf(a))<z14(W.vecTilesOf({s:a.s,n:a.n,w:a.w,e:a.e})),'街道级图块只取地点附近和路上，比整片少',z14(W.vecTilesOf(a))+' / '+z14(W.vecTilesOf({s:a.s,n:a.n,w:a.w,e:a.e})));
+      eq(W.vecTilesOf(a).filter(x=>x[0]<=12).length,W.vecTilesOf({s:a.s,n:a.n,w:a.w,e:a.e}).filter(x=>x[0]<=12).length,'12 级以下整片都下');
+      const k=new Set(W.vecTilesOf(a).map(x=>x.join('/')));eq(k.size,W.vecTilesOf(a).length,'没有重复的图块');}
     const plan=W.vecPlan(t);ok(plan.length>=1&&plan.every(p=>p.tiles.length<=3000),'每次下载不超过 3000 块（OpenFreeMap 的规定）',plan.map(p=>p.tiles.length).join(','));
     const big={days:[{stops:[{place:'a'},{place:'b'}]}],places:{a:{lat:40,lng:-5},b:{lat:40.9,lng:-3.9}}};
     ok(W.vecPlan(big).every(p=>p.tiles.length<=3000),'很大的一片也不超过 3000 块',W.vecPlan(big).map(p=>p.tiles.length).join(','));

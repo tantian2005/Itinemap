@@ -5138,13 +5138,24 @@ document.addEventListener('langchange',()=>{const m=tileLayer&&tileLayer.getMapl
 /* ---- download the trip's map for offline use ---- */
 const tileX=(lng,z)=>Math.floor((lng+180)/360*2**z),tileY=(lat,z)=>{const r=lat*Math.PI/180;return Math.floor((1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*2**z);};
 /* the places of the trip in areas (100 km apart = another area), each with the days it is visited, in trip order */
-function vecAreas(t=T){const pts=[];t.days.forEach((d,di)=>realStops(d).forEach(s=>{const p=t.places[s.place];if(p&&isFinite(p.lat)&&isFinite(p.lng))pts.push({lat:+p.lat,lng:+p.lng,di});}));
+/* street detail (zoom 13–14, most of the data) is kept only near the places and along the short legs between them;
+   the rest of the area comes at zoom 5–12 */
+function vecAreas(t=T){const pts=[];t.days.forEach((d,di)=>{let q=null;realStops(d).forEach(s=>{const p=t.places[s.place];if(!p||!isFinite(p.lat)||!isFinite(p.lng))return;
+    const c={lat:+p.lat,lng:+p.lng,di};if(q){const k=km(q,c);if(k<8)for(let i=1,n=Math.floor(k/.6);i<=n;i++)pts.push({lat:q.lat+(c.lat-q.lat)*i/(n+1),lng:q.lng+(c.lng-q.lng)*i/(n+1),di,way:1});}
+    pts.push(c);q=c;});});
   return posterGroups(pts).map(g=>{const la=g.map(p=>p.lat),ln=g.map(p=>p.lng),ds=[...new Set(g.map(p=>p.di))].sort((a,b)=>a-b);
     const pad=Math.max(.03,(Math.max(...la)-Math.min(...la))*.15),padx=pad/Math.max(.2,Math.cos(Math.min(...la.map(Math.abs))*Math.PI/180));
-    return {s:Math.min(...la)-pad,n:Math.max(...la)+pad,w:Math.min(...ln)-padx,e:Math.max(...ln)+padx,days:ds,key:ds.join(',')+'@'+la.reduce((a,b)=>a+b,0).toFixed(2)};}).sort((a,b)=>a.days[0]-b.days[0]);}
+    const own=g.filter(p=>!p.way);
+    return {s:Math.min(...la)-pad,n:Math.max(...la)+pad,w:Math.min(...ln)-padx,e:Math.max(...ln)+padx,days:ds,pts:g.map(p=>({lat:p.lat,lng:p.lng,r:p.way?.6:1.2})),
+      key:ds.join(',')+'@'+own.reduce((a,b)=>a+b.lat,0).toFixed(2)};}).sort((a,b)=>a.days[0]-b.days[0]);}
 /* the tiles of an area from zoom 5 (the region) to 14 (streets; the map draws closer zooms from these) */
-function vecTilesOf(a,z0=5,z1=14){const out=[];for(let z=z0;z<=z1;z++){const n=2**z,x0=tileX(a.w,z),x1=tileX(a.e,z),y0=Math.max(0,tileY(a.n,z)),y1=Math.min(n-1,tileY(a.s,z));
-  for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++)out.push([z,(x%n+n)%n,y]);}return out;}
+function vecTilesOf(a,z0=5,z1=14){const out=[];
+  const box=(z,s,n_,w,e,seen)=>{const n=2**z,x0=tileX(w,z),x1=tileX(e,z),y0=Math.max(0,tileY(n_,z)),y1=Math.min(n-1,tileY(s,z));
+    for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++){const k=(x%n+n)%n+'/'+y;if(seen){if(seen.has(k))continue;seen.add(k);}out.push([z,(x%n+n)%n,y]);}};
+  for(let z=z0;z<=z1;z++){
+    if(z<=12||!a.pts)box(z,a.s,a.n,a.w,a.e);
+    else{const seen=new Set();a.pts.forEach(p=>{const r=p.r*(z===13?2:1)/111,rx=r/Math.max(.2,Math.cos(p.lat*Math.PI/180));box(z,p.lat-r,p.lat+r,p.lng-rx,p.lng+rx,seen);});}}
+  return out;}
 /* downloads, each within OpenFreeMap's limit: areas packed in trip order up to 3000 tiles (a bigger area is cut at zoom 13) */
 function vecPlan(t=T){const out=[];let cur=null;
   for(const a of vecAreas(t)){let ts=vecTilesOf(a);if(ts.length>3000)ts=vecTilesOf(a,5,13);if(ts.length>3000)ts=ts.slice(0,3000);
@@ -5210,7 +5221,7 @@ function setTiles(){
     /* no tile at all after 8 s: the source is unreachable or very slow from here, so try the next one */
     clearTimeout(setTiles.t);setTiles.t=setTimeout(next,8000);
   }
-  setTimeout(drop,3000);if(old&&map.hasLayer(old))old.bringToBack();
+  setTimeout(drop,3000);if(old&&old.bringToBack&&map.hasLayer(old))old.bringToBack();
   placeAttr();
 }
 /* Lines stay sharp and keep their width while the map zooms. Leaflet scales the whole <svg> as a picture
