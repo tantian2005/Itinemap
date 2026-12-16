@@ -1130,7 +1130,7 @@ li.stop.fresh .st-node i{animation:ring .9s ease-out 2}
 @media (max-width:600px){.ring-hint{max-width:calc(100% - 24px)}.rg-seg .rg{min-width:30px;padding:0 6px}}
 /* measure and where to stay */
 /* replaying: only the way already travelled is drawn (the trail); the routes ahead and their arrows are hidden */
-#map.playing path.rt,#map.playing path.rt-case,#map.playing .mkw{display:none}
+#map.playing path.rt,#map.playing path.rt-case,#map.playing .rt-arw{display:none}
 #map .pb-ahead .mk{opacity:.45;scale:.6;transition:opacity var(--dur-2) var(--ease-out),scale var(--dur-2) var(--ease-out)}
 #map .pb-ahead .mk *{box-shadow:none}
 .pb-trail{stroke-width:6;stroke-linecap:round;stroke-linejoin:round;fill:none;opacity:.95;filter:drop-shadow(0 0 2px var(--panel))}
@@ -1182,7 +1182,7 @@ li.stop.fresh .st-node i{animation:ring .9s ease-out 2}
 body.pb-solo #homeBtn,body.pb-solo #msearch{visibility:hidden;opacity:0;pointer-events:none}
 #homeBtn,#msearch{transition:opacity var(--dur-2) var(--ease-out),visibility var(--dur-2)}
 @media (min-width:601px){body.pb-solo .pick-hint.play-hint{top:max(12px,var(--sat))}}
-@media (max-width:600px){body.pb-solo #mapwrap .ctl{visibility:hidden;opacity:0;pointer-events:none}}
+body.pb-solo #mapwrap .ctl{visibility:hidden;opacity:0;pointer-events:none}
 /* phone: while replaying, the sheet and the tool dock step aside and the bottom is a player: a big clock on the left
    (turn it to scrub), the time and the leg beside it, big play / video / exit buttons, and a full-width progress bar.
    Tablets in portrait (601–820px) use the same bottom-sheet layout, so they get the same player, at most 460px wide */
@@ -5354,7 +5354,7 @@ function drawRoutesAndMarkers(refocus){
       const road=!long||lw.real;
       if(!faded&&road)L.polyline(pts,{className:'rt-case',weight:7,opacity:.75,interactive:false}).addTo(routeLayer);
       L.polyline(pts,{className:'rt '+dcls(di),weight:road?4:2.5,dashArray:road?null:'7 7',opacity:faded?.14:.92,interactive:false,attribution:lw.real?WALK_SRC():undefined}).addTo(routeLayer);
-      if(!faded)L.marker(at.ll,{icon:L.divIcon({className:'mkw',html:`<svg class="arw" viewBox="0 0 10 10" style="color:${dvar(di)};transform:rotate(${at.ang.toFixed(1)}deg)"><path d="M1.5 1.5L9 5 1.5 8.5 3.5 5z"/></svg>`,iconSize:[12,12],iconAnchor:[6,6]}),interactive:false,keyboard:false,zIndexOffset:-2000}).addTo(routeLayer);
+      if(!faded)L.marker(at.ll,{icon:L.divIcon({className:'mkw rt-arw',html:`<svg class="arw" viewBox="0 0 10 10" style="color:${dvar(di)};transform:rotate(${at.ang.toFixed(1)}deg)"><path d="M1.5 1.5L9 5 1.5 8.5 3.5 5z"/></svg>`,iconSize:[12,12],iconAnchor:[6,6]}),interactive:false,keyboard:false,zIndexOffset:-2000}).addTo(routeLayer);
     }
   });
   /* walking legs not yet known: ask for them, the day on screen first; credit the router while any is drawn */
@@ -7391,12 +7391,14 @@ function playAhead(){if(!playP)return;const seen=playSeen(playP,playSeg);
   Object.keys(markers).forEach(id=>{const el=markers[id].getElement();if(el)el.classList.toggle('pb-ahead',playMode&&!seen.has(id));});}
 function playFrame(dt){if(performance.now()-pbPlaceAt>400){pbPlaceAt=performance.now();pbPlace();}
   if(!playP||!playDot)return;const st=playState(playP,playT),s=st.s,trip=playP.di==='all';
-  playDot.setLatLng(st.ll);
-  const runs=playRuns(playP,st);Object.keys(playTrails).forEach(k=>{if(!runs.has(+k))playTrails[k].setLatLngs([]);});
-  runs.forEach((pts,di)=>playTrail(di).setLatLngs(pts));
+  /* while the map runs a zoom animation, Leaflet already projects to the new zoom but the drawn lines still
+     show the old one scaling up: redrawing then puts the trail and the dot in the wrong place. Wait for the end. */
+  if(!(map&&map._animatingZoom)){playDot.setLatLng(st.ll);
+    const runs=playRuns(playP,st);Object.keys(playTrails).forEach(k=>{if(!runs.has(+k))playTrails[k].setLatLngs([]);});
+    runs.forEach((pts,di)=>playTrail(di).setLatLngs(pts));}
   if(st.n!==playSeg){playSeg=st.n;const el=playDot.getElement();
     if(el)el.innerHTML=`<div class="pb-dot${s.k==='stay'?' at':''}" style="--c:${dvar(s.di)}">${s.k==='go'?MODE_ICON[s.mode]||MODE_ICON.route:''}</div>`;
-    hlMarker(s.k==='stay'?s.id:null);if(s.k==='stay'&&!s.night)syncListTo(s.id);playAhead();}
+    hlMarker(s.k==='stay'?s.id:null);playList(s);playAhead();}
   if(trip&&playNow!==s.di){playNow=s.di;playChip();}
   const c=playCap(playP,st),ck=(s.guess&&st.clock!=null?'~':'')+pbClock(st.clock),dl=trip?`<span class="pb-day" style="--c:${dvar(s.di)}">${esc(dayName(T.days[s.di],s.di))}</span>`:'';
   $('#playN').innerHTML=`<b>${ck?`<span class="pb-ck">${ck}</span>`:''}${esc(c.head)}</b>${c.sub||dl?`<small>${dl}${esc(c.sub)}</small>`:''}`;
@@ -7405,6 +7407,11 @@ function playFrame(dt){if(performance.now()-pbPlaceAt>400){pbPlaceAt=performance
   /* the camera: eases after the dot while playing; jumps with it when the bar is dragged */
   if(map&&(playRun||dt==='snap'))playCamStep(st,typeof dt==='number'?dt:16,dt==='snap');
 }
+/* the list follows the replay: the stop being visited (or the one just left) glides to the middle of the list */
+function playList(s){const id=s.k==='stay'?(s.night?null:s.id):s.from;if(!id)return;
+  const all=[...panel.querySelectorAll(`.place[data-id="${CSS.escape(id)}"],.bk[data-id="${CSS.escape(id)}"]`)],
+    on=x=>x.closest('li.stop'),r=all.find(x=>on(x)&&+on(x).dataset.di===s.di&&+on(x).dataset.i===s.i)||all.find(x=>on(x)&&+on(x).dataset.di===s.di)||listRow(id);panel.querySelectorAll('.place.hl,.bk.hl').forEach(x=>x.classList.remove('hl'));if(r&&s.k==='stay')r.classList.add('hl');if(!r||!r.offsetParent)return;
+  r.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});}
 /* the whole trip: the day being played is marked in the day row */
 function playChip(){const box=$('#chips');if(!box)return;box.querySelectorAll('.chip.pb-now').forEach(c=>c.classList.remove('pb-now'));
   if(!playP||playP.di!=='all'||playNow==null)return;const c=box.querySelector(`.chip[data-v="${playNow}"]`);if(!c)return;c.classList.add('pb-now');
@@ -7539,7 +7546,7 @@ async function vidLoadTiles(C,cache,prog){
   const list=[...want.entries()].filter(([k])=>!cache.has(k));let done=0,i=0;
   const one=async([k,[z,x,y]])=>{const img=baseMode!=='sat'&&cnTileOn(z,x,y)?await cnTile(z,x,y).then(c=>c||loadImgT(tileUrl(z,x,y))):await loadImgT(tileUrl(z,x,y));
     const ov=baseMode==='sat'?await loadImgT(tileUrl(z,x,y,true)):null;cache.set(k,img?{img,ov}:null);done++;if(prog)prog(done/list.length);};
-  await Promise.all(Array.from({length:8},async()=>{while(i<list.length)await one(list[i++]);}));
+  await Promise.all(Array.from({length:12},async()=>{while(i<list.length)await one(list[i++]);}));
   return want.size;}
 /* text with every digit in a cell as wide as the widest digit (canvas has no tabular-nums): the time does not jiggle as it runs; right-aligned at x, returns the width */
 function vidTabText(ctx,t,x,y){const dw=Math.max(...'0123456789'.split('').map(d=>ctx.measureText(d).width)),cw=c=>/\d/.test(c)?dw:ctx.measureText(c).width;
@@ -7573,7 +7580,7 @@ function mp4Mux(S,desc,W,H,fps){
   return new Blob([ftyp,B(u32(size+8)),B(str('mdat')),...S.map(x=>x.data),moov],{type:'video/mp4'});}
 /* the H.264 codec this browser can encode at this size, or null (then the video is recorded live) */
 async function vidCodec(W,H){if(!window.VideoEncoder||!window.VideoFrame)return null;
-  for(const c of ['avc1.640028','avc1.4d0028','avc1.42e028']){try{const cf={codec:c,width:W,height:H,bitrate:8e6,framerate:30,avc:{format:'avc'}};if((await VideoEncoder.isConfigSupported(cf)).supported)return cf;}catch(e){}}
+  for(const c of ['avc1.640028','avc1.4d0028','avc1.42e028']){try{const cf={codec:c,width:W,height:H,bitrate:5e6,framerate:30,avc:{format:'avc'}};if((await VideoEncoder.isConfigSupported(cf)).supported)return cf;}catch(e){}}
   return null;}
 function vidBusy(x){const el=$('#vbusy');if(el.hidden){el.hidden=false;$('#vbX').focus({preventScroll:true,focusVisible:false});}const v=Math.max(0,Math.min(1,x));
   $('#vbFg').style.strokeDashoffset=(175.93*(1-v)).toFixed(2);$('#vbPct').textContent=Math.floor(v*100)+'%';}
@@ -7586,7 +7593,7 @@ async function playVideo(di){
   const trip=di==='all',P=playOf(di);if(!P||P.segs.length<2){toast(trip?tr('行程里不到两站','The trip has fewer than two places'):tr('这一天不到两站','This day has fewer than two places'),null,null,'err');return;}
   /* progress: real paths 0–5 %, map tiles 5–35 %, the frames 35–100 % */
   const tok={};pbRec=tok;vidBusy(0);
-  await Promise.race([playWalks(P),new Promise(r=>setTimeout(r,6000))]);if(pbRec!==tok)return;vidBusy(.05);
+  await Promise.race([playWalks(P),new Promise(r=>setTimeout(r,3000))]);if(pbRec!==tok)return;vidBusy(.05);
   const {W,H,MX,MY,MW,MH,R}=VID,D=trip?null:T.days[di],C=vidCut(P),cache=vidCut.cache||(vidCut.cache=new Map());
   if(vidCut.cacheBase!==baseMode){cache.clear();vidCut.cacheBase=baseMode;}
   await vidLoadTiles(C,cache,x=>{if(pbRec===tok)vidBusy(.05+.3*x);});if(pbRec!==tok)return;
@@ -7649,11 +7656,12 @@ async function playVideo(di){
     const S=[];let desc=null,err=null;
     const enc=new VideoEncoder({output:(ch,md)=>{const b=new Uint8Array(ch.byteLength);ch.copyTo(b);S.push({data:b,key:ch.type==='key'});if(md&&md.decoderConfig&&md.decoderConfig.description)desc=new Uint8Array(md.decoderConfig.description.buffer||md.decoderConfig.description);},error:e=>{err=e;}});
     enc.configure(codec);
-    const N=Math.ceil(C.total/FR)+1;
+    const N=Math.ceil(C.total/FR)+1;let yAt=performance.now();
     for(let k=0;k<N&&!err;k++){if(pbRec!==tok)break;
       frame(Math.min(C.total,k*FR));const vf=new VideoFrame(cv0,{timestamp:Math.round(k*1e6/30),duration:Math.round(1e6/30)});enc.encode(vf,{keyFrame:k%60===0});vf.close();
-      if(enc.encodeQueueSize>4)await new Promise(r=>{const f=()=>{enc.encodeQueueSize>4?setTimeout(f,4):r();};f();});
-      if(k%2===1){vidBusy(.35+.65*k/N);await new Promise(r=>requestAnimationFrame(r));}}
+      if(enc.encodeQueueSize>8)await new Promise(r=>{const f=()=>{enc.encodeQueueSize>8?setTimeout(f,2):r();};f();});
+      /* hand the page a moment only every ~50 ms (the ring and Cancel stay live) instead of waiting a screen refresh every other frame */
+      if(performance.now()-yAt>50){vidBusy(.35+.65*k/N);await new Promise(r=>setTimeout(r,0));yAt=performance.now();}}
     const cancelled=pbRec!==tok;
     if(!cancelled&&!err){try{await enc.flush();}catch(e){err=e;}}
     try{enc.close();}catch(e){}
@@ -7999,8 +8007,12 @@ async function shareImage(){
   btn.disabled=false;
 };
 /* share the file alone: on iPhone a title next to a video makes some apps (and Save Video) refuse it; if the sheet fails, download instead */
-$('#pvShare').onclick=async()=>{const f=posterBlob?new File([posterBlob],fileBase()+'.png',{type:'image/png'}):pbFile();
-  try{await navigator.share({files:[f]});}catch(e){if(e&&e.name==='AbortError')return;download(f,f.name);toast(tr('没能打开分享，已改为下载','Could not open sharing, downloaded instead'),null,null,'err');}};
+$('#pvShare').onclick=()=>pvShareFile(posterBlob?new File([posterBlob],fileBase()+'.png',{type:'image/png'}):pbFile());
+async function pvShareFile(f){
+  /* some phones turn the sheet down at once and call it a cancel (AbortError): a "cancel" faster than a person could tap counts as a failure */
+  const t0=performance.now();
+  try{await navigator.share({files:[f]});}catch(e){if(e&&e.name==='AbortError'&&performance.now()-t0>700)return;download(f,f.name);
+    toast(tr('没能打开分享，已改为下载','Could not open sharing, downloaded instead')+(e&&e.name&&e.name!=='AbortError'?` (${e.name})`:''),null,null,'err');}}
 /* phones and tablets: the share sheet saves too (Save Video / Save Image), so no separate save button when it can share */
 function pvSaveSync(){$('#pvSave').hidden=matchMedia('(pointer:coarse)').matches&&!$('#pvShare').hidden;}
 $('#pvSave').onclick=()=>{if(posterBlob)download(posterBlob,fileBase()+'.png');else if(pbBlob){const f=pbFile();download(f,f.name);}};
