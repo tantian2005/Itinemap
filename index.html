@@ -1175,17 +1175,17 @@ li.stop.fresh .st-node i{animation:ring .9s ease-out 2}
   body.pb-solo #side{transform:translateY(calc(100% + 24px));pointer-events:none}
   body.pb-solo #tbar,body.pb-solo #dockX{display:none}
   #side{transition:height .32s var(--ease-out),transform var(--dur-3) var(--ease-out)}
-  .pick-hint.play-hint{display:grid;grid-template-columns:128px minmax(0,1fr) 48px 48px;grid-template-areas:"clk txt txt txt" "clk go rec done" "pos pos pos pos";column-gap:8px;row-gap:6px;align-items:center;width:calc(100% - 20px);max-width:none;padding:12px 12px 8px 14px;border-radius:var(--r-3xl);background:color-mix(in srgb,var(--panel) 96%,transparent)}
-  .play-hint .pb-big{grid-area:clk;position:relative;top:auto;right:auto;width:128px;height:128px;align-self:center;filter:drop-shadow(0 4px 12px rgba(0,0,0,.28))}
-  #playN{grid-area:txt;padding:2px 0 0 4px;align-self:end}
+  .pick-hint.play-hint{display:grid;grid-template-columns:124px minmax(0,1fr) 48px 48px;grid-template-areas:"clk txt txt txt" "clk go rec done" "pos pos pos pos";column-gap:8px;row-gap:12px;align-items:center;width:calc(100% - 20px);max-width:none;padding:16px 16px 12px;border-radius:var(--r-3xl);background:color-mix(in srgb,var(--panel) 96%,transparent)}
+  .play-hint .pb-big{grid-area:clk;position:relative;top:auto;right:auto;width:124px;height:124px;align-self:center;margin-right:8px;filter:drop-shadow(0 4px 12px rgba(0,0,0,.28))}
+  #playN{grid-area:txt;padding:0 0 0 2px;align-self:end}
   #playN b{font-size:var(--fs-m)}
   #playN .pb-ck{display:block;font-size:var(--fs-xl);font-weight:700;line-height:1.1;margin:0 0 3px}
   /* play is the main button: a wide pill that fills the row up to video / exit (same height as those two) */
-  .play-hint #playGo{grid-area:go;justify-self:stretch;width:auto;border-radius:var(--r-pill);margin:0 4px 0 2px;background:var(--accent);color:var(--accent-ink,#fff)}
+  .play-hint #playGo{grid-area:go;justify-self:stretch;width:auto;border-radius:var(--r-pill);margin:0 4px 0 0;background:var(--accent);color:var(--accent-ink,#fff)}
   .play-hint #playGo,.play-hint #playRec,.play-hint #playDone{height:48px}.play-hint #playRec,.play-hint #playDone{width:48px}
   .play-hint #playRec,.play-hint #playDone{justify-self:center}
   #playRec{grid-area:rec}#playDone{grid-area:done}
-  #playPos{grid-area:pos;position:static;width:100%;min-width:0;height:36px}
+  #playPos{grid-area:pos;position:static;width:100%;min-width:0;height:32px;margin:0}
 }
 .poster.rec #pvShare,.poster.rec #pvSave{display:none}
 .pv-img{position:relative}.pv-prog{display:none;position:absolute;left:12px;right:12px;bottom:10px;height:4px;border-radius:2px;background:rgba(0,0,0,.12);overflow:hidden}.poster.rec .pv-prog{display:block}.pv-prog i{display:block;height:100%;width:0;background:#2B3340}
