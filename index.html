@@ -7671,14 +7671,18 @@ const vidTz=z=>Math.max(1,Math.min(18,Math.round(z)));
 function vidTileList(v){const tz=vidTz(v.z),s=2**(v.z-tz),n=2**tz,ox=v.cx*n-VID.MW/2/s,oy=v.cy*n-VID.MH/2/s,o=[];
   for(let tx=Math.floor(ox/256);tx<=Math.floor((ox+VID.MW/s)/256);tx++)for(let ty=Math.floor(oy/256);ty<=Math.floor((oy+VID.MH/s)/256);ty++)if(ty>=0&&ty<n)o.push([tz,tx,ty]);
   return o;}
-async function vidLoadTiles(C,cache,prog){
+function vidLoadTiles(C,cache,prog){
   const want=new Map(),add=v=>vidTileList(v).forEach(([z,x,y])=>{const n=2**z,k=`${z}/${((x%n)+n)%n}/${y}`;if(!want.has(k))want.set(k,[z,((x%n)+n)%n,y]);});
   C.parts.forEach(p=>{if(p.k==='cam'){for(let f=0;f<=1.0001;f+=.05)add(vidAt(C,p.t+p.d*f).v);}else add(p.v);});
-  const list=[...want.entries()].filter(([k])=>!cache.has(k));let done=0,i=0;
-  const one=async([k,[z,x,y]])=>{const img=baseMode!=='sat'&&cnTileOn(z,x,y)?await cnTile(z,x,y).then(c=>c||loadImgT(tileUrl(z,x,y))):await loadImgT(tileUrl(z,x,y));
-    const ov=baseMode==='sat'?await loadImgT(tileUrl(z,x,y,true)):null;cache.set(k,img?{img,ov}:null);done++;if(prog)prog(done/list.length);};
-  await Promise.all(Array.from({length:12},async()=>{while(i<list.length)await one(list[i++]);}));
-  return want.size;}
+  /* fetched in the order the camera needs them; wait(v) resolves once the tiles of that view are in, so the frames
+     can be drawn and encoded while later tiles still download */
+  const list=[...want.entries()].filter(([k])=>!cache.has(k)),got=new Map();let done=0,i=0;
+  list.forEach(([k])=>{let r;const pr=new Promise(x=>{r=x;});got.set(k,{pr,r});});
+  const one=async([k,[z,x,y]])=>{let img=null,ov=null;try{img=baseMode!=='sat'&&cnTileOn(z,x,y)?await cnTile(z,x,y).then(c=>c||loadImgT(tileUrl(z,x,y))):await loadImgT(tileUrl(z,x,y));
+    ov=baseMode==='sat'?await loadImgT(tileUrl(z,x,y,true)):null;}catch(e){}cache.set(k,img?{img,ov}:null);done++;got.get(k).r();if(prog)prog(done/list.length);};
+  const all=Promise.all(Array.from({length:12},async()=>{while(i<list.length)await one(list[i++]);}));
+  const wait=v=>{const w=[];vidTileList(v).forEach(([z,x,y])=>{const n=2**z,g=got.get(`${z}/${((x%n)+n)%n}/${y}`);if(g&&!cache.has(`${z}/${((x%n)+n)%n}/${y}`))w.push(g.pr);});return w.length?Promise.all(w):null;};
+  return {all,wait,n:want.size};}
 /* text with every digit in a cell as wide as the widest digit (canvas has no tabular-nums): the time does not jiggle as it runs; right-aligned at x, returns the width */
 function vidTabText(ctx,t,x,y){const dw=Math.max(...'0123456789'.split('').map(d=>ctx.measureText(d).width)),cw=c=>/\d/.test(c)?dw:ctx.measureText(c).width;
   const w=[...t].reduce((a,c)=>a+cw(c),0);let cx=x-w;ctx.textAlign='center';for(const c of t){const k=cw(c);ctx.fillText(c,cx+k/2,y);cx+=k;}ctx.textAlign='left';return w;}
@@ -7747,7 +7751,8 @@ async function playVideo(di){
   await Promise.race([playWalks(P),new Promise(r=>setTimeout(r,3000))]);if(pbRec!==tok)return;vidBusy(.05);
   const {W,H,MX,MY,MW,MH,R}=VID,D=trip?null:T.days[di],C=vidCut(P),cache=vidCut.cache||(vidCut.cache=new Map());
   if(vidCut.cacheBase!==baseMode){cache.clear();vidCut.cacheBase=baseMode;}
-  await vidLoadTiles(C,cache,x=>{if(pbRec===tok)vidBusy(.05+.3*x);});if(pbRec!==tok)return;
+  /* WebCodecs: frames start as soon as their tiles are in (progress = the frames); the live recorder runs in real time, so it needs them all first */
+  const feed=vidLoadTiles(C,cache,codec?null:x=>{if(pbRec===tok)vidBusy(.05+.3*x);});if(!codec){await feed.all;if(pbRec!==tok)return;}
   const days=trip?[...new Set(P.segs.map(s=>s.di))]:[di],colOf=d=>POSTER_C[d%7];
   /* everything to draw, in zoom-0 pixels once */
   const Cr=L.CRS.EPSG3857,z0=p=>{const q=Cr.latLngToPoint(L.latLng(p.lat,p.lng),0);return [q.x,q.y];};
@@ -7789,10 +7794,11 @@ async function playVideo(di){
     enc.configure(codec);
     const N=Math.ceil(C.total/FR)+1;let yAt=performance.now();
     for(let k=0;k<N&&!err;k++){if(pbRec!==tok)break;
+      {const w=feed.wait(vidAt(C,Math.min(C.total,k*FR)).v);if(w){await w;if(pbRec!==tok)break;}}
       frame(Math.min(C.total,k*FR));const vf=new VideoFrame(cv0,{timestamp:Math.round(k*1e6/30),duration:Math.round(1e6/30)});enc.encode(vf,{keyFrame:k%60===0});vf.close();
       if(enc.encodeQueueSize>8)await new Promise(r=>{const f=()=>{enc.encodeQueueSize>8?setTimeout(f,2):r();};f();});
       /* hand the page a moment only every ~50 ms (the ring and Cancel stay live) instead of waiting a screen refresh every other frame */
-      if(performance.now()-yAt>50){vidBusy(.35+.65*k/N);await new Promise(r=>setTimeout(r,0));yAt=performance.now();}}
+      if(performance.now()-yAt>50){vidBusy(.05+.95*k/N);await new Promise(r=>setTimeout(r,0));yAt=performance.now();}}
     const cancelled=pbRec!==tok;
     if(!cancelled&&!err){try{await enc.flush();}catch(e){err=e;}}
     try{enc.close();}catch(e){}
