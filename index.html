@@ -1860,7 +1860,42 @@ body.ro #panel input,body.ro #panel textarea,body.ro #panel select,body.ro #pane
 .set-f{display:flex;justify-content:space-between;align-items:center;padding:4px 4px 0;font-size:12px;color:var(--muted)}
 .set-f a{color:var(--muted)}
 .p-settings :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-@media (max-width:600px){.set-title{font-size:24px;margin-top:0}.set-card{padding:2px 14px 16px}}
+/* settings layout: backup card first, then titled groups of rows; a row puts its label beside the choice when there is room */
+.set-card{container:setc/inline-size;padding:0 18px;margin-bottom:22px}
+.set-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 4px 8px;font-size:13px;font-weight:600;color:var(--muted)}
+.set-item{display:flex;flex-direction:column;align-items:stretch;gap:9px;padding:13px 0}
+.set-item+.set-item{border-top:1px solid var(--lg-hair)}
+.set-item .set-l{margin:0;color:var(--ink);font-size:14px;font-weight:500}
+.set-item .set-l .ico{color:var(--muted)}
+@container setc (min-width:460px){
+  .set-item{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,300px);align-items:center;gap:16px;padding:12px 0}
+}
+.set-item.set-tiles{display:flex;flex-direction:row;align-items:center;justify-content:space-between}
+.set-item.set-tiles[hidden]{display:none}
+.set-tiles .sr-v{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted)}
+.set-tiles .sr-v em{font-style:normal}
+.set-list .set-row{color:var(--ink);font-weight:500;font-size:14px}
+.set-list .set-row>.ico{color:var(--muted)}
+.set-list .set-row:first-child,.set-list .set-row:last-child{margin:0}
+.set-dockc{padding:14px}
+/* the backup card: the one thing in settings that protects the trips */
+.set-bk{position:relative;border-radius:var(--r-2xl);padding:18px;margin:0 0 26px;background:color-mix(in srgb,var(--accent) 7%,var(--panel));box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 22%,transparent),var(--shadow)}
+.set-bk .bk-top{display:flex;align-items:center;gap:14px}
+.set-bk .bk-ic{display:grid;place-items:center;width:48px;height:48px;flex:none;border-radius:var(--r-l);background:var(--accent);color:var(--accent-ink)}
+.set-bk .bk-ic .ico{width:26px;height:26px}
+.set-bk .bk-tx{display:flex;flex-direction:column;gap:3px;min-width:0}
+.set-bk h3{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;margin:0;font-size:19px;font-weight:700;letter-spacing:-.01em}
+.set-bk .bk-ch{padding:1px 7px;border-radius:var(--r-pill);font-size:12px;font-weight:600;letter-spacing:0;color:var(--warn-ink);background:var(--warn-bg);border:1px solid color-mix(in srgb,var(--warn) 40%,transparent)}
+.set-bk .bk-st{display:flex;align-items:center;gap:7px;font-size:13.5px;color:var(--muted)}
+.set-bk .bk-dot{width:8px;height:8px;flex:none;border-radius:50%;background:var(--muted)}
+.set-bk.bk-ok .bk-dot{background:#16A34A}
+.set-bk.bk-warn .bk-dot{background:var(--warn);box-shadow:0 0 0 3px color-mix(in srgb,var(--warn) 25%,transparent)}
+.set-bk .bk-act{display:flex;gap:10px;margin-top:16px}
+.set-bk .bk-act .btn{flex:1 1 0;min-height:46px;border-radius:var(--r-l);font-size:15px}
+.set-bk .bk-act .btn.primary{flex-grow:2}
+.set-bk .bk-act .btn .ico{width:18px;height:18px}
+.set-bk .bk-act .btn:not(.primary){background:var(--panel)}
+@media (max-width:600px){.set-title{font-size:24px;margin-top:0}.set-card{padding:0 14px}.set-dockc{padding:12px}.set-bk{padding:16px}}
 /* meals with the place still to be decided */
 .st-node i.meal{width:20px;height:20px;background:var(--panel);border:1.5px dashed color-mix(in srgb,var(--c) 75%,transparent);color:var(--c)}
 .st-node i.meal .ico{width:12px;height:12px;stroke-width:2}
@@ -3414,8 +3449,8 @@ async function exportAll(){
   const d=new Date(),day=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
   const txt=JSON.stringify({kind:BACKUP_KIND,version:1,exported:d.toISOString(),trips:store.trips},null,1),name=`itinera-${day}.json`;
   const file=new File([txt],name,{type:'application/json'});
-  if(mob.matches&&navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:name});lsSet('itinmap.backupAt',Date.now());renderHomeNote();return;}catch(e){if(e&&e.name==='AbortError')return;}}
-  download(file,name);lsSet('itinmap.backupAt',Date.now());renderHomeNote();toast(tr(`已备份 ${store.trips.length} 个行程`,`Backed up ${store.trips.length} trip${store.trips.length>1?'s':''}`),null,null,'ok');
+  if(mob.matches&&navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:name});lsSet('itinmap.backupAt',Date.now());renderHomeNote();renderSettings();return;}catch(e){if(e&&e.name==='AbortError')return;}}
+  download(file,name);lsSet('itinmap.backupAt',Date.now());renderHomeNote();renderSettings();toast(tr(`已备份 ${store.trips.length} 个行程`,`Backed up ${store.trips.length} trip${store.trips.length>1?'s':''}`),null,null,'ok');
 }
 /* a backup file restores every trip in it; a trip that is already here keeps whichever copy was edited last */
 function restoreAll(o){
@@ -8505,45 +8540,55 @@ const SET_ICON={follow:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
   map:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3.5 6v14L9 18l6 2 5.5-2V4L15 6 9 4z"/><path d="M9 4v14M15 6v14"/></svg>',
   x:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>',
   dock:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="14.5" width="17" height="6" rx="3"/><path d="M7.5 17.5h.01M12 17.5h.01M16.5 17.5h.01M5 4.5h14M5 9h9"/></svg>',
-  clock:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>'};
+  clock:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
+  cloud:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18.5a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 10a4 4 0 0 1-.5 8.5z"/><path d="M12 11v5M9.8 13.8 12 16l2.2-2.2"/></svg>'};
 /* the open trip's main currency, from its title menu */
 function tripCurMenu(anchor){const c=T.cur||defCur();
   openMenu(anchor,`<div class="mh">${tr('行程币种','Trip currency')}</div>${curOrder(c).map(x=>`<button type="button" role="menuitemradio" aria-checked="${x===c}" data-m="${x}">${x}${x===c?ICON.done:''}</button>`).join('')}`,
     v=>{if(v&&v!==T.cur)commit(()=>{T.cur=v;},tr(`行程币种改为 ${v}`,`Trip currency set to ${v}`));},false,'gsel');}
 function setSeg(key,cur,items){return `<div class="set-seg" role="radiogroup">${items.map(([v,l])=>`<button type="button" role="radio" aria-checked="${v===cur}" tabindex="${v===cur?0:-1}" data-sk="${key}" data-sv="${v}">${l}</button>`).join('')}</div>`;}
+/* backup sits first in settings: when the trips were last saved to a file, and whether they changed since */
+const BK_ICON='<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 8.5h15v9.5a2 2 0 0 1-2 2h-11a2 2 0 0 1-2-2z"/><path d="M3.5 4.5h17v4h-17zM10 12.5h4"/></svg>';
+function bkState(){const n=store.trips.length;if(!n)return {k:'none',t:tr('还没有行程','No trips yet')};
+  const last=+lsGet('itinmap.backupAt')||0;if(!last)return {k:'warn',t:tr('从未备份','Never backed up')};
+  const D=864e5,a=new Date(last),now=new Date(),days=Math.round((new Date(now.getFullYear(),now.getMonth(),now.getDate())-new Date(a.getFullYear(),a.getMonth(),a.getDate()))/D);
+  const when=days<=0?tr('今天备份','Backed up today'):days===1?tr('昨天备份','Backed up yesterday'):tr(`${days} 天前备份`,`Backed up ${days} days ago`);
+  const changed=Math.max(...store.trips.map(e=>+e.updated||0))>last;
+  return {k:changed?'warn':'ok',t:when,ch:changed};}
+function bkCard(){const n=store.trips.length,st=bkState();
+  return `<section class="set-bk bk-${st.k}" aria-labelledby="bkH">
+  <div class="bk-top"><span class="bk-ic">${BK_ICON}</span><div class="bk-tx"><h3 id="bkH">${tr('备份','Backup')}${st.ch?`<span class="bk-ch">${tr('有新修改','Changed since')}</span>`:''}</h3><span class="bk-st"><i class="bk-dot" aria-hidden="true"></i>${st.t}</span></div></div>
+  <div class="bk-act">${n?`<button type="button" class="btn primary" data-allbk="out">${DI.dl}<span>${tr(`备份 ${n} 个行程`,`Back up ${n} trip${n>1?'s':''}`)}</span></button>`:''}<button type="button" class="btn${n?'':' primary'}" data-allbk="in">${DI.up}<span>${tr('恢复','Restore')}</span></button></div>
+  </section>`;}
+const setItem=(icon,label,ctl)=>`<div class="set-item"><div class="set-l">${icon}<span>${label}</span></div>${ctl}</div>`;
 function settingsHTML(){
-  const fav=curFav(),to=curTo();
+  const fav=curFav(),to=curTo(),dockReset=dockBtns().join()!==DOCK_DEF.join();
   return `<h2 class="set-title">${tr('设置','Settings')}</h2>
+  ${bkCard()}
+  <h3 class="set-h">${tr('显示','Display')}</h3>
   <div class="set-card">
-  <div class="set-l">${SET_ICON.theme}<span>${tr('外观','Appearance')}</span></div>
-  ${setSeg('theme',theme,[['auto',tr('跟随系统','System')],['light',tr('浅色','Light')],['dark',tr('深色','Dark')]])}
-  <div class="set-l">${SET_ICON.lang}<span>${tr('语言','Language')}</span></div>
-  ${setSeg('lang',lang,[['zh','中文'],['en','English']])}
-  <div class="set-l">${SET_ICON.map}<span>${tr('底图','Base map')}</span></div>
-  ${setSeg('base',baseMode,[['clear',tr('清晰','Clear')],['detail',tr('街道','Streets')],['sat',tr('卫星','Satellite')]])}
-  <div class="set-l">${SET_ICON.follow}<span>${tr('滑动列表时地图跟随','Map follows the list')}</span></div>
-  ${setSeg('follow',followOn()?'on':'off',[['on',tr('开','On')],['off',tr('关','Off')]])}
-  <div class="set-l">${ICON_GO}<span>${tr('导航出发时间','Directions leave at')}</span></div>
-  ${setSeg('nav',navNow()?'now':'plan',[['plan',tr('按行程','Planned time')],['now',tr('现在','Now')]])}
+  ${setItem(SET_ICON.theme,tr('外观','Appearance'),setSeg('theme',theme,[['auto',tr('跟随系统','System')],['light',tr('浅色','Light')],['dark',tr('深色','Dark')]]))}
+  ${setItem(SET_ICON.lang,tr('语言','Language'),setSeg('lang',lang,[['zh','中文'],['en','English']]))}
   </div>
+  <h3 class="set-h">${tr('地图','Map')}</h3>
   <div class="set-card">
-  <div class="set-l">${SET_ICON.dock}<span>${mob.matches?tr('底栏按钮（手机）','Toolbar buttons (phone)'):tr('底栏按钮（电脑）','Toolbar buttons (desktop)')}</span>${dockBtns().join()!==DOCK_DEF.join()?`<button type="button" class="set-clear" data-dock-reset>${tr('恢复默认','Reset')}</button>`:''}</div>
-  <div class="set-dock" role="group" aria-label="${tr('底栏显示的按钮','Buttons shown in the toolbar')}">${DOCK_ALL.map(k=>{const b=$('#'+k),i=b&&b.querySelector('.ico');return `<button type="button" data-dock="${k}" aria-pressed="${dockOn(k)}">${i?i.outerHTML:''}<span>${esc(tr(...DOCK_LBL[k]))}</span></button>`;}).join('')}</div>
+  ${setItem(SET_ICON.map,tr('底图','Base map'),setSeg('base',baseMode,[['clear',tr('清晰','Clear')],['detail',tr('街道','Streets')],['sat',tr('卫星','Satellite')]]))}
+  ${setItem(SET_ICON.follow,tr('滑动列表时地图跟随','Map follows the list'),setSeg('follow',followOn()?'on':'off',[['on',tr('开','On')],['off',tr('关','Off')]]))}
+  ${setItem(ICON_GO,tr('导航出发时间','Directions leave at'),setSeg('nav',navNow()?'now':'plan',[['plan',tr('按行程','Planned time')],['now',tr('现在','Now')]]))}
+  <div class="set-item set-tiles" id="tilesCard" hidden><div class="set-l">${SET_ICON.cloud}<span>${tr('离线地图','Offline map')}</span></div><span class="sr-v"><em id="tilesN"></em><button type="button" class="set-clear" data-tiles-clear>${tr('清除','Clear')}</button></span></div>
   </div>
-  <div class="set-card">
+  <h3 class="set-h">${tr('货币','Currency')}</h3>
+  <div class="set-card set-list">
   <button type="button" class="set-row" data-cur-pick="to">${SET_ICON.cur}<span class="sr-l">${tr('合计换算成','Show totals in')}</span><span class="sr-v">${curBadge(to)}<b>${to}</b></span>${SR_CHEV}</button>
   <button type="button" class="set-row" data-cur-pick="fav">${SET_ICON.star}<span class="sr-l">${tr('常用货币','Favourite currencies')}</span><span class="sr-v">${fav.length?`<span class="cb-stack">${fav.slice(0,3).map(curBadge).join('')}</span><b>${fav.length>3?tr(`${fav.slice(0,2).join('、')} 等 ${fav.length} 种`,`${fav.slice(0,2).join(', ')} +${fav.length-2}`):fav.join(lang==='en'?', ':'、')}</b>`:`<em>${tr('未设置','None')}</em>`}</span>${SR_CHEV}</button>
   </div>
-  <div class="set-card">
-  ${store.trips.length?`<button type="button" class="set-row" data-allbk="out">${DI.dl}<span class="sr-l">${tr('备份全部行程','Back up all trips')}</span><span class="sr-v"><em>${tr(`${store.trips.length} 个`,String(store.trips.length))}</em></span>${SR_CHEV}</button>`:''}
-  <button type="button" class="set-row" data-allbk="in">${DI.up}<span class="sr-l">${tr('从备份恢复','Restore from a backup')}</span>${SR_CHEV}</button>
-  </div>
-  <div class="set-card" id="tilesCard" hidden>
-  <div class="set-row set-tiles">${SET_ICON.map}<span class="sr-l">${tr('离线地图','Offline map')}</span><span class="sr-v"><em id="tilesN"></em></span><button type="button" class="set-clear" data-tiles-clear>${tr('清除','Clear')}</button></div>
+  <h3 class="set-h"><span>${mob.matches?tr('底栏按钮（手机）','Toolbar buttons (phone)'):tr('底栏按钮（电脑）','Toolbar buttons (desktop)')}</span>${dockReset?`<button type="button" class="set-clear" data-dock-reset>${tr('恢复默认','Reset')}</button>`:''}</h3>
+  <div class="set-card set-dockc">
+  <div class="set-dock" role="group" aria-label="${tr('底栏显示的按钮','Buttons shown in the toolbar')}">${DOCK_ALL.map(k=>{const b=$('#'+k),i=b&&b.querySelector('.ico');return `<button type="button" data-dock="${k}" aria-pressed="${dockOn(k)}">${i?i.outerHTML:''}<span>${esc(tr(...DOCK_LBL[k]))}</span></button>`;}).join('')}</div>
   </div>
 `;
 }
-function renderSettings(){const el=$('#paneSettings');if(!el||el.hidden)return;const f=document.activeElement,key=f&&el.contains(f)&&f.dataset&&(f.dataset.sv?`[data-sk="${f.dataset.sk}"][data-sv="${f.dataset.sv}"]`:f.dataset.curPick?`[data-cur-pick="${f.dataset.curPick}"]`:f.dataset.dock?`[data-dock="${f.dataset.dock}"]`:null);
+function renderSettings(){const el=$('#paneSettings');if(!el||el.hidden)return;const f=document.activeElement,key=f&&el.contains(f)&&f.dataset&&(f.dataset.sv?`[data-sk="${f.dataset.sk}"][data-sv="${f.dataset.sv}"]`:f.dataset.curPick?`[data-cur-pick="${f.dataset.curPick}"]`:f.dataset.dock?`[data-dock="${f.dataset.dock}"]`:f.dataset.allbk?`[data-allbk="${f.dataset.allbk}"]`:null);
   el.innerHTML=settingsHTML();const n=key&&el.querySelector(key);if(n)n.focus({preventScroll:true});tilesInfo();}
 /* map tiles kept by sw.js for offline use: shown in settings once there are some, with a way to drop them */
 const TILE_CACHE='itinera-tiles';
