@@ -37,6 +37,13 @@ def check_css(html):
             line = css[:m.start()].count('\n')
             errors.append(f'CSS border-radius {m.group(1).strip()!r} (style line {line}): use --r-xs…--r-3xl or --r-pill; '
                           'only 0, 50%, inherit and ≤4px may be written directly')
+    for m in re.finditer(r'font-size:\s*([^;}]+)|font:\s*(?:\d{3}\s+)?(\d*\.?\d+(?:px|r?em|%))', css):
+        v = (m.group(1) or m.group(2)).replace('!important', '').strip()
+        if v.startswith('var(--fs-') or v in ('inherit', '0'): continue
+        if '.kdw' in css[css.rfind('\n', 0, m.start()):m.start()]: continue  # SVG clock dial, viewBox units
+        line = css[:m.start()].count('\n')
+        errors.append(f'CSS font size {v!r} (style line {line}): use one of the five sizes --fs-xs/s/m/l/xl '
+                      '(12/14/16/20/24px); inputs on phones stay ≥16px')
     durs = [t for t in re.findall(r'(?:transition|animation)(?:-duration)?:\s*([^;}]+)', css)
             if re.search(r'(?<![\w-])\d*\.?\d+m?s\b', t) and 'var(--dur' not in t]
     counts = {'raw transition/animation durations': len(durs), 'gradients': len(re.findall(r'gradient\(', css)),

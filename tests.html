@@ -1328,6 +1328,7 @@ async function run(W){
       eq(bl.type,'video/mp4','导出 MP4');const u=new Uint8Array(await bl.arrayBuffer()),tag=i=>String.fromCharCode(...u.slice(i+4,i+8)),sz=i=>(u[i]<<24|u[i+1]<<16|u[i+2]<<8|u[i+3])>>>0;
       const top=[];for(let i=0;i<u.length;i+=sz(i))top.push(tag(i));eq(top.join(),'ftyp,mdat,moov','MP4 的三段结构');
       eq(sz(sz(0)),8+11,'mdat 装着所有帧');}
+    {const cx=doc.createElement('canvas').getContext('2d');cx.font='700 60px sans-serif';eq(W.vidTabText(cx,'11:11',500,100),W.vidTabText(cx,'08:00',500,100),'视频里的时间数字等宽，走动时不跳');}
     /* desktop: the history panel, the bar and the clock do not cover each other */
     if(!W.matchMedia('(max-width:600px)').matches){W.histOpen();W.pbPlace();const R=el=>el.getBoundingClientRect(),hit=(a,b)=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top;
       const h=R($d('hist')),b=R($d('playHint')),c=R($d('playClk'));ok(!hit(h,b)&&!hit(h,c)&&!hit(b,c),'历史面板、回放条和时钟互不遮挡');W.histClose();W.pbPlace();}
@@ -1457,6 +1458,12 @@ async function run(W){
     ok(!W.navigator.mediaDevices||items.includes('scan'),'能用相机时有扫一扫');W.closeMenu();
     ok(!doc.querySelector('#paneImport #scanBtn'),'导入页只管 AI，不放扫码');
     W.setHomeTab('settings');ok(doc.querySelector('#paneSettings [data-allbk="out"]')&&doc.querySelector('#paneSettings [data-allbk="in"]'),'设置里有备份和恢复');
+    {const ps=doc.querySelector('#paneSettings'),first=ps.querySelector('.set-title').nextElementSibling;ok(first&&first.classList.contains('set-bk')&&first.contains(ps.querySelector('[data-allbk="out"]')),'备份卡片排在设置最前面');
+     const keepBk=W.localStorage.getItem('itinmap.backupAt');W.localStorage.removeItem('itinmap.backupAt');ok(W.bkState().k==='warn','从未备份时提醒');
+     W.localStorage.setItem('itinmap.backupAt',String(Date.now()));ok(W.bkState().k==='ok'&&!W.bkState().ch,'备份后没有修改就显示正常');
+     const keepU=I.store.trips[0].updated;I.store.trips[0].updated=Date.now();W.localStorage.setItem('itinmap.backupAt',String(Date.now()-6e4));ok(W.bkState().ch,'备份后改过的行程会标出有新修改');I.store.trips[0].updated=keepU;
+     if(keepBk==null)W.localStorage.removeItem('itinmap.backupAt');else W.localStorage.setItem('itinmap.backupAt',keepBk);
+     const keepS=I.store;I.store={trips:[]};W.renderSettings();ok(!ps.querySelector('[data-allbk="out"]')&&ps.querySelector('.set-bk [data-allbk="in"].primary'),'没有行程时只剩恢复按钮');I.store=keepS;W.renderSettings();}
     W.setHomeTab('gallery');I.store=keepStore;W.renderTrips();}
 
   group('编辑时只重绘改动的部分');
