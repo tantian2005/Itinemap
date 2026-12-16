@@ -489,6 +489,7 @@ textarea.qi,textarea.fi{resize:none;overflow:hidden;line-height:1.5}
 .laymenu i.street{background:linear-gradient(115deg,transparent 46%,#F4C27A 46% 52%,transparent 52%),linear-gradient(20deg,transparent 60%,#fff 60% 64%,transparent 64%),linear-gradient(160deg,#B9D9A8 0 30%,#EDEAE2 30% 70%,#A9CDEB 70%)}
 .laymenu i.clear{background:linear-gradient(115deg,transparent 45%,#FBD9A6 45% 52%,transparent 52%),linear-gradient(25deg,transparent 58%,#fff 58% 63%,transparent 63%),linear-gradient(160deg,#D7E8C8 0 28%,#F6F3EC 28% 72%,#C4DDF0 72%)}
 .laymenu i.detail{background:linear-gradient(115deg,transparent 46%,#F7E28F 46% 51%,transparent 51%),linear-gradient(20deg,transparent 58%,#fff 58% 61%,transparent 61%),linear-gradient(70deg,transparent 66%,#fff 66% 68%,transparent 68%),linear-gradient(160deg,#CFE3BC 0 30%,#F2EFE6 30% 70%,#B4D3EE 70%)}
+.laymenu i.vec{background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 28'><rect width='40' height='28' fill='%23F8F4F0'/><path d='M0 22 L12 18 L40 26 V28 H0Z' fill='%23A7C8EE'/><path d='M26 0 L40 0 V9Z' fill='%23DCEBCF'/><path d='M-2 9 L42 15 M14 -2 L22 30' stroke='%23FFD27A' stroke-width='3'/><path d='M0 3 L30 8 M30 -2 L35 30' stroke='%23fff' stroke-width='1.6'/></svg>") center/cover}
 .laymenu i.sat{background:linear-gradient(115deg,transparent 46%,#9A8F78 46% 50%,transparent 50%),radial-gradient(circle at 30% 30%,#5E7D46,transparent 45%),linear-gradient(160deg,#2F4A2A 0 35%,#566B3E 35% 70%,#21384A 70%)}
 .laymenu button[aria-pressed="true"]{color:var(--accent);font-weight:600}
 .laymenu button[aria-pressed="true"] i{border-color:var(--accent)}
@@ -2258,6 +2259,7 @@ input.t24.tpk-on{background:var(--field);outline:1px solid var(--accent)}
       <button type="button" data-base="clear" aria-pressed="true"><i class="clear"></i><span data-t="清晰|Clear"></span></button>
       <button type="button" data-base="detail" aria-pressed="false"><i class="detail"></i><span data-t="街道|Streets"></span></button>
       <button type="button" data-base="sat" aria-pressed="false"><i class="sat"></i><span data-t="卫星|Satellite"></span></button>
+      <button type="button" data-base="vec" aria-pressed="false"><i class="vec"></i><span data-t="离线|Offline"></span></button>
     </div>
     <div class="pick-hint link-hint" id="linkHint" hidden><select id="linkDay" data-tal="连到哪一天|Day to add to"></select><span data-t="依次点击地点|Click places in order"></span><button type="button" id="linkDone" class="hx" data-tt="退出|Close"><svg class="ico" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></div>
     <div class="pick-hint" id="pickHint" hidden><span data-t="点击地图上的位置|Click a spot on the map"></span><button type="button" id="pickCancel" class="hx" data-tt="取消|Cancel"><svg class="ico" viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg></button></div>
@@ -5087,7 +5089,7 @@ const CnLayer=window.L?L.TileLayer.extend({
     cnTile(c.z,c.x,c.y,cv).then(r=>done(null,cv),()=>done(null,cv));return cv;},
   getAttribution(){const m=this._map,c=m&&m.getCenter();return c&&!cnOff&&m.getZoom()>=5&&inMainland(c.lat,c.lng)?AMAP_A:this.options.attribution;}
 }):null;
-/* The clear base map is OpenFreeMap's vector map (OpenStreetMap data, no key), drawn by MapLibre GL under Leaflet's
+/* The 4th base map, 离线 Offline (baseMode 'vec'), is OpenFreeMap's vector map (OpenStreetMap data, no key), drawn by MapLibre GL under Leaflet's
    markers and lines (lib/, loaded with the first map). Every file it needs (style, tiles, glyphs, sprites) goes through
    the ofm:// protocol, which keeps it in the Cache API (VEC_CACHE), so a map seen once, or downloaded for the trip, shows
    with no signal; Chinese characters are drawn with the system font, so they need no download. Labels follow the app
@@ -5159,6 +5161,8 @@ async function vecDownload(){
   if(navigator.onLine===false){toast(tr('联网后才能下载离线地图','Go online to download the offline map'),null,null,'off');return;}
   const {plan,left}=vecState();if(!plan.length)return;
   if(!left.length){toast(tr('这趟行程的地图已经下载','This trip\'s map is already downloaded'),null,null,'ok');return;}
+  /* the download is for the offline base map: switch to it (the 4th base map) */
+  if(baseMode!=='vec'){baseMode='vec';tileSrc=0;lsSet('itinmap.base','vec');setTiles();}
   const job=left[0],id=curId,n=job.tiles.length,days=[...new Set(job.areas.flatMap(a=>a.days))].sort((a,b)=>a-b);
   let i=0,done=0,bytes=0,fail=0,stop=false;const said=()=>tr(`正在下载离线地图 ${Math.round(done/n*100)}%…`,`Downloading the offline map ${Math.round(done/n*100)}%…`);
   vecRun=true;toast(said());const tick=setInterval(()=>{if(!stop)toast(said());},700);
@@ -5180,7 +5184,7 @@ async function vecDownload(){
   const mb=bytes/1048576,rest=vecState().left.length,dn=days.map(d=>d+1),dl=dn.length>1&&dn[dn.length-1]-dn[0]===dn.length-1?`${dn[0]}–${dn[dn.length-1]}`:dn.join(', ');
   toast(rest?tr(`已下载第 ${dl} 天的地图（${mb.toFixed(1)} MB），再点一次下载其余 ${rest} 部分`,`Map for day ${dl} downloaded (${mb.toFixed(1)} MB); tap again for the other ${rest} part${rest>1?'s':''}`)
     :tr(`离线地图已下载（${mb.toFixed(1)} MB）`,`Offline map downloaded (${mb.toFixed(1)} MB)`),null,null,'ok');}
-let baseMode=(()=>{try{const v=localStorage.getItem('itinmap.base');return v==='sat'||BASES[v]?v:'clear';}catch(e){return 'clear';}})();
+let baseMode=(()=>{try{const v=localStorage.getItem('itinmap.base');return v==='sat'||v==='vec'||BASES[v]?v:'clear';}catch(e){return 'clear';}})();
 function setTiles(){
   if(!map)return;
   /* the old base map stays under the new one until the new one has drawn, so switching shows no blank map and no fade */
@@ -5192,12 +5196,12 @@ function setTiles(){
     tileLayer=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
       {maxZoom:19,maxNativeZoom:18,attribution:'Imagery © <a href="https://www.esri.com" target="_blank" rel="noopener">Esri</a>, Maxar, Earthstar Geographics'}).once('load',drop).addTo(map);
     overlayLayer=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,maxNativeZoom:18}).addTo(map);
-  }else if(baseMode==='clear'&&tileSrc===0&&vecOK()){
+  }else if(baseMode==='vec'&&vecOK()){
     vecMake().then(lay=>{if(my!==setTiles.n||!map)return;tileLayer=lay.addTo(map);overlayLayer=new CnOver({pane:'tilePane',zIndex:2}).addTo(map);
       const gl=lay.getMaplibreMap();if(gl)gl.once('idle',drop);placeAttr();},
       ()=>{if(my!==setTiles.n)return;vecBad=true;setTiles();});
   }else{
-    const list=BASES[baseMode],src=list[Math.min(tileSrc,list.length-1)];let ok=0,bad=0;
+    const list=BASES[baseMode]||BASES.clear,src=list[Math.min(tileSrc,list.length-1)];let ok=0,bad=0;
     const next=()=>{if(!ok&&tileSrc<list.length-1&&tileLayer===layer){tileSrc++;setTiles();}};
     const layer=tileLayer=(CnLayer?new CnLayer(src.url,src.opt):L.tileLayer(src.url,src.opt))
       .on('tileload',()=>{ok++;}).once('load',drop)
@@ -8808,7 +8812,7 @@ function settingsHTML(){
   </div>
   <h3 class="set-h">${tr('地图','Map')}</h3>
   <div class="set-card">
-  ${setItem(SET_ICON.map,tr('底图','Base map'),setSeg('base',baseMode,[['clear',tr('清晰','Clear')],['detail',tr('街道','Streets')],['sat',tr('卫星','Satellite')]]))}
+  ${setItem(SET_ICON.map,tr('底图','Base map'),setSeg('base',baseMode,[['clear',tr('清晰','Clear')],['detail',tr('街道','Streets')],['sat',tr('卫星','Satellite')],['vec',tr('离线','Offline')]]))}
   ${setItem(SET_ICON.follow,tr('滑动列表时地图跟随','Map follows the list'),setSeg('follow',followOn()?'on':'off',[['on',tr('开','On')],['off',tr('关','Off')]]))}
   ${setItem(ICON_GO,tr('导航出发时间','Directions leave at'),setSeg('nav',navNow()?'now':'plan',[['plan',tr('按行程','Planned time')],['now',tr('现在','Now')]]))}
   <div class="set-item set-tiles" id="tilesCard" hidden><div class="set-l">${SET_ICON.cloud}<span>${tr('离线地图','Offline map')}</span></div><span class="sr-v"><em id="tilesN"></em><button type="button" class="set-clear" data-tiles-clear>${tr('清除','Clear')}</button></span></div>
