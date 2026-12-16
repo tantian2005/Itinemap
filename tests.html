@@ -1573,6 +1573,11 @@ async function run(W){
     const plan=W.vecPlan(t);ok(plan.length>=1&&plan.every(p=>p.tiles.length<=3000),'每次下载不超过 3000 块（OpenFreeMap 的规定）',plan.map(p=>p.tiles.length).join(','));
     const big={days:[{stops:[{place:'a'},{place:'b'}]}],places:{a:{lat:40,lng:-5},b:{lat:40.9,lng:-3.9}}};
     ok(W.vecPlan(big).every(p=>p.tiles.length<=3000),'很大的一片也不超过 3000 块',W.vecPlan(big).map(p=>p.tiles.length).join(','));
+    {const now=new Date(2026,11,16),D=date=>({date,stops:[]});
+      ok(W.vecWanted({year:2027,days:[D('1.5'),D('1.8')],places:{}},now),'还没出发的行程可以下载离线地图');
+      ok(W.vecWanted({year:2026,days:[D('12.14'),D('12.18')],places:{}},now),'正在旅行中的行程可以下载');
+      ok(!W.vecWanted({year:2026,days:[D('11.1'),D('11.5')],places:{}},now),'已经过去的行程不提供');
+      ok(!W.vecWanted({days:[D(''),D('')],places:{}},now),'没有日期的行程（比如样例）不提供');}
     ok(!I.vecOK||!I.vecOK(),'测试页不用矢量底图（不联网）');}
   group('设计规范：机器能查的部分');
   {const keep=I.T,app=doc.querySelector('#app'),hid=app.hidden;

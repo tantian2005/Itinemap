@@ -5148,6 +5148,9 @@ function vecPlan(t=T){const out=[];let cur=null;
   for(const a of vecAreas(t)){let ts=vecTilesOf(a);if(ts.length>3000)ts=vecTilesOf(a,5,13);if(ts.length>3000)ts=ts.slice(0,3000);
     if(!cur||cur.tiles.length+ts.length>3000){cur={areas:[],tiles:[]};out.push(cur);}cur.areas.push(a);cur.tiles.push(...ts);}
   return out;}
+/* offered only for a trip still ahead (or under way) with dates: not for samples, past trips or trips without dates (Tian) */
+function vecWanted(t=T,now=new Date()){const ds=(t.days||[]).map(d=>dayDate(d,t)).filter(Boolean);if(!ds.length)return false;
+  const t0=new Date(now.getFullYear(),now.getMonth(),now.getDate());return Math.max(...ds)>=t0;}
 const vecDone=()=>{try{return JSON.parse(lsGet(VEC_DL)||'{}')||{};}catch(e){return {};}};
 function vecState(t=T,id=curId){const plan=vecPlan(t),d=vecDone()[id]||[],left=plan.filter(p=>p.areas.some(a=>!d.includes(a.key)));return {plan,left};}
 let vecRun=null;
@@ -6673,7 +6676,7 @@ function tripMenu(e){
     `<button type="button" role="menuitem" data-m="cur">${tr('币种','Currency')}${val(T.cur||defCur())}</button>`+
     (demo?'':`<button type="button" role="menuitem" data-m="copy">${tr('复制一份','Make a copy')}</button>`)+
     (readOnly?'':`<button type="button" role="menuitem" data-m="hist">${tr('历史记录','History')}</button>`)+
-    (demo||!vecOK()||!vecPlan().length?'':`<button type="button" role="menuitem" data-m="offline">${tr('离线地图','Offline map')}${val(vecState().left.length?tr('下载','Download'):tr('已下载','Downloaded'))}</button>`)+
+    (demo||readOnly||!vecOK()||!vecWanted()||!vecPlan().length?'':`<button type="button" role="menuitem" data-m="offline">${tr('离线地图','Offline map')}${val(vecState().left.length?tr('下载','Download'):tr('已下载','Downloaded'))}</button>`)+
     dockMenuItems()+
     `<hr><button type="button" role="menuitem" data-m="blank">${tr('新建空白行程','New blank trip')}</button><button type="button" role="menuitem" data-m="import">${tr('导入行程…','Import a trip…')}</button>`,
     m=>{if(m==='hist'){setTimeout(()=>histOpen(true),0);return;}if(m==='offline'){vecDownload();return;}if(m==='pick'){setPick(true);return;}if(m==='move'){setMove(true);return;}if(m==='link'){setLink(true);return;}if(m==='box'){setBox(true);return;}if(m==='ring'){setRing(true);return;}if(m==='meas'){setMeas(true);return;}if(m==='stay'){setStay(true);return;}if(m==='play'){setPlay(true);return;}if(m==='share'){const a=$('#tripMenu');setTimeout(()=>shareMenu(a),0);return;}if(m==='cur'){const a=$('#tripMenu');setTimeout(()=>tripCurMenu(a),0);return;}if(m==='year'||m==='yr'){const a=$('#tripMenu');setTimeout(()=>setYear(a),0);return;}if(m==='blank')newBlank();else if(m==='import')goImport();else if(m==='keep'){openTrip(keepDemo());toast(tr('已保存到我的行程','Saved to My trips'),null,null,'ok');}else if(m==='rename'){editTrip=true;renderHead();$('#tTitle').focus();$('#tTitle').select();}else if(m==='copy'){openTrip(copyTrip());toast(tr('已复制，现在编辑的是副本','Copied; you are now editing the copy'),null,null,'ok');}},true,'tmenu');
