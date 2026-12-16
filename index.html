@@ -1129,7 +1129,10 @@ li.stop.fresh .st-node i{animation:ring .9s ease-out 2}
 .ms-area:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @media (max-width:600px){.ring-hint{max-width:calc(100% - 24px)}.rg-seg .rg{min-width:30px;padding:0 6px}}
 /* measure and where to stay */
-#map.playing path.rt,#map.playing path.rt-case{opacity:.35}
+/* replaying: only the way already travelled is drawn (the trail); the routes ahead and their arrows are hidden */
+#map.playing path.rt,#map.playing path.rt-case,#map.playing .mkw{display:none}
+#map .pb-ahead .mk{opacity:.45;scale:.6;transition:opacity var(--dur-2) var(--ease-out),scale var(--dur-2) var(--ease-out)}
+#map .pb-ahead .mk *{box-shadow:none}
 .pb-trail{stroke-width:6;stroke-linecap:round;stroke-linejoin:round;fill:none;opacity:.95;filter:drop-shadow(0 0 2px var(--panel))}
 .pb-dot{position:absolute;width:16px;height:16px;transform:translate(-50%,-50%);border-radius:50%;background:var(--c);box-shadow:0 0 0 3px var(--panel),0 2px 8px rgba(0,0,0,.35);display:grid;place-items:center;color:#fff;transition:width var(--dur-1) var(--ease-out),height var(--dur-1) var(--ease-out)}
 .pb-dot:not(.at){width:28px;height:28px}
@@ -5356,6 +5359,7 @@ function drawRoutesAndMarkers(refocus){
       el.addEventListener('blur',()=>{hlMarker(null);syncListTo(null);});}
   });
   if(refocus&&markers[refocus]){const el=markers[refocus].getElement();if(el)el.focus({preventScroll:true});}
+  if(playMode)playAhead();
 }
 /* highlight a marker while its row in the list is hovered */
 let hlId=null;
@@ -7358,6 +7362,11 @@ function pbPlace(){const c=$('#playClk'),hb=$('#playHint');if(!c)return;
     if(r.height&&r.left<cr.right+8&&r.right>cr.left-8&&r.top<cr.bottom+8&&r.bottom>cr.top-8)top=Math.max(top,r.bottom-m.top+12);});
   if(top)c.style.top=top+'px';}
 let pbPlaceAt=0;
+/* the places reached by segment n: every stop up to it, and where the leg under way set out from */
+function playSeen(P,n){const seen=new Set();for(let i=0;i<=n&&i<P.segs.length;i++){const g=P.segs[i];seen.add(g.k==='stay'?g.id:g.from);}return seen;}
+/* places not reached yet: small and faint, so the next stop shows without giving the route away */
+function playAhead(){if(!playP)return;const seen=playSeen(playP,playSeg);
+  Object.keys(markers).forEach(id=>{const el=markers[id].getElement();if(el)el.classList.toggle('pb-ahead',playMode&&!seen.has(id));});}
 function playFrame(dt){if(performance.now()-pbPlaceAt>400){pbPlaceAt=performance.now();pbPlace();}
   if(!playP||!playDot)return;const st=playState(playP,playT),s=st.s,trip=playP.di==='all';
   playDot.setLatLng(st.ll);
@@ -7365,7 +7374,7 @@ function playFrame(dt){if(performance.now()-pbPlaceAt>400){pbPlaceAt=performance
   runs.forEach((pts,di)=>playTrail(di).setLatLngs(pts));
   if(st.n!==playSeg){playSeg=st.n;const el=playDot.getElement();
     if(el)el.innerHTML=`<div class="pb-dot${s.k==='stay'?' at':''}" style="--c:${dvar(s.di)}">${s.k==='go'?MODE_ICON[s.mode]||MODE_ICON.route:''}</div>`;
-    hlMarker(s.k==='stay'?s.id:null);if(s.k==='stay'&&!s.night)syncListTo(s.id);}
+    hlMarker(s.k==='stay'?s.id:null);if(s.k==='stay'&&!s.night)syncListTo(s.id);playAhead();}
   if(trip&&playNow!==s.di){playNow=s.di;playChip();}
   const c=playCap(playP,st),ck=(s.guess&&st.clock!=null?'~':'')+pbClock(st.clock),dl=trip?`<span class="pb-day" style="--c:${dvar(s.di)}">${esc(dayName(T.days[s.di],s.di))}</span>`:'';
   $('#playN').innerHTML=`<b>${ck?`<span class="pb-ck">${ck}</span>`:''}${esc(c.head)}</b>${c.sub||dl?`<small>${dl}${esc(c.sub)}</small>`:''}`;
@@ -7408,7 +7417,7 @@ function setPlay(on,di){
     if(pickMode)setPick(false);if(moveMode)setMove(false);if(linkMode)setLink(false);offTools('play');clearPreview();if(mob.matches)setSheet('peek');
     playMode=true;playDi=d;document.body.classList.add('pb-solo');$('#playBtn').setAttribute('aria-pressed',true);$('#playHint').hidden=false;$('#playClk').hidden=false;pbPlaceAt=0;pbPlace();$('#map').classList.add('playing');
     const want=d==='all'?null:d;if(activeDay!==want)setDay(want);playLoad(d,true);return;}
-  playMode=false;playRun=false;document.body.classList.remove('pb-solo');cancelAnimationFrame(playRaf);playP=null;playDi=null;playDot=null;playTrails={};pbShot=null;playNow=null;
+  playMode=false;playRun=false;document.body.classList.remove('pb-solo');document.querySelectorAll('.pb-ahead').forEach(x=>x.classList.remove('pb-ahead'));cancelAnimationFrame(playRaf);playP=null;playDi=null;playDot=null;playTrails={};pbShot=null;playNow=null;
   if(playLayer)playLayer.clearLayers();hlMarker(null);playChip();
   $('#playBtn').setAttribute('aria-pressed',false);$('#playHint').hidden=true;$('#playClk').hidden=true;$('#map').classList.remove('playing');
   const tp=$('#tripPlay');if(tp)tp.setAttribute('aria-pressed',false);ringPlace();
@@ -7562,8 +7571,6 @@ async function playVideo(di){
   const days=trip?[...new Set(P.segs.map(s=>s.di))]:[di],colOf=d=>POSTER_C[d%7];
   /* everything to draw, in zoom-0 pixels once */
   const Cr=L.CRS.EPSG3857,z0=p=>{const q=Cr.latLngToPoint(L.latLng(p.lat,p.lng),0);return [q.x,q.y];};
-  const legs=[];days.forEach(d=>posterLegs(d).forEach(l=>legs.push({d,long:l.long,pts:l.line.map(z0)})));
-  P.segs.forEach(s=>{if(s.k==='go'&&s.night)legs.push({d:s.di,long:s.long,pts:s.line.map(z0)});});
   const marks=new Map();days.forEach(d=>realStops(T.days[d]).forEach(st=>{const p=T.places[st.place];if(p&&!marks.has(p))marks.set(p,{d,xy:z0(p),id:st.place});}));
   /* the header, drawn once */
   const head=document.createElement('canvas');head.width=W;head.height=MY;const h=head.getContext('2d');
@@ -7580,12 +7587,14 @@ async function playVideo(di){
     ctx.lineCap='round';ctx.lineJoin='round';
     const path=pts=>{ctx.beginPath();pts.forEach((p,k)=>k?ctx.lineTo(...p):ctx.moveTo(...p));};
     /* the routes, quiet; the way already gone, bold in the day's colour */
-    legs.forEach(l=>{const pts=l.pts.map(sp);ctx.setLineDash(l.long?[12,10]:[]);if(!l.long){ctx.strokeStyle='rgba(255,255,255,.85)';ctx.lineWidth=9;path(pts);ctx.stroke();}
-      ctx.strokeStyle=colOf(l.d);ctx.globalAlpha=.42;ctx.lineWidth=l.long?3.5:5;path(pts);ctx.stroke();ctx.globalAlpha=1;});ctx.setLineDash([]);
+    /* only the way already travelled; the routes ahead are not given away (the outro shows the whole trail anyway) */
     {const runs=playRuns(P,st);runs.forEach((pts,d)=>{const q=pts.map(spl);if(q.length<2)return;ctx.strokeStyle='#fff';ctx.lineWidth=12;path(q);ctx.stroke();ctx.strokeStyle=colOf(d);ctx.lineWidth=7;path(q);ctx.stroke();});}
     /* the places: small marks; the two ends of the leg under way named */
     const named=new Set(s.k==='go'?[s.from,s.to]:[s.id]);
+    const seen=playSeen(P,st.n);
     marks.forEach(m=>{const [x,y]=sp(m.xy);if(x<MX-30||x>MX+MW+30||y<MY-30||y>MY+MH+30)return;const c=colOf(m.d);
+      /* not reached yet: a faint small dot */
+      if(!seen.has(m.id)){ctx.globalAlpha=.5;ctx.fillStyle='#fff';ctx.strokeStyle=c;ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(x,y,5.5,0,7);ctx.fill();ctx.stroke();ctx.globalAlpha=1;return;}
       ctx.lineWidth=3.5;if(T.places[m.id]&&T.places[m.id].kind==='hotel'){ctx.fillStyle='#fff';ctx.strokeStyle=POSTER_INK;rr(ctx,x-10,y-10,20,20,6);ctx.fill();ctx.stroke();}
       else{ctx.fillStyle='#fff';ctx.strokeStyle=c;ctx.beginPath();ctx.arc(x,y,9,0,7);ctx.fill();ctx.stroke();ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,4,0,7);ctx.fill();}});
     ctx.font=pfont(600,24);

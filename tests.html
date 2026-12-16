@@ -1355,6 +1355,9 @@ async function run(W){
     ok(W.getComputedStyle($d('msearch')).visibility==='hidden'&&W.getComputedStyle($d('homeBtn')).visibility==='hidden','回放时搜索栏和首页按钮让开');
     {const mm=W.matchMedia;W.matchMedia=q=>({matches:/coarse/.test(q),addEventListener(){},removeEventListener(){}});$d('pvShare').hidden=false;W.pvSaveSync();ok($d('pvSave').hidden,'手机和平板能分享时不显示保存');
       $d('pvShare').hidden=true;W.pvSaveSync();ok(!$d('pvSave').hidden,'不能分享时留着保存');W.matchMedia=mm;W.pvSaveSync();ok(!$d('pvSave').hidden,'电脑上有保存');}
+    {const rt=doc.querySelector('#map path.rt');ok(!rt||W.getComputedStyle(rt).display==='none','回放时不画还没走的暗线');
+      const Pp=W.playP,sn=W.playSeen(Pp,0);ok(sn.size===1,'刚开始只到了第一站');ok(W.playSeen(Pp,Pp.segs.length-1).size>=2,'放完时所有站都到过');
+      W.playT=0;W.playSeg=-1;W.playFrame('snap');ok(doc.querySelector('#map .pb-ahead'),'还没到的站点变淡变小');}
     W.vidBusy(.5);ok(!$d('vbusy').hidden&&$d('vbPct').textContent==='50%','生成视频时弹出圆形进度');
     $d('vbX').click();ok($d('vbusy').hidden,'取消生成：关掉弹框');
     /* desktop: the history panel, the bar and the clock do not cover each other */
