@@ -1355,6 +1355,14 @@ async function run(W){
     {const of=W.walkFetch,orf=W.renderMap;let n=0;W.walkFetch=(p,q)=>Promise.resolve([W.L.latLng(p.lat,p.lng),W.L.latLng((p.lat+q.lat)/2+.001,(p.lng+q.lng)/2),W.L.latLng(q.lat,q.lng)]);
       W.renderMap=function(){n++;return orf.apply(this,arguments);};const ws=W.playP.segs.filter(s=>s.walk);ws.forEach(s=>{s.real=false;});const need=ws.length;W.playWalksLive(W.playP);await new Promise(r=>setTimeout(r,450));
       W.walkFetch=of;W.renderMap=orf;ok(need>0,'这一天有要取真实路线的步行段');ok(n>0,'回放中拿到真实步行路线后，还没走的路线也重画');}
+    ok(W.getComputedStyle($d('msearch')).visibility==='hidden'&&W.getComputedStyle($d('homeBtn')).visibility==='hidden','回放时搜索栏和首页按钮让开');
+    {const mm=W.matchMedia;W.matchMedia=q=>({matches:/coarse/.test(q),addEventListener(){},removeEventListener(){}});$d('pvShare').hidden=false;W.pvSaveSync();ok($d('pvSave').hidden,'手机和平板能分享时不显示保存');
+      $d('pvShare').hidden=true;W.pvSaveSync();ok(!$d('pvSave').hidden,'不能分享时留着保存');W.matchMedia=mm;W.pvSaveSync();ok(!$d('pvSave').hidden,'电脑上有保存');}
+    {const rt=doc.querySelector('#map path.rt');ok(!rt||W.getComputedStyle(rt).display==='none','回放时不画还没走的暗线');
+      const Pp=W.playP,sn=W.playSeen(Pp,0);ok(sn.size===1,'刚开始只到了第一站');ok(W.playSeen(Pp,Pp.segs.length-1).size>=2,'放完时所有站都到过');
+      W.playT=0;W.playSeg=-1;W.playFrame('snap');ok(doc.querySelector('#map .pb-ahead'),'还没到的站点变淡变小');}
+    W.vidBusy(.5);ok(!$d('vbusy').hidden&&$d('vbPct').textContent==='50%','生成视频时弹出圆形进度');
+    $d('vbX').click();ok($d('vbusy').hidden,'取消生成：关掉弹框');
     /* desktop: the history panel, the bar and the clock do not cover each other */
     if(!W.matchMedia('(max-width:600px)').matches){W.histOpen();W.pbPlace();const R=el=>el.getBoundingClientRect(),hit=(a,b)=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top;
       const h=R($d('hist')),b=R($d('playHint')),c=R($d('playClk'));ok(!hit(h,b)&&!hit(h,c)&&!hit(b,c),'历史面板、回放条和时钟互不遮挡');W.histClose();W.pbPlace();}
