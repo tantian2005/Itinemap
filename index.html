@@ -1084,6 +1084,8 @@ li.stop.fresh .st-node i{animation:ring .9s ease-out 2}
 .sel-hint #selN b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sel-hint #selN small{overflow:hidden;text-overflow:ellipsis;font-size:var(--fs-xs);color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
 .lasso{position:absolute;inset:0;width:100%;height:100%;z-index:900;pointer-events:none;overflow:visible}
+.leaflet-overlay-pane svg>g{transform-origin:0 0;transform-box:view-box}
+.leaflet-overlay-pane svg path{vector-effect:non-scaling-stroke}
 .lasso path{fill:color-mix(in srgb,var(--accent) 12%,transparent);stroke:var(--accent);stroke-width:1.6;stroke-dasharray:5 4;stroke-linejoin:round}
 .leaflet-marker-icon .rw{position:absolute;left:50%;top:100%;transform:translate(-50%,2px);padding:1px 5px;border-radius:var(--r-pill);background:var(--accent);color:var(--accent-ink);font:700 var(--fs-xs)/1.35 var(--font-ui);font-variant-numeric:tabular-nums;white-space:nowrap;pointer-events:none;box-shadow:0 1px 3px rgba(0,0,0,.25)}
 .sel-menu{min-width:240px}
@@ -5063,11 +5065,24 @@ function setTiles(){
   setTimeout(drop,3000);if(old&&map.hasLayer(old))old.bringToBack();
   placeAttr();
 }
+/* Lines stay sharp and keep their width while the map zooms. Leaflet scales the whole <svg> as a picture
+   during a zoom (wheel, pinch, replay camera), so lines grew thick and blurry until the zoom ended.
+   Here the scale goes on the inner <g> instead: the browser redraws the paths as vectors every frame,
+   and vector-effect:non-scaling-stroke keeps the stroke width and dashes at their screen size. */
+const LineSvg=window.L&&L.SVG.extend({
+  onAdd(){L.SVG.prototype.onAdd.call(this);const c=this._container,g=this._rootGroup;
+    if(c.classList.contains('leaflet-zoom-animated')){c.classList.remove('leaflet-zoom-animated');g.classList.add('leaflet-zoom-animated');}},
+  _update(){if(this._map._animatingZoom&&this._bounds)return;L.SVG.prototype._update.call(this);if(this._rootGroup)this._rootGroup.style.transform='';},
+  _updateTransform(center,zoom){const m=this._map,b=this._bounds;if(!b||!this._rootGroup)return;
+    const s=m.getZoomScale(zoom,this._zoom),o=m.getSize().multiplyBy(.5+this.options.padding).multiplyBy(-s).add(m.project(this._center,zoom)).subtract(m._getNewPixelOrigin(center,zoom)),
+      x=o.x-s*b.min.x,y=o.y-s*b.min.y;
+    this._rootGroup.style.transform=Math.abs(s-1)<1e-9&&Math.abs(x)<.01&&Math.abs(y)<.01?'':`translate(${x}px,${y}px) scale(${s})`;}
+});
 function initMap(){
   if(map)return;
   if(!window.L){$('#map').innerHTML=`<div style="padding:24px;color:var(--muted)">${tr('地图组件没有加载，请检查网络后刷新。','The map library did not load. Check the connection and reload.')}</div>`;return;}
   tileSrc=0;
-  map=L.map('map',{zoomControl:false,attributionControl:false,renderer:L.svg({padding:1}),fadeAnimation:false,worldCopyJump:true,zoomSnap:.25,wheelPxPerZoomLevel:90}).setView([30,10],2);
+  map=L.map('map',{zoomControl:false,attributionControl:false,renderer:new LineSvg({padding:1}),fadeAnimation:false,worldCopyJump:true,zoomSnap:.25,wheelPxPerZoomLevel:90}).setView([30,10],2);
   setTiles();
   L.control.scale({imperial:false,position:'bottomright'}).addTo(map);
   routeLayer=L.layerGroup().addTo(map);markerLayer=L.layerGroup().addTo(map);

@@ -821,6 +821,15 @@ async function run(W){
     eq(W.growBox({w:-2,e:2,n:2,s:-2},5),{w:-10,e:10,n:10,s:-10},'放大 5 倍');
     eq(W.growBox({w:-10,e:10,n:10,s:-10},25),null,'太大就不再限定范围');
     I.map.setView([48.86,2.35],13);const v=W.visBox();ok(v.w<v.e&&v.s<v.n,'可见范围是有效的框',JSON.stringify(v));}
+  {group('缩放时线条不变粗');const m=I.map;m.setView([48.86,2.35],13,{animate:false});
+    const pl=W.L.polyline([[48.85,2.32],[48.86,2.36]],{weight:2.5,dashArray:'7 7'}).addTo(m),p=pl._path,g=p.parentNode,sv=g.ownerSVGElement;
+    ok(g.classList.contains('leaflet-zoom-animated')&&!sv.classList.contains('leaflet-zoom-animated'),'缩放动画放在 <g> 上，不放在整张 <svg> 上');
+    eq(W.getComputedStyle(p).vectorEffect,'non-scaling-stroke','线宽按屏幕像素算');
+    m._moveStart(true,false);m._move(m.getCenter(),m.getZoom()+1.5);
+    ok(!/scale/.test(sv.style.transform)&&/scale\(2\.8/.test(g.style.transform),'缩放中只缩放 <g>',sv.style.transform+' | '+g.style.transform);
+    const r=p.getBoundingClientRect(),mr=m.getContainer().getBoundingClientRect(),q=m.latLngToContainerPoint([48.86,2.36]);
+    if(mr.width)ok(Math.abs(r.right-mr.left-q.x)<2,'缩放中线和地图对得上',r.right-mr.left+' vs '+q.x);
+    try{m._moveEnd(true);}catch(e){}ok(!g.style.transform,'缩放结束后清掉临时缩放');pl.remove();}
   {const keep=W.fetch,seen=[];let open=0,most=0,slowPh=false;
     const c=I.map.getCenter(),tag=Date.now();
     const feat=(name,dlat)=>({type:'Feature',geometry:{type:'Point',coordinates:[c.lng,c.lat+dlat]},properties:{name,osm_type:'N',osm_id:Math.round(1e6+dlat*1e4)}});
