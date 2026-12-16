@@ -1190,7 +1190,7 @@ body.pb-solo #homeBtn,body.pb-solo #msearch{visibility:hidden;opacity:0;pointer-
   body.pb-solo #side{transform:translateY(calc(100% + 24px));pointer-events:none}
   body.pb-solo #tbar,body.pb-solo #dockX{display:none}
   #side{transition:height .32s var(--ease-out),transform var(--dur-3) var(--ease-out)}
-  .pick-hint.play-hint{display:grid;grid-template-columns:124px minmax(0,1fr) 40px 40px;grid-template-areas:"clk txt txt txt" "clk go go go" "pos pos pos pos";column-gap:8px;row-gap:12px;align-items:center;width:calc(100% - 20px);max-width:none;padding:16px 16px 12px;border-radius:var(--r-3xl);background:color-mix(in srgb,var(--panel) 96%,transparent)}
+  .pick-hint.play-hint{display:grid;grid-template-columns:124px minmax(0,1fr) 40px 40px;grid-template-areas:"clk txt txt txt" "clk go go go" "pos pos pos pos";column-gap:8px;row-gap:12px;align-items:center;width:calc(100% - 20px);max-width:none;padding:18px 18px 4px;border-radius:var(--r-3xl);background:color-mix(in srgb,var(--panel) 96%,transparent)}
   .play-hint .pb-big{grid-area:clk;position:relative;top:auto;right:auto;width:124px;height:124px;align-self:center;margin-right:8px;filter:drop-shadow(0 4px 12px rgba(0,0,0,.28))}
   #playN{grid-area:txt;padding:0 0 0 2px;align-self:end}
   /* the time sits level with video / exit (they lie over its row's right end); the place and the leg run on below, full width */
@@ -1201,7 +1201,8 @@ body.pb-solo #homeBtn,body.pb-solo #msearch{visibility:hidden;opacity:0;pointer-
   .play-hint #playGo{height:48px}.play-hint #playRec,.play-hint #playDone{width:40px;height:40px}
   .play-hint #playRec,.play-hint #playDone{justify-self:center;align-self:start}
   #playRec{grid-row:1;grid-column:3}#playDone{grid-row:1;grid-column:4}
-  #playPos{grid-area:pos;position:static;width:100%;min-width:0;height:32px;margin:0}
+  /* even margins: the bar's track (the middle of its 32px touch area) sits as far from the card's bottom edge and from play as the card's other edges */
+  #playPos{grid-area:pos;position:static;width:100%;min-width:0;height:32px;margin:-8px 0 0}
 }
 @media (min-width:601px) and (max-width:820px){.pick-hint.play-hint{width:min(460px,calc(100% - 20px))}}
 .poster.rec #pvShare,.poster.rec #pvSave{display:none}
