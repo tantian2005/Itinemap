@@ -7265,6 +7265,7 @@ function playCamStep(st,dt,snap){
 function playLetGo(){if(playMode&&playRun)playHold=performance.now()+3000;}
 ['pointerdown','wheel','touchstart'].forEach(ev=>$('#map').addEventListener(ev,e=>{if(e.target.closest&&e.target.closest('.pick-hint'))return;playLetGo();},{passive:true,capture:true}));
 
+function playWalksLive(P){return playWalks(P,()=>{if(playP!==P)return;playSeg=-1;playFrame();clearTimeout(playLoad.rt);playLoad.rt=setTimeout(()=>{if(playP===P)renderMap();},250);});}
 function playLoad(di,go){
   const P=playOf(di);
   if(!P||P.segs.length<2){toast(di==='all'?tr('行程里不到两站','The trip has fewer than two places'):tr('这一天不到两站','This day has fewer than two places'),null,null,'err');setPlay(false);return;}
@@ -7274,7 +7275,9 @@ function playLoad(di,go){
   if(!map.getPane('pbPane')){const pn=map.createPane('pbPane');pn.style.zIndex=660;pn.style.pointerEvents='none';}
   playDot=L.marker(playState(P,0).ll,{icon:L.divIcon({className:'mkw pb-w',html:'',iconSize:[0,0]}),interactive:false,keyboard:false,pane:'pbPane'}).addTo(playLayer);
   playFit();playFrame();playSync();
-  playWalks(P,()=>{if(playP!==P)return;playSeg=-1;playFrame();});
+  /* a real walking path arrived: the dot's trail uses it at once, and the faint routes still ahead are redrawn with it too
+     (they were arcs until then), once the burst of answers settles */
+  playWalksLive(P);
   if(go)setTimeout(()=>{if(playMode&&playP===P&&!playRun)playToggle(true);},650);
 }
 function playTrail(di){if(!playTrails[di])playTrails[di]=L.polyline([],{className:'pb-trail '+dcls(di),interactive:false}).addTo(playLayer);return playTrails[di];}
