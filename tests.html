@@ -1552,6 +1552,28 @@ async function run(W){
       let red=false;for(let i=0;i<px.length;i+=4)if(px[i]>200&&px[i+1]<80)red=true;
       ok(red,`z${z}：高德瓦片纠偏后，地点落在 WGS-84 的位置上`);}}
     finally{W.loadImgT=keep;}}
+  group('矢量底图和离线地图');
+  {eq(I.vecKey('https://tiles.openfreemap.org/planet/20261214_190122_pt/14/8299/5636.pbf'),'https://tiles.openfreemap.org/vt/14/8299/5636.pbf','瓦片按 z/x/y 存，不随每周的数据版本变');
+    eq(I.vecKey('https://tiles.openfreemap.org/styles/liberty'),'https://tiles.openfreemap.org/styles/liberty','其他文件按原地址存');
+    const st={sources:{openmaptiles:{type:'vector',url:'https://tiles.openfreemap.org/planet'},ne2:{type:'raster',tiles:['https://tiles.openfreemap.org/natural_earth/ne2sr/{z}/{x}/{y}.png']}},
+      glyphs:'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',sprite:'https://tiles.openfreemap.org/sprites/ofm_f384/ofm',
+      layers:[{id:'city',layout:{'text-field':['coalesce',['get','name:latin'],['get','name']]}},{id:'shield',layout:{'text-field':['to-string',['get','ref']]}},{id:'water'}]};
+    const s=W.vecStyle(st);
+    eq(s.sources.openmaptiles.tiles,['ofm://vt/{z}/{x}/{y}'],'矢量瓦片走 ofm://（存进缓存，离线可用）');eq(s.sources.openmaptiles.maxzoom,14,'矢量瓦片到 14 级');
+    ok(/OpenFreeMap/.test(s.sources.openmaptiles.attribution)&&/OpenStreetMap/.test(s.sources.openmaptiles.attribution),'署名 OpenFreeMap 和 OpenStreetMap');
+    eq(s.sources.ne2.tiles,['ofm://p/natural_earth/ne2sr/{z}/{x}/{y}.png'],'其他图块也走 ofm://');
+    ok(s.glyphs.startsWith('ofm://p/fonts/')&&s.sprite==='ofm://p/sprites/ofm_f384/ofm','字形和图标也走 ofm://');
+    ok(['name:en','name:zh-Hans'].includes(s.layers[0].layout['text-field'][1][1]),'地名按界面语言',JSON.stringify(s.layers[0].layout['text-field']));
+    eq(s.layers[1].layout['text-field'],['to-string',['get','ref']],'路牌编号不改');
+    eq(st.sources.openmaptiles.url,'https://tiles.openfreemap.org/planet','原来的样式不被改动');
+    eq(W.vecTilesOf({s:48.855,n:48.855,w:2.345,e:2.345},14,14).length,1,'一个点在 14 级是一块瓦片');eq(W.vecTilesOf({s:48.855,n:48.855,w:2.345,e:2.345},5,14).length,10,'5 到 14 级各一块');
+    const t={days:[{stops:[{place:'a'},{place:'b'}]},{stops:[{place:'c'}]},{stops:[{place:'a'}]}],places:{a:{lat:48.86,lng:2.34},b:{lat:48.87,lng:2.36},c:{lat:51.5,lng:-.12}}};
+    const ar=W.vecAreas(t);eq(ar.map(a=>a.days),[[0,2],[1]],'按城市分区，记下哪几天在这里');
+    ok(ar[0].s<48.86&&ar[0].n>48.87&&ar[0].w<2.34&&ar[0].e>2.36,'区域把地点都包在里面，四周留出余地');
+    const plan=W.vecPlan(t);ok(plan.length>=1&&plan.every(p=>p.tiles.length<=3000),'每次下载不超过 3000 块（OpenFreeMap 的规定）',plan.map(p=>p.tiles.length).join(','));
+    const big={days:[{stops:[{place:'a'},{place:'b'}]}],places:{a:{lat:40,lng:-5},b:{lat:40.9,lng:-3.9}}};
+    ok(W.vecPlan(big).every(p=>p.tiles.length<=3000),'很大的一片也不超过 3000 块',W.vecPlan(big).map(p=>p.tiles.length).join(','));
+    ok(!I.vecOK||!I.vecOK(),'测试页不用矢量底图（不联网）');}
   group('设计规范：机器能查的部分');
   {const keep=I.T,app=doc.querySelector('#app'),hid=app.hidden;
     const sm=I.SAMPLES[0];I.T=W.normalize(JSON.parse(doc.querySelector(sm.zh).textContent)).t;app.hidden=false;W.derive();W.renderAll();
