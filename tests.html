@@ -1360,7 +1360,14 @@ async function run(W){
       $d('pvShare').hidden=true;W.pvSaveSync();ok(!$d('pvSave').hidden,'不能分享时留着保存');W.matchMedia=mm;W.pvSaveSync();ok(!$d('pvSave').hidden,'电脑上有保存');}
     {const rt=doc.querySelector('#map path.rt');ok(!rt||W.getComputedStyle(rt).display==='none','回放时不画还没走的暗线');
       const Pp=W.playP,sn=W.playSeen(Pp,0);ok(sn.size===1,'刚开始只到了第一站');ok(W.playSeen(Pp,Pp.segs.length-1).size>=2,'放完时所有站都到过');
-      W.playT=0;W.playSeg=-1;W.playFrame('snap');ok(doc.querySelector('#map .pb-ahead'),'还没到的站点变淡变小');}
+      W.playT=0;W.playSeg=-1;W.playFrame('snap');ok(doc.querySelector('#map .pb-ahead'),'还没到的站点变淡变小');
+      const vis=e=>e&&W.getComputedStyle(e).display!=='none';ok([...doc.querySelectorAll('#map .leaflet-marker-icon.mkw:not(.rt-arw):not(.pb-w)')].some(vis),'回放时站点标记还在');
+      ok(vis(doc.querySelector('#map .pb-w')),'回放时移动的点还在');const aw=doc.querySelector('#map .rt-arw');ok(!aw||!vis(aw),'回放时路线箭头隐藏');
+      const ctl=doc.querySelector('#mapwrap .ctl');ok(!ctl||W.getComputedStyle(ctl).visibility==='hidden','回放时地图右侧操控栏隐藏');
+      {const tl=Object.values(W.playTrails).find(l=>l.getLatLngs().length),M=W.__itinera.map;if(tl){const n0=tl.getLatLngs().length;M._animatingZoom=true;W.playT=W.playP.total*.9;W.playFrame('snap');const n1=tl.getLatLngs().length;M._animatingZoom=false;
+        ok(n1===n0,'地图缩放动画中不重画轨迹（不然会错位）');W.playFrame('snap');ok(tl.getLatLngs().length!==n0||W.playP.segs.length<3,'缩放结束后轨迹接着画');}}
+      {let hit=null;const sv=W.Element.prototype.scrollIntoView;W.Element.prototype.scrollIntoView=function(o){hit=[this,o];};W.playSeg=-1;W.playT=0;W.playFrame(0);W.Element.prototype.scrollIntoView=sv;
+        ok(!hit||(hit[1]&&hit[1].block==='center'),'回放时行程列表把当前地点滚到中间');}}
     W.vidBusy(.5);ok(!$d('vbusy').hidden&&$d('vbPct').textContent==='50%','生成视频时弹出圆形进度');
     $d('vbX').click();ok($d('vbusy').hidden,'取消生成：关掉弹框');
     /* desktop: the history panel, the bar and the clock do not cover each other */
