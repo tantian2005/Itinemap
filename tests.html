@@ -1328,6 +1328,7 @@ async function run(W){
       eq(bl.type,'video/mp4','导出 MP4');const u=new Uint8Array(await bl.arrayBuffer()),tag=i=>String.fromCharCode(...u.slice(i+4,i+8)),sz=i=>(u[i]<<24|u[i+1]<<16|u[i+2]<<8|u[i+3])>>>0;
       const top=[];for(let i=0;i<u.length;i+=sz(i))top.push(tag(i));eq(top.join(),'ftyp,mdat,moov','MP4 的三段结构');
       eq(sz(sz(0)),8+11,'mdat 装着所有帧');}
+    {const cx=doc.createElement('canvas').getContext('2d');cx.font='700 60px sans-serif';eq(W.vidTabText(cx,'11:11',500,100),W.vidTabText(cx,'08:00',500,100),'视频里的时间数字等宽，走动时不跳');}
     /* desktop: the history panel, the bar and the clock do not cover each other */
     if(!W.matchMedia('(max-width:600px)').matches){W.histOpen();W.pbPlace();const R=el=>el.getBoundingClientRect(),hit=(a,b)=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top;
       const h=R($d('hist')),b=R($d('playHint')),c=R($d('playClk'));ok(!hit(h,b)&&!hit(h,c)&&!hit(b,c),'历史面板、回放条和时钟互不遮挡');W.histClose();W.pbPlace();}
