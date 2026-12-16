@@ -1264,8 +1264,9 @@ async function run(W){
     ok(doc.querySelector('#map .pb-dot .ico'),'路上的点里画交通方式');
     const pos=$d('playPos');pos.value=0;pos.dispatchEvent(new W.Event('input'));eq(W.playT,0,'拖进度条跳到那里');
     ok(!$d('playSp'),'没有速度按钮（一天的站不多，一个速度就够）');
-    /* walking legs along the streets */
-    {const kf=W.fetch,calls=[],kw=W.localStorage.getItem('itinmap.walk');W.fetch=async u=>{calls.push(String(u));return {ok:true,status:200,json:async()=>({code:'Ok',routes:[{distance:300,geometry:{coordinates:[[2.3400,48.8600],[2.3405,48.8606],[2.3420,48.8610]]}}]})};};
+    /* walking legs along the streets (kept in IndexedDB, not localStorage) */
+    const kw0=W.localStorage.getItem('itinmap.walk');
+    {const kf=W.fetch,calls=[];W.fetch=async u=>{calls.push(String(u));return {ok:true,status:200,json:async()=>({code:'Ok',routes:[{distance:300,geometry:{coordinates:[[2.3400,48.8600],[2.3405,48.8606],[2.3420,48.8610]]}}]})};};
       const P=W.playPlan(0),w=P.segs[1];ok(w.walk&&!w.real,'步行的一段先画弧线');
       await W.playWalks(P);W.fetch=kf;
       ok(calls.length>=1&&/routing\.openstreetmap\.de\/routed-foot\/route\/v1\/driving\/2\.340000,48\.860000;2\.342000,48\.861000/.test(calls[0]),'按步行向 FOSSGIS 的 OSRM 要路线',calls[0]);
@@ -1273,7 +1274,7 @@ async function run(W){
       ok(!P.segs[3].walk,'坐地铁的一段不要步行路线');
       ok(P.segs[5].walk&&P.segs[5].pf==='car'&&P.segs[5].real,'打车的一段沿驾车路线');
       ok(calls.some(u=>/routed-car\/route\/v1\/driving\/2\.370000,48\.870000;2\.340000,48\.860000/.test(u)),'开车、打车向驾车路由要路线',calls.join(' '));
-      {const ks=Object.keys(JSON.parse(W.localStorage.getItem('itinmap.walk')||'{}'));ok(ks.some(k=>k.startsWith('car|'))&&ks.some(k=>!k.includes('|')),'步行和驾车分开存',ks.join(' '));}
+      {const ks=Object.keys(W.walkStore());ok(ks.some(k=>k.startsWith('car|'))&&ks.some(k=>!k.includes('|')),'步行和驾车分开存',ks.join(' '));}
       {const far={lat:45.76,lng:4.84},info={dk:W.km(I.T.places.h,far),items:[{text:'自驾',mode:'car'}],long:true},lw=W.legLine(I.T.places.h,far,info,.2);
         ok(lw.walk&&lw.pf==='car','几百公里的自驾也走公路');
         ok(!W.legLine(I.T.places.h,far,{...info,items:[{text:'',mode:'walk'}]},.2).walk,'长距离不算步行');
@@ -1284,14 +1285,16 @@ async function run(W){
           const city={lat:48.92,lng:2.40};ok(!W.legLine(I.T.places.h,city,{...bus,dk:W.km(I.T.places.h,city),long:false},.16).walk,'市内公交（二十公里内）仍是弧线');}}
       const m=W.playState(P,w.ms+w.dur/2);ok(Math.abs(m.ll.distanceTo(W.L.latLng(48.86,2.34))-m.ll.distanceTo(W.L.latLng(48.861,2.342)))<60,'点按路程匀速走，一半时在路线中间附近');
       ok(W.playPlan(0).segs[1].real,'存在本地，下次直接用');
-      ok(Object.keys(JSON.parse(W.localStorage.getItem('itinmap.walk')||'{}')).length>0,'路线存在 itinmap.walk');
+      {await new Promise(r=>setTimeout(r,300));let kept=null;try{kept=await I.IDB.get(I.WALK_IDB);}catch(e){}
+        ok(I.WALK_IDB==='walk-test'&&kept&&Object.keys(kept).length>0,'路线存在 IndexedDB（测试用自己的键）',I.WALK_IDB);
+        ok(W.localStorage.getItem('itinmap.walk')==null||W.localStorage.getItem('itinmap.walk')===kw0,'路线不再写进 localStorage');}
       const n=calls.length;await W.playWalks(W.playPlan(0));eq(calls.length,n,'有缓存时不再请求');
       {const d={stops:I.realStops(I.T.days[0])},lw=W.legLine(I.T.places.h,I.T.places.a,W.legInfo(d,0),.16);ok(lw.real&&lw.line.length===5,'地图上平时画的步行段也沿街道');
         ok(!W.legLine(I.T.places.a,I.T.places.b,W.legInfo(d,1),.16).walk,'地铁一段仍是弧线');
         eq(W.posterLegs(0)[0].line.length,5,'分享图片里的步行段也沿街道');
         W.renderAll();W.placeAttr();ok(/FOSSGIS/.test(doc.getElementById('lgAttr').innerHTML)&&/fixthemap/.test(doc.getElementById('lgAttr').innerHTML),'画了步行路线时署名并附报告地图错误的链接');
         const mid=W.lineMid(lw.line);ok(Math.abs(mid.ll.lat-48.8606)<.001,'箭头放在路线中间');}
-      if(kw==null)W.localStorage.removeItem('itinmap.walk');else W.localStorage.setItem('itinmap.walk',kw);}
+      try{await I.IDB.del(I.WALK_IDB);}catch(e){}}
     W.setDay(1);eq(W.playDi,1,'换一天就回放那一天');ok(W.playMode,'换天时不退出');
     W.setMeas(true);ok(!W.playMode&&$d('playHint').hidden,'和其他工具同一时间只开一个');W.setMeas(false);
     W.setDay(2);W.setPlay(true);ok(!W.playMode,'不到两站的一天不回放');

@@ -5157,13 +5157,31 @@ const WALK_API=pf=>`https://routing.openstreetmap.de/routed-${pf}/route/v1/drivi
 /* which router a means of transport takes, if any: on foot, or by road. A bus from BUS_ROAD_KM up (coach, airport bus)
    keeps to the main roads, so it takes the car router; a city bus stays a curve: its line winds through streets of its own. */
 const BUS_ROAD_KM=20,roadPf=(m,dk)=>m==='walk'?'foot':m==='car'||m==='bus'&&dk>=BUS_ROAD_KM?'car':'';
-let walkMem=null,walkQ=Promise.resolve(),walkLast=0,walkFail=0,walkVer=0,walkWant=null;
-function walkStore(){if(!walkMem){try{walkMem=JSON.parse(lsGet(WALK_KEY)||'{}')||{};}catch(e){walkMem={};}}return walkMem;}
+/* a small key-value store in IndexedDB for caches that grow (road routes): kept out of localStorage, whose ~5 MB
+   the trips need, so a full cache can never stop a trip from saving. Without IndexedDB the cache lives in memory only. */
+const IDB=(()=>{let db=null;
+  const open=()=>db||(db=new Promise((res,rej)=>{try{const r=indexedDB.open('itinera',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');
+    r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);r.onblocked=()=>rej(new Error('blocked'));}catch(e){rej(e);}}));
+  const run=(mode,f)=>open().then(d=>new Promise((res,rej)=>{const t=d.transaction('kv',mode),q=f(t.objectStore('kv'));
+    t.oncomplete=()=>res(q.result);t.onerror=t.onabort=()=>rej(t.error);}));
+  return {get:k=>run('readonly',s=>s.get(k)),set:(k,v)=>run('readwrite',s=>s.put(v,k)),del:k=>run('readwrite',s=>s.delete(k))};})();
+/* routes: in memory while the page is open, in IndexedDB between visits (tests.html uses its own key and starts empty);
+   routes kept in localStorage by 0.8.6 and earlier move over once and leave localStorage */
+const WALK_IDB=SKEY==='itinmap.test'?'walk-test':'walk';
+let walkMem=null,walkReady=null,walkQ=Promise.resolve(),walkLast=0,walkFail=0,walkVer=0,walkWant=null;
+function walkStore(){return walkMem||(walkMem={});}
+function walkLoad(){return walkReady||(walkReady=(async()=>{if(WALK_IDB==='walk-test')return;let m=null;
+  try{m=await IDB.get(WALK_IDB);}catch(e){}
+  const old=lsGet(WALK_KEY);let moved=false;if(old){try{m={...(JSON.parse(old)||{}),...(m||{})};moved=true;}catch(e){}try{localStorage.removeItem(WALK_KEY);}catch(e){}}
+  if(!m||typeof m!=='object')return;walkMem={...m,...walkStore()};if(moved)walkSave();
+  if(Object.keys(m).length){walkVer++;if(T&&map)renderMap();}})());}
+function walkSave(){clearTimeout(walkSave.t);walkSave.t=setTimeout(()=>{IDB.set(WALK_IDB,walkStore()).catch(()=>{});},200);}
 const walkK=(p,q,pf='foot')=>(pf==='foot'?'':pf+'|')+[p.lat,p.lng,q.lat,q.lng].map(x=>(+x).toFixed(5)).join(',');
 /* on foot up to 6 km; by car from 300 m up to a long day's drive */
 const walkOK=(p,q,pf='foot')=>{const d=km(p,q);return pf==='car'?d>=.3&&d<=900:d>=.08&&d<=6;};
 function walkGet(p,q,pf='foot'){const v=walkStore()[walkK(p,q,pf)];return v&&v.c?[L.latLng(p.lat,p.lng),...v.c.map(([a,b])=>L.latLng(a,b)),L.latLng(q.lat,q.lng)]:null;}
-function walkFetch(p,q,pf='foot'){
+function walkFetch(p,q,pf='foot'){return walkLoad().then(()=>walkFetch1(p,q,pf));}
+function walkFetch1(p,q,pf){
   const k=walkK(p,q,pf);if(walkStore()[k])return Promise.resolve(walkGet(p,q,pf));
   if(navigator.onLine===false||walkFail>=3||!walkOK(p,q,pf))return Promise.resolve(null);
   const run=async()=>{if(walkStore()[k])return walkGet(p,q,pf);if(walkWant&&!walkWant.has(k))return null;
@@ -5173,7 +5191,7 @@ function walkFetch(p,q,pf='foot'){
     if(!g||!g.geometry||g.distance>(pf==='car'?km(p,q)*3000+3000:km(p,q)*4000+300))return null;
     const st=walkStore();st[k]={c:walkThin(g.geometry.coordinates.map(([x,y])=>[+y.toFixed(5),+x.toFixed(5)]),Math.max(4,km(p,q)*.5)),t:Date.now()};walkVer++;
     const ks=Object.keys(st);if(ks.length>WALK_MAX)ks.sort((a,b)=>st[a].t-st[b].t).slice(0,ks.length-WALK_MAX).forEach(x=>delete st[x]);
-    lsSet(WALK_KEY,JSON.stringify(st));return walkGet(p,q,pf);};
+    walkSave();return walkGet(p,q,pf);};
   const pr=walkQ.then(run,run);walkQ=pr.catch(()=>{walkFail++;});return pr.catch(()=>null);
 }
 /* drop points that sit within tol metres (~4 m; half a metre per km on long drives) of the line through their neighbours (Douglas–Peucker) */
@@ -8696,8 +8714,8 @@ document.addEventListener('langchange',()=>renderSettings());
 
 /* ================= start ================= */
 /* for tests.html: the state that lives in let/const */
-window.__itinera={get pv(){return pv;},isMeal,cnTileOn,shareName,realStops,catOf,get undoStack(){return undoStack;},get redoStack(){return redoStack;},get issOpen(){return issOpen;},get saveIssue(){return saveIssue;},get map(){initMap();return map;},get T(){return T;},set T(v){T=v;},get store(){return store;},set store(v){store=v;},get issues(){return issues;},get flags(){return flags;},get SAMPLES(){return SAMPLES;},MODE_KEYS,MODE_ICON,MODE_EMOJI,modeName,KINDS,get activeDay(){return activeDay;},isBackup:x=>isBackup(x),untouchedBlank:t=>untouchedBlank(t),defaultAddDay:(...a)=>defaultAddDay(...a),timeProblems:d=>timeProblems(d),shiftDay:(d,m)=>shiftDay(d,m),swapDays:(...a)=>swapDays(...a),insertDayAfter:(...a)=>insertDayAfter(...a),sortByTime:a=>sortByTime(a),removeDay:(...a)=>removeDay(...a),nextDay:d=>nextDay(d),fillDates:(a,b)=>fillDates(a,b),autoRange:d=>autoRange(d),tripPlaceName:t=>tripPlaceName(t),grip:(...a)=>grip(...a),optimizeOrder:(a,b)=>optimizeOrder(a,b),routeKm:(a,b)=>routeKm(a,b),packTrip:t=>packTrip(t),unpackTrip:c=>unpackTrip(c),ownMatches:q=>ownMatches(q),exportObj:t=>exportObj(t)};
-loadStore();keepStorage();applyI18n();renderTrips();$('#ver').textContent=VERSION;setHomeTab(store.trips.length?'gallery':'import');applyTheme();openSharedLink();
+window.__itinera={get pv(){return pv;},IDB,WALK_IDB,walkLoad,walkSave,isMeal,cnTileOn,shareName,realStops,catOf,get undoStack(){return undoStack;},get redoStack(){return redoStack;},get issOpen(){return issOpen;},get saveIssue(){return saveIssue;},get map(){initMap();return map;},get T(){return T;},set T(v){T=v;},get store(){return store;},set store(v){store=v;},get issues(){return issues;},get flags(){return flags;},get SAMPLES(){return SAMPLES;},MODE_KEYS,MODE_ICON,MODE_EMOJI,modeName,KINDS,get activeDay(){return activeDay;},isBackup:x=>isBackup(x),untouchedBlank:t=>untouchedBlank(t),defaultAddDay:(...a)=>defaultAddDay(...a),timeProblems:d=>timeProblems(d),shiftDay:(d,m)=>shiftDay(d,m),swapDays:(...a)=>swapDays(...a),insertDayAfter:(...a)=>insertDayAfter(...a),sortByTime:a=>sortByTime(a),removeDay:(...a)=>removeDay(...a),nextDay:d=>nextDay(d),fillDates:(a,b)=>fillDates(a,b),autoRange:d=>autoRange(d),tripPlaceName:t=>tripPlaceName(t),grip:(...a)=>grip(...a),optimizeOrder:(a,b)=>optimizeOrder(a,b),routeKm:(a,b)=>routeKm(a,b),packTrip:t=>packTrip(t),unpackTrip:c=>unpackTrip(c),ownMatches:q=>ownMatches(q),exportObj:t=>exportObj(t)};
+loadStore();keepStorage();walkLoad();applyI18n();renderTrips();$('#ver').textContent=VERSION;setHomeTab(store.trips.length?'gallery':'import');applyTheme();openSharedLink();
 /* phones: typing in the sheet opens it fully so the keyboard does not cover the field */
 $('#side').addEventListener('focusin',e=>{
   if(!mob.matches||sheet==='full')return;
