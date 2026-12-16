@@ -1271,7 +1271,11 @@ async function run(W){
       {const far={lat:45.76,lng:4.84},info={dk:W.km(I.T.places.h,far),items:[{text:'自驾',mode:'car'}],long:true},lw=W.legLine(I.T.places.h,far,info,.2);
         ok(lw.walk&&lw.pf==='car','几百公里的自驾也走公路');
         ok(!W.legLine(I.T.places.h,far,{...info,items:[{text:'',mode:'walk'}]},.2).walk,'长距离不算步行');
-        ok(!W.legLine(I.T.places.h,I.T.places.b,{dk:2.6,items:[{text:'',mode:'bus'}],long:false},.16).walk,'公交仍是弧线');}
+        ok(!W.legLine(I.T.places.h,I.T.places.b,{dk:2.6,items:[{text:'',mode:'bus'}],long:false},.16).walk,'公交仍是弧线');
+        {const bus={...info,items:[{text:'FlixBus 大巴',mode:'bus'}]},lb=W.legLine(I.T.places.h,far,bus,.2);
+          ok(lb.walk&&lb.pf==='car','长途大巴也沿公路');
+          const near={lat:49.009,lng:2.547};ok(W.legLine(I.T.places.h,near,{...bus,dk:W.km(I.T.places.h,near),long:false},.16).pf==='car','机场大巴（二十多公里）也走公路');
+          const city={lat:48.92,lng:2.40};ok(!W.legLine(I.T.places.h,city,{...bus,dk:W.km(I.T.places.h,city),long:false},.16).walk,'市内公交（二十公里内）仍是弧线');}}
       const m=W.playState(P,w.ms+w.dur/2);ok(Math.abs(m.ll.distanceTo(W.L.latLng(48.86,2.34))-m.ll.distanceTo(W.L.latLng(48.861,2.342)))<60,'点按路程匀速走，一半时在路线中间附近');
       ok(W.playPlan(0).segs[1].real,'存在本地，下次直接用');
       ok(Object.keys(JSON.parse(W.localStorage.getItem('itinmap.walk')||'{}')).length>0,'路线存在 itinmap.walk');
