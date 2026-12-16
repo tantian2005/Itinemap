@@ -1358,6 +1358,9 @@ async function run(W){
     ok(W.getComputedStyle($d('msearch')).visibility==='hidden'&&W.getComputedStyle($d('homeBtn')).visibility==='hidden','回放时搜索栏和首页按钮让开');
     {const mm=W.matchMedia;W.matchMedia=q=>({matches:/coarse/.test(q),addEventListener(){},removeEventListener(){}});$d('pvShare').hidden=false;W.pvSaveSync();ok($d('pvSave').hidden,'手机和平板能分享时不显示保存');
       $d('pvShare').hidden=true;W.pvSaveSync();ok(!$d('pvSave').hidden,'不能分享时留着保存');W.matchMedia=mm;W.pvSaveSync();ok(!$d('pvSave').hidden,'电脑上有保存');}
+    {const ns=W.navigator.share,dl=W.download;let got=null;W.download=(f,n)=>{got=n;};
+      Object.defineProperty(W.navigator,'share',{configurable:true,value:()=>Promise.reject(new W.DOMException('x','AbortError'))});await W.pvShareFile(new W.File(['x'],'a.png',{type:'image/png'}));
+      ok(got==='a.png','分享面板一下子就被拒（没弹出来）时改为下载');Object.defineProperty(W.navigator,'share',{configurable:true,value:ns});W.download=dl;}
     {const rt=doc.querySelector('#map path.rt');ok(!rt||W.getComputedStyle(rt).display==='none','回放时不画还没走的暗线');
       const Pp=W.playP,sn=W.playSeen(Pp,0);ok(sn.size===1,'刚开始只到了第一站');ok(W.playSeen(Pp,Pp.segs.length-1).size>=2,'放完时所有站都到过');
       W.playT=0;W.playSeg=-1;W.playFrame('snap');ok(doc.querySelector('#map .pb-ahead'),'还没到的站点变淡变小');
