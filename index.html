@@ -1190,16 +1190,17 @@ body.pb-solo #homeBtn,body.pb-solo #msearch{visibility:hidden;opacity:0;pointer-
   body.pb-solo #side{transform:translateY(calc(100% + 24px));pointer-events:none}
   body.pb-solo #tbar,body.pb-solo #dockX{display:none}
   #side{transition:height .32s var(--ease-out),transform var(--dur-3) var(--ease-out)}
-  .pick-hint.play-hint{display:grid;grid-template-columns:124px minmax(0,1fr) 48px 48px;grid-template-areas:"clk txt txt txt" "clk go rec done" "pos pos pos pos";column-gap:8px;row-gap:12px;align-items:center;width:calc(100% - 20px);max-width:none;padding:16px 16px 12px;border-radius:var(--r-3xl);background:color-mix(in srgb,var(--panel) 96%,transparent)}
+  .pick-hint.play-hint{display:grid;grid-template-columns:124px minmax(0,1fr) 40px 40px;grid-template-areas:"clk txt txt txt" "clk go go go" "pos pos pos pos";column-gap:8px;row-gap:12px;align-items:center;width:calc(100% - 20px);max-width:none;padding:16px 16px 12px;border-radius:var(--r-3xl);background:color-mix(in srgb,var(--panel) 96%,transparent)}
   .play-hint .pb-big{grid-area:clk;position:relative;top:auto;right:auto;width:124px;height:124px;align-self:center;margin-right:8px;filter:drop-shadow(0 4px 12px rgba(0,0,0,.28))}
   #playN{grid-area:txt;padding:0 0 0 2px;align-self:end}
+  /* the time sits level with video / exit (they lie over its row's right end); the place and the leg run on below, full width */
   #playN b{font-size:var(--fs-m)}
-  #playN .pb-ck{display:block;font-size:var(--fs-xl);font-weight:700;line-height:1.1;margin:0 0 3px}
-  /* play is the main button: a wide pill that fills the row up to video / exit (same height as those two) */
-  .play-hint #playGo{grid-area:go;justify-self:stretch;width:auto;border-radius:var(--r-pill);margin:0 4px 0 0;background:var(--accent);color:var(--accent-ink,#fff)}
-  .play-hint #playGo,.play-hint #playRec,.play-hint #playDone{height:48px}.play-hint #playRec,.play-hint #playDone{width:48px}
-  .play-hint #playRec,.play-hint #playDone{justify-self:center}
-  #playRec{grid-area:rec}#playDone{grid-area:done}
+  #playN .pb-ck{display:block;font-size:var(--fs-xl);font-weight:700;line-height:40px;margin:0 0 2px}
+  /* play is the main button: a wide pill across the whole row beside the clock; video / exit are small round buttons at the top right, by the time */
+  .play-hint #playGo{grid-area:go;justify-self:stretch;width:auto;border-radius:var(--r-pill);margin:0;background:var(--accent);color:var(--accent-ink,#fff)}
+  .play-hint #playGo{height:48px}.play-hint #playRec,.play-hint #playDone{width:40px;height:40px}
+  .play-hint #playRec,.play-hint #playDone{justify-self:center;align-self:start}
+  #playRec{grid-row:1;grid-column:3}#playDone{grid-row:1;grid-column:4}
   #playPos{grid-area:pos;position:static;width:100%;min-width:0;height:32px;margin:0}
 }
 @media (min-width:601px) and (max-width:820px){.pick-hint.play-hint{width:min(460px,calc(100% - 20px))}}
