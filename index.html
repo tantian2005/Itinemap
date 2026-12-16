@@ -1163,7 +1163,17 @@ li.stop.fresh .st-node i{animation:ring .9s ease-out 2}
 .ttl-play .ico{width:14px;height:14px;fill:currentColor;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;margin-left:2px}
 .ttl-play[aria-pressed="true"]{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 50%,transparent);background:color-mix(in srgb,var(--accent) 12%,transparent)}
 #playPos{flex:0 1 120px;min-width:56px;accent-color:var(--accent);margin:0}
-@media (max-width:600px){#playPos{position:absolute;left:18px;right:18px;bottom:-2px;width:auto;height:14px}.pick-hint.play-hint{padding-bottom:12px;max-width:calc(100% - 20px)}}
+/* phone: a player card above the sheet; the clock sits in it on the left, big, beside the time and the leg; controls on the second row */
+@media (max-width:600px){
+  .pick-hint.play-hint{display:grid;grid-template-columns:96px 44px minmax(0,1fr) 40px 40px;grid-template-areas:"clk txt txt txt txt" "clk go pos rec done";column-gap:6px;row-gap:4px;align-items:center;width:calc(100% - 20px);max-width:none;padding:10px 10px 10px 12px;border-radius:var(--r-3xl);background:color-mix(in srgb,var(--panel) 94%,transparent)}
+  .play-hint .pb-big{grid-area:clk;position:relative;top:auto;right:auto;width:96px;height:96px;align-self:center;filter:drop-shadow(0 4px 10px rgba(0,0,0,.28))}
+  #playN{grid-area:txt;padding:2px 0 0 6px}
+  #playN b{font-size:var(--fs-s)}
+  #playN .pb-ck{display:block;font-size:var(--fs-xl);font-weight:700;line-height:1.1;margin:0 0 2px}
+  #playGo{grid-area:go;width:44px;height:44px}
+  #playPos{grid-area:pos;position:static;width:100%;min-width:0;height:28px}
+  #playRec{grid-area:rec;justify-self:center}#playDone{grid-area:done;justify-self:center}
+}
 .poster.rec #pvShare,.poster.rec #pvSave{display:none}
 .pv-img{position:relative}.pv-prog{display:none;position:absolute;left:12px;right:12px;bottom:10px;height:4px;border-radius:2px;background:rgba(0,0,0,.12);overflow:hidden}.poster.rec .pv-prog{display:block}.pv-prog i{display:block;height:100%;width:0;background:#2B3340}
 .poster.vid .pv-img{flex:0 1 auto;display:flex;overflow:hidden;background:#F6F5F0}
@@ -6207,7 +6217,7 @@ addEventListener('scroll',()=>{if(IOSAPP&&scrollY&&document.body.classList.conta
 const side=$('#side');let sheet='half';
 function sheetPx(st){const h=VH();return st==='peek'?Math.max(150,Math.round(h*.27))+40:st==='full'?h-64:Math.round(h*.5);}
 const sheetNow=()=>side.getBoundingClientRect().height;
-function setSheet(st){sheet=st;labelGrab();if(typeof ringPlace==="function"&&(ringMode||selMode||measMode||stayMode))setTimeout(ringPlace,0);if(!mob.matches){side.style.removeProperty('--sh');return;}side.style.setProperty('--sh',sheetPx(st)+'px');document.documentElement.style.setProperty('--sh',sheetPx(st)+'px');}
+function setSheet(st){sheet=st;labelGrab();if(typeof ringPlace==="function"&&(ringMode||selMode||measMode||stayMode||playMode))setTimeout(ringPlace,0);if(!mob.matches){side.style.removeProperty('--sh');return;}side.style.setProperty('--sh',sheetPx(st)+'px');document.documentElement.style.setProperty('--sh',sheetPx(st)+'px');}
 /* the handle is a button too: a tap or Enter cycles low → middle → high, the arrow keys raise and lower, and a screen reader hears the height */
 var SHEET_NAME={peek:['低','low'],half:['中','middle'],full:['高','high']};
 const grabEl=$('#grab');
@@ -7256,7 +7266,10 @@ function playLoad(di,go){
 }
 function playTrail(di){if(!playTrails[di])playTrails[di]=L.polyline([],{className:'pb-trail '+dcls(di),interactive:false}).addTo(playLayer);return playTrails[di];}
 /* the big clock keeps clear of the replay bar and the history panel: it steps down below whatever it would cover */
-function pbPlace(){const c=$('#playClk'),hb=$('#playHint');if(!c||c.hidden)return;c.style.top='';hb.style.width=hb.style.left='';if(mob.matches)return;
+function pbPlace(){const c=$('#playClk'),hb=$('#playHint');if(!c)return;
+  /* phones: the clock goes into the player card; wider screens: back on the map's top right */
+  if(mob.matches){if(c.parentNode!==hb)hb.prepend(c);}else if(c.parentNode===hb)hb.after(c);
+  if(c.hidden)return;c.style.top='';hb.style.width=hb.style.left='';if(mob.matches)return;
   /* the history panel sits above the bar: narrow the bar (or slide it left) so its buttons stay in reach */
   if(histEl){const m=$('#mapwrap').getBoundingClientRect(),hr=histEl.getBoundingClientRect(),r=hb.getBoundingClientRect(),edge=hr.left-12;
     if(r.right>edge&&r.top<hr.bottom&&r.bottom>hr.top){const cx=m.left+m.width/2,half=edge-cx;
@@ -7314,7 +7327,7 @@ function setPlay(on,di){
     const d=di??(typeof activeDay==='number'?activeDay:activeDay==null&&playable('all')?'all':playFirstDay());
     if(d==null||(d!=='all'&&!T.days[d])){toast(tr('没有能回放的一天','No day to replay'),null,null,'err');return;}
     if(pickMode)setPick(false);if(moveMode)setMove(false);if(linkMode)setLink(false);offTools('play');clearPreview();if(mob.matches)setSheet('peek');
-    playMode=true;playDi=d;$('#playBtn').setAttribute('aria-pressed',true);$('#playHint').hidden=false;$('#playClk').hidden=false;pbPlaceAt=0;$('#map').classList.add('playing');
+    playMode=true;playDi=d;$('#playBtn').setAttribute('aria-pressed',true);$('#playHint').hidden=false;$('#playClk').hidden=false;pbPlaceAt=0;pbPlace();$('#map').classList.add('playing');
     const want=d==='all'?null:d;if(activeDay!==want)setDay(want);playLoad(d,true);return;}
   playMode=false;playRun=false;cancelAnimationFrame(playRaf);playP=null;playDi=null;playDot=null;playTrails={};pbShot=null;playNow=null;
   if(playLayer)playLayer.clearLayers();hlMarker(null);playChip();
