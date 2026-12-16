@@ -5112,13 +5112,14 @@ function placeAttr(){
   attrCtl=L.control.attribution({prefix:pre,position:'bottomright'}).addTo(map);
   list.forEach(a=>attrCtl.addAttribution(a));
 }
-/* walking and driving legs (car, taxi) follow the roads: FOSSGIS's OSRM routers (routing.openstreetmap.de, foot and car).
+/* walking and driving legs (car, taxi, long-distance bus) follow the roads: FOSSGIS's OSRM routers (routing.openstreetmap.de, foot and car).
    Their terms: at most one request a second, OpenStreetMap credit and a fix-the-map link, light non-commercial use. Asked
    once per leg of the open trip (the day on screen first); routes are kept in itinmap.walk (newest 400, points thinned to
    ~4 m). Transit legs stay curves: their real lines are not known. No network, an error or a big detour: the curve stays. */
 const WALK_API=pf=>`https://routing.openstreetmap.de/routed-${pf}/route/v1/driving/`,WALK_KEY='itinmap.walk',WALK_MAX=400;
-/* which router a means of transport takes, if any: on foot, or by road */
-const roadPf=m=>m==='walk'?'foot':m==='car'?'car':'';
+/* which router a means of transport takes, if any: on foot, or by road. A bus from BUS_ROAD_KM up (coach, airport bus)
+   keeps to the main roads, so it takes the car router; a city bus stays a curve: its line winds through streets of its own. */
+const BUS_ROAD_KM=20,roadPf=(m,dk)=>m==='walk'?'foot':m==='car'||m==='bus'&&dk>=BUS_ROAD_KM?'car':'';
 let walkMem=null,walkQ=Promise.resolve(),walkLast=0,walkFail=0,walkVer=0,walkWant=null;
 function walkStore(){if(!walkMem){try{walkMem=JSON.parse(lsGet(WALK_KEY)||'{}')||{};}catch(e){walkMem={};}}return walkMem;}
 const walkK=(p,q,pf='foot')=>(pf==='foot'?'':pf+'|')+[p.lat,p.lng,q.lat,q.lng].map(x=>(+x).toFixed(5)).join(',');
@@ -5143,7 +5144,7 @@ function walkThin(c,tol=4){if(c.length<3)return c;const C=L.CRS.EPSG3857,P=c.map
   return keep.map(pt=>{const i=P.indexOf(pt);return i>=0?c[i]:(ll=>[+ll.lat.toFixed(5),+ll.lng.toFixed(5)])(C.unproject(pt));});}
 /* the line a leg is drawn with: along the roads for a walk or a drive once known, else the curve.
    walk: the leg could follow the roads (pf: which router) */
-function legLine(a,b,info,bend){const pf=info?roadPf(mainMode(info)):'',walk=!!pf&&(pf==='car'||!info.long)&&walkOK(a,b,pf),w=walk&&walkGet(a,b,pf);return {walk,pf,real:!!w,line:w||arc(a,b,bend)};}
+function legLine(a,b,info,bend){const pf=info?roadPf(mainMode(info),km(a,b)):'',walk=!!pf&&(pf==='car'||!info.long)&&walkOK(a,b,pf),w=walk&&walkGet(a,b,pf);return {walk,pf,real:!!w,line:w||arc(a,b,bend)};}
 /* the middle of a street line by distance, and the direction there in screen degrees (for the arrow) */
 function lineMid(pts){const s=segLine({},pts),a=lineAt(s,.47).ll,m=lineAt(s,.5).ll,b=lineAt(s,.53).ll,C=L.CRS.EPSG3857,p=C.project(a),q=C.project(b);return {ll:m,ang:Math.atan2(-(q.y-p.y),q.x-p.x)*180/Math.PI};}
 /* ask for the open trip's walking legs, the day on screen first; a new one redraws the map (once a second at most) */
@@ -7148,7 +7149,7 @@ function playPlan(di,sc=1){
     const info=legInfo(d,i),long=!!(info&&info.long),a1=A[j]??E[j]??null;
     let min=e!=null&&a1!=null&&a1>e?a1-e:null;if(min==null&&info){try{min=wayEst(d,i,info);}catch(_){}}
     const gd=Math.round(Math.min(5200,Math.max(1100,700+380*Math.sqrt(min||km(p,q)*4))));
-    const mode=info?mainMode(info):'route',pf=roadPf(mode),walk=!!pf&&(pf==='car'||!long)&&walkOK(p,q,pf),w=walk&&walkGet(p,q,pf);
+    const mode=info?mainMode(info):'route',pf=roadPf(mode,km(p,q)),walk=!!pf&&(pf==='car'||!long)&&walkOK(p,q,pf),w=walk&&walkGet(p,q,pf);
     segs.push(segLine({k:'go',i,j,from:S[i].place,to:S[j].place,long,mode,walk,pf,real:!!w,min,t0:e,t1:a1,ms,dur:gd},w||arc(p,q,long?.2:.16)));ms+=gd;
   });
   ms=playPlanFix(d,di,segs,guess,sc);
