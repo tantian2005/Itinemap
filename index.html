@@ -1132,7 +1132,10 @@ li.stop.fresh .st-node i{animation:ring .9s ease-out 2}
 @media (max-width:600px){.ring-hint{max-width:calc(100% - 24px)}.rg-seg .rg{min-width:30px;padding:0 6px}}
 /* measure and where to stay */
 /* replaying: only the way already travelled is drawn (the trail); the routes ahead and their arrows are hidden */
-#map.playing path.rt,#map.playing path.rt-case,#map.playing .rt-arw{display:none}
+/* replaying: the map shows the replay as the video draws it (canvas .pb-cv); the usual routes, stops and labels step aside */
+.pb-probe{pointer-events:none}
+#map.playing .leaflet-overlay-pane svg,#map.playing .leaflet-tooltip-pane,#map.playing .rt-arw,#map.playing .mk-st,#map.playing .pb-w{display:none}
+.pb-cv{position:absolute;inset:0;width:100%;height:100%;z-index:450;pointer-events:none}
 #map .pb-ahead .mk{opacity:.45;scale:.6;transition:opacity var(--dur-2) var(--ease-out),scale var(--dur-2) var(--ease-out)}
 #map .pb-ahead .mk *{box-shadow:none}
 .pb-trail{stroke-width:6;stroke-linecap:round;stroke-linejoin:round;fill:none;opacity:.95;filter:drop-shadow(0 0 2px var(--panel))}
@@ -5465,7 +5468,7 @@ function drawRoutesAndMarkers(refocus){
   const rank=id=>{const p=T.places[id];return (dimmed(id)?0:10)+(p.kind==='transport'?1:p.kind==='hotel'?3:2)+(selected===id?100:0);};
   Object.keys(T.places).sort((a,b)=>rank(a)-rank(b)).forEach(id=>{
     const p=T.places[id],dim=dimmed(id);
-    const m=L.marker([p.lat,p.lng],{icon:L.divIcon({className:'mkw',html:markerHTML(id),iconSize:[28,28],iconAnchor:[14,14]}),
+    const m=L.marker([p.lat,p.lng],{icon:L.divIcon({className:'mkw mk-st',html:markerHTML(id),iconSize:[28,28],iconAnchor:[14,14]}),
       keyboard:true,alt:p.name,riseOnHover:true,zIndexOffset:rank(id)*100,draggable:moveMode&&!dim});
     m._z0=rank(id)*100;
     m.on('click',e=>{L.DomEvent.stopPropagation(e);if(e.originalEvent&&e.originalEvent.shiftKey&&!readOnly){selTap(id);return;}activateMarker(id,[e.latlng.lat,e.latlng.lng]);});
@@ -7461,12 +7464,38 @@ function playLoad(di,go){
   /* the dot rides above the place names */
   if(!map.getPane('pbPane')){const pn=map.createPane('pbPane');pn.style.zIndex=660;pn.style.pointerEvents='none';}
   playDot=L.marker(playState(P,0).ll,{icon:L.divIcon({className:'mkw pb-w',html:'',iconSize:[0,0]}),interactive:false,keyboard:false,pane:'pbPane'}).addTo(playLayer);
-  playFit();playFrame();playSync();
+  pbCanvas(true);playFit();playFrame();playSync();
   /* a real walking path arrived: the dot's trail uses it at once, and the faint routes still ahead are redrawn with it too
      (they were arcs until then), once the burst of answers settles */
   playWalksLive(P);
   if(go)setTimeout(()=>{if(playMode&&playP===P&&!playRun)playToggle(true);},650);
 }
+/* on the map the replay is drawn like the video, on one canvas over the map, every frame from the map's own view.
+   While Leaflet runs a zoom animation it already reports the new view but shows the old one sliding into it
+   (transform .25s cubic-bezier(0,0,.25,1)): positions then glide between the two the same way, so nothing slips. */
+let pbCv=null,pbZa=null,pbLoopId=0;
+function lfEase(t){let a=0,b=1,u=t;for(let i=0;i<22;i++){u=(a+b)/2;const x=.75*u*u*(1-u)+u*u*u;if(x<t)a=u;else b=u;}return 3*u*u-2*u*u*u;}
+function pbCanvas(on){
+  if(!on){if(pbCv){pbCv.hidden=true;if(pbCv.probe)pbCv.probe.remove();}cancelAnimationFrame(pbLoopId);pbLoopId=0;return;}
+  if(!pbCv){pbCv=document.createElement('canvas');pbCv.className='pb-cv';map.getContainer().append(pbCv);
+    map.on('zoomanim',e=>{if(playMode)pbZa={t0:performance.now(),c0:map.getCenter(),z0:map.getZoom(),c1:e.center,z1:e.zoom};});}
+  /* an empty marker rides the same zoom transition as the map; its running transition tells exactly how far along it is */
+  if(!pbCv.probe||!map.hasLayer(pbCv.probe))pbCv.probe=L.marker(map.getCenter(),{icon:L.divIcon({className:'pb-probe',html:'',iconSize:[0,0]}),interactive:false,keyboard:false}).addTo(map);
+  pbCv.hidden=false;if(!pbLoopId){const f=()=>{if(!playMode){pbLoopId=0;return;}pbDraw();pbLoopId=requestAnimationFrame(f);};pbLoopId=requestAnimationFrame(f);}}
+function pbDraw(){if(!pbCv||pbCv.hidden||!playP||!map)return;const st=playState(playP,playT),sz=map.getSize(),dpr=Math.min(2,window.devicePixelRatio||1);
+  if(pbCv.width!==Math.round(sz.x*dpr)||pbCv.height!==Math.round(sz.y*dpr)){pbCv.width=Math.round(sz.x*dpr);pbCv.height=Math.round(sz.y*dpr);}
+  const ctx=pbCv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,sz.x,sz.y);
+  let xy=ll=>{const p=map.latLngToContainerPoint(ll);return [p.x,p.y];};
+  if(pbZa){const k=(performance.now()-pbZa.t0)/250;
+    if(k>=1||!map._animatingZoom&&k>.05)pbZa=null;
+    else{const z=pbZa,h=sz.divideBy(2),pe=pbCv.probe&&pbCv.probe.getElement(),an=pe&&pe.getAnimations?pe.getAnimations().find(a=>a.transitionProperty==='transform'):null,
+        pr=an&&an.effect?an.effect.getComputedTiming().progress:null,e=pr!=null?pr:lfEase(Math.max(0,k-.07)),a0=map.project(z.c0,z.z0),a1=map.project(z.c1,z.z1);
+      xy=ll=>{const p0=map.project(ll,z.z0).subtract(a0).add(h),p1=map.project(ll,z.z1).subtract(a1).add(h);return [p0.x+(p1.x-p0.x)*e,p0.y+(p1.y-p0.y)*e];};}}
+  pbDraw.xy=xy;
+  const cs=getComputedStyle(map.getContainer()),cv=n=>cs.getPropertyValue(n).trim(),dc=[];for(let i=1;i<=NDAY;i++)dc.push(cv('--d'+i));
+  const days=playP.di==='all'?[...new Set(playP.segs.map(g=>g.di))]:[playP.di];
+  if(!pbDraw.mk||pbDraw.mkP!==playP){pbDraw.mk=pbMarks(days);pbDraw.mkP=playP;}
+  pbScene(ctx,{P:playP,st,xy,k:.6,col:d=>dc[d%NDAY],marks:pbDraw.mk,box:[0,0,sz.x,sz.y],bg:cv('--panel')||'#fff',ink:cv('--ink')||POSTER_INK,lw:Math.min(240,sz.x*.45)});}
 function playTrail(di){if(!playTrails[di])playTrails[di]=L.polyline([],{className:'pb-trail '+dcls(di),interactive:false}).addTo(playLayer);return playTrails[di];}
 /* the big clock keeps clear of the replay bar and the history panel: it steps down below whatever it would cover */
 function pbPlace(){const c=$('#playClk'),hb=$('#playHint');if(!c)return;
@@ -7496,9 +7525,8 @@ function playFrame(dt){if(performance.now()-pbPlaceAt>400){pbPlaceAt=performance
   if(!playP||!playDot)return;const st=playState(playP,playT),s=st.s,trip=playP.di==='all';
   /* while the map runs a zoom animation, Leaflet already projects to the new zoom but the drawn lines still
      show the old one scaling up: redrawing then puts the trail and the dot in the wrong place. Wait for the end. */
-  if(!(map&&map._animatingZoom)){playDot.setLatLng(st.ll);
-    const runs=playRuns(playP,st);Object.keys(playTrails).forEach(k=>{if(!runs.has(+k))playTrails[k].setLatLngs([]);});
-    runs.forEach((pts,di)=>playTrail(di).setLatLngs(pts));}
+  if(!(map&&map._animatingZoom))playDot.setLatLng(st.ll);
+  if(!pbLoopId)pbDraw();
   if(st.n!==playSeg){playSeg=st.n;const el=playDot.getElement();
     if(el)el.innerHTML=`<div class="pb-dot${s.k==='stay'?' at':''}" style="--c:${dvar(s.di)}">${s.k==='go'?MODE_ICON[s.mode]||MODE_ICON.route:''}</div>`;
     hlMarker(s.k==='stay'?s.id:null);playList(s);playAhead();}
@@ -7549,7 +7577,7 @@ function setPlay(on,di){
     if(pickMode)setPick(false);if(moveMode)setMove(false);if(linkMode)setLink(false);offTools('play');clearPreview();if(mob.matches)setSheet('peek');
     playMode=true;playDi=d;document.body.classList.add('pb-solo');$('#playBtn').setAttribute('aria-pressed',true);$('#playHint').hidden=false;$('#playClk').hidden=false;pbPlaceAt=0;pbPlace();$('#map').classList.add('playing');
     const want=d==='all'?null:d;if(activeDay!==want)setDay(want);playLoad(d,true);return;}
-  playMode=false;playRun=false;document.body.classList.remove('pb-solo');document.querySelectorAll('.pb-ahead').forEach(x=>x.classList.remove('pb-ahead'));cancelAnimationFrame(playRaf);playP=null;playDi=null;playDot=null;playTrails={};pbShot=null;playNow=null;
+  playMode=false;playRun=false;pbCanvas(false);document.body.classList.remove('pb-solo');document.querySelectorAll('.pb-ahead').forEach(x=>x.classList.remove('pb-ahead'));cancelAnimationFrame(playRaf);playP=null;playDi=null;playDot=null;playTrails={};pbShot=null;playNow=null;
   if(playLayer)playLayer.clearLayers();hlMarker(null);playChip();
   $('#playBtn').setAttribute('aria-pressed',false);$('#playHint').hidden=true;$('#playClk').hidden=true;$('#map').classList.remove('playing');
   const tp=$('#tripPlay');if(tp)tp.setAttribute('aria-pressed',false);ringPlace();
@@ -7690,6 +7718,26 @@ function vidBusy(x){const el=$('#vbusy');if(el.hidden){el.hidden=false;$('#vbX')
 function vidBusyOff(){$('#vbusy').hidden=true;}
 $('#vbX').onclick=()=>{pbRec=null;vidBusyOff();const pv=$('#poster');pv.hidden=true;pv.classList.remove('rec','vid');};
 $('#vbusy').addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();$('#vbX').click();}else if(e.key==='Tab'){e.preventDefault();$('#vbX').focus();}});
+/* the replay scene, drawn alike on the map and in the video: the way already travelled, the places (a faint small dot
+   until reached), the two ends of the leg under way named, and the dot with its means of transport.
+   o: P, st, xy(latlng)→[x,y], k (size factor), col(day), marks, box [x0,y0,x1,y1] to draw in, bg (casing, labels), ink, lw (longest label) */
+function pbMarks(days){const seen=new Set(),out=[];days.forEach(d=>realStops(T.days[d]).forEach(st=>{const p=T.places[st.place];if(p&&!seen.has(st.place)){seen.add(st.place);out.push({d,id:st.place,ll:p});}}));return out;}
+function pbScene(ctx,o){const {P,st,k,xy,col,bg,ink}=o,s=st.s,[X0,Y0,X1,Y1]=o.box,m=30*k;
+  ctx.lineCap='round';ctx.lineJoin='round';
+  const path=q=>{ctx.beginPath();q.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));};
+  playRuns(P,st).forEach((pts,d)=>{const q=pts.map(xy);if(q.length<2)return;ctx.strokeStyle=bg;ctx.lineWidth=12*k;path(q);ctx.stroke();ctx.strokeStyle=col(d);ctx.lineWidth=7*k;path(q);ctx.stroke();});
+  const seen=playSeen(P,st.n);
+  o.marks.forEach(mk=>{const [x,y]=xy(mk.ll);if(x<X0-m||x>X1+m||y<Y0-m||y>Y1+m)return;const c=col(mk.d);
+    if(!seen.has(mk.id)){ctx.globalAlpha=.5;ctx.fillStyle=bg;ctx.strokeStyle=c;ctx.lineWidth=2.5*k;ctx.beginPath();ctx.arc(x,y,5.5*k,0,7);ctx.fill();ctx.stroke();ctx.globalAlpha=1;return;}
+    ctx.lineWidth=3.5*k;if(T.places[mk.id]&&T.places[mk.id].kind==='hotel'){ctx.fillStyle=bg;ctx.strokeStyle=ink;rr(ctx,x-10*k,y-10*k,20*k,20*k,6*k);ctx.fill();ctx.stroke();}
+    else{ctx.fillStyle=bg;ctx.strokeStyle=c;ctx.beginPath();ctx.arc(x,y,9*k,0,7);ctx.fill();ctx.stroke();ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,4*k,0,7);ctx.fill();}});
+  ctx.font=pfont(600,Math.round(24*k));
+  new Set(s.k==='go'?[s.from,s.to]:[s.id]).forEach(id=>{const p=T.places[id];if(!p)return;const [x,y]=xy(p),t1=fitText(ctx,p.name,o.lw),tw=ctx.measureText(t1).width,left=x+tw+56*k>X1,lx=left?x-26*k-tw:x+26*k;
+    ctx.globalAlpha=.95;ctx.fillStyle=bg;ctx.shadowColor='rgba(0,0,0,.16)';ctx.shadowBlur=10*k;rr(ctx,lx-12*k,y-21*k,tw+24*k,42*k,21*k);ctx.fill();ctx.shadowBlur=0;ctx.globalAlpha=1;ctx.fillStyle=ink;ctx.fillText(t1,lx,y+8*k);});
+  {const [x,y]=xy(st.ll),c=col(s.di);
+    if(s.k==='stay'){const r=(24+10*Math.sin(Math.min(1,st.f*2)*Math.PI))*k;ctx.fillStyle=c;ctx.globalAlpha=.2;ctx.beginPath();ctx.arc(x,y,r+8*k,0,7);ctx.fill();ctx.globalAlpha=1;}
+    ctx.shadowColor='rgba(0,0,0,.3)';ctx.shadowBlur=12*k;ctx.fillStyle=c;ctx.strokeStyle='#fff';ctx.lineWidth=6*k;ctx.beginPath();ctx.arc(x,y,(s.k==='go'?25:15)*k,0,7);ctx.fill();ctx.stroke();ctx.shadowBlur=0;
+    if(s.k==='go')drawIco(ctx,MODE_ICON[s.mode]||MODE_ICON.route,x-15*k,y-15*k,30*k,'#fff',2.2);}}
 async function playVideo(di){
   const cv0=document.createElement('canvas'),codec=await vidCodec(VID.W,VID.H),mime=codec?'video/mp4':PB_MIME();
   if(!mime||!codec&&!cv0.captureStream){toast(tr('这个浏览器不能录视频','This browser cannot record video'),null,null,'err');return;}
@@ -7703,7 +7751,7 @@ async function playVideo(di){
   const days=trip?[...new Set(P.segs.map(s=>s.di))]:[di],colOf=d=>POSTER_C[d%7];
   /* everything to draw, in zoom-0 pixels once */
   const Cr=L.CRS.EPSG3857,z0=p=>{const q=Cr.latLngToPoint(L.latLng(p.lat,p.lng),0);return [q.x,q.y];};
-  const marks=new Map();days.forEach(d=>realStops(T.days[d]).forEach(st=>{const p=T.places[st.place];if(p&&!marks.has(p))marks.set(p,{d,xy:z0(p),id:st.place});}));
+  const markArr=pbMarks(days);
   /* the header, drawn once */
   const head=document.createElement('canvas');head.width=W;head.height=MY;const h=head.getContext('2d');
   h.fillStyle='#F6F5F0';h.fillRect(0,0,W,MY);
@@ -7716,27 +7764,7 @@ async function playVideo(di){
     ctx.save();rr(ctx,MX,MY,MW,MH,R);ctx.clip();ctx.fillStyle='#E9E8E1';ctx.fillRect(MX,MY,MW,MH);
     vidDrawTiles(ctx,v,cache);if(baseMode!=='sat'){ctx.fillStyle='rgba(255,255,255,.18)';ctx.fillRect(MX,MY,MW,MH);}
     {const dk=vidDusk(st.clock);if(dk>0){ctx.fillStyle=`rgba(14,30,72,${(.2*dk).toFixed(3)})`;ctx.fillRect(MX,MY,MW,MH);}}
-    ctx.lineCap='round';ctx.lineJoin='round';
-    const path=pts=>{ctx.beginPath();pts.forEach((p,k)=>k?ctx.lineTo(...p):ctx.moveTo(...p));};
-    /* the routes, quiet; the way already gone, bold in the day's colour */
-    /* only the way already travelled; the routes ahead are not given away (the outro shows the whole trail anyway) */
-    {const runs=playRuns(P,st);runs.forEach((pts,d)=>{const q=pts.map(spl);if(q.length<2)return;ctx.strokeStyle='#fff';ctx.lineWidth=12;path(q);ctx.stroke();ctx.strokeStyle=colOf(d);ctx.lineWidth=7;path(q);ctx.stroke();});}
-    /* the places: small marks; the two ends of the leg under way named */
-    const named=new Set(s.k==='go'?[s.from,s.to]:[s.id]);
-    const seen=playSeen(P,st.n);
-    marks.forEach(m=>{const [x,y]=sp(m.xy);if(x<MX-30||x>MX+MW+30||y<MY-30||y>MY+MH+30)return;const c=colOf(m.d);
-      /* not reached yet: a faint small dot */
-      if(!seen.has(m.id)){ctx.globalAlpha=.5;ctx.fillStyle='#fff';ctx.strokeStyle=c;ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(x,y,5.5,0,7);ctx.fill();ctx.stroke();ctx.globalAlpha=1;return;}
-      ctx.lineWidth=3.5;if(T.places[m.id]&&T.places[m.id].kind==='hotel'){ctx.fillStyle='#fff';ctx.strokeStyle=POSTER_INK;rr(ctx,x-10,y-10,20,20,6);ctx.fill();ctx.stroke();}
-      else{ctx.fillStyle='#fff';ctx.strokeStyle=c;ctx.beginPath();ctx.arc(x,y,9,0,7);ctx.fill();ctx.stroke();ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,4,0,7);ctx.fill();}});
-    ctx.font=pfont(600,24);
-    named.forEach(id=>{const p=T.places[id];if(!p)return;const [x,y]=spl(p),t1=fitText(ctx,p.name,MW*.42),tw=ctx.measureText(t1).width,left=x+tw+56>MX+MW,lx=left?x-26-tw:x+26;
-      ctx.fillStyle='rgba(255,255,255,.95)';ctx.shadowColor='rgba(0,0,0,.16)';ctx.shadowBlur=10;rr(ctx,lx-12,y-21,tw+24,42,21);ctx.fill();ctx.shadowBlur=0;ctx.fillStyle=POSTER_INK;ctx.fillText(t1,lx,y+8);});
-    /* the dot */
-    {const [x,y]=spl(st.ll);
-      if(s.k==='stay'){const r=24+10*Math.sin(Math.min(1,st.f*2)*Math.PI);ctx.fillStyle=col;ctx.globalAlpha=.2;ctx.beginPath();ctx.arc(x,y,r+8,0,7);ctx.fill();ctx.globalAlpha=1;}
-      ctx.shadowColor='rgba(0,0,0,.3)';ctx.shadowBlur=12;ctx.fillStyle=col;ctx.strokeStyle='#fff';ctx.lineWidth=6;ctx.beginPath();ctx.arc(x,y,s.k==='go'?25:15,0,7);ctx.fill();ctx.stroke();ctx.shadowBlur=0;
-      if(s.k==='go')drawIco(ctx,MODE_ICON[s.mode]||MODE_ICON.route,x-15,y-15,30,'#fff',2.2);}
+    pbScene(ctx,{P,st,xy:spl,k:1,col:colOf,marks:markArr,box:[MX,MY,MX+MW,MY+MH],bg:'#fff',ink:POSTER_INK,lw:MW*.42});
     /* what is happening, at the foot of the map */
     {const c=playCap(P,st),hd=trip?`${dayName(T.days[s.di],s.di)} · ${c.head}`:c.head;ctx.font=pfont(700,34);const t1=fitText(ctx,hd,MW-120);ctx.font=pfont(500,26);const t2=fitText(ctx,c.sub,MW-120);
       ctx.font=pfont(700,34);const pw=Math.max(ctx.measureText(t1).width,(ctx.font=pfont(500,26),ctx.measureText(t2).width))+56,ph=t2?104:72,px=MX+24,py=MY+MH-ph-24;
