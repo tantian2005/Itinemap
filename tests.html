@@ -263,7 +263,13 @@ async function run(W){
     eq(W.travelMin(D,0).min,29,'推算用查到的 29 分钟（含步行）');
     W.fetch=async()=>({ok:true,json:async()=>({itineraries:[]})});const was=S.leg;ok(!(await W.transitLookup(0,0,null)),'查不到时返回 false');eq(S.leg,was,'查不到时交通不变');
     W.fetch=async()=>{throw new Error('net');};ok(!(await W.transitLookup(0,0,null)),'网络出错不报错');
-    W.fetch=kf;W.legCard(doc.body,0,0);ok(doc.querySelector('.lc-menu .lc-q'),'交通卡片里有查线路的图标');W.closeMenu();I.T=keep;}
+    W.fetch=kf;W.legCard(doc.body,0,0);ok(doc.querySelector('.lc-menu .lc-q'),'交通卡片里有查线路的图标');
+    {const q=doc.querySelector('.lc-menu .lc-q'),t=doc.querySelector('.lc-menu .lc-t'),qr=q.getBoundingClientRect(),tr=t.getBoundingClientRect();
+      ok(W.getComputedStyle(q).position==='absolute'&&qr.top<tr.top+12&&qr.right>tr.right-12,'查线路图标在输入框右上角，不掉到下面',qr.top+' '+tr.top);
+      const dn=doc.querySelector('.lc-menu .tq-done');ok(dn&&/M6\.5 6\.5/.test(dn.innerHTML)&&!dn.classList.contains('ok'),'没改动时卡片的退出键是 ✕');
+      const f=doc.querySelector('.lc-menu [data-lc="legCost"]');f.value='3';f.dispatchEvent(new W.Event('input',{bubbles:true}));
+      ok(/M5\.5 12\.5/.test(dn.innerHTML)&&dn.classList.contains('ok'),'改了以后变成 ✓');}
+    W.closeMenu();I.T=keep;}
 
   group('导航带出发时间');
   {const keep=I.T,kn=W.localStorage.getItem('itinmap.navNow');W.localStorage.removeItem('itinmap.navNow');
@@ -821,6 +827,15 @@ async function run(W){
     eq(W.growBox({w:-2,e:2,n:2,s:-2},5),{w:-10,e:10,n:10,s:-10},'放大 5 倍');
     eq(W.growBox({w:-10,e:10,n:10,s:-10},25),null,'太大就不再限定范围');
     I.map.setView([48.86,2.35],13);const v=W.visBox();ok(v.w<v.e&&v.s<v.n,'可见范围是有效的框',JSON.stringify(v));}
+  {group('缩放时线条不变粗');const m=I.map;m.setView([48.86,2.35],13,{animate:false});
+    const pl=W.L.polyline([[48.85,2.32],[48.86,2.36]],{weight:2.5,dashArray:'7 7'}).addTo(m),p=pl._path,g=p.parentNode,sv=g.ownerSVGElement;
+    ok(g.classList.contains('leaflet-zoom-animated')&&!sv.classList.contains('leaflet-zoom-animated'),'缩放动画放在 <g> 上，不放在整张 <svg> 上');
+    eq(W.getComputedStyle(p).vectorEffect,'non-scaling-stroke','线宽按屏幕像素算');
+    m._moveStart(true,false);m._move(m.getCenter(),m.getZoom()+1.5);
+    ok(!/scale/.test(sv.style.transform)&&/scale\(2\.8/.test(g.style.transform),'缩放中只缩放 <g>',sv.style.transform+' | '+g.style.transform);
+    const r=p.getBoundingClientRect(),mr=m.getContainer().getBoundingClientRect(),q=m.latLngToContainerPoint([48.86,2.36]);
+    if(mr.width)ok(Math.abs(r.right-mr.left-q.x)<2,'缩放中线和地图对得上',r.right-mr.left+' vs '+q.x);
+    try{m._moveEnd(true);}catch(e){}ok(!g.style.transform,'缩放结束后清掉临时缩放');pl.remove();}
   {const keep=W.fetch,seen=[];let open=0,most=0,slowPh=false;
     const c=I.map.getCenter(),tag=Date.now();
     const feat=(name,dlat)=>({type:'Feature',geometry:{type:'Point',coordinates:[c.lng,c.lat+dlat]},properties:{name,osm_type:'N',osm_id:Math.round(1e6+dlat*1e4)}});
@@ -1262,7 +1277,11 @@ async function run(W){
       {const far={lat:45.76,lng:4.84},info={dk:W.km(I.T.places.h,far),items:[{text:'自驾',mode:'car'}],long:true},lw=W.legLine(I.T.places.h,far,info,.2);
         ok(lw.walk&&lw.pf==='car','几百公里的自驾也走公路');
         ok(!W.legLine(I.T.places.h,far,{...info,items:[{text:'',mode:'walk'}]},.2).walk,'长距离不算步行');
-        ok(!W.legLine(I.T.places.h,I.T.places.b,{dk:2.6,items:[{text:'',mode:'bus'}],long:false},.16).walk,'公交仍是弧线');}
+        ok(!W.legLine(I.T.places.h,I.T.places.b,{dk:2.6,items:[{text:'',mode:'bus'}],long:false},.16).walk,'公交仍是弧线');
+        {const bus={...info,items:[{text:'FlixBus 大巴',mode:'bus'}]},lb=W.legLine(I.T.places.h,far,bus,.2);
+          ok(lb.walk&&lb.pf==='car','长途大巴也沿公路');
+          const near={lat:49.009,lng:2.547};ok(W.legLine(I.T.places.h,near,{...bus,dk:W.km(I.T.places.h,near),long:false},.16).pf==='car','机场大巴（二十多公里）也走公路');
+          const city={lat:48.92,lng:2.40};ok(!W.legLine(I.T.places.h,city,{...bus,dk:W.km(I.T.places.h,city),long:false},.16).walk,'市内公交（二十公里内）仍是弧线');}}
       const m=W.playState(P,w.ms+w.dur/2);ok(Math.abs(m.ll.distanceTo(W.L.latLng(48.86,2.34))-m.ll.distanceTo(W.L.latLng(48.861,2.342)))<60,'点按路程匀速走，一半时在路线中间附近');
       ok(W.playPlan(0).segs[1].real,'存在本地，下次直接用');
       ok(Object.keys(JSON.parse(W.localStorage.getItem('itinmap.walk')||'{}')).length>0,'路线存在 itinmap.walk');
@@ -1329,6 +1348,10 @@ async function run(W){
       const top=[];for(let i=0;i<u.length;i+=sz(i))top.push(tag(i));eq(top.join(),'ftyp,mdat,moov','MP4 的三段结构');
       eq(sz(sz(0)),8+11,'mdat 装着所有帧');}
     {const cx=doc.createElement('canvas').getContext('2d');cx.font='700 60px sans-serif';eq(W.vidTabText(cx,'11:11',500,100),W.vidTabText(cx,'08:00',500,100),'视频里的时间数字等宽，走动时不跳');}
+    /* a real walking path that arrives while replaying redraws the faint routes ahead too, not only the dot's trail */
+    {const of=W.walkFetch,orf=W.renderMap;let n=0;W.walkFetch=(p,q)=>Promise.resolve([W.L.latLng(p.lat,p.lng),W.L.latLng((p.lat+q.lat)/2+.001,(p.lng+q.lng)/2),W.L.latLng(q.lat,q.lng)]);
+      W.renderMap=function(){n++;return orf.apply(this,arguments);};const ws=W.playP.segs.filter(s=>s.walk);ws.forEach(s=>{s.real=false;});const need=ws.length;W.playWalksLive(W.playP);await new Promise(r=>setTimeout(r,450));
+      W.walkFetch=of;W.renderMap=orf;ok(need>0,'这一天有要取真实路线的步行段');ok(n>0,'回放中拿到真实步行路线后，还没走的路线也重画');}
     /* desktop: the history panel, the bar and the clock do not cover each other */
     if(!W.matchMedia('(max-width:600px)').matches){W.histOpen();W.pbPlace();const R=el=>el.getBoundingClientRect(),hit=(a,b)=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top;
       const h=R($d('hist')),b=R($d('playHint')),c=R($d('playClk'));ok(!hit(h,b)&&!hit(h,c)&&!hit(b,c),'历史面板、回放条和时钟互不遮挡');W.histClose();W.pbPlace();}
