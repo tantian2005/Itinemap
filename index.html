@@ -7169,7 +7169,7 @@ function pbNight(m){const x=((m%1440)+1440)%1440;return x<360||x>=1140;}
    minute hands on thin stems (they glow at night), and a fine red sweep hand that runs with the replay. */
 function pbFace(){const P=(r,a)=>[60+Math.sin(a)*r,60-Math.cos(a)*r].map(v=>v.toFixed(2)).join(' ');let tk='',tq='',ix='';
   for(let k=0;k<60;k++){const a=k*Math.PI/30;if(k%5)tk+=`M${P(53,a)}L${P(50.6,a)}`;else tq+=`M${P(53,a)}L${P(49.4,a)}`;}
-  for(let k=0;k<12;k++){const q=k%3===0,len=k===0?12:q?9.5:7.5;ix+=`<rect x="${60-(q?1:.9)}" y="${12.5}" width="${q?2:1.8}" height="${len}" rx="${q?1:.9}" transform="rotate(${k*30} 60 60)"/>`;}
+  for(let k=0;k<12;k++){const q=k%3===0,len=k===0?12:q?9.5:7.5;ix+=`<rect x="${60-(q?.65:.55)}" y="${12.5}" width="${q?1.3:1.1}" height="${len}" rx="${q?.65:.55}" transform="rotate(${k*30} 60 60)"/>`;}
   const hand=(cls,stem,tip,w)=>`<g class="k${cls}"><rect class="kst" x="59.2" y="${60-stem}" width="1.6" height="${stem+5}" rx=".8"/><rect class="kcp" x="${60-w/2}" y="${tip}" width="${w}" height="${60-stem-tip+w/2}" rx="${w/2}"/></g>`;
   return `<svg viewBox="0 0 120 120" aria-hidden="true"><defs>
 <linearGradient id="pbCase" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3A3F47"/><stop offset="1" stop-color="#16191E"/></linearGradient>
@@ -7455,7 +7455,7 @@ function pbDrawClock(ctx,cx,cy,r,m,date,sd){const nt=pbNight(m),a=pbHands(m),k=r
   {const g=ctx.createRadialGradient(cx,cy-r*.12,0,cx,cy-r*.12,r*.84);(nt?[[0,'#1A2230'],[1,'#11161F']]:[[0,'#FFFFFF'],[1,'#EEF1F5']]).forEach(([o,c])=>g.addColorStop(o,c));disc(55.4,g);}
   const at=(rr,t)=>[cx+Math.sin(t)*rr*k,cy-Math.cos(t)*rr*k];ctx.lineCap='round';
   for(let i=0;i<60;i++){const t=i*Math.PI/30,q=i%5===0;ctx.strokeStyle=nt?(q?'#5B6880':'#3C475B'):(q?'#8E97A5':'#CDD2DA');ctx.lineWidth=(q?1.2:.8)*k;ctx.beginPath();ctx.moveTo(...at(53,t));ctx.lineTo(...at(q?49.4:50.6,t));ctx.stroke();}
-  for(let i=0;i<12;i++){const q=i%3===0,w=q?2:1.8,len=i===0?12:q?9.5:7.5;ctx.save();ctx.translate(cx,cy);ctx.rotate(i*Math.PI/6);ctx.fillStyle=nt?'#E6EBF2':'#28303D';rr(ctx,-w/2*k,-47.5*k,w*k,len*k,w/2*k);ctx.fill();ctx.restore();}
+  for(let i=0;i<12;i++){const q=i%3===0,w=q?1.3:1.1,len=i===0?12:q?9.5:7.5;ctx.save();ctx.translate(cx,cy);ctx.rotate(i*Math.PI/6);ctx.fillStyle=nt?'#E6EBF2':'#28303D';rr(ctx,-w/2*k,-47.5*k,w*k,len*k,w/2*k);ctx.fill();ctx.restore();}
   if(date){ctx.fillStyle=nt?'#7F8CA3':'#8E97A5';ctx.font=pfont(600,8*k);ctx.textAlign='center';ctx.fillText(date,cx,cy+24.5*k);ctx.textAlign='left';}
   const hand=(deg,stem,tip,w)=>{ctx.save();ctx.translate(cx,cy);ctx.rotate(deg*Math.PI/180);ctx.shadowColor='rgba(0,0,0,.3)';ctx.shadowBlur=1*k;ctx.shadowOffsetY=1.2*k;
     ctx.fillStyle=ink;rr(ctx,-.8*k,-stem*k,1.6*k,(stem+5)*k,.8*k);ctx.fill();
