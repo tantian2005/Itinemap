@@ -4295,9 +4295,22 @@ function legCard(a,di,i){
 const ICON_TQ='<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/><path d="M8 12.5v-3.5a1.5 1.5 0 0 1 1.5-1.5h2a1.5 1.5 0 0 1 1.5 1.5v3.5M8 11h5"/></svg>';
 const TQ_API='https://api.transitous.org/api/v5/plan',TQ_SRC='<a href="https://transitous.org/sources/" target="_blank" rel="noopener">Transitous</a>';
 const TQ_MODE={WALK:'walk',BUS:'bus',COACH:'bus',TRAM:'tram',CABLE_CAR:'tram',FUNICULAR:'tram',AERIAL_LIFT:'tram',SUBWAY:'subway',METRO:'subway',FERRY:'boat',RAIL:'train',REGIONAL_RAIL:'train',REGIONAL_FAST_RAIL:'train',SUBURBAN:'train',LONG_DISTANCE:'train',NIGHT_RAIL:'train',HIGHSPEED_RAIL:'hsr',AIRPLANE:'flight'};
+/* a place's UTC offset in minutes at a moment: the time zone of the common travel regions (summer time included),
+   else the longitude's hour. Paris by longitude alone is UTC+0, Tokyo rounded up UTC+10. [west, south, east, north, zone] */
+const TZ_BOX=[[-10.7,49.8,1.8,61,'Europe/London'],[-9.6,36.9,-6.2,42.2,'Europe/Lisbon'],[-18.2,27.5,-13.3,29.5,'Atlantic/Canary'],
+  [25.6,35.8,44.9,42.2,'Europe/Istanbul'],[19.3,34.7,28.3,41.8,'Europe/Athens'],[24,41.2,32,70.5,'Europe/Helsinki'],[-9.4,35.5,24,71.5,'Europe/Paris'],
+  [-13.2,27.6,-1,36,'Africa/Casablanca'],[24.7,22,36.9,31.7,'Africa/Cairo'],[51,22.6,56.4,26.1,'Asia/Dubai'],
+  [124.5,33,131,38.7,'Asia/Seoul'],[128.5,24,142,41.6,'Asia/Tokyo'],[139,41,146,45.6,'Asia/Tokyo'],[97,5,108.5,23.4,'Asia/Bangkok'],
+  [73,18,135,54,'Asia/Shanghai'],[-161,18,-154,23,'Pacific/Honolulu'],[-85,24,-66,48,'America/New_York'],[-102,25,-85,49.5,'America/Chicago'],
+  [-114,31,-102,49.5,'America/Denver'],[-125,32,-114,49.5,'America/Los_Angeles']];
+function tzOff(p,at=new Date()){
+  const z=TZ_BOX.find(b=>p.lng>=b[0]&&p.lat>=b[1]&&p.lng<=b[2]&&p.lat<=b[3]);
+  if(z)try{const s=new Intl.DateTimeFormat('en-US',{timeZone:z[4],timeZoneName:'longOffset'}).formatToParts(at).find(x=>x.type==='timeZoneName').value,
+    m=s.match(/^GMT(?:([+-])(\d{1,2})(?::(\d{2}))?)?$/);if(m)return m[1]?(m[1]==='-'?-1:1)*(+m[2]*60+ +(m[3]||0)):0;}catch(e){}
+  return Math.round(p.lng/15)*60;}
 /* when to ask for: the trip day's weekday in the next 7 days, at the leg's departure (else 09:00), in UTC from the longitude */
 function tqWhen(D,S,p){const w=dayWeekday(D),hm0=mins(S.end)??mins(S.time)??9*60,n=new Date();let k=1;if(w!=null)while((n.getDay()+k)%7!==w)k++;
-  const x=new Date(Date.UTC(n.getUTCFullYear(),n.getUTCMonth(),n.getUTCDate()+k,0,0)),off=Math.ceil(p.lng/15)*60;x.setUTCMinutes(hm0-off);return x.toISOString().replace(/\.\d+Z$/,'Z');}
+  const x=new Date(Date.UTC(n.getUTCFullYear(),n.getUTCMonth(),n.getUTCDate()+k,0,0)),off=tzOff(p,new Date(x.getTime()+hm0*6e4));x.setUTCMinutes(hm0-off);return x.toISOString().replace(/\.\d+Z$/,'Z');}
 /* the parts of an itinerary as leg text: the wait before a ride counts in that ride; short walks are left out */
 function tqText(it){const L=it.legs||[],out=[];let prev=Date.parse(it.startTime);
   for(const l of L){const m=TQ_MODE[l.mode]||'route',end=Date.parse(l.endTime),mn=Math.max(1,Math.round(((m==='walk'?Date.parse(l.endTime)-Date.parse(l.startTime):end-prev))/60000));prev=end;
@@ -5385,7 +5398,7 @@ function ptHints(info){const t=info.items.map(x=>x.text||'').join(' ').replace(/
 function ptPf(m,info){if(!labPt()||!PT_REL[m])return '';const h=ptHints(info);return 'pt-'+m+(h.length?'-'+h.join('.'):'');}
 function ptWhen(p,now=new Date()){let k=6;while((now.getUTCDay()+k)%7!==2)k++;const x=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate()+k,10));
   while(x.getUTCMonth()===11&&x.getUTCDate()>=22||x.getUTCMonth()===0&&x.getUTCDate()<=2)x.setUTCDate(x.getUTCDate()+7);
-  x.setUTCMinutes(-Math.round(p.lng/15)*60);return x.toISOString().replace(/\.\d+Z$/,'Z');}
+  x.setUTCMinutes(-tzOff(p,x));return x.toISOString().replace(/\.\d+Z$/,'Z');}
 /* Google's encoded polyline, 6 decimals in Transitous */
 function ptDec(s,pr=6){const f=10**pr,out=[];let i=0,la=0,lo=0;
   while(i<s.length){for(let k=0;k<2;k++){let sh=0,r=0,b;do{b=s.charCodeAt(i++)-63;r|=(b&31)<<sh;sh+=5;}while(b>=32&&i<s.length);const d=r&1?~(r>>1):r>>1;if(k)lo+=d;else la+=d;}
@@ -9070,7 +9083,7 @@ document.addEventListener('langchange',()=>renderSettings());
 
 /* ================= start ================= */
 /* for tests.html: the state that lives in let/const */
-window.__itinera={mins,get pv(){return pv;},LAB_PT,ptPick,ptDec,ptWhen,ptPf,ptHints,isPt,legRoute,vecOK,vecKey,IDB,WALK_IDB,walkLoad,walkSave,isMeal,cnTileOn,shareName,realStops,catOf,get undoStack(){return undoStack;},get redoStack(){return redoStack;},get issOpen(){return issOpen;},get saveIssue(){return saveIssue;},get map(){initMap();return map;},get T(){return T;},set T(v){T=v;},get store(){return store;},set store(v){store=v;},get issues(){return issues;},get flags(){return flags;},get SAMPLES(){return SAMPLES;},MODE_KEYS,MODE_ICON,MODE_EMOJI,modeName,KINDS,get activeDay(){return activeDay;},isBackup:x=>isBackup(x),untouchedBlank:t=>untouchedBlank(t),defaultAddDay:(...a)=>defaultAddDay(...a),timeProblems:d=>timeProblems(d),shiftDay:(d,m)=>shiftDay(d,m),swapDays:(...a)=>swapDays(...a),insertDayAfter:(...a)=>insertDayAfter(...a),sortByTime:a=>sortByTime(a),removeDay:(...a)=>removeDay(...a),nextDay:d=>nextDay(d),fillDates:(a,b)=>fillDates(a,b),autoRange:d=>autoRange(d),tripPlaceName:t=>tripPlaceName(t),grip:(...a)=>grip(...a),optimizeOrder:(a,b)=>optimizeOrder(a,b),routeKm:(a,b)=>routeKm(a,b),packTrip:t=>packTrip(t),unpackTrip:c=>unpackTrip(c),ownMatches:q=>ownMatches(q),exportObj:t=>exportObj(t)};
+window.__itinera={mins,tzOff,get pv(){return pv;},LAB_PT,ptPick,ptDec,ptWhen,ptPf,ptHints,isPt,legRoute,vecOK,vecKey,IDB,WALK_IDB,walkLoad,walkSave,isMeal,cnTileOn,shareName,realStops,catOf,get undoStack(){return undoStack;},get redoStack(){return redoStack;},get issOpen(){return issOpen;},get saveIssue(){return saveIssue;},get map(){initMap();return map;},get T(){return T;},set T(v){T=v;},get store(){return store;},set store(v){store=v;},get issues(){return issues;},get flags(){return flags;},get SAMPLES(){return SAMPLES;},MODE_KEYS,MODE_ICON,MODE_EMOJI,modeName,KINDS,get activeDay(){return activeDay;},isBackup:x=>isBackup(x),untouchedBlank:t=>untouchedBlank(t),defaultAddDay:(...a)=>defaultAddDay(...a),timeProblems:d=>timeProblems(d),shiftDay:(d,m)=>shiftDay(d,m),swapDays:(...a)=>swapDays(...a),insertDayAfter:(...a)=>insertDayAfter(...a),sortByTime:a=>sortByTime(a),removeDay:(...a)=>removeDay(...a),nextDay:d=>nextDay(d),fillDates:(a,b)=>fillDates(a,b),autoRange:d=>autoRange(d),tripPlaceName:t=>tripPlaceName(t),grip:(...a)=>grip(...a),optimizeOrder:(a,b)=>optimizeOrder(a,b),routeKm:(a,b)=>routeKm(a,b),packTrip:t=>packTrip(t),unpackTrip:c=>unpackTrip(c),ownMatches:q=>ownMatches(q),exportObj:t=>exportObj(t)};
 loadStore();keepStorage();walkLoad();applyI18n();renderTrips();$('#ver').textContent=VERSION;setHomeTab(store.trips.length?'gallery':'import');applyTheme();openSharedLink();
 /* phones: typing in the sheet opens it fully so the keyboard does not cover the field */
 $('#side').addEventListener('focusin',e=>{
