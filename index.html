@@ -7726,6 +7726,10 @@ $('#vbusy').addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagatio
    until reached), the two ends of the leg under way named, and the dot with its means of transport.
    o: P, st, xy(latlng)→[x,y], k (size factor), col(day), marks, box [x0,y0,x1,y1] to draw in, bg (casing, labels), ink, lw (longest label) */
 function pbMarks(days){const seen=new Set(),out=[];days.forEach(d=>realStops(T.days[d]).forEach(st=>{const p=T.places[st.place];if(p&&!seen.has(st.place)){seen.add(st.place);out.push({d,id:st.place,ll:p});}}));return out;}
+/* the place names shown: the two ends of the leg under way, or the place being visited; also gives the boxes they take */
+function pbLabels(ctx,o){const {k,xy}=o,s=o.st.s,X1=o.box[2],out=[];ctx.font=pfont(600,Math.round(24*k));
+  new Set(s.k==='go'?[s.from,s.to]:[s.id]).forEach(id=>{const p=T.places[id];if(!p)return;const [x,y]=xy(p),t1=fitText(ctx,p.name,o.lw),tw=ctx.measureText(t1).width,left=x+tw+56*k>X1,lx=left?x-26*k-tw:x+26*k;
+    out.push({t1,tw,lx,y,r:[lx-12*k,y-21*k,tw+24*k,42*k]});});return out;}
 function pbScene(ctx,o){const {P,st,k,xy,col,bg,ink}=o,s=st.s,[X0,Y0,X1,Y1]=o.box,m=30*k;
   ctx.lineCap='round';ctx.lineJoin='round';
   const path=q=>{ctx.beginPath();q.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));};
@@ -7735,8 +7739,7 @@ function pbScene(ctx,o){const {P,st,k,xy,col,bg,ink}=o,s=st.s,[X0,Y0,X1,Y1]=o.bo
     if(!seen.has(mk.id)){ctx.globalAlpha=.5;ctx.fillStyle=bg;ctx.strokeStyle=c;ctx.lineWidth=2.5*k;ctx.beginPath();ctx.arc(x,y,5.5*k,0,7);ctx.fill();ctx.stroke();ctx.globalAlpha=1;return;}
     ctx.lineWidth=3.5*k;if(T.places[mk.id]&&T.places[mk.id].kind==='hotel'){ctx.fillStyle=bg;ctx.strokeStyle=ink;rr(ctx,x-10*k,y-10*k,20*k,20*k,6*k);ctx.fill();ctx.stroke();}
     else{ctx.fillStyle=bg;ctx.strokeStyle=c;ctx.beginPath();ctx.arc(x,y,9*k,0,7);ctx.fill();ctx.stroke();ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,4*k,0,7);ctx.fill();}});
-  ctx.font=pfont(600,Math.round(24*k));
-  new Set(s.k==='go'?[s.from,s.to]:[s.id]).forEach(id=>{const p=T.places[id];if(!p)return;const [x,y]=xy(p),t1=fitText(ctx,p.name,o.lw),tw=ctx.measureText(t1).width,left=x+tw+56*k>X1,lx=left?x-26*k-tw:x+26*k;
+  pbLabels(ctx,o).forEach(({t1,tw,lx,y})=>{
     ctx.globalAlpha=.95;ctx.fillStyle=bg;ctx.shadowColor='rgba(0,0,0,.16)';ctx.shadowBlur=10*k;rr(ctx,lx-12*k,y-21*k,tw+24*k,42*k,21*k);ctx.fill();ctx.shadowBlur=0;ctx.globalAlpha=1;ctx.fillStyle=ink;ctx.fillText(t1,lx,y+8*k);});
   {const [x,y]=xy(st.ll),c=col(s.di);
     if(s.k==='stay'){const r=(24+10*Math.sin(Math.min(1,st.f*2)*Math.PI))*k;ctx.fillStyle=c;ctx.globalAlpha=.2;ctx.beginPath();ctx.arc(x,y,r+8*k,0,7);ctx.fill();ctx.globalAlpha=1;}
@@ -7763,13 +7766,19 @@ async function playVideo(di){
   h.fillStyle=POSTER_INK;h.font=pfont(700,46);h.fillText(fitText(h,T.title||'',W-420),MX+8,92);
   h.fillStyle=POSTER_MUT;h.font=pfont(500,29);h.fillText(fitText(h,trip?(T.dateRange||autoRange(T.days)||''):[dayName(D,di),D.title].filter(Boolean).join(' · '),W-420),MX+8,140);
   cv0.width=W;cv0.height=H;const ctx=cv0.getContext('2d');
+  const bgC=document.createElement('canvas');bgC.width=W;bgC.height=H;const bgX=bgC.getContext('2d');let bgK=null;const vidFull=!!window.__vidFull;
   const frame=t=>{const at=vidAt(C,t),v=at.v,st=playState(P,Math.min(P.total,at.ms)),s=st.s,col=colOf(s.di),sc=2**v.z,ox=v.cx*sc-MW/2,oy=v.cy*sc-MH/2;
     const sp=xy=>[MX+xy[0]*sc-ox,MY+xy[1]*sc-oy],spl=ll=>sp(z0(ll));
-    ctx.fillStyle='#F6F5F0';ctx.fillRect(0,0,W,H);ctx.drawImage(head,0,0);
-    ctx.save();rr(ctx,MX,MY,MW,MH,R);ctx.clip();ctx.fillStyle='#E9E8E1';ctx.fillRect(MX,MY,MW,MH);
-    vidDrawTiles(ctx,v,cache);if(baseMode!=='sat'){ctx.fillStyle='rgba(255,255,255,.18)';ctx.fillRect(MX,MY,MW,MH);}
-    {const dk=vidDusk(st.clock);if(dk>0){ctx.fillStyle=`rgba(14,30,72,${(.2*dk).toFixed(3)})`;ctx.fillRect(MX,MY,MW,MH);}}
-    pbScene(ctx,{P,st,xy:spl,k:1,col:colOf,marks:markArr,box:[MX,MY,MX+MW,MY+MH],bg:'#fff',ink:POSTER_INK,lw:MW*.42});
+    /* the page, the header and the map tiles: the same for every frame while the camera holds still (most of the video),
+       so they are drawn once into bgC and copied; only what moves is drawn on top */
+    const key=v.cx+','+v.cy+','+v.z+','+cache.size,base=c=>{c.fillStyle='#F6F5F0';c.fillRect(0,0,W,H);c.drawImage(head,0,0);
+      c.save();rr(c,MX,MY,MW,MH,R);c.clip();c.fillStyle='#E9E8E1';c.fillRect(MX,MY,MW,MH);
+      vidDrawTiles(c,v,cache);if(baseMode!=='sat'){c.fillStyle='rgba(255,255,255,.18)';c.fillRect(MX,MY,MW,MH);}c.restore();};
+    const dk=vidDusk(st.clock),so={P,st,xy:spl,k:1,col:colOf,marks:markArr,box:[MX,MY,MX+MW,MY+MH],bg:'#fff',ink:POSTER_INK,lw:MW*.42};
+    if(key===bgK&&!vidFull){if(bgC.k!==key){base(bgX);bgC.k=key;}ctx.drawImage(bgC,0,0);}else base(ctx);bgK=key;
+    ctx.save();rr(ctx,MX,MY,MW,MH,R);ctx.clip();
+    if(dk>0){ctx.fillStyle=`rgba(14,30,72,${(.2*dk).toFixed(3)})`;ctx.fillRect(MX,MY,MW,MH);}
+    pbScene(ctx,so);
     /* what is happening, at the foot of the map */
     {const c=playCap(P,st),hd=trip?`${dayName(T.days[s.di],s.di)} · ${c.head}`:c.head;ctx.font=pfont(700,34);const t1=fitText(ctx,hd,MW-120);ctx.font=pfont(500,26);const t2=fitText(ctx,c.sub,MW-120);
       ctx.font=pfont(700,34);const pw=Math.max(ctx.measureText(t1).width,(ctx.font=pfont(500,26),ctx.measureText(t2).width))+56,ph=t2?104:72,px=MX+24,py=MY+MH-ph-24;
