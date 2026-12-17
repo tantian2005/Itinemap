@@ -13,7 +13,7 @@ import ast, io, os, re, subprocess, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 HAN = re.compile(r'[㐀-鿿]')
 # Raw values still in the CSS from before the design tokens. New CSS uses the tokens, so these may only go down.
-RATCHET = {'raw transition/animation durations': 78, 'gradients': 29, 'inset box-shadows': 21}
+RATCHET = {'raw transition/animation durations': 77, 'gradients': 29, 'inset box-shadows': 21}
 # Root instructions for agents. Anything a check can catch belongs in a check, not here.
 AGENT_DOCS_MAX = {'AGENTS.md': 1024}
 
@@ -70,6 +70,19 @@ def check_text(html):
         if HAN.search(m.group(2)): errors.append(f'English UI text has Chinese in it: {m.group(0)[:90]}')
     if re.search(r'type=["\']?time\b', html):
         errors.append('<input type="time"> found: times are 24-hour text fields (T24) with the tpkOpen picker on touch')
+
+
+def check_js(html):
+    # a second top-level declaration silently replaces the first everywhere, also for callers written for the first
+    js = '\n'.join(re.findall(r'<script>(.*?)</script>', html, re.S))
+    seen = {}
+    for m in re.finditer(r'^(?:async\s+)?function\s*\*?\s*([A-Za-z_$][\w$]*)\s*\(', js, re.M):
+        n = m.group(1)
+        if n in seen:
+            errors.append(f'JS function {n} is declared twice (script lines {seen[n]} and {js[:m.start()].count(chr(10)) + 1}): '
+                          'the later one replaces the earlier for every caller; rename one')
+        else:
+            seen[n] = js[:m.start()].count('\n') + 1
 
 
 def check_files():
@@ -136,7 +149,7 @@ def check_since(base):
 
 def main():
     html = read('index.html')
-    check_css(html); check_text(html); check_files()
+    check_css(html); check_text(html); check_js(html); check_files()
     base = sys.argv[sys.argv.index('--base') + 1] if '--base' in sys.argv else None
     if not base:  # default: what this branch adds on top of origin/main
         r = subprocess.run(['git', 'merge-base', 'HEAD', 'origin/main'], cwd=ROOT, capture_output=True, text=True)
