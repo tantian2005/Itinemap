@@ -1132,7 +1132,10 @@ li.stop.fresh .st-node i{animation:ring .9s ease-out 2}
 @media (max-width:600px){.ring-hint{max-width:calc(100% - 24px)}.rg-seg .rg{min-width:30px;padding:0 6px}}
 /* measure and where to stay */
 /* replaying: only the way already travelled is drawn (the trail); the routes ahead and their arrows are hidden */
-#map.playing path.rt,#map.playing path.rt-case,#map.playing .rt-arw{display:none}
+/* replaying: the map shows the replay as the video draws it (canvas .pb-cv); the usual routes, stops and labels step aside */
+.pb-probe{pointer-events:none}
+#map.playing .leaflet-overlay-pane svg,#map.playing .leaflet-tooltip-pane,#map.playing .rt-arw,#map.playing .mk-st,#map.playing .pb-w{display:none}
+.pb-cv{position:absolute;inset:0;width:100%;height:100%;z-index:450;pointer-events:none}
 #map .pb-ahead .mk{opacity:.45;scale:.6;transition:opacity var(--dur-2) var(--ease-out),scale var(--dur-2) var(--ease-out)}
 #map .pb-ahead .mk *{box-shadow:none}
 .pb-trail{stroke-width:6;stroke-linecap:round;stroke-linejoin:round;fill:none;opacity:.95;filter:drop-shadow(0 0 2px var(--panel))}
@@ -5138,13 +5141,24 @@ document.addEventListener('langchange',()=>{const m=tileLayer&&tileLayer.getMapl
 /* ---- download the trip's map for offline use ---- */
 const tileX=(lng,z)=>Math.floor((lng+180)/360*2**z),tileY=(lat,z)=>{const r=lat*Math.PI/180;return Math.floor((1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*2**z);};
 /* the places of the trip in areas (100 km apart = another area), each with the days it is visited, in trip order */
-function vecAreas(t=T){const pts=[];t.days.forEach((d,di)=>realStops(d).forEach(s=>{const p=t.places[s.place];if(p&&isFinite(p.lat)&&isFinite(p.lng))pts.push({lat:+p.lat,lng:+p.lng,di});}));
+/* street detail (zoom 13–14, most of the data) is kept only near the places and along the short legs between them;
+   the rest of the area comes at zoom 5–12 */
+function vecAreas(t=T){const pts=[];t.days.forEach((d,di)=>{let q=null;realStops(d).forEach(s=>{const p=t.places[s.place];if(!p||!isFinite(p.lat)||!isFinite(p.lng))return;
+    const c={lat:+p.lat,lng:+p.lng,di};if(q){const k=km(q,c);if(k<8)for(let i=1,n=Math.floor(k/.6);i<=n;i++)pts.push({lat:q.lat+(c.lat-q.lat)*i/(n+1),lng:q.lng+(c.lng-q.lng)*i/(n+1),di,way:1});}
+    pts.push(c);q=c;});});
   return posterGroups(pts).map(g=>{const la=g.map(p=>p.lat),ln=g.map(p=>p.lng),ds=[...new Set(g.map(p=>p.di))].sort((a,b)=>a-b);
     const pad=Math.max(.03,(Math.max(...la)-Math.min(...la))*.15),padx=pad/Math.max(.2,Math.cos(Math.min(...la.map(Math.abs))*Math.PI/180));
-    return {s:Math.min(...la)-pad,n:Math.max(...la)+pad,w:Math.min(...ln)-padx,e:Math.max(...ln)+padx,days:ds,key:ds.join(',')+'@'+la.reduce((a,b)=>a+b,0).toFixed(2)};}).sort((a,b)=>a.days[0]-b.days[0]);}
+    const own=g.filter(p=>!p.way);
+    return {s:Math.min(...la)-pad,n:Math.max(...la)+pad,w:Math.min(...ln)-padx,e:Math.max(...ln)+padx,days:ds,pts:g.map(p=>({lat:p.lat,lng:p.lng,r:p.way?.6:1.2})),
+      key:ds.join(',')+'@'+own.reduce((a,b)=>a+b.lat,0).toFixed(2)};}).sort((a,b)=>a.days[0]-b.days[0]);}
 /* the tiles of an area from zoom 5 (the region) to 14 (streets; the map draws closer zooms from these) */
-function vecTilesOf(a,z0=5,z1=14){const out=[];for(let z=z0;z<=z1;z++){const n=2**z,x0=tileX(a.w,z),x1=tileX(a.e,z),y0=Math.max(0,tileY(a.n,z)),y1=Math.min(n-1,tileY(a.s,z));
-  for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++)out.push([z,(x%n+n)%n,y]);}return out;}
+function vecTilesOf(a,z0=5,z1=14){const out=[];
+  const box=(z,s,n_,w,e,seen)=>{const n=2**z,x0=tileX(w,z),x1=tileX(e,z),y0=Math.max(0,tileY(n_,z)),y1=Math.min(n-1,tileY(s,z));
+    for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++){const k=(x%n+n)%n+'/'+y;if(seen){if(seen.has(k))continue;seen.add(k);}out.push([z,(x%n+n)%n,y]);}};
+  for(let z=z0;z<=z1;z++){
+    if(z<=12||!a.pts)box(z,a.s,a.n,a.w,a.e);
+    else{const seen=new Set();a.pts.forEach(p=>{const r=p.r*(z===13?2:1)/111,rx=r/Math.max(.2,Math.cos(p.lat*Math.PI/180));box(z,p.lat-r,p.lat+r,p.lng-rx,p.lng+rx,seen);});}}
+  return out;}
 /* downloads, each within OpenFreeMap's limit: areas packed in trip order up to 3000 tiles (a bigger area is cut at zoom 13) */
 function vecPlan(t=T){const out=[];let cur=null;
   for(const a of vecAreas(t)){let ts=vecTilesOf(a);if(ts.length>3000)ts=vecTilesOf(a,5,13);if(ts.length>3000)ts=ts.slice(0,3000);
@@ -5210,7 +5224,7 @@ function setTiles(){
     /* no tile at all after 8 s: the source is unreachable or very slow from here, so try the next one */
     clearTimeout(setTiles.t);setTiles.t=setTimeout(next,8000);
   }
-  setTimeout(drop,3000);if(old&&map.hasLayer(old))old.bringToBack();
+  setTimeout(drop,3000);if(old&&old.bringToBack&&map.hasLayer(old))old.bringToBack();
   placeAttr();
 }
 /* Lines stay sharp and keep their width while the map zooms. Leaflet scales the whole <svg> as a picture
@@ -5303,10 +5317,13 @@ function walkLoad(){return walkReady||(walkReady=(async()=>{if(WALK_IDB==='walk-
   if(Object.keys(m).length){walkVer++;if(T&&map)renderMap();}})());}
 function walkSave(){clearTimeout(walkSave.t);walkSave.t=setTimeout(()=>{IDB.set(WALK_IDB,walkStore()).catch(()=>{});},200);}
 const walkK=(p,q,pf='foot')=>(pf==='foot'?'':pf+'|')+[p.lat,p.lng,q.lat,q.lng].map(x=>(+x).toFixed(5)).join(',');
-/* on foot up to 6 km; by car from 300 m up to a long day's drive */
-const walkOK=(p,q,pf='foot')=>{const d=km(p,q);return pf==='car'?d>=.3&&d<=900:d>=.08&&d<=6;};
+/* on foot up to 6 km; by car from 300 m up to a long day's drive; transit lines from 300 m (Transitous has nothing in mainland China) */
+const walkOK=(p,q,pf='foot')=>{const d=km(p,q);return isPt(pf)?d>=.3&&d<=1500&&!(inMainland(p.lat,p.lng)&&inMainland(q.lat,q.lng)):pf==='car'?d>=.3&&d<=900:d>=.08&&d<=6;};
 function walkGet(p,q,pf='foot'){const v=walkStore()[walkK(p,q,pf)];return v&&v.c?[L.latLng(p.lat,p.lng),...v.c.map(([a,b])=>L.latLng(a,b)),L.latLng(q.lat,q.lng)]:null;}
-function walkFetch(p,q,pf='foot'){return walkLoad().then(()=>walkFetch1(p,q,pf));}
+function walkFetch(p,q,pf='foot'){return walkLoad().then(()=>isPt(pf)?ptFetch1(p,q,pf):walkFetch1(p,q,pf));}
+/* keep a route (or, for a transit line, {n:1}: none found) and drop the oldest past WALK_MAX */
+function walkPut(k,v){const st=walkStore();st[k]={...v,t:Date.now()};walkVer++;
+  const ks=Object.keys(st);if(ks.length>WALK_MAX)ks.sort((a,b)=>st[a].t-st[b].t).slice(0,ks.length-WALK_MAX).forEach(x=>delete st[x]);walkSave();}
 function walkFetch1(p,q,pf){
   const k=walkK(p,q,pf);if(walkStore()[k])return Promise.resolve(walkGet(p,q,pf));
   if(navigator.onLine===false||walkFail>=3||!walkOK(p,q,pf))return Promise.resolve(null);
@@ -5315,9 +5332,7 @@ function walkFetch1(p,q,pf){
     const f=x=>(+x).toFixed(6),r=await tfetch(`${WALK_API(pf)}${f(p.lng)},${f(p.lat)};${f(q.lng)},${f(q.lat)}?overview=full&geometries=geojson`,6000);
     if(!r.ok)throw new Error(r.status);const j=await r.json(),g=j&&j.code==='Ok'&&j.routes&&j.routes[0];walkFail=0;
     if(!g||!g.geometry||g.distance>(pf==='car'?km(p,q)*3000+3000:km(p,q)*4000+300))return null;
-    const st=walkStore();st[k]={c:walkThin(g.geometry.coordinates.map(([x,y])=>[+y.toFixed(5),+x.toFixed(5)]),Math.max(4,km(p,q)*.5)),t:Date.now()};walkVer++;
-    const ks=Object.keys(st);if(ks.length>WALK_MAX)ks.sort((a,b)=>st[a].t-st[b].t).slice(0,ks.length-WALK_MAX).forEach(x=>delete st[x]);
-    walkSave();return walkGet(p,q,pf);};
+    walkPut(k,{c:walkThin(g.geometry.coordinates.map(([x,y])=>[+y.toFixed(5),+x.toFixed(5)]),Math.max(4,km(p,q)*.5))});return walkGet(p,q,pf);};
   const pr=walkQ.then(run,run);walkQ=pr.catch(()=>{walkFail++;});return pr.catch(()=>null);
 }
 /* drop points that sit within tol metres (~4 m; half a metre per km on long drives) of the line through their neighbours (Douglas–Peucker) */
@@ -5325,13 +5340,60 @@ function walkThin(c,tol=4){if(c.length<3)return c;const C=L.CRS.EPSG3857,P=c.map
   return keep.map(pt=>{const i=P.indexOf(pt);return i>=0?c[i]:(ll=>[+ll.lat.toFixed(5),+ll.lng.toFixed(5)])(C.unproject(pt));});}
 /* the line a leg is drawn with: along the roads for a walk or a drive once known, else the curve.
    walk: the leg could follow the roads (pf: which router) */
-function legLine(a,b,info,bend){const pf=info?roadPf(mainMode(info),km(a,b)):'',walk=!!pf&&(pf==='car'||!info.long)&&walkOK(a,b,pf),w=walk&&walkGet(a,b,pf);return {walk,pf,real:!!w,line:w||arc(a,b,bend)};}
+function legLine(a,b,info,bend){const r=legRoute(a,b,info);return {...r,line:r.w||arc(a,b,bend)};}
+/* which line service a leg asks (pf), whether it may (walk) and the line once known (w). A long leg only follows a drive or a transit line. */
+function legRoute(a,b,info){const m=info?mainMode(info):'route',pf=info?roadPf(m,km(a,b))||ptPf(m,info):'',walk=!!pf&&(pf==='car'||isPt(pf)||!info.long)&&walkOK(a,b,pf),w=walk&&walkGet(a,b,pf)||null;
+  return {walk,pf,real:!!w,w};}
 /* the middle of a street line by distance, and the direction there in screen degrees (for the arrow) */
 function lineMid(pts){const s=segLine({},pts),a=lineAt(s,.47).ll,m=lineAt(s,.5).ll,b=lineAt(s,.53).ll,C=L.CRS.EPSG3857,p=C.project(a),q=C.project(b);return {ll:m,ang:Math.atan2(-(q.y-p.y),q.x-p.x)*180/Math.PI};}
 /* ask for the open trip's walking legs, the day on screen first; a new one redraws the map (once a second at most) */
 function walkNeed(list){/* tests.html (?test) asks on its own, with a stand-in fetch */if(SKEY==='itinmap.test')return;walkWant=new Set(list.map(([a,b,,pf])=>walkK(a,b,pf)));let n=0;
   list.forEach(([a,b,,pf])=>walkFetch(a,b,pf).then(w=>{if(!w||!map)return;clearTimeout(walkNeed.t);walkNeed.t=setTimeout(()=>{if(T)renderMap();},n++?1000:150);}));}
 const WALK_SRC=()=>`${tr('道路路线','Road routes')} <a href="https://routing.openstreetmap.de/about.html" target="_blank" rel="noopener">FOSSGIS OSRM</a> · <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">${tr('报告地图错误','Report a map error')}</a>`;
+/* Labs (设置 → 实验室, off by default): transit legs follow their real lines from Transitous. Coverage has holes (none in mainland
+   China or Istanbul, some cities lack a mode), so a leg without a fitting line keeps its curve. One question per leg, kept with
+   the road routes under 'pt-<mode>[-<line names>]|…': the same weekday-free sample (a Tuesday 10:00 local, a week or so ahead),
+   all modes allowed (a metro trip may need a bus to its end, and feeds label modes loosely: Seoul's buses come as TRAM),
+   then the itinerary whose rides best match the leg's own mode and any line names it gives. None found is kept 3 days. */
+const LAB_PT='itinmap.lab.pt',labPt=()=>lsGet(LAB_PT)==='1',PT_RETRY=3*864e5;
+const PT_REL={subway:{subway:1,train:.6,tram:.6},train:{train:1,hsr:.8,subway:.6},hsr:{hsr:1,train:.7},bus:{bus:1,tram:.7},tram:{tram:1,bus:.6,subway:.6},boat:{boat:1}};
+const isPt=pf=>/^pt-/.test(pf||'');
+/* line names in the leg's text (U5, RER A, 2 号线, 333) help pick the itinerary that rides them */
+function ptHints(info){const t=info.items.map(x=>x.text||'').join(' ').replace(/\d{1,2}[:：]\d{2}/g,' ');
+  return [...new Set((t.match(/[A-Za-z]{0,3}\d{1,4}[A-Za-z]?|\b[A-Z]{1,3}\b/g)||[]).map(x=>x.toLowerCase()))].slice(0,3);}
+function ptPf(m,info){if(!labPt()||!PT_REL[m])return '';const h=ptHints(info);return 'pt-'+m+(h.length?'-'+h.join('.'):'');}
+function ptWhen(p,now=new Date()){let k=6;while((now.getUTCDay()+k)%7!==2)k++;const x=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate()+k,10));
+  while(x.getUTCMonth()===11&&x.getUTCDate()>=22||x.getUTCMonth()===0&&x.getUTCDate()<=2)x.setUTCDate(x.getUTCDate()+7);
+  x.setUTCMinutes(-Math.round(p.lng/15)*60);return x.toISOString().replace(/\.\d+Z$/,'Z');}
+/* Google's encoded polyline, 6 decimals in Transitous */
+function ptDec(s,pr=6){const f=10**pr,out=[];let i=0,la=0,lo=0;
+  while(i<s.length){for(let k=0;k<2;k++){let sh=0,r=0,b;do{b=s.charCodeAt(i++)-63;r|=(b&31)<<sh;sh+=5;}while(b>=32&&i<s.length);const d=r&1?~(r>>1):r>>1;if(k)lo+=d;else la+=d;}
+    out.push([+(la/f).toFixed(5),+(lo/f).toFixed(5)]);}
+  return out;}
+/* the itinerary to draw for a leg ridden by mode m: most of its ride time in m (or a near mode), a named line ridden, few changes,
+   not much slower than the fastest; its whole path, walks to and from the stops included, or null */
+function ptPick(j,pf,p,q){const [m,h='']=pf.slice(3).split('-'),hs=h?h.split('.'):[],rel=PT_REL[m]||{};
+  const its=((j&&j.itineraries)||[]).filter(x=>(x.legs||[]).some(l=>TQ_MODE[l.mode]&&TQ_MODE[l.mode]!=='walk'));if(!its.length)return null;
+  const fast=Math.min(...its.map(x=>x.duration||1e9));let best=null,bs=-1e9;
+  its.forEach(it=>{const rides=it.legs.filter(l=>TQ_MODE[l.mode]&&TQ_MODE[l.mode]!=='walk'),sec=l=>Math.max(1,(Date.parse(l.endTime)-Date.parse(l.startTime))/1e3||l.duration||1);
+    const all=rides.reduce((a,l)=>a+sec(l),0),share=rides.reduce((a,l)=>a+sec(l)*(rel[TQ_MODE[l.mode]]||0),0)/all;
+    const named=hs.length&&rides.some(l=>{const n=String(l.routeShortName||'').toLowerCase().replace(/\s+/g,'');return n&&hs.some(x=>x===n||x.replace(/^[a-z]+/,'')===n&&/\d/.test(n));});
+    if(share<.5&&!named)return;
+    const sc=share+(named?.6:0)-.12*(rides.length-1)-.4*Math.max(0,(it.duration||fast)/fast-1);if(sc>bs){bs=sc;best=it;}});
+  if(!best)return null;const c=[];
+  best.legs.forEach(l=>{const g=l.legGeometry;if(!g||!g.points)return;ptDec(g.points,g.precision||6).forEach(x=>{const z=c[c.length-1];if(!z||z[0]!==x[0]||z[1]!==x[1])c.push(x);});});
+  if(c.length<2)return null;let len=0;for(let i=1;i<c.length;i++)len+=km({lat:c[i-1][0],lng:c[i-1][1]},{lat:c[i][0],lng:c[i][1]});
+  return len>km(p,q)*4+3?null:c;}
+let ptQ=Promise.resolve(),ptFail=0;
+function ptFetch1(p,q,pf){
+  const k=walkK(p,q,pf),v=walkStore()[k];if(v&&(v.c||Date.now()-v.t<PT_RETRY))return Promise.resolve(walkGet(p,q,pf));
+  if(navigator.onLine===false||ptFail>=3||!walkOK(p,q,pf))return Promise.resolve(null);
+  const run=async()=>{const v=walkStore()[k];if(v&&v.c)return walkGet(p,q,pf);if(walkWant&&!walkWant.has(k))return null;
+    const f=x=>(+x).toFixed(6),r=await tfetch(`${TQ_API}?fromPlace=${f(p.lat)},${f(p.lng)}&toPlace=${f(q.lat)},${f(q.lng)}&time=${encodeURIComponent(ptWhen(p))}&numItineraries=5`,12000);
+    if(!r.ok)throw new Error(r.status);const c=ptPick(await r.json(),pf,p,q);ptFail=0;
+    walkPut(k,c?{c:walkThin(c,Math.max(4,km(p,q)*.5))}:{n:1});return c?walkGet(p,q,pf):null;};
+  const pr=ptQ.then(run,run);ptQ=pr.catch(()=>{ptFail++;});return pr.catch(()=>null);}
+const PT_SRC=()=>`${tr('公共交通线路','Transit lines')} ${TQ_SRC}`;
 /* a line and the distance along it at each point, so the dot moves at an even pace on uneven street points */
 function segLine(s,line){s.line=line;const c=[0];for(let i=1;i<line.length;i++)c.push(c[i-1]+line[i-1].distanceTo(line[i]));s.cum=c;return s;}
 function lineAt(s,g){const c=s.cum,L0=s.line,d=g*c[c.length-1];let k=0;while(k<c.length-2&&c[k+1]<d)k++;
@@ -5455,7 +5517,7 @@ function drawRoutesAndMarkers(refocus){
       const at=lw.real?lineMid(pts):{ll:pts[16],ang:arcAngle(pts)};
       const road=!long||lw.real;
       if(!faded&&road)L.polyline(pts,{className:'rt-case',weight:7,opacity:.75,interactive:false}).addTo(routeLayer);
-      L.polyline(pts,{className:'rt '+dcls(di),weight:road?4:2.5,dashArray:road?null:'7 7',opacity:faded?.14:.92,interactive:false,attribution:lw.real?WALK_SRC():undefined}).addTo(routeLayer);
+      L.polyline(pts,{className:'rt '+dcls(di),weight:road?4:2.5,dashArray:road?null:'7 7',opacity:faded?.14:.92,interactive:false,attribution:lw.real?(isPt(lw.pf)?PT_SRC():WALK_SRC()):undefined}).addTo(routeLayer);
       if(!faded)L.marker(at.ll,{icon:L.divIcon({className:'mkw rt-arw',html:`<svg class="arw" viewBox="0 0 10 10" style="color:${dvar(di)};transform:rotate(${at.ang.toFixed(1)}deg)"><path d="M1.5 1.5L9 5 1.5 8.5 3.5 5z"/></svg>`,iconSize:[12,12],iconAnchor:[6,6]}),interactive:false,keyboard:false,zIndexOffset:-2000}).addTo(routeLayer);
     }
   });
@@ -5465,7 +5527,7 @@ function drawRoutesAndMarkers(refocus){
   const rank=id=>{const p=T.places[id];return (dimmed(id)?0:10)+(p.kind==='transport'?1:p.kind==='hotel'?3:2)+(selected===id?100:0);};
   Object.keys(T.places).sort((a,b)=>rank(a)-rank(b)).forEach(id=>{
     const p=T.places[id],dim=dimmed(id);
-    const m=L.marker([p.lat,p.lng],{icon:L.divIcon({className:'mkw',html:markerHTML(id),iconSize:[28,28],iconAnchor:[14,14]}),
+    const m=L.marker([p.lat,p.lng],{icon:L.divIcon({className:'mkw mk-st',html:markerHTML(id),iconSize:[28,28],iconAnchor:[14,14]}),
       keyboard:true,alt:p.name,riseOnHover:true,zIndexOffset:rank(id)*100,draggable:moveMode&&!dim});
     m._z0=rank(id)*100;
     m.on('click',e=>{L.DomEvent.stopPropagation(e);if(e.originalEvent&&e.originalEvent.shiftKey&&!readOnly){selTap(id);return;}activateMarker(id,[e.latlng.lat,e.latlng.lng]);});
@@ -7342,7 +7404,7 @@ function playPlan(di,sc=1){
     const info=legInfo(d,i),long=!!(info&&info.long),a1=A[j]??E[j]??null;
     let min=e!=null&&a1!=null&&a1>e?a1-e:null;if(min==null&&info){try{min=wayEst(d,i,info);}catch(_){}}
     const gd=Math.round(Math.min(5200,Math.max(1100,700+380*Math.sqrt(min||km(p,q)*4))));
-    const mode=info?mainMode(info):'route',pf=roadPf(mode,km(p,q)),walk=!!pf&&(pf==='car'||!long)&&walkOK(p,q,pf),w=walk&&walkGet(p,q,pf);
+    const mode=info?mainMode(info):'route',{pf,walk,w}=legRoute(p,q,info);
     segs.push(segLine({k:'go',i,j,from:S[i].place,to:S[j].place,long,mode,walk,pf,real:!!w,min,t0:e,t1:a1,ms,dur:gd},w||arc(p,q,long?.2:.16)));ms+=gd;
   });
   ms=playPlanFix(d,di,segs,guess,sc);
@@ -7461,12 +7523,38 @@ function playLoad(di,go){
   /* the dot rides above the place names */
   if(!map.getPane('pbPane')){const pn=map.createPane('pbPane');pn.style.zIndex=660;pn.style.pointerEvents='none';}
   playDot=L.marker(playState(P,0).ll,{icon:L.divIcon({className:'mkw pb-w',html:'',iconSize:[0,0]}),interactive:false,keyboard:false,pane:'pbPane'}).addTo(playLayer);
-  playFit();playFrame();playSync();
+  pbCanvas(true);playFit();playFrame();playSync();
   /* a real walking path arrived: the dot's trail uses it at once, and the faint routes still ahead are redrawn with it too
      (they were arcs until then), once the burst of answers settles */
   playWalksLive(P);
   if(go)setTimeout(()=>{if(playMode&&playP===P&&!playRun)playToggle(true);},650);
 }
+/* on the map the replay is drawn like the video, on one canvas over the map, every frame from the map's own view.
+   While Leaflet runs a zoom animation it already reports the new view but shows the old one sliding into it
+   (transform .25s cubic-bezier(0,0,.25,1)): positions then glide between the two the same way, so nothing slips. */
+let pbCv=null,pbZa=null,pbLoopId=0;
+function lfEase(t){let a=0,b=1,u=t;for(let i=0;i<22;i++){u=(a+b)/2;const x=.75*u*u*(1-u)+u*u*u;if(x<t)a=u;else b=u;}return 3*u*u-2*u*u*u;}
+function pbCanvas(on){
+  if(!on){if(pbCv){pbCv.hidden=true;if(pbCv.probe)pbCv.probe.remove();}cancelAnimationFrame(pbLoopId);pbLoopId=0;return;}
+  if(!pbCv){pbCv=document.createElement('canvas');pbCv.className='pb-cv';map.getContainer().append(pbCv);
+    map.on('zoomanim',e=>{if(playMode)pbZa={t0:performance.now(),c0:map.getCenter(),z0:map.getZoom(),c1:e.center,z1:e.zoom};});}
+  /* an empty marker rides the same zoom transition as the map; its running transition tells exactly how far along it is */
+  if(!pbCv.probe||!map.hasLayer(pbCv.probe))pbCv.probe=L.marker(map.getCenter(),{icon:L.divIcon({className:'pb-probe',html:'',iconSize:[0,0]}),interactive:false,keyboard:false}).addTo(map);
+  pbCv.hidden=false;if(!pbLoopId){const f=()=>{if(!playMode){pbLoopId=0;return;}pbDraw();pbLoopId=requestAnimationFrame(f);};pbLoopId=requestAnimationFrame(f);}}
+function pbDraw(){if(!pbCv||pbCv.hidden||!playP||!map)return;const st=playState(playP,playT),sz=map.getSize(),dpr=Math.min(2,window.devicePixelRatio||1);
+  if(pbCv.width!==Math.round(sz.x*dpr)||pbCv.height!==Math.round(sz.y*dpr)){pbCv.width=Math.round(sz.x*dpr);pbCv.height=Math.round(sz.y*dpr);}
+  const ctx=pbCv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,sz.x,sz.y);
+  let xy=ll=>{const p=map.latLngToContainerPoint(ll);return [p.x,p.y];};
+  if(pbZa){const k=(performance.now()-pbZa.t0)/250;
+    if(k>=1||!map._animatingZoom&&k>.05)pbZa=null;
+    else{const z=pbZa,h=sz.divideBy(2),pe=pbCv.probe&&pbCv.probe.getElement(),an=pe&&pe.getAnimations?pe.getAnimations().find(a=>a.transitionProperty==='transform'):null,
+        pr=an&&an.effect?an.effect.getComputedTiming().progress:null,e=pr!=null?pr:lfEase(Math.max(0,k-.07)),a0=map.project(z.c0,z.z0),a1=map.project(z.c1,z.z1);
+      xy=ll=>{const p0=map.project(ll,z.z0).subtract(a0).add(h),p1=map.project(ll,z.z1).subtract(a1).add(h);return [p0.x+(p1.x-p0.x)*e,p0.y+(p1.y-p0.y)*e];};}}
+  pbDraw.xy=xy;
+  const cs=getComputedStyle(map.getContainer()),cv=n=>cs.getPropertyValue(n).trim(),dc=[];for(let i=1;i<=NDAY;i++)dc.push(cv('--d'+i));
+  const days=playP.di==='all'?[...new Set(playP.segs.map(g=>g.di))]:[playP.di];
+  if(!pbDraw.mk||pbDraw.mkP!==playP){pbDraw.mk=pbMarks(days);pbDraw.mkP=playP;}
+  pbScene(ctx,{P:playP,st,xy,k:.6,col:d=>dc[d%NDAY],marks:pbDraw.mk,box:[0,0,sz.x,sz.y],bg:cv('--panel')||'#fff',ink:cv('--ink')||POSTER_INK,lw:Math.min(240,sz.x*.45)});}
 function playTrail(di){if(!playTrails[di])playTrails[di]=L.polyline([],{className:'pb-trail '+dcls(di),interactive:false}).addTo(playLayer);return playTrails[di];}
 /* the big clock keeps clear of the replay bar and the history panel: it steps down below whatever it would cover */
 function pbPlace(){const c=$('#playClk'),hb=$('#playHint');if(!c)return;
@@ -7496,9 +7584,8 @@ function playFrame(dt){if(performance.now()-pbPlaceAt>400){pbPlaceAt=performance
   if(!playP||!playDot)return;const st=playState(playP,playT),s=st.s,trip=playP.di==='all';
   /* while the map runs a zoom animation, Leaflet already projects to the new zoom but the drawn lines still
      show the old one scaling up: redrawing then puts the trail and the dot in the wrong place. Wait for the end. */
-  if(!(map&&map._animatingZoom)){playDot.setLatLng(st.ll);
-    const runs=playRuns(playP,st);Object.keys(playTrails).forEach(k=>{if(!runs.has(+k))playTrails[k].setLatLngs([]);});
-    runs.forEach((pts,di)=>playTrail(di).setLatLngs(pts));}
+  if(!(map&&map._animatingZoom))playDot.setLatLng(st.ll);
+  if(!pbLoopId)pbDraw();
   if(st.n!==playSeg){playSeg=st.n;const el=playDot.getElement();
     if(el)el.innerHTML=`<div class="pb-dot${s.k==='stay'?' at':''}" style="--c:${dvar(s.di)}">${s.k==='go'?MODE_ICON[s.mode]||MODE_ICON.route:''}</div>`;
     hlMarker(s.k==='stay'?s.id:null);playList(s);playAhead();}
@@ -7549,7 +7636,7 @@ function setPlay(on,di){
     if(pickMode)setPick(false);if(moveMode)setMove(false);if(linkMode)setLink(false);offTools('play');clearPreview();if(mob.matches)setSheet('peek');
     playMode=true;playDi=d;document.body.classList.add('pb-solo');$('#playBtn').setAttribute('aria-pressed',true);$('#playHint').hidden=false;$('#playClk').hidden=false;pbPlaceAt=0;pbPlace();$('#map').classList.add('playing');
     const want=d==='all'?null:d;if(activeDay!==want)setDay(want);playLoad(d,true);return;}
-  playMode=false;playRun=false;document.body.classList.remove('pb-solo');document.querySelectorAll('.pb-ahead').forEach(x=>x.classList.remove('pb-ahead'));cancelAnimationFrame(playRaf);playP=null;playDi=null;playDot=null;playTrails={};pbShot=null;playNow=null;
+  playMode=false;playRun=false;pbCanvas(false);document.body.classList.remove('pb-solo');document.querySelectorAll('.pb-ahead').forEach(x=>x.classList.remove('pb-ahead'));cancelAnimationFrame(playRaf);playP=null;playDi=null;playDot=null;playTrails={};pbShot=null;playNow=null;
   if(playLayer)playLayer.clearLayers();hlMarker(null);playChip();
   $('#playBtn').setAttribute('aria-pressed',false);$('#playHint').hidden=true;$('#playClk').hidden=true;$('#map').classList.remove('playing');
   const tp=$('#tripPlay');if(tp)tp.setAttribute('aria-pressed',false);ringPlace();
@@ -7643,14 +7730,18 @@ const vidTz=z=>Math.max(1,Math.min(18,Math.round(z)));
 function vidTileList(v){const tz=vidTz(v.z),s=2**(v.z-tz),n=2**tz,ox=v.cx*n-VID.MW/2/s,oy=v.cy*n-VID.MH/2/s,o=[];
   for(let tx=Math.floor(ox/256);tx<=Math.floor((ox+VID.MW/s)/256);tx++)for(let ty=Math.floor(oy/256);ty<=Math.floor((oy+VID.MH/s)/256);ty++)if(ty>=0&&ty<n)o.push([tz,tx,ty]);
   return o;}
-async function vidLoadTiles(C,cache,prog){
+function vidLoadTiles(C,cache,prog){
   const want=new Map(),add=v=>vidTileList(v).forEach(([z,x,y])=>{const n=2**z,k=`${z}/${((x%n)+n)%n}/${y}`;if(!want.has(k))want.set(k,[z,((x%n)+n)%n,y]);});
   C.parts.forEach(p=>{if(p.k==='cam'){for(let f=0;f<=1.0001;f+=.05)add(vidAt(C,p.t+p.d*f).v);}else add(p.v);});
-  const list=[...want.entries()].filter(([k])=>!cache.has(k));let done=0,i=0;
-  const one=async([k,[z,x,y]])=>{const img=baseMode!=='sat'&&cnTileOn(z,x,y)?await cnTile(z,x,y).then(c=>c||loadImgT(tileUrl(z,x,y))):await loadImgT(tileUrl(z,x,y));
-    const ov=baseMode==='sat'?await loadImgT(tileUrl(z,x,y,true)):null;cache.set(k,img?{img,ov}:null);done++;if(prog)prog(done/list.length);};
-  await Promise.all(Array.from({length:12},async()=>{while(i<list.length)await one(list[i++]);}));
-  return want.size;}
+  /* fetched in the order the camera needs them; wait(v) resolves once the tiles of that view are in, so the frames
+     can be drawn and encoded while later tiles still download */
+  const list=[...want.entries()].filter(([k])=>!cache.has(k)),got=new Map();let done=0,i=0;
+  list.forEach(([k])=>{let r;const pr=new Promise(x=>{r=x;});got.set(k,{pr,r});});
+  const one=async([k,[z,x,y]])=>{let img=null,ov=null;try{img=baseMode!=='sat'&&cnTileOn(z,x,y)?await cnTile(z,x,y).then(c=>c||loadImgT(tileUrl(z,x,y))):await loadImgT(tileUrl(z,x,y));
+    ov=baseMode==='sat'?await loadImgT(tileUrl(z,x,y,true)):null;}catch(e){}cache.set(k,img?{img,ov}:null);done++;got.get(k).r();if(prog)prog(done/list.length);};
+  const all=Promise.all(Array.from({length:12},async()=>{while(i<list.length)await one(list[i++]);}));
+  const wait=v=>{const w=[];vidTileList(v).forEach(([z,x,y])=>{const n=2**z,g=got.get(`${z}/${((x%n)+n)%n}/${y}`);if(g&&!cache.has(`${z}/${((x%n)+n)%n}/${y}`))w.push(g.pr);});return w.length?Promise.all(w):null;};
+  return {all,wait,n:want.size};}
 /* text with every digit in a cell as wide as the widest digit (canvas has no tabular-nums): the time does not jiggle as it runs; right-aligned at x, returns the width */
 function vidTabText(ctx,t,x,y){const dw=Math.max(...'0123456789'.split('').map(d=>ctx.measureText(d).width)),cw=c=>/\d/.test(c)?dw:ctx.measureText(c).width;
   const w=[...t].reduce((a,c)=>a+cw(c),0);let cx=x-w;ctx.textAlign='center';for(const c of t){const k=cw(c);ctx.fillText(c,cx+k/2,y);cx+=k;}ctx.textAlign='left';return w;}
@@ -7690,6 +7781,85 @@ function vidBusy(x){const el=$('#vbusy');if(el.hidden){el.hidden=false;$('#vbX')
 function vidBusyOff(){$('#vbusy').hidden=true;}
 $('#vbX').onclick=()=>{pbRec=null;vidBusyOff();const pv=$('#poster');pv.hidden=true;pv.classList.remove('rec','vid');};
 $('#vbusy').addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();$('#vbX').click();}else if(e.key==='Tab'){e.preventDefault();$('#vbX').focus();}});
+/* the replay scene, drawn alike on the map and in the video: the way already travelled, the places (a faint small dot
+   until reached), the two ends of the leg under way named, and the dot with its means of transport.
+   o: P, st, xy(latlng)→[x,y], k (size factor), col(day), marks, box [x0,y0,x1,y1] to draw in, bg (casing, labels), ink, lw (longest label) */
+function pbMarks(days){const seen=new Set(),out=[];days.forEach(d=>realStops(T.days[d]).forEach(st=>{const p=T.places[st.place];if(p&&!seen.has(st.place)){seen.add(st.place);out.push({d,id:st.place,ll:p});}}));return out;}
+/* the place names shown: the two ends of the leg under way, or the place being visited; also gives the boxes they take */
+function pbLabels(ctx,o){const {k,xy}=o,s=o.st.s,X1=o.box[2],out=[];ctx.font=pfont(600,Math.round(24*k));
+  new Set(s.k==='go'?[s.from,s.to]:[s.id]).forEach(id=>{const p=T.places[id];if(!p)return;const [x,y]=xy(p),t1=fitText(ctx,p.name,o.lw),tw=ctx.measureText(t1).width,left=x+tw+56*k>X1,lx=left?x-26*k-tw:x+26*k;
+    out.push({t1,tw,lx,y,r:[lx-12*k,y-21*k,tw+24*k,42*k]});});return out;}
+function pbScene(ctx,o){const {P,st,k,xy,col,bg,ink}=o,s=st.s,[X0,Y0,X1,Y1]=o.box,m=30*k;
+  ctx.lineCap='round';ctx.lineJoin='round';
+  const path=q=>{ctx.beginPath();q.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));};
+  playRuns(P,st).forEach((pts,d)=>{const q=pts.map(xy);if(q.length<2)return;ctx.strokeStyle=bg;ctx.lineWidth=12*k;path(q);ctx.stroke();ctx.strokeStyle=col(d);ctx.lineWidth=7*k;path(q);ctx.stroke();});
+  const seen=playSeen(P,st.n);
+  o.marks.forEach(mk=>{const [x,y]=xy(mk.ll);if(x<X0-m||x>X1+m||y<Y0-m||y>Y1+m)return;const c=col(mk.d);
+    if(!seen.has(mk.id)){ctx.globalAlpha=.5;ctx.fillStyle=bg;ctx.strokeStyle=c;ctx.lineWidth=2.5*k;ctx.beginPath();ctx.arc(x,y,5.5*k,0,7);ctx.fill();ctx.stroke();ctx.globalAlpha=1;return;}
+    ctx.lineWidth=3.5*k;if(T.places[mk.id]&&T.places[mk.id].kind==='hotel'){ctx.fillStyle=bg;ctx.strokeStyle=ink;rr(ctx,x-10*k,y-10*k,20*k,20*k,6*k);ctx.fill();ctx.stroke();}
+    else{ctx.fillStyle=bg;ctx.strokeStyle=c;ctx.beginPath();ctx.arc(x,y,9*k,0,7);ctx.fill();ctx.stroke();ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,4*k,0,7);ctx.fill();}});
+  pbLabels(ctx,o).forEach(({t1,tw,lx,y})=>{
+    ctx.globalAlpha=.95;ctx.fillStyle=bg;ctx.shadowColor='rgba(0,0,0,.16)';ctx.shadowBlur=10*k;rr(ctx,lx-12*k,y-21*k,tw+24*k,42*k,21*k);ctx.fill();ctx.shadowBlur=0;ctx.globalAlpha=1;ctx.fillStyle=ink;ctx.fillText(t1,lx,y+8*k);});
+  {const [x,y]=xy(st.ll),c=col(s.di);
+    if(s.k==='stay'){const r=(24+10*Math.sin(Math.min(1,st.f*2)*Math.PI))*k;ctx.fillStyle=c;ctx.globalAlpha=.2;ctx.beginPath();ctx.arc(x,y,r+8*k,0,7);ctx.fill();ctx.globalAlpha=1;}
+    ctx.shadowColor='rgba(0,0,0,.3)';ctx.shadowBlur=12*k;ctx.fillStyle=c;ctx.strokeStyle='#fff';ctx.lineWidth=6*k;ctx.beginPath();ctx.arc(x,y,(s.k==='go'?25:15)*k,0,7);ctx.fill();ctx.stroke();ctx.shadowBlur=0;
+    if(s.k==='go')drawIco(ctx,MODE_ICON[s.mode]||MODE_ICON.route,x-15*k,y-15*k,30*k,'#fff',2.2);}}
+/* ---- the video drawn by several threads at once ----
+   The main thread works out each frame as before, but onto a recorder (vidRec) that keeps the drawing calls instead of
+   drawing; workers replay them on their own OffscreenCanvas, all at the same time, and send back the picture, which is
+   encoded in order. The same calls on the same pixels: the frames are the same as drawn here, only made in parallel. */
+const VID_WORKER=`let cv,cx,bg,bgx,bgk=null;const im=new Map(),gr=new Map(),bases=new Map();
+function run(c,ops){for(const o of ops){const t=o[0];
+  if(t==='='){c[o[1]]=o[2];}
+  else if(t==='=g'){c[o[1]]=gr.get(o[2]);}
+  else if(t==='g'){const g=o[2]==='L'?c.createLinearGradient(...o[3]):c.createRadialGradient(...o[3]);o[4].forEach(s=>g.addColorStop(s[0],s[1]));gr.set(o[1],g);}
+  else if(t==='i'){c.drawImage(im.get(o[1]),...o[2]);}
+  else if(t==='p'){c[o[1]](new Path2D(o[2]),...o[3]);}
+  else if(t==='bg'){if(bgk!==o[1]){bgx.clearRect(0,0,bg.width,bg.height);run(bgx,bases.get(o[1]));bgk=o[1];}c.drawImage(bg,0,0);}
+  else c[t](...o[1]);}}
+onmessage=e=>{const m=e.data;
+  if(m.init){cv=new OffscreenCanvas(m.W,m.H);cx=cv.getContext('2d');bg=new OffscreenCanvas(m.W,m.H);bgx=bg.getContext('2d');return;}
+  if(m.imgs)for(const [id,b] of m.imgs)im.set(id,b);
+  if(m.base)bases.set(m.base[0],m.base[1]);
+  try{run(cx,m.ops);const b=cv.transferToImageBitmap();postMessage({k:m.k,b},[b]);}catch(err){postMessage({k:m.k,err:String(err)});}};`;
+function vidRec(real,reg){const ops=[],st={};let gn=0;
+  const img=x=>{let id=reg.ids.get(x);if(id==null){id=reg.ids.size;reg.ids.set(x,id);reg.list.push(x);}return id;};
+  const r={ops,
+    measureText(t){real.font=st.font||real.font;return real.measureText(t);},
+    createLinearGradient(...a){const g={__g:reg.gn++,stops:[],addColorStop(o,c){this.stops.push([o,c]);}};g.rec=['g',g.__g,'L',a,g.stops];ops.push(g.rec);return g;},
+    createRadialGradient(...a){const g={__g:reg.gn++,stops:[],addColorStop(o,c){this.stops.push([o,c]);}};g.rec=['g',g.__g,'R',a,g.stops];ops.push(g.rec);return g;},
+    drawImage(x,...a){ops.push(['i',img(x),a]);},
+    fill(...a){if(a[0]&&a[0].__d!=null)ops.push(['p','fill',a[0].__d,a.slice(1)]);else ops.push(['fill',a]);},
+    stroke(...a){if(a[0]&&a[0].__d!=null)ops.push(['p','stroke',a[0].__d,a.slice(1)]);else ops.push(['stroke',a]);},
+    clip(...a){if(a[0]&&a[0].__d!=null)ops.push(['p','clip',a[0].__d,a.slice(1)]);else ops.push(['clip',a]);}};
+  ['save','restore','beginPath','closePath','moveTo','lineTo','arc','arcTo','rect','ellipse','quadraticCurveTo','bezierCurveTo','fillRect','strokeRect','clearRect','fillText','strokeText','translate','scale','rotate','setTransform','resetTransform','setLineDash']
+    .forEach(n=>{r[n]=(...a)=>{ops.push([n,a]);};});
+  ['fillStyle','strokeStyle','lineWidth','lineCap','lineJoin','font','globalAlpha','shadowColor','shadowBlur','shadowOffsetX','shadowOffsetY','textAlign','textBaseline','miterLimit','globalCompositeOperation','imageSmoothingEnabled','imageSmoothingQuality','lineDashOffset']
+    .forEach(n=>Object.defineProperty(r,n,{get(){return st[n];},set(v){st[n]=v;if(v&&v.__g!=null)ops.push(['=g',n,v.__g]);else ops.push(['=',n,v]);}}));
+  return r;}
+/* a pool of workers, or null where the browser cannot (no OffscreenCanvas 2D in workers): then one thread draws, as before */
+function vidPool(W,H){
+  if(!window.Worker||!window.OffscreenCanvas||!window.createImageBitmap||window.__vidOne)return null;
+  try{if(!new OffscreenCanvas(1,1).getContext('2d'))return null;}catch(e){return null;}
+  const n=Math.max(2,Math.min(4,(navigator.hardwareConcurrency||4)-1)),url=URL.createObjectURL(new Blob([VID_WORKER],{type:'text/javascript'}));
+  let ws;try{ws=Array.from({length:n},()=>new Worker(url));}catch(e){URL.revokeObjectURL(url);return null;}
+  ws.forEach(w=>w.postMessage({init:1,W,H}));
+  const reg={ids:new Map(),list:[],gn:0},bmps=[],sent=ws.map(()=>({imgs:0,bases:new Set()})),wait=new Map(),allBases=new Map();let bad=null;
+  ws.forEach(w=>{w.onmessage=e=>{const m=e.data,f=wait.get(m.k);if(!f)return;wait.delete(m.k);if(m.err){bad=m.err;f.rej(new Error(m.err));}else f.res(m.b);};w.onerror=e=>{bad=e.message||'worker';wait.forEach(f=>f.rej(new Error(bad)));wait.clear();};});
+  const bmpOf=async i=>{while(bmps.length<=i){const x=reg.list[bmps.length];bmps.push(await createImageBitmap(x));}return bmps[i];};
+  return {n,reg,
+    /* record frame k with draw(rec) and hand it to a worker; resolves to its ImageBitmap */
+    async send(k,real,draw){const rec=vidRec(real,reg);
+      rec.bgUse=(key,fn)=>{if(!allBases.has(key)){const b=vidRec(real,reg);fn(b);allBases.set(key,b.ops);}rec.ops.push(['bg',key]);};
+      const P2=window.Path2D;window.Path2D=class extends P2{constructor(d){super(d);this.__d=typeof d==='string'?d:null;}};
+      try{draw(rec);}finally{window.Path2D=P2;}
+      await bmpOf(reg.list.length-1);
+      const wi=k%n,w=ws[wi],sn=sent[wi],imgs=[];for(let i=sn.imgs;i<reg.list.length;i++)imgs.push([i,bmps[i]]);sn.imgs=reg.list.length;
+      const msg={k,ops:rec.ops,imgs:imgs.length?imgs:null};
+      for(const o of rec.ops)if(o[0]==='bg'&&!sn.bases.has(o[1])){sn.bases.add(o[1]);msg.base=[o[1],allBases.get(o[1])];}
+      if(bad)throw new Error(bad);
+      const pr=new Promise((res,rej)=>wait.set(k,{res,rej}));w.postMessage(msg);return pr;},
+    close(){ws.forEach(w=>w.terminate());URL.revokeObjectURL(url);bmps.forEach(b=>b.close&&b.close());}};}
 async function playVideo(di){
   const cv0=document.createElement('canvas'),codec=await vidCodec(VID.W,VID.H),mime=codec?'video/mp4':PB_MIME();
   if(!mime||!codec&&!cv0.captureStream){toast(tr('这个浏览器不能录视频','This browser cannot record video'),null,null,'err');return;}
@@ -7699,44 +7869,31 @@ async function playVideo(di){
   await Promise.race([playWalks(P),new Promise(r=>setTimeout(r,3000))]);if(pbRec!==tok)return;vidBusy(.05);
   const {W,H,MX,MY,MW,MH,R}=VID,D=trip?null:T.days[di],C=vidCut(P),cache=vidCut.cache||(vidCut.cache=new Map());
   if(vidCut.cacheBase!==baseMode){cache.clear();vidCut.cacheBase=baseMode;}
-  await vidLoadTiles(C,cache,x=>{if(pbRec===tok)vidBusy(.05+.3*x);});if(pbRec!==tok)return;
+  /* WebCodecs: frames start as soon as their tiles are in (progress = the frames); the live recorder runs in real time, so it needs them all first */
+  const feed=vidLoadTiles(C,cache,codec?null:x=>{if(pbRec===tok)vidBusy(.05+.3*x);});if(!codec){await feed.all;if(pbRec!==tok)return;}
   const days=trip?[...new Set(P.segs.map(s=>s.di))]:[di],colOf=d=>POSTER_C[d%7];
   /* everything to draw, in zoom-0 pixels once */
   const Cr=L.CRS.EPSG3857,z0=p=>{const q=Cr.latLngToPoint(L.latLng(p.lat,p.lng),0);return [q.x,q.y];};
-  const marks=new Map();days.forEach(d=>realStops(T.days[d]).forEach(st=>{const p=T.places[st.place];if(p&&!marks.has(p))marks.set(p,{d,xy:z0(p),id:st.place});}));
+  const markArr=pbMarks(days);
   /* the header, drawn once */
   const head=document.createElement('canvas');head.width=W;head.height=MY;const h=head.getContext('2d');
   h.fillStyle='#F6F5F0';h.fillRect(0,0,W,MY);
   h.fillStyle=POSTER_INK;h.font=pfont(700,46);h.fillText(fitText(h,T.title||'',W-420),MX+8,92);
   h.fillStyle=POSTER_MUT;h.font=pfont(500,29);h.fillText(fitText(h,trip?(T.dateRange||autoRange(T.days)||''):[dayName(D,di),D.title].filter(Boolean).join(' · '),W-420),MX+8,140);
-  cv0.width=W;cv0.height=H;const ctx=cv0.getContext('2d');
+  cv0.width=W;cv0.height=H;const ctx0=cv0.getContext('2d');let ctx=ctx0;
+  const bgC=document.createElement('canvas');bgC.width=W;bgC.height=H;const bgX=bgC.getContext('2d');let bgK=null;const vidFull=!!window.__vidFull;
   const frame=t=>{const at=vidAt(C,t),v=at.v,st=playState(P,Math.min(P.total,at.ms)),s=st.s,col=colOf(s.di),sc=2**v.z,ox=v.cx*sc-MW/2,oy=v.cy*sc-MH/2;
     const sp=xy=>[MX+xy[0]*sc-ox,MY+xy[1]*sc-oy],spl=ll=>sp(z0(ll));
-    ctx.fillStyle='#F6F5F0';ctx.fillRect(0,0,W,H);ctx.drawImage(head,0,0);
-    ctx.save();rr(ctx,MX,MY,MW,MH,R);ctx.clip();ctx.fillStyle='#E9E8E1';ctx.fillRect(MX,MY,MW,MH);
-    vidDrawTiles(ctx,v,cache);if(baseMode!=='sat'){ctx.fillStyle='rgba(255,255,255,.18)';ctx.fillRect(MX,MY,MW,MH);}
-    {const dk=vidDusk(st.clock);if(dk>0){ctx.fillStyle=`rgba(14,30,72,${(.2*dk).toFixed(3)})`;ctx.fillRect(MX,MY,MW,MH);}}
-    ctx.lineCap='round';ctx.lineJoin='round';
-    const path=pts=>{ctx.beginPath();pts.forEach((p,k)=>k?ctx.lineTo(...p):ctx.moveTo(...p));};
-    /* the routes, quiet; the way already gone, bold in the day's colour */
-    /* only the way already travelled; the routes ahead are not given away (the outro shows the whole trail anyway) */
-    {const runs=playRuns(P,st);runs.forEach((pts,d)=>{const q=pts.map(spl);if(q.length<2)return;ctx.strokeStyle='#fff';ctx.lineWidth=12;path(q);ctx.stroke();ctx.strokeStyle=colOf(d);ctx.lineWidth=7;path(q);ctx.stroke();});}
-    /* the places: small marks; the two ends of the leg under way named */
-    const named=new Set(s.k==='go'?[s.from,s.to]:[s.id]);
-    const seen=playSeen(P,st.n);
-    marks.forEach(m=>{const [x,y]=sp(m.xy);if(x<MX-30||x>MX+MW+30||y<MY-30||y>MY+MH+30)return;const c=colOf(m.d);
-      /* not reached yet: a faint small dot */
-      if(!seen.has(m.id)){ctx.globalAlpha=.5;ctx.fillStyle='#fff';ctx.strokeStyle=c;ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(x,y,5.5,0,7);ctx.fill();ctx.stroke();ctx.globalAlpha=1;return;}
-      ctx.lineWidth=3.5;if(T.places[m.id]&&T.places[m.id].kind==='hotel'){ctx.fillStyle='#fff';ctx.strokeStyle=POSTER_INK;rr(ctx,x-10,y-10,20,20,6);ctx.fill();ctx.stroke();}
-      else{ctx.fillStyle='#fff';ctx.strokeStyle=c;ctx.beginPath();ctx.arc(x,y,9,0,7);ctx.fill();ctx.stroke();ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,4,0,7);ctx.fill();}});
-    ctx.font=pfont(600,24);
-    named.forEach(id=>{const p=T.places[id];if(!p)return;const [x,y]=spl(p),t1=fitText(ctx,p.name,MW*.42),tw=ctx.measureText(t1).width,left=x+tw+56>MX+MW,lx=left?x-26-tw:x+26;
-      ctx.fillStyle='rgba(255,255,255,.95)';ctx.shadowColor='rgba(0,0,0,.16)';ctx.shadowBlur=10;rr(ctx,lx-12,y-21,tw+24,42,21);ctx.fill();ctx.shadowBlur=0;ctx.fillStyle=POSTER_INK;ctx.fillText(t1,lx,y+8);});
-    /* the dot */
-    {const [x,y]=spl(st.ll);
-      if(s.k==='stay'){const r=24+10*Math.sin(Math.min(1,st.f*2)*Math.PI);ctx.fillStyle=col;ctx.globalAlpha=.2;ctx.beginPath();ctx.arc(x,y,r+8,0,7);ctx.fill();ctx.globalAlpha=1;}
-      ctx.shadowColor='rgba(0,0,0,.3)';ctx.shadowBlur=12;ctx.fillStyle=col;ctx.strokeStyle='#fff';ctx.lineWidth=6;ctx.beginPath();ctx.arc(x,y,s.k==='go'?25:15,0,7);ctx.fill();ctx.stroke();ctx.shadowBlur=0;
-      if(s.k==='go')drawIco(ctx,MODE_ICON[s.mode]||MODE_ICON.route,x-15,y-15,30,'#fff',2.2);}
+    /* the page, the header and the map tiles: the same for every frame while the camera holds still (most of the video),
+       so they are drawn once into bgC and copied; only what moves is drawn on top */
+    const key=v.cx+','+v.cy+','+v.z+','+cache.size,base=c=>{c.fillStyle='#F6F5F0';c.fillRect(0,0,W,H);c.drawImage(head,0,0);
+      c.save();rr(c,MX,MY,MW,MH,R);c.clip();c.fillStyle='#E9E8E1';c.fillRect(MX,MY,MW,MH);
+      vidDrawTiles(c,v,cache);if(baseMode!=='sat'){c.fillStyle='rgba(255,255,255,.18)';c.fillRect(MX,MY,MW,MH);}c.restore();};
+    const dk=vidDusk(st.clock),so={P,st,xy:spl,k:1,col:colOf,marks:markArr,box:[MX,MY,MX+MW,MY+MH],bg:'#fff',ink:POSTER_INK,lw:MW*.42};
+    if(ctx.bgUse)ctx.bgUse(key,base);else if(key===bgK&&!vidFull){if(bgC.k!==key){base(bgX);bgC.k=key;}ctx.drawImage(bgC,0,0);}else base(ctx);bgK=key;
+    ctx.save();rr(ctx,MX,MY,MW,MH,R);ctx.clip();
+    if(dk>0){ctx.fillStyle=`rgba(14,30,72,${(.2*dk).toFixed(3)})`;ctx.fillRect(MX,MY,MW,MH);}
+    pbScene(ctx,so);
     /* what is happening, at the foot of the map */
     {const c=playCap(P,st),hd=trip?`${dayName(T.days[s.di],s.di)} · ${c.head}`:c.head;ctx.font=pfont(700,34);const t1=fitText(ctx,hd,MW-120);ctx.font=pfont(500,26);const t2=fitText(ctx,c.sub,MW-120);
       ctx.font=pfont(700,34);const pw=Math.max(ctx.measureText(t1).width,(ctx.font=pfont(500,26),ctx.measureText(t2).width))+56,ph=t2?104:72,px=MX+24,py=MY+MH-ph-24;
@@ -7756,18 +7913,36 @@ async function playVideo(di){
   const FR=1000/30;
   if(codec){
     /* every frame drawn at its exact time and encoded: even motion however fast the device draws */
-    const S=[];let desc=null,err=null;
-    const enc=new VideoEncoder({output:(ch,md)=>{const b=new Uint8Array(ch.byteLength);ch.copyTo(b);S.push({data:b,key:ch.type==='key'});if(md&&md.decoderConfig&&md.decoderConfig.description)desc=new Uint8Array(md.decoderConfig.description.buffer||md.decoderConfig.description);},error:e=>{err=e;}});
-    enc.configure(codec);
-    const N=Math.ceil(C.total/FR)+1;let yAt=performance.now();
-    for(let k=0;k<N&&!err;k++){if(pbRec!==tok)break;
-      frame(Math.min(C.total,k*FR));const vf=new VideoFrame(cv0,{timestamp:Math.round(k*1e6/30),duration:Math.round(1e6/30)});enc.encode(vf,{keyFrame:k%60===0});vf.close();
-      if(enc.encodeQueueSize>8)await new Promise(r=>{const f=()=>{enc.encodeQueueSize>8?setTimeout(f,2):r();};f();});
-      /* hand the page a moment only every ~50 ms (the ring and Cancel stay live) instead of waiting a screen refresh every other frame */
-      if(performance.now()-yAt>50){vidBusy(.35+.65*k/N);await new Promise(r=>setTimeout(r,0));yAt=performance.now();}}
-    const cancelled=pbRec!==tok;
-    if(!cancelled&&!err){try{await enc.flush();}catch(e){err=e;}}
-    try{enc.close();}catch(e){}
+    /* frames from a pool of workers when the browser has one (any failure there: start again on this thread alone) */
+    const N=Math.ceil(C.total/FR)+1,T_=k=>Math.min(C.total,k*FR);
+    const run=async pool=>{const S=[];let desc=null,err=null,yAt=performance.now();
+      const enc=new VideoEncoder({output:(ch,md)=>{const b=new Uint8Array(ch.byteLength);ch.copyTo(b);S.push({data:b,key:ch.type==='key'});if(md&&md.decoderConfig&&md.decoderConfig.description)desc=new Uint8Array(md.decoderConfig.description.buffer||md.decoderConfig.description);},error:e=>{err=e;}});
+      enc.configure(codec);
+      const put=(src,k)=>{const vf=new VideoFrame(src,{timestamp:Math.round(k*1e6/30),duration:Math.round(1e6/30)});enc.encode(vf,{keyFrame:k%60===0});vf.close();},
+        room=async()=>{if(enc.encodeQueueSize>8)await new Promise(r=>{const f=()=>{enc.encodeQueueSize>8?setTimeout(f,2):r();};f();});},
+        breathe=async k=>{if(performance.now()-yAt>50){vidBusy(.05+.95*k/N);await new Promise(r=>setTimeout(r,0));yAt=performance.now();}};
+      try{
+        if(pool){const q=[];let done=0;
+          const take=async()=>{const b=await q.shift();put(b,done);b.close();done++;await room();};
+          for(let k=0;k<N&&!err;k++){if(pbRec!==tok)break;
+            {const w=feed.wait(vidAt(C,T_(k)).v);if(w){await w;if(pbRec!==tok)break;}}
+            q.push(pool.send(k,ctx0,rec=>{ctx=rec;try{frame(T_(k));}finally{ctx=ctx0;}}));
+            while(q.length>=pool.n*2)await take();
+            await breathe(k);}
+          while(q.length&&pbRec===tok&&!err)await take();q.forEach(p=>p.then(b=>b.close(),()=>{}));}
+        else for(let k=0;k<N&&!err;k++){if(pbRec!==tok)break;
+          {const w=feed.wait(vidAt(C,T_(k)).v);if(w){await w;if(pbRec!==tok)break;}}
+          frame(T_(k));put(cv0,k);await room();
+          /* hand the page a moment only every ~50 ms (the ring and Cancel stay live) */
+          await breathe(k);}
+      }catch(e){try{enc.close();}catch(x){}throw e;}
+      if(pbRec===tok&&!err){try{await enc.flush();}catch(e){err=e;}}
+      try{enc.close();}catch(e){}
+      return {S,desc,err};};
+    let out,pool=vidPool(W,H);
+    try{out=await run(pool);}catch(e){if(pool)pool.close();pool=null;ctx=ctx0;out=await run(null);}
+    if(pool)pool.close();
+    const {S,desc,err}=out,cancelled=pbRec!==tok;
     pbRec=null;pv.classList.remove('rec');vidBusyOff();if(cancelled)return;
     if(err||!desc||!S.length){toast(tr('视频没录成','The video could not be made'),null,null,'err');pv.hidden=true;pv.classList.remove('vid');return;}
     pbBlob=mp4Mux(S,desc,W,H,30);
@@ -8785,7 +8960,7 @@ document.addEventListener('click',e=>{if(!e.target.closest('#themeBtn'))return;t
 applyTheme();
 
 /* ================= settings: appearance, language, currencies, map ================= */
-const SET_ICON={follow:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9M4 11h9M4 16h6"/><path d="M17 8v10M14 15l3 3 3-3"/></svg>',theme:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg>',
+const SET_ICON={lab:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v6l-5.5 9.5A1.7 1.7 0 0 0 6 21h12a1.7 1.7 0 0 0 1.5-2.5L14 9V3"/><path d="M7.5 15h9"/></svg>',follow:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9M4 11h9M4 16h6"/><path d="M17 8v10M14 15l3 3 3-3"/></svg>',theme:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg>',
   lang:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.4 3.5 5.2 3.5 8.5s-1.1 6.1-3.5 8.5c-2.4-2.4-3.5-5.2-3.5-8.5s1.1-6.1 3.5-8.5Z"/></svg>',
   cur:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M14.8 9.2c-.5-.9-1.6-1.4-2.8-1.4-1.6 0-2.8.8-2.8 2.1 0 2.9 5.8 1.5 5.8 4.3 0 1.3-1.3 2.1-3 2.1-1.3 0-2.4-.5-2.9-1.5M12 6v1.8M12 16.3v1.8"/></svg>',
   star:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 4 2.4 5 5.4.6-4 3.7 1.1 5.4-4.9-2.8-4.9 2.8 1.1-5.4-4-3.7 5.4-.6Z"/></svg>',
@@ -8838,6 +9013,10 @@ function settingsHTML(){
   <div class="set-card set-dockc">
   <div class="set-dock" role="group" aria-label="${tr('底栏显示的按钮','Buttons shown in the toolbar')}">${DOCK_ALL.map(k=>{const b=$('#'+k),i=b&&b.querySelector('.ico');return `<button type="button" data-dock="${k}" aria-pressed="${dockOn(k)}">${i?i.outerHTML:''}<span>${esc(tr(...DOCK_LBL[k]))}</span></button>`;}).join('')}</div>
   </div>
+  <h3 class="set-h">${tr('实验室','Labs')}</h3>
+  <div class="set-card">
+  ${setItem(SET_ICON.lab,tr('公交地铁火车按真实线路','Transit on real lines'),setSeg('pt',labPt()?'on':'off',[['on',tr('开','On')],['off',tr('关','Off')]]))}
+  </div>
 `;
 }
 function renderSettings(){const el=$('#paneSettings');if(!el||el.hidden)return;const f=document.activeElement,key=f&&el.contains(f)&&f.dataset&&(f.dataset.sv?`[data-sk="${f.dataset.sk}"][data-sv="${f.dataset.sv}"]`:f.dataset.curPick?`[data-cur-pick="${f.dataset.curPick}"]`:f.dataset.dock?`[data-dock="${f.dataset.dock}"]`:f.dataset.allbk?`[data-allbk="${f.dataset.allbk}"]`:null);
@@ -8856,6 +9035,7 @@ $('#paneSettings').addEventListener('click',e=>{
     else if(k==='lang'&&v!==lang)setLang(v);
     else if(k==='follow')lsSet(FOLLOW_KEY,v==='on'?'1':'0');
     else if(k==='nav')lsSet(NAV_KEY,v==='now'?'1':'0');
+    else if(k==='pt'&&(v==='on')!==labPt()){lsSet(LAB_PT,v==='on'?'1':'0');walkVer++;if(T&&map)renderMap();}
     else if(k==='base'&&v!==baseMode){baseMode=v;tileSrc=0;try{localStorage.setItem('itinmap.base',v);}catch(_){}setTiles();}
     renderSettings();return;}
   if(b.dataset.dock){const k=b.dataset.dock,o=dockBtns();lsSet(DOCK_KEY,JSON.stringify(DOCK_ALL.filter(x=>x===k?!o.includes(k):o.includes(x))));applyDock();renderSettings();return;}
@@ -8869,7 +9049,7 @@ document.addEventListener('langchange',()=>renderSettings());
 
 /* ================= start ================= */
 /* for tests.html: the state that lives in let/const */
-window.__itinera={get pv(){return pv;},vecOK,vecKey,IDB,WALK_IDB,walkLoad,walkSave,isMeal,cnTileOn,shareName,realStops,catOf,get undoStack(){return undoStack;},get redoStack(){return redoStack;},get issOpen(){return issOpen;},get saveIssue(){return saveIssue;},get map(){initMap();return map;},get T(){return T;},set T(v){T=v;},get store(){return store;},set store(v){store=v;},get issues(){return issues;},get flags(){return flags;},get SAMPLES(){return SAMPLES;},MODE_KEYS,MODE_ICON,MODE_EMOJI,modeName,KINDS,get activeDay(){return activeDay;},isBackup:x=>isBackup(x),untouchedBlank:t=>untouchedBlank(t),defaultAddDay:(...a)=>defaultAddDay(...a),timeProblems:d=>timeProblems(d),shiftDay:(d,m)=>shiftDay(d,m),swapDays:(...a)=>swapDays(...a),insertDayAfter:(...a)=>insertDayAfter(...a),sortByTime:a=>sortByTime(a),removeDay:(...a)=>removeDay(...a),nextDay:d=>nextDay(d),fillDates:(a,b)=>fillDates(a,b),autoRange:d=>autoRange(d),tripPlaceName:t=>tripPlaceName(t),grip:(...a)=>grip(...a),optimizeOrder:(a,b)=>optimizeOrder(a,b),routeKm:(a,b)=>routeKm(a,b),packTrip:t=>packTrip(t),unpackTrip:c=>unpackTrip(c),ownMatches:q=>ownMatches(q),exportObj:t=>exportObj(t)};
+window.__itinera={get pv(){return pv;},LAB_PT,ptPick,ptDec,ptWhen,ptPf,ptHints,isPt,legRoute,vecOK,vecKey,IDB,WALK_IDB,walkLoad,walkSave,isMeal,cnTileOn,shareName,realStops,catOf,get undoStack(){return undoStack;},get redoStack(){return redoStack;},get issOpen(){return issOpen;},get saveIssue(){return saveIssue;},get map(){initMap();return map;},get T(){return T;},set T(v){T=v;},get store(){return store;},set store(v){store=v;},get issues(){return issues;},get flags(){return flags;},get SAMPLES(){return SAMPLES;},MODE_KEYS,MODE_ICON,MODE_EMOJI,modeName,KINDS,get activeDay(){return activeDay;},isBackup:x=>isBackup(x),untouchedBlank:t=>untouchedBlank(t),defaultAddDay:(...a)=>defaultAddDay(...a),timeProblems:d=>timeProblems(d),shiftDay:(d,m)=>shiftDay(d,m),swapDays:(...a)=>swapDays(...a),insertDayAfter:(...a)=>insertDayAfter(...a),sortByTime:a=>sortByTime(a),removeDay:(...a)=>removeDay(...a),nextDay:d=>nextDay(d),fillDates:(a,b)=>fillDates(a,b),autoRange:d=>autoRange(d),tripPlaceName:t=>tripPlaceName(t),grip:(...a)=>grip(...a),optimizeOrder:(a,b)=>optimizeOrder(a,b),routeKm:(a,b)=>routeKm(a,b),packTrip:t=>packTrip(t),unpackTrip:c=>unpackTrip(c),ownMatches:q=>ownMatches(q),exportObj:t=>exportObj(t)};
 loadStore();keepStorage();walkLoad();applyI18n();renderTrips();$('#ver').textContent=VERSION;setHomeTab(store.trips.length?'gallery':'import');applyTheme();openSharedLink();
 /* phones: typing in the sheet opens it fully so the keyboard does not cover the field */
 $('#side').addEventListener('focusin',e=>{
