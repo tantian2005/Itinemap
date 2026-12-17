@@ -774,14 +774,12 @@ html:not(:has(body.in-app)){scrollbar-gutter:stable}
 /* ---------- motion: short, eased, and off for people who ask for less ---------- */
 @keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @keyframes fadeIn{from{opacity:0}to{opacity:1}}
-@keyframes slideIn{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:none}}
 @keyframes popIn{0%{opacity:0;transform:scale(.3)}65%{opacity:1;transform:scale(1.15)}100%{transform:scale(1)}}
 @keyframes menuIn{from{opacity:0;transform:translateY(-4px) scale(.97)}to{opacity:1;transform:none}}
 @keyframes flashBg{0%{background:color-mix(in srgb,var(--accent) 20%,transparent)}100%{background:transparent}}
 @keyframes ring{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--c,var(--accent)) 55%,transparent)}100%{box-shadow:0 0 0 12px transparent}}
 .hpane:not([hidden]){animation:fadeUp .28s var(--ease-out)}
 .gal>.trip,.gal>.sample{animation:fadeUp .38s var(--ease-out) both;animation-delay:calc(var(--i,0)*45ms)}
-.detail{animation:slideIn .24s var(--ease-out)}
 #panel.swap>*{animation:fadeUp .26s var(--ease-out) both}
 #panel.swap>*:nth-child(2){animation-delay:40ms}#panel.swap>*:nth-child(n+3){animation-delay:80ms}
 #map.intro .mk{animation:popIn .5s var(--ease-out) both}
