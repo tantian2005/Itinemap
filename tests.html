@@ -715,6 +715,8 @@ async function run(W){
       W.tpkOpen(inp);doc.querySelector('.tpk [data-x=clear]').click();eq(got,'','清除');inp.remove();}
     /* drawing the list again after coming back from a place plays no slide */
     W.openPlace('a',true);W.closePlace();await new Promise(r=>setTimeout(r,500));ok(!doc.querySelector('#panel').className.includes('view-'),'返回的动画播完就去掉，修改时不再重播');
+    /* opening a place slides once: when the slide class goes, nothing of the detail's own starts a second slide */
+    W.openPlace('a',true);await new Promise(r=>setTimeout(r,500));{const d=doc.querySelector('#panel .detail');ok(d&&!doc.querySelector('#panel').className.includes('view-')&&W.getComputedStyle(d).animationName==='none','打开地点只播一次进入动画');}W.closePlace();
     I.T=keep;W.renderAll();}
   group('按小时的通票和飞机');
   {const keep=I.T;const ps={h:P('H',48.86,2.33,'hotel'),a:P('A',48.87,2.34),b:P('B',48.88,2.35),ap:P('AP',49.0,2.55,'transport'),x:P('X',41.3,2.08,'transport'),y:P('Y',41.39,2.17)};
