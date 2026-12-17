@@ -5840,7 +5840,8 @@ function parseLoc(v){
     if(a!=null&&b!=null&&Math.abs(b)<=90&&Math.abs(a)<=180)return {ll:r6(gcj2wgs(b,a)),name:''};}
   return null;
 }
-function hideRes(){if(pv)return;ms.res.hidden=true;ms.items=[];ms.active=-1;}
+/* leaving the search (Esc, a tap elsewhere, a tool) takes its numbered pins off the map too; focusing the box again searches again */
+function hideRes(){if(pv)return;ms.res.hidden=true;ms.items=[];ms.active=-1;pinsSet([]);}
 function resFoot(q){
   const c=map.getCenter();
   const gc=wgs2gcj(c.lat,c.lng),cn=inMainland(c.lat,c.lng);
@@ -6144,7 +6145,7 @@ function addFromPreview(){
   {const pm=mealLive();if(pm&&pv.day===String(pm.di)){const name=pv.name.trim()||tr('新地点','New place'),id=slug(name,T.places),x=pv,nm=x.names||{},loc=nm.local&&nm.local!==name?nm.local:x.addr&&x.addr!==name?x.addr:'';
     let at=-1;commit(()=>{T.places[id]={name,nameLocal:loc,lat:x.lat,lng:x.lng,approx:false,kind:x.kind,desc:x.desc||'',facts:(x.facts||[]).map(f=>f.slice()),link:x.link||''};at=mealToStop(T.days[pm.di],pm.k,id);curVisit={di:pm.di,i:at};},
       tr(`${mealName(pm.m.meal)}定在「${name}」`,`${mealName(pm.m.meal)} at "${name}"`));
-    pendingMeal=null;mealPh(null);lastAddDay=String(pm.di);clearPreview();pendingDay=null;ms.q.value='';ms.x.hidden=true;openPlace(id,false,curVisit);return;}}
+    pendingMeal=null;mealPh(null);lastAddDay=String(pm.di);clearPreview();pendingDay=null;ms.q.value='';ms.x.hidden=true;pinsSet([]);openPlace(id,false,curVisit);return;}}
   const name=pv.name.trim()||tr('新地点','New place'),day=pv.day,id=slug(name,T.places),x=pv;
   recentAdd({...(x.names||{}),name,lat:x.lat,lng:x.lng,kind:x.kind,addr:x.addr});
   commit(()=>{
@@ -6155,7 +6156,7 @@ function addFromPreview(){
     if(day==='b'){if(!T.backups.includes(id))T.backups.push(id);}
     else if(day!==''&&T.days[+day]){const D=T.days[+day],st={place:id,time:'',leg:''};curVisit={di:+day,i:x.slot==='end'&&!isStay(id)?insertStop(D,st):insertBest(D,st)};}
   },day!==''&&day!=='b'?tr(`已把「${name}」加入 ${dayName(T.days[+day],+day)}`,`Added "${name}" to ${dayName(T.days[+day],+day)}`):tr(`已添加「${name}」`,`Added "${name}"`));
-  lastAddDay=day===''?null:day;clearPreview();pendingDay=null;ms.q.value='';ms.x.hidden=true;
+  lastAddDay=day===''?null:day;clearPreview();pendingDay=null;ms.q.value='';ms.x.hidden=true;pinsSet([]);
   if(editTrip&&document.activeElement!==$('#tTitle')){editTrip=false;renderHead();}
   openPlace(id,false,curVisit);
 }
@@ -6190,7 +6191,7 @@ function setPick(on){
   if(on&&moveMode)setMove(false);
   if(on&&linkMode)setLink(false);
   pickMode=on;$('#map').classList.toggle('picking',on);$('#pick').setAttribute('aria-pressed',on);$('#pickHint').hidden=!on;
-  if(on){clearPreview();ms.res.hidden=true;if(mob.matches)setSheet('peek');}
+  if(on){clearPreview();hideRes();if(mob.matches)setSheet('peek');}
   syncHint();
 }
 function newPlace(dayIdx){
@@ -7147,7 +7148,7 @@ function planRank(items,q){
 function pinsSet(items){pinItems=(items||[]).filter(it=>it&&it.lat!=null&&it.lng!=null);pinAt=map&&pinItems.length?{c:map.getCenter(),z:map.getZoom()}:null;pinsDraw();areaSync();}
 function pinsDraw(){
   if(!map)return;if(!pinLayer)pinLayer=L.layerGroup().addTo(map);pinLayer.clearLayers();
-  if(pv||!pinItems||!pinItems.length)return;
+  if(pv||!pinItems||!pinItems.length||!ms.q.value.trim())return;
   pinItems.forEach((it,i)=>{const m=L.marker([it.lat,it.lng],{icon:L.divIcon({className:'mkw',html:`<div class="rp" data-pi="${i}">${i+1}</div>`,iconSize:[24,24],iconAnchor:[12,12]}),keyboard:true,alt:it.name,zIndexOffset:60000,riseOnHover:true});
     m.on('click',e=>{L.DomEvent.stopPropagation(e);if(selMode)return;pvItem(it);});
     if(!mob.matches)m.bindTooltip(esc(it.name)+(it.lab?` · ${esc(it.lab)}`:''),{direction:'top',offset:[0,-12]});
