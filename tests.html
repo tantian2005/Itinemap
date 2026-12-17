@@ -1686,6 +1686,39 @@ async function run(W){
         ok(I.legRoute(p,q,info).real,'地图上直接用存下的线路');}
       finally{W.fetch=kf;const st=W.walkStore();Object.keys(st).forEach(x=>{if(!k.includes(x))delete st[x];});}}
     finally{if(o==null)W.localStorage.removeItem(I.LAB_PT);else W.localStorage.setItem(I.LAB_PT,o);}}
+  group('多段换乘的一段按写下的车次画线');
+  {const enc=pts=>{let o='',pa=0,pb=0;const e=v=>{v=v<0?~(v<<1):v<<1;let r='';while(v>=32){r+=String.fromCharCode((32|(v&31))+63);v>>=5;}return r+String.fromCharCode(v+63);};
+      pts.forEach(([a,b])=>{const A=Math.round(a*1e6),B=Math.round(b*1e6);o+=e(A-pa)+e(B-pb);pa=A;pb=B;});return o;};
+    const ride=(mode,n,fr,to,a,b)=>({mode,routeShortName:n,from:{name:fr},to:{name:to},startTime:'2027-05-25T05:00:00Z',endTime:'2027-05-25T06:00:00Z',legGeometry:{points:enc([a,b]),precision:6}});
+    const BS=[47.547,7.589],LU=[47.0502,8.3102],VI=[47.0094,8.4824],AG=[47.0494,8.5476],RK=[47.0563,8.4853],p={lat:47.5585,lng:7.597},q={lat:RK[0],lng:RK[1]};
+    const fast={duration:9000,legs:[ride('REGIONAL_RAIL','IR26','Basel SBB','Arth-Goldau',BS,AG),ride('FUNICULAR','R81','Arth-Goldau RB','Rigi Kulm',AG,RK)]};
+    const slow={duration:12600,legs:[ride('TRAM','2','Basel, Wettsteinplatz','Basel, Bahnhof SBB',[47.56,7.594],BS),ride('REGIONAL_RAIL','IR27','Basel SBB','Luzern',BS,LU),ride('FERRY','3600','Luzern Bahnhofquai','Vitznau',LU,VI),ride('FUNICULAR','R82','Vitznau','Rigi Kulm',VI,RK)]};
+    const leg='07:27–07:45 B603 公交到 Schifflände；07:53–08:00 8 路电车到 Basel SBB；08:04–09:05 IR26 Basel SBB→Luzern；09:12–10:09 BAT3600 游船 Luzern→Vitznau；10:15–10:47 CC82 登山齿轨火车 Vitznau→Rigi Kulm';
+    const info={dk:68,long:false,items:leg.split('；').map((text,i)=>({text,mode:['bus','tram','train','boat','train'][i]}))};
+    const S=I.ptxOf(info);ok(S&&S.R.length===5,'认出五段车',JSON.stringify(S));
+    eq(S.names,['Schifflände','Basel SBB','Luzern','Vitznau','Rigi Kulm'],'认出写下的车站');
+    eq(S.hs,['b603','8','ir26','bat3600','cc82'],'认出全部车次，不只前三个');eq(S.at,447,'按这一段自己的出发时间查（07:27）');
+    eq([I.ptxSame('Basel SBB','Basel, Bahnhof SBB'),I.ptxSame('Luzern','Luzern Bahnhofquai'),I.ptxSame('Basel SBB','Arth-Goldau'),I.ptxSame('Zürich HB','Zurich HB')],[true,true,false,true],'车站名宽松比对');
+    eq(I.ptxOf({dk:2,long:false,items:[{text:'',mode:'subway'}]}),null,'没写车次车站的一段不算');
+    {const c=I.ptxPick({itineraries:[fast,slow]},S);ok(c&&c.some(x=>x[0]===VI[0]&&x[1]===VI[1]),'挑经过 Luzern、Vitznau 的方案，不挑更快的 Arth-Goldau',JSON.stringify(c));}
+    eq(I.ptxPick({itineraries:[fast]},S),null,'只查到别的走法就不画它');
+    {const r={mode:'boat',hs:['bat3600'],fr:'Luzern',to:'Vitznau'},viaB={duration:3660,legs:[ride('REGIONAL_RAIL','IR32','Luzern','Küssnacht am Rigi',LU,[47.08,8.44]),ride('BUS','508','Küssnacht','Vitznau, Station',[47.08,8.44],VI)]};
+      const c=I.ptxOne({itineraries:[viaB,{duration:3660,legs:[ride('FERRY','3600','Luzern Bahnhofquai','Vitznau',LU,VI)]}]},r);ok(c&&c.length===2&&c[0][0]===LU[0],'单段：挑写下的游船，不挑火车换公交',JSON.stringify(c));
+      eq(I.ptxOne({itineraries:[viaB]},r),null,'单段没有对得上的就画直线');}
+    {const info2={...info,items:info.items.map(x=>({...x,text:x.text.replace(/\d\d:\d\d/g,m=>m==='07:27'?'07:57':m)}))};eq(I.ptxPf(info2),I.ptxPf(info),'只改时间，存下的线路照用');}
+    const o=W.localStorage.getItem(I.LAB_PT),kf=W.fetch,k0=Object.keys(W.walkStore());
+    try{W.localStorage.setItem(I.LAB_PT,'0');ok(!I.legRoute(p,q,info).walk,'实验室没打开、没存过：保持弧线');
+      const xp=I.ptxPf(info);I.walkPut(I.walkK(p,q,xp),{c:[BS,LU,VI]});{const r=I.legRoute(p,q,info);ok(r.real&&r.w.length===5,'查实际线路存下的线路不看实验室开关，直接画',JSON.stringify(r));}
+      delete W.walkStore()[I.walkK(p,q,xp)];
+      W.localStorage.setItem(I.LAB_PT,'1');eq(I.legRoute(p,q,info).pf,xp,'打开实验室：按写下的车次去查');
+      {const bi={dk:60,long:false,items:[{text:'Bus 1 A→B',mode:'bus'},{text:'IC 5 B→C',mode:'train'}]};ok(/^pt-x/.test(I.legRoute(p,{lat:47.1,lng:8.2},bi).pf),'几段车的一段不交给公路路线');}
+      const calls=[];W.fetch=async u=>{u=String(u);calls.push(u);
+        const js=/geocode/.test(u)?(/Luzern/.test(u)?[{name:'Luzern',lat:LU[0],lon:LU[1]}]:/Vitznau/.test(u)?[{name:'Vitznau',lat:VI[0],lon:VI[1]}]:/Basel/.test(u)?[{name:'Basel SBB',lat:BS[0],lon:BS[1]}]:/Schiffl/.test(u)?[{name:'Basel, Schifflände',lat:47.5592,lon:7.5872}]:[{name:'Rigi Kulm',lat:RK[0],lon:RK[1]}])
+          :calls.length===1?{itineraries:[fast]}:/fromPlace=47\.050200/.test(u)?{itineraries:[{duration:3600,legs:[ride('FERRY','3600','Luzern Bahnhofquai','Vitznau',LU,VI)]}]}:{itineraries:[]};
+        return {ok:true,status:200,json:async()=>js};};
+      const c=await I.ptxRun(p,q,S);ok(c&&[BS,LU,VI].every(z=>c.some(x=>x[0]===z[0]&&x[1]===z[1])),'整段查不到就一段一段查，经过写下的每个车站',JSON.stringify(c));
+      ok(calls.some(u=>/geocode\?text=Luzern&type=STOP/.test(u))&&/time=\d{4}-\d\d-\d\dT0[56]%3A27%3A00Z/.test(calls[0]),'按 07:27 查，车站用 Transitous 的站名搜索',calls.slice(0,3).join(' | '));}
+    finally{W.fetch=kf;const st=W.walkStore();Object.keys(st).forEach(x=>{if(!k0.includes(x))delete st[x];});if(o==null)W.localStorage.removeItem(I.LAB_PT);else W.localStorage.setItem(I.LAB_PT,o);}}
   group('设计规范：机器能查的部分');
   {const keep=I.T,app=doc.querySelector('#app'),hid=app.hidden;
     const sm=I.SAMPLES[0];I.T=W.normalize(JSON.parse(doc.querySelector(sm.zh).textContent)).t;app.hidden=false;W.derive();W.renderAll();

@@ -4339,7 +4339,7 @@ async function transitLookup(di,i,btn,quiet){
   if(!its.length){toast(tr('这里查不到公共交通线路，继续用估算','No public transport found here; the estimate stays'),null,null,'off');return false;}
   const best=its.reduce((a,b)=>b.duration<a.duration?b:a),txt=tqText(best),ms=best.legs.map(l=>TQ_MODE[l.mode]).filter(m=>m&&m!=='walk');
   const main=ms.reduce((a,m)=>(MODE_RANK[m]??-1)>(MODE_RANK[a]??-1)?m:a,ms[0]),min=Math.round(best.duration/60);
-  commit(()=>{S.leg=txt;S.mode=main;},tr(`按实际线路约 ${fmtDur(min)}`,`About ${fmtDur(min)} by the real route`));
+  commit(()=>{S.leg=txt;S.mode=main;const inf=legInfo(D,i),xp=inf&&ptxPf(inf),c=ptxPath(best.legs);if(xp&&c.length>1)walkPut(walkK(p,q,xp),{c:walkThin(c,Math.max(4,km(p,q)*.5))});},tr(`按实际线路约 ${fmtDur(min)}`,`About ${fmtDur(min)} by the real route`));
   if(typeof map!=='undefined'&&map&&map.attributionControl)map.attributionControl.addAttribution(TQ_SRC);
   return true;}
 /* a card for the day itself: date, weekday, title, notes */
@@ -5389,7 +5389,10 @@ function walkThin(c,tol=4){if(c.length<3)return c;const C=L.CRS.EPSG3857,P=c.map
    walk: the leg could follow the roads (pf: which router) */
 function legLine(a,b,info,bend){const r=legRoute(a,b,info);return {...r,line:r.w||arc(a,b,bend)};}
 /* which line service a leg asks (pf), whether it may (walk) and the line once known (w). A long leg only follows a drive or a transit line. */
-function legRoute(a,b,info){const m=info?mainMode(info):'route',pf=info?roadPf(m,km(a,b))||ptPf(m,info):'',walk=!!pf&&(pf==='car'||isPt(pf)||!info.long)&&walkOK(a,b,pf),w=walk&&walkGet(a,b,pf)||null;
+function legRoute(a,b,info){const m=info?mainMode(info):'route',xp=info?ptxPf(info):'',xs=xp&&ptxSpec.get(xp);
+  /* a leg written as its rides: the line kept for that text (asked, or found by 查实际线路) */
+  const xw=xp&&walkGet(a,b,xp);if(xw)return {walk:true,pf:xp,real:true,w:xw};
+  const rp=info&&!(xs&&xs.R.length>1)?roadPf(m,km(a,b)):'',pf=rp||(xp?(labPt()?xp:''):info?ptPf(m,info):''),walk=!!pf&&(pf==='car'||isPt(pf)||!info.long)&&walkOK(a,b,pf),w=walk&&walkGet(a,b,pf)||null;
   return {walk,pf,real:!!w,w};}
 /* the middle of a street line by distance, and the direction there in screen degrees (for the arrow) */
 function lineMid(pts){const s=segLine({},pts),a=lineAt(s,.47).ll,m=lineAt(s,.5).ll,b=lineAt(s,.53).ll,C=L.CRS.EPSG3857,p=C.project(a),q=C.project(b);return {ll:m,ang:Math.atan2(-(q.y-p.y),q.x-p.x)*180/Math.PI};}
@@ -5409,9 +5412,9 @@ const isPt=pf=>/^pt-/.test(pf||'');
 function ptHints(info){const t=info.items.map(x=>x.text||'').join(' ').replace(/\d{1,2}[:：]\d{2}/g,' ');
   return [...new Set((t.match(/[A-Za-z]{0,3}\d{1,4}[A-Za-z]?|\b[A-Z]{1,3}\b/g)||[]).map(x=>x.toLowerCase()))].slice(0,3);}
 function ptPf(m,info){if(!labPt()||!PT_REL[m])return '';const h=ptHints(info);return 'pt-'+m+(h.length?'-'+h.join('.'):'');}
-function ptWhen(p,now=new Date()){let k=6;while((now.getUTCDay()+k)%7!==2)k++;const x=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate()+k,10));
+function ptWhen(p,now=new Date(),hm=600){let k=6;while((now.getUTCDay()+k)%7!==2)k++;const x=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate()+k,0,hm));
   while(x.getUTCMonth()===11&&x.getUTCDate()>=22||x.getUTCMonth()===0&&x.getUTCDate()<=2)x.setUTCDate(x.getUTCDate()+7);
-  x.setUTCMinutes(-tzOff(p,x));return x.toISOString().replace(/\.\d+Z$/,'Z');}
+  x.setUTCMinutes(x.getUTCMinutes()-tzOff(p,x));return x.toISOString().replace(/\.\d+Z$/,'Z');}
 /* Google's encoded polyline, 6 decimals in Transitous */
 function ptDec(s,pr=6){const f=10**pr,out=[];let i=0,la=0,lo=0;
   while(i<s.length){for(let k=0;k<2;k++){let sh=0,r=0,b;do{b=s.charCodeAt(i++)-63;r|=(b&31)<<sh;sh+=5;}while(b>=32&&i<s.length);const d=r&1?~(r>>1):r>>1;if(k)lo+=d;else la+=d;}
@@ -5436,11 +5439,68 @@ function ptFetch1(p,q,pf){
   const k=walkK(p,q,pf),v=walkStore()[k];if(v&&(v.c||Date.now()-v.t<PT_RETRY))return Promise.resolve(walkGet(p,q,pf));
   if(navigator.onLine===false||ptFail>=3||!walkOK(p,q,pf))return Promise.resolve(null);
   const run=async()=>{const v=walkStore()[k];if(v&&v.c)return walkGet(p,q,pf);if(walkWant&&!walkWant.has(k))return null;
-    const f=x=>(+x).toFixed(6),r=await tfetch(`${TQ_API}?fromPlace=${f(p.lat)},${f(p.lng)}&toPlace=${f(q.lat)},${f(q.lng)}&time=${encodeURIComponent(ptWhen(p))}&numItineraries=5`,12000);
-    if(!r.ok)throw new Error(r.status);const c=ptPick(await r.json(),pf,p,q);ptFail=0;
+    let c;if(/^pt-x/.test(pf)){const S=ptxSpec.get(pf);if(!S)return null;c=await ptxRun(p,q,S);}
+    else{const r=await tfetch(ptxQ(p,q,ptWhen(p),5),12000);if(!r.ok)throw new Error(r.status);c=ptPick(await r.json(),pf,p,q);}ptFail=0;
     walkPut(k,c?{c:walkThin(c,Math.max(4,km(p,q)*.5))}:{n:1});return c?walkGet(p,q,pf):null;};
   const pr=ptQ.then(run,run);ptQ=pr.catch(()=>{ptFail++;});return pr.catch(()=>null);}
 const PT_SRC=()=>`${tr('公共交通线路','Transit lines')} ${TQ_SRC}`;
+/* A leg written as its rides (「IR26 Basel SBB→Luzern；游船 Luzern→Vitznau；登山火车 Vitznau→Rigi Kulm」) is drawn as those rides,
+   never as whatever is fastest between its two ends. Asked at the leg's own clock time, an itinerary must pass most of the
+   stations the text names (or, naming fewer than two, ride half the lines it names). None does: each ride is asked on its own
+   between its stations (Transitous' stop search, near the one before); a ride without a fitting line is a straight piece. A station
+   that cannot be found keeps the curve. The line found by 查实际线路 is kept for its text at once, Labs switch or not. */
+const TQ_GEO='https://api.transitous.org/api/v1/geocode',PTX_NO=new Set(['walk','route','car','bike','flight','motor']),ptxSpec=new Map();
+const f6=x=>(+x).toFixed(6),ptxQ=(a,b,when,n=6)=>`${TQ_API}?fromPlace=${f6(a.lat)},${f6(a.lng)}&toPlace=${f6(b.lat)},${f6(b.lng)}&time=${encodeURIComponent(when)}&numItineraries=${n}`;
+const ptxWords=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().split(/[^a-z0-9\u3040-\u30ff\u4e00-\u9fff\uac00-\ud7af]+/).filter(Boolean);
+/* the same station: every word of the shorter name is in the longer (Basel SBB = Basel, Bahnhof SBB; Luzern = Luzern Bahnhofquai) */
+function ptxSame(a,b){const A=ptxWords(a),B=ptxWords(b);if(!A.length||!B.length)return false;const [x,y]=A.length<=B.length?[A,B]:[B,A],Y=new Set(y);return x.every(w=>Y.has(w));}
+/* a line name in the text against a line in the data: IR26 = IR26, BAT3600 = 3600, CC82 = R82, 8 = 8 */
+const ptxLine=(h,n)=>{n=String(n||'').toLowerCase().replace(/\s+/g,'');if(!n)return false;const core=z=>z.replace(/^[a-z]+/,'');return h===n||/\d/.test(n)&&core(h)===core(n);};
+const PTX_MODEW=/[车車船铁鐵線线路交士渡轮輪缆纜梯]|^(?:train|bus|tram|metro|subway|ferry|boat|cable|car|funicular|cog|railway|coach|high-speed|line|u-bahn|s-bahn)$/i;
+const ptxEnd=t=>String(t||'').replace(/\d+\s*(?:分钟|min(?:utes?|s)?\b)/gi,' ').split(/[，,(（]/)[0].trim();
+/* the station before an arrow: the words after the line and its kind (「BAT3600 游船 Luzern」→ Luzern, 「IR26 Basel SBB」→ Basel SBB) */
+function ptxStart(t){const w=ptxEnd(t).split(/\s+/).filter(Boolean),out=[];for(let i=w.length-1;i>=0;i--){if(/\d/.test(w[i])||PTX_MODEW.test(w[i]))break;out.unshift(w[i]);}return out.join(' ');}
+function ptxOf(info){
+  if(!info||info.items.some(x=>x.mode==='flight'))return null;
+  const R=info.items.filter(x=>x.text&&!PTX_NO.has(x.mode)).map(x=>{const r=x.text.match(RANGE)||x.text.match(/(\d{1,2}[:：]\d{2})/),t=x.text.replace(RANGE,' ').replace(/\d{1,2}[:：]\d{2}/g,' ');
+    let fr='',to='';const a=t.split(/\s*(?:→|->|⇒|➔|⟶)\s*/);
+    if(a.length>1){fr=ptxStart(a[0]);to=ptxEnd(a[a.length-1]);}
+    else{const m=t.match(/^(.*)(?:到|至|\bto\b)(.*)$/i);if(m)to=ptxEnd(m[2]);}
+    const hs=[...new Set((t.replace(/\d+\s*(?:分钟|min)/gi,' ').match(/[A-Za-z]{0,4}\d{1,5}[A-Za-z]?/g)||[]).map(z=>z.toLowerCase()))];
+    return {mode:x.mode,fr,to,hs,at:r?mins(normTime(r[1])):null};});
+  if(!R.length||R.length<2&&!(R[0].fr&&R[0].to))return null;
+  const names=[...new Set(R.flatMap(r=>[r.fr,r.to]).filter(Boolean))],hs=[...new Set(R.flatMap(r=>r.hs))];
+  if(!names.length&&!hs.length)return null;
+  return {R,names,hs,at:R.find(r=>r.at!=null)?.at??null};}
+/* the cache name of a leg's text: its words without clock times, so shifting the day keeps the line */
+function ptxPf(info){const S=ptxOf(info);if(!S)return '';let h=5381;const t=info.items.map(x=>x.text).join('|').replace(/\d{1,2}[:：]\d{2}/g,'');
+  for(let i=0;i<t.length;i++)h=(h*33^t.charCodeAt(i))>>>0;const k='pt-x'+h.toString(36);ptxSpec.set(k,S);return k;}
+const ptxRides=it=>(it.legs||[]).filter(l=>TQ_MODE[l.mode]&&TQ_MODE[l.mode]!=='walk');
+function ptxPath(legs){const c=[];(legs||[]).forEach(l=>{const g=l.legGeometry;if(g&&g.points)ptDec(g.points,g.precision||6).forEach(x=>{const z=c[c.length-1];if(!z||z[0]!==x[0]||z[1]!==x[1])c.push(x);});});return c;}
+/* the whole leg in one itinerary, or null */
+function ptxPick(j,S){let best=null,bs=-1;
+  ((j&&j.itineraries)||[]).forEach(it=>{const rd=ptxRides(it);if(!rd.length)return;const st=rd.flatMap(l=>[l.from&&l.from.name,l.to&&l.to.name]).filter(Boolean);
+    const nf=S.names.length?S.names.filter(n=>st.some(x=>ptxSame(n,x))).length/S.names.length:0,hf=S.hs.length?S.hs.filter(h=>rd.some(l=>ptxLine(h,l.routeShortName))).length/S.hs.length:0;
+    if(S.names.length>=2?nf<.6:hf<.5)return;const sc=nf+hf*.5;if(sc>bs){bs=sc;best=it;}});
+  const c=best&&ptxPath(best.legs);return c&&c.length>1?c:null;}
+/* one ride between its stations: a named line ridden, else only rides of its own kind, few changes */
+function ptxOne(j,r){const rel=PT_REL[r.mode]||{[r.mode]:1};let best=null,bs=-1e9;
+  ((j&&j.itineraries)||[]).forEach(it=>{const rd=ptxRides(it);if(!rd.length)return;const named=r.hs.some(h=>rd.some(l=>ptxLine(h,l.routeShortName))),share=rd.filter(l=>rel[TQ_MODE[l.mode]]).length/rd.length;
+    if(!named&&share<1)return;const sc=(named?1:0)+share-.3*(rd.length-1);if(sc>bs){bs=sc;best=it;}});
+  const c=best&&ptxPath(best.legs);return c&&c.length>1?c:null;}
+async function ptxGet(u){const r=await tfetch(u,12000);if(!r.ok)throw new Error(r.status);return r.json();}
+async function ptxChain(p,q,S){const far=km(p,q)+50,memo=new Map();
+  const stop=async(name,near)=>{if(memo.has(name))return memo.get(name);const j=await ptxGet(`${TQ_GEO}?text=${encodeURIComponent(name)}&type=STOP&place=${f6(near.lat)},${f6(near.lng)}`);
+    const x=(Array.isArray(j)?j:[]).find(s=>isFinite(s.lat)&&isFinite(s.lon)&&km(p,{lat:s.lat,lng:s.lon})<=far),v=x?{lat:+x.lat,lng:+x.lon}:null;memo.set(name,v);return v;};
+  const out=[[+p.lat,+p.lng]];let cur=p;
+  for(let k=0;k<S.R.length;k++){const r=S.R[k],last=k===S.R.length-1,nx=S.R[k+1];
+    const A=r.fr?await stop(r.fr,cur):cur,B=last?q:r.to?await stop(r.to,A||cur):nx&&nx.fr?await stop(nx.fr,A||cur):null;if(!A||!B)return null;
+    const c=ptxOne(await ptxGet(ptxQ(A,B,ptWhen(A,undefined,r.at??S.at??600))),r)||[[+A.lat,+A.lng],[+B.lat,+B.lng]];
+    c.forEach(x=>{const z=out[out.length-1];if(z[0]!==x[0]||z[1]!==x[1])out.push(x);});cur=B;}
+  return out;}
+async function ptxRun(p,q,S){let c=ptxPick(await ptxGet(ptxQ(p,q,ptWhen(p,undefined,S.at??600))),S);
+  if(!c&&(S.names.length||S.R.length>1))c=await ptxChain(p,q,S);if(!c)return null;
+  let len=0;for(let i=1;i<c.length;i++)len+=km({lat:c[i-1][0],lng:c[i-1][1]},{lat:c[i][0],lng:c[i][1]});return len>km(p,q)*4+3?null:c;}
 /* a line and the distance along it at each point, so the dot moves at an even pace on uneven street points */
 function segLine(s,line){s.line=line;const c=[0];for(let i=1;i<line.length;i++)c.push(c[i-1]+line[i-1].distanceTo(line[i]));s.cum=c;return s;}
 function lineAt(s,g){const c=s.cum,L0=s.line,d=g*c[c.length-1];let k=0;while(k<c.length-2&&c[k+1]<d)k++;
@@ -9114,7 +9174,7 @@ document.addEventListener('langchange',()=>renderSettings());
 
 /* ================= start ================= */
 /* for tests.html: the state that lives in let/const */
-window.__itinera={mins,tzOff,get pv(){return pv;},LAB_PT,ptPick,ptDec,ptWhen,ptPf,ptHints,isPt,legRoute,vecOK,vecKey,IDB,WALK_IDB,walkLoad,walkSave,isMeal,cnTileOn,shareName,realStops,catOf,get undoStack(){return undoStack;},get redoStack(){return redoStack;},get issOpen(){return issOpen;},get saveIssue(){return saveIssue;},get map(){initMap();return map;},get T(){return T;},set T(v){T=v;},get store(){return store;},set store(v){store=v;},get issues(){return issues;},get flags(){return flags;},get SAMPLES(){return SAMPLES;},MODE_KEYS,MODE_ICON,MODE_EMOJI,modeName,KINDS,get activeDay(){return activeDay;},isBackup:x=>isBackup(x),untouchedBlank:t=>untouchedBlank(t),defaultAddDay:(...a)=>defaultAddDay(...a),timeProblems:d=>timeProblems(d),shiftDay:(d,m)=>shiftDay(d,m),swapDays:(...a)=>swapDays(...a),insertDayAfter:(...a)=>insertDayAfter(...a),sortByTime:a=>sortByTime(a),removeDay:(...a)=>removeDay(...a),nextDay:d=>nextDay(d),fillDates:(a,b)=>fillDates(a,b),autoRange:d=>autoRange(d),tripPlaceName:t=>tripPlaceName(t),grip:(...a)=>grip(...a),optimizeOrder:(a,b)=>optimizeOrder(a,b),routeKm:(a,b)=>routeKm(a,b),packTrip:t=>packTrip(t),unpackTrip:c=>unpackTrip(c),ownMatches:q=>ownMatches(q),exportObj:t=>exportObj(t)};
+window.__itinera={mins,tzOff,get pv(){return pv;},LAB_PT,ptPick,ptxOf,ptxPf,ptxPick,ptxOne,ptxSame,ptxRun,walkPut,walkK,ptDec,ptWhen,ptPf,ptHints,isPt,legRoute,vecOK,vecKey,IDB,WALK_IDB,walkLoad,walkSave,isMeal,cnTileOn,shareName,realStops,catOf,get undoStack(){return undoStack;},get redoStack(){return redoStack;},get issOpen(){return issOpen;},get saveIssue(){return saveIssue;},get map(){initMap();return map;},get T(){return T;},set T(v){T=v;},get store(){return store;},set store(v){store=v;},get issues(){return issues;},get flags(){return flags;},get SAMPLES(){return SAMPLES;},MODE_KEYS,MODE_ICON,MODE_EMOJI,modeName,KINDS,get activeDay(){return activeDay;},isBackup:x=>isBackup(x),untouchedBlank:t=>untouchedBlank(t),defaultAddDay:(...a)=>defaultAddDay(...a),timeProblems:d=>timeProblems(d),shiftDay:(d,m)=>shiftDay(d,m),swapDays:(...a)=>swapDays(...a),insertDayAfter:(...a)=>insertDayAfter(...a),sortByTime:a=>sortByTime(a),removeDay:(...a)=>removeDay(...a),nextDay:d=>nextDay(d),fillDates:(a,b)=>fillDates(a,b),autoRange:d=>autoRange(d),tripPlaceName:t=>tripPlaceName(t),grip:(...a)=>grip(...a),optimizeOrder:(a,b)=>optimizeOrder(a,b),routeKm:(a,b)=>routeKm(a,b),packTrip:t=>packTrip(t),unpackTrip:c=>unpackTrip(c),ownMatches:q=>ownMatches(q),exportObj:t=>exportObj(t)};
 loadStore();keepStorage();walkLoad();applyI18n();renderTrips();$('#ver').textContent=VERSION;setHomeTab(store.trips.length?'gallery':'import');applyTheme();openSharedLink();
 /* phones: typing in the sheet opens it fully so the keyboard does not cover the field */
 $('#side').addEventListener('focusin',e=>{
