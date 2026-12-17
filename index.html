@@ -2150,9 +2150,11 @@ input.t24.tpk-on{background:var(--field);outline:1px solid var(--accent)}
 .lc-t,.dc-title,.dc-notes,.dc-date input{width:100%;box-sizing:border-box;font:inherit;font-size:var(--fs-m);color:var(--ink);background:color-mix(in srgb,var(--ink) 5%,transparent);border:0;border-radius:var(--r-m);padding:8px 10px;resize:none;outline:none}
 .lc-t:focus,.dc-title:focus,.dc-notes:focus,.dc-date input:focus{box-shadow:inset 0 0 0 1px var(--accent)}
 .lc-fl{display:inline-flex;align-items:center;gap:6px}
-.lc-q,.menu .lc-q{box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:40px;margin-top:6px;padding:8px 12px;border:0;border-radius:var(--r-m);background:var(--accent);color:var(--accent-ink);font:inherit;font-size:var(--fs-s);font-weight:600;text-decoration:none;cursor:pointer}
-.lc-q .ico,.menu .lc-q .ico{width:18px;height:18px;color:inherit}
-.lc-q:hover,.menu .lc-q:hover{background:color-mix(in srgb,var(--accent) 88%,var(--ink));color:var(--accent-ink)}.lc-q[aria-busy=true]{opacity:.6;pointer-events:none}.lc-q[aria-busy=true] svg{animation:lcq 1s linear infinite}
+.lc-tw{position:relative}.lc-tw .lc-t{margin:0;padding-right:96px}
+.lc-q,.menu .lc-q{box-sizing:border-box;position:absolute;top:6px;right:6px;display:flex;align-items:center;gap:4px;height:32px;padding:0 10px 0 8px;border:0;border-radius:var(--r-pill);background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--accent);font:inherit;font-size:var(--fs-xs);font-weight:600;white-space:nowrap;text-decoration:none;cursor:pointer}
+.lc-q::before{content:'';position:absolute;inset:-4px}
+.lc-q .ico,.menu .lc-q .ico{width:16px;height:16px;color:inherit}
+.lc-q:hover,.menu .lc-q:hover{background:color-mix(in srgb,var(--accent) 26%,transparent);color:var(--accent)}.lc-q[aria-busy=true]{opacity:.6;pointer-events:none}.lc-q[aria-busy=true] svg{animation:lcq 1s linear infinite}
 @keyframes lcq{to{rotate:360deg}}
 .menu .lc-modes .lc-m[aria-busy=true]{pointer-events:none;opacity:.5}
 .lc-fl .pass-tg{all:unset;display:inline-flex;cursor:pointer;color:var(--muted)}.lc-fl .pass-tg.on{color:var(--accent)}
@@ -4270,8 +4272,8 @@ function legCard(a,di,i){
   const nx=D.stops[nextReal(D,i)],pp=T.places[S.place],qq=nx&&T.places[nx.place];
   /* inside mainland China Transitous has no timetables: the button opens Amap's public transport route instead */
   const cn=pp&&qq&&inMainland(pp.lat,pp.lng)&&inMainland(qq.lat,qq.lng);
-  const qBtn=cn?`<a class="lc-q" href="${amapNav(pp,qq,'bus')}" target="_blank" rel="noopener" title="${tr('在高德地图查公交地铁线路','Public transport route in Amap')}" aria-label="${tr('在高德地图查公交地铁线路','Public transport route in Amap')}">${ICON_TQ}<span>${tr('高德查线路','Route in Amap')}</span></a>`
-    :`<button type="button" class="lc-q" data-lc-q title="${tr('查实际公共交通线路（Transitous）','Look up the real public transport route (Transitous)')}" aria-label="${tr('查实际车程','Look up the real route')}">${ICON_TQ}<span>${tr('查实际线路','Real route')}</span></button>`;
+  const qBtn=cn?`<a class="lc-q" href="${amapNav(pp,qq,'bus')}" target="_blank" rel="noopener" title="${tr('在高德地图查公交地铁线路','Public transport route in Amap')}" aria-label="${tr('在高德地图查公交地铁线路','Public transport route in Amap')}">${ICON_TQ}<span>${tr('高德','Amap')}</span></a>`
+    :`<button type="button" class="lc-q" data-lc-q title="${tr('查实际公共交通线路（Transitous）','Look up the real public transport route (Transitous)')}" aria-label="${tr('查实际车程','Look up the real route')}">${ICON_TQ}<span>${tr('查线路','Route')}</span></button>`;
   const ph=cn?tr('交通说明，如 08:15–09:30 G123 或 地铁 2 号线','Details, e.g. 08:15–09:30 G123 or Metro Line 2'):tr('交通说明，如 08:15–09:30 ICE 123','Details, e.g. 08:15–09:30 ICE 123');
   openMenu(a,`<div class="mh">${esc(stopName(S))} → ${esc(nx?stopName(nx):'')}</div><div class="tq-card lc-card">
     <div class="lc-modes" role="group" aria-label="${tr('交通方式','Transport')}">${modes()}</div>

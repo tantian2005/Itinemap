@@ -280,8 +280,8 @@ async function run(W){
     W.fetch=async()=>{throw new Error('net');};ok(!(await W.transitLookup(0,0,null)),'网络出错不报错');
     W.fetch=kf;W.legCard(doc.body,0,0);ok(doc.querySelector('.lc-menu .lc-q'),'交通卡片里有查线路的图标');
     {const q=doc.querySelector('.lc-menu .lc-q'),t=doc.querySelector('.lc-menu .lc-t'),qr=q.getBoundingClientRect(),tr=t.getBoundingClientRect();
-      ok(qr.top>=tr.bottom-1&&qr.width>=tr.width*.8&&qr.height>=32,'查线路是输入框下面的整行按钮',qr.top+' '+tr.bottom+' '+qr.width+' '+tr.width+' '+qr.height);
-      ok(/查实际线路|Real route/.test(q.textContent)&&W.getComputedStyle(q).backgroundColor!=='rgba(0, 0, 0, 0)','查线路按钮有字、有底色，一眼能看到');
+      ok(qr.top<tr.top+12&&qr.right>tr.right-12&&qr.bottom<=tr.bottom,'查线路在输入框右上角，不另占一行',qr.top+' '+tr.top);
+      ok(/查线路|Route/.test(q.textContent)&&W.getComputedStyle(q).backgroundColor!=='rgba(0, 0, 0, 0)','查线路有字、有浅色底，一眼能看到但不抢完成键');
       const dn=doc.querySelector('.lc-menu .tq-done');ok(dn&&/M6\.5 6\.5/.test(dn.innerHTML)&&!dn.classList.contains('ok'),'没改动时卡片的退出键是 ✕');
       const f=doc.querySelector('.lc-menu [data-lc="legCost"]');f.value='3';f.dispatchEvent(new W.Event('input',{bubbles:true}));
       ok(/M5\.5 12\.5/.test(dn.innerHTML)&&dn.classList.contains('ok'),'改了以后变成 ✓');}
