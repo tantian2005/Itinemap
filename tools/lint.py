@@ -72,6 +72,19 @@ def check_text(html):
         errors.append('<input type="time"> found: times are 24-hour text fields (T24) with the tpkOpen picker on touch')
 
 
+def check_js(html):
+    # a second top-level declaration silently replaces the first everywhere, also for callers written for the first
+    js = '\n'.join(re.findall(r'<script>(.*?)</script>', html, re.S))
+    seen = {}
+    for m in re.finditer(r'^(?:async\s+)?function\s*\*?\s*([A-Za-z_$][\w$]*)\s*\(', js, re.M):
+        n = m.group(1)
+        if n in seen:
+            errors.append(f'JS function {n} is declared twice (script lines {seen[n]} and {js[:m.start()].count(chr(10)) + 1}): '
+                          'the later one replaces the earlier for every caller; rename one')
+        else:
+            seen[n] = js[:m.start()].count('\n') + 1
+
+
 def check_files():
     for f in git('ls-files').split('\n'):
         if f.startswith('docs/'): errors.append(f'{f}: docs/ holds private notes and is never committed')
@@ -136,7 +149,7 @@ def check_since(base):
 
 def main():
     html = read('index.html')
-    check_css(html); check_text(html); check_files()
+    check_css(html); check_text(html); check_js(html); check_files()
     base = sys.argv[sys.argv.index('--base') + 1] if '--base' in sys.argv else None
     if not base:  # default: what this branch adds on top of origin/main
         r = subprocess.run(['git', 'merge-base', 'HEAD', 'origin/main'], cwd=ROOT, capture_output=True, text=True)

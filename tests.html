@@ -49,6 +49,18 @@ async function run(W){
   {let r=W.extractJSON('{"a":1\n "b":2}');eq(r.o.b,2,'缺逗号');}
   {let r=W.extractJSON('{"a":[1,2');ok(r.notes.includes('trunc'),'截断的结尾');}
 
+  {eq(['9:30 pm','9am','9h30','9点30','930','25:99','早上',' 9:5 '].map(W.clockIn),['21:30','09:00','09:30','09:30','09:30','','早上','09:05'],'导入的时间：12 小时制、9h30、无效时间留空');
+   eq(I.mins('25:99'),null,'25:99 不是时间');eq(I.mins('24:00'),1440,'24:00 仍可作结束时间');
+   eq(['1,200','1.200,50','12,50','€15','30-40','免费','free','1 200','abc'].map(v=>{const x=W.amt(v);return isNaN(x)?null:x;}),[1200,1200.5,12.5,15,30,0,0,1200,null],'导入的金额：千位分隔、欧式小数、区间取第一个、免费=0');
+   eq(['15 EUR','€15','£8','¥100','30 usd','ABC 5'].map(W.amtCur),['EUR','EUR','GBP','','USD',''],'金额里写的货币');
+   const t=W.normalize({places:{a:{name:'A',lat:51.5,lng:-0.1},b:{name:'B',lat:51.51,lng:-0.12}},days:[{date:'5.1',stops:[{place:'a'},{place:'b',cost:'12 GBP',time:'2:15 pm'}]}]}).t.days[0].stops[1];eq([t.cost,t.cur,t.time],['12','GBP','14:15'],'导入时识别金额里的货币和 12 小时制时间');}
+
+  {const keep=W.fetch,asked=[];W.fetch=async u=>{asked.push(String(u));return {ok:true,json:async()=>/photon/.test(u)?{features:[]}:[{lat:'48.8606',lon:'2.3376'}]};};
+   const t={places:{a:{name:'A',lat:48.85,lng:2.35},b:{name:'Louvre'}},days:[]};let n=0;
+   try{n=await W.geocodeMissing(t,['b'],()=>{});}finally{W.fetch=keep;}
+   await new Promise(r=>setTimeout(r,1200));/* Nominatim's one-a-second turn, so later search tests start fresh */
+   eq([n,t.places.b.lat,t.places.b.approx],[1,48.8606,true],'缺坐标：Photon 没找到时改用 Nominatim');
+   ok(asked.some(u=>/nominatim.*viewbox=0?.?\d/.test(u)),'Nominatim 查询带上行程附近的范围',asked.join(' '));}
   group('字段和坐标');
   {const r=W.normalize({places:{a:{name:'A',latitude:'51.5',longitude:'-0.1'}},days:[{date:'5.1',stops:['a']}]});
     eq([r.t.places.a.lat,r.t.places.a.lng],[51.5,-0.1],'latitude / longitude 别名');eq(r.E,[],'没有错误');}
