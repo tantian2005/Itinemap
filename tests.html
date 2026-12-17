@@ -1581,6 +1581,8 @@ async function run(W){
       ok(red,`z${z}：高德瓦片纠偏后，地点落在 WGS-84 的位置上`);}}
     finally{W.loadImgT=keep;}}
   group('矢量底图和离线地图');
+  {const ns=[...doc.querySelectorAll('#laymenu [data-base] i')].map(i=>W.getComputedStyle(i).animationName);
+    ok(ns.length===4&&ns.every(n=>n==='none'),'底图菜单的四个缩略图都没有进入动画（不撞 .detail 等类名）');}
   {eq(I.vecKey('https://tiles.openfreemap.org/planet/20261214_190122_pt/14/8299/5636.pbf'),'https://tiles.openfreemap.org/vt/14/8299/5636.pbf','瓦片按 z/x/y 存，不随每周的数据版本变');
     eq(I.vecKey('https://tiles.openfreemap.org/styles/liberty'),'https://tiles.openfreemap.org/styles/liberty','其他文件按原地址存');
     const st={sources:{openmaptiles:{type:'vector',url:'https://tiles.openfreemap.org/planet'},ne2:{type:'raster',tiles:['https://tiles.openfreemap.org/natural_earth/ne2sr/{z}/{x}/{y}.png']}},

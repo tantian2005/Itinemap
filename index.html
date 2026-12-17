@@ -487,11 +487,11 @@ textarea.qi,textarea.fi{resize:none;overflow:hidden;line-height:1.5}
 .laymenu button:hover{background:color-mix(in srgb,var(--ink) 6%,transparent)}
 .laymenu button:focus-visible{outline:2px solid var(--accent)}
 .laymenu i{display:block;width:60px;height:42px;border-radius:var(--r-xs);border:2px solid var(--line);background-size:cover}
-.laymenu i.street{background:linear-gradient(115deg,transparent 46%,#F4C27A 46% 52%,transparent 52%),linear-gradient(20deg,transparent 60%,#fff 60% 64%,transparent 64%),linear-gradient(160deg,#B9D9A8 0 30%,#EDEAE2 30% 70%,#A9CDEB 70%)}
-.laymenu i.clear{background:linear-gradient(115deg,transparent 45%,#FBD9A6 45% 52%,transparent 52%),linear-gradient(25deg,transparent 58%,#fff 58% 63%,transparent 63%),linear-gradient(160deg,#D7E8C8 0 28%,#F6F3EC 28% 72%,#C4DDF0 72%)}
-.laymenu i.detail{background:linear-gradient(115deg,transparent 46%,#F7E28F 46% 51%,transparent 51%),linear-gradient(20deg,transparent 58%,#fff 58% 61%,transparent 61%),linear-gradient(70deg,transparent 66%,#fff 66% 68%,transparent 68%),linear-gradient(160deg,#CFE3BC 0 30%,#F2EFE6 30% 70%,#B4D3EE 70%)}
-.laymenu i.vec{background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 28'><rect width='40' height='28' fill='%23F8F4F0'/><path d='M0 22 L12 18 L40 26 V28 H0Z' fill='%23A7C8EE'/><path d='M26 0 L40 0 V9Z' fill='%23DCEBCF'/><path d='M-2 9 L42 15 M14 -2 L22 30' stroke='%23FFD27A' stroke-width='3'/><path d='M0 3 L30 8 M30 -2 L35 30' stroke='%23fff' stroke-width='1.6'/></svg>") center/cover}
-.laymenu i.sat{background:linear-gradient(115deg,transparent 46%,#9A8F78 46% 50%,transparent 50%),radial-gradient(circle at 30% 30%,#5E7D46,transparent 45%),linear-gradient(160deg,#2F4A2A 0 35%,#566B3E 35% 70%,#21384A 70%)}
+.laymenu i.bm-street{background:linear-gradient(115deg,transparent 46%,#F4C27A 46% 52%,transparent 52%),linear-gradient(20deg,transparent 60%,#fff 60% 64%,transparent 64%),linear-gradient(160deg,#B9D9A8 0 30%,#EDEAE2 30% 70%,#A9CDEB 70%)}
+.laymenu i.bm-clear{background:linear-gradient(115deg,transparent 45%,#FBD9A6 45% 52%,transparent 52%),linear-gradient(25deg,transparent 58%,#fff 58% 63%,transparent 63%),linear-gradient(160deg,#D7E8C8 0 28%,#F6F3EC 28% 72%,#C4DDF0 72%)}
+.laymenu i.bm-detail{background:linear-gradient(115deg,transparent 46%,#F7E28F 46% 51%,transparent 51%),linear-gradient(20deg,transparent 58%,#fff 58% 61%,transparent 61%),linear-gradient(70deg,transparent 66%,#fff 66% 68%,transparent 68%),linear-gradient(160deg,#CFE3BC 0 30%,#F2EFE6 30% 70%,#B4D3EE 70%)}
+.laymenu i.bm-vec{background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 28'><rect width='40' height='28' fill='%23F8F4F0'/><path d='M0 22 L12 18 L40 26 V28 H0Z' fill='%23A7C8EE'/><path d='M26 0 L40 0 V9Z' fill='%23DCEBCF'/><path d='M-2 9 L42 15 M14 -2 L22 30' stroke='%23FFD27A' stroke-width='3'/><path d='M0 3 L30 8 M30 -2 L35 30' stroke='%23fff' stroke-width='1.6'/></svg>") center/cover}
+.laymenu i.bm-sat{background:linear-gradient(115deg,transparent 46%,#9A8F78 46% 50%,transparent 50%),radial-gradient(circle at 30% 30%,#5E7D46,transparent 45%),linear-gradient(160deg,#2F4A2A 0 35%,#566B3E 35% 70%,#21384A 70%)}
 .laymenu button[aria-pressed="true"]{color:var(--accent);font-weight:600}
 .laymenu button[aria-pressed="true"] i{border-color:var(--accent)}
 .sat .leaflet-tile-pane{filter:none}
@@ -2258,10 +2258,10 @@ input.t24.tpk-on{background:var(--field);outline:1px solid var(--accent)}
       <div class="cg glass histg"><button type="button" id="histBtn" aria-pressed="false" data-tt="历史记录（H）|History (H)"><svg class="ico" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5"/><path d="M4 4v4.5h4.5M12 8v4.5l3 2"/></svg></button></div>
     </div>
     <div class="laymenu glass" id="laymenu" hidden>
-      <button type="button" data-base="clear" aria-pressed="true"><i class="clear"></i><span data-t="清晰|Clear"></span></button>
-      <button type="button" data-base="detail" aria-pressed="false"><i class="detail"></i><span data-t="街道|Streets"></span></button>
-      <button type="button" data-base="sat" aria-pressed="false"><i class="sat"></i><span data-t="卫星|Satellite"></span></button>
-      <button type="button" data-base="vec" aria-pressed="false"><i class="vec"></i><span data-t="离线|Offline"></span></button>
+      <button type="button" data-base="clear" aria-pressed="true"><i class="bm-clear"></i><span data-t="清晰|Clear"></span></button>
+      <button type="button" data-base="detail" aria-pressed="false"><i class="bm-detail"></i><span data-t="街道|Streets"></span></button>
+      <button type="button" data-base="sat" aria-pressed="false"><i class="bm-sat"></i><span data-t="卫星|Satellite"></span></button>
+      <button type="button" data-base="vec" aria-pressed="false"><i class="bm-vec"></i><span data-t="离线|Offline"></span></button>
     </div>
     <div class="pick-hint link-hint" id="linkHint" hidden><select id="linkDay" data-tal="连到哪一天|Day to add to"></select><span data-t="依次点击地点|Click places in order"></span><button type="button" id="linkDone" class="hx" data-tt="退出|Close"><svg class="ico" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></div>
     <div class="pick-hint" id="pickHint" hidden><span data-t="点击地图上的位置|Click a spot on the map"></span><button type="button" id="pickCancel" class="hx" data-tt="取消|Cancel"><svg class="ico" viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg></button></div>
