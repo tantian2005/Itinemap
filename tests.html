@@ -1099,6 +1099,12 @@ async function run(W){
     ok(doc.querySelectorAll('#map .rp').length===0&&doc.getElementById('pvName'),'点地图上的点打开添加卡片，其他点先收起');
     W.clearPreview();eq(doc.querySelectorAll('#map .rp').length,2,'关掉卡片后点回来');
     ms.value='';ms.dispatchEvent(new W.Event('input'));eq(doc.querySelectorAll('#map .rp').length,0,'清空搜索后点去掉');
+    {const its=[{name:'X',lat:48.861,lng:2.341},{name:'Y',lat:48.862,lng:2.346}],n=()=>doc.querySelectorAll('#map .rp').length,show=()=>{ms.value='cafe';W.pinsSet(its);doc.getElementById('msres').hidden=false;};
+      show();ms.dispatchEvent(new W.KeyboardEvent('keydown',{key:'Escape',bubbles:true}));eq(n(),0,'按 Esc 退出搜索后编号点去掉');
+      show();map.fire('click',{latlng:W.L.latLng(48.9,2.4)});eq(n(),0,'点地图别处退出搜索后编号点去掉');
+      show();W.pinLayer.getLayers()[0].fire('click',{latlng:W.L.latLng(48.861,2.341)});doc.getElementById('pvAdd').click();
+      eq(n(),0,'从结果添加地点后编号点不再出现');eq(ms.value,'','添加后搜索框清空');W.undo();
+      show();W.pinLayer.getLayers()[0].fire('click',{latlng:W.L.latLng(48.861,2.341)});W.clearPreview();ms.value='';W.pinsDraw();eq(n(),0,'搜索框空着时不画编号点');W.pinsSet([]);}
     /* where a new place fits: the spot that adds the least walking (a day that walks round a square) */
     {const keep0=I.T.days[0].stops;Object.assign(I.T.places,{q1:P('Q1',48.86,2.35),q2:P('Q2',48.868,2.35),q3:P('Q3',48.868,2.34)});
       I.T.days[0].stops=['h','q1','q2','q3','h'].map(x=>({place:x,time:'',leg:''}));W.renderAll();const day=I.T.days[0],mid={lat:48.864,lng:2.3503};let o=W.bestSlot(day,mid);
