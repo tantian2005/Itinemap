@@ -1372,6 +1372,12 @@ async function run(W){
         ok(W.lfEase(0)<1e-6&&Math.abs(W.lfEase(1)-1)<1e-6&&W.lfEase(.1)>.25,'缩放动画的缓动和地图的一样（前快后慢）');}
       {let hit=null;const sv=W.Element.prototype.scrollIntoView;W.Element.prototype.scrollIntoView=function(o){hit=[this,o];};W.playSeg=-1;W.playT=0;W.playFrame(0);W.Element.prototype.scrollIntoView=sv;
         ok(!hit||(hit[1]&&hit[1].block==='center'),'回放时行程列表把当前地点滚到中间');}}
+    {const pool=W.vidPool(64,64);if(!pool)ok(true,'这个浏览器没有后台线程画布，视频退回单线程');else{
+      const draw=c=>{c.fillStyle='#F6F5F0';c.fillRect(0,0,64,64);const g=c.createLinearGradient(0,0,64,0);g.addColorStop(0,'#f00');g.addColorStop(1,'#00f');c.fillStyle=g;c.fillRect(4,4,20,20);
+        c.lineWidth=3;c.strokeStyle='#0F766E';c.beginPath();c.moveTo(5,50);c.lineTo(60,30);c.stroke();c.font='12px sans-serif';c.fillStyle='#000';c.fillText('Ab',30,20);W.drawIco(c,'<svg viewBox="0 0 24 24"><path d="M4 4L20 20M4 20L20 4"/><circle cx="12" cy="12" r="6"/></svg>',36,36,24,'#C2410C');};
+      const b=await pool.send(0,doc.createElement('canvas').getContext('2d'),draw),c1=doc.createElement('canvas');c1.width=c1.height=64;c1.getContext('2d').drawImage(b,0,0);
+      const c2=doc.createElement('canvas');c2.width=c2.height=64;draw(c2.getContext('2d'));const d1=c1.getContext('2d').getImageData(0,0,64,64).data,d2=c2.getContext('2d').getImageData(0,0,64,64).data;
+      let mx=0;for(let i=0;i<d1.length;i++)mx=Math.max(mx,Math.abs(d1[i]-d2[i]));pool.close();ok(mx<=12,'后台线程画出的帧和页面里画的一样（只差边缘抗锯齿）: '+mx);}}
     W.vidBusy(.5);ok(!$d('vbusy').hidden&&$d('vbPct').textContent==='50%','生成视频时弹出圆形进度');
     $d('vbX').click();ok($d('vbusy').hidden,'取消生成：关掉弹框');
     /* desktop: the history panel, the bar and the clock do not cover each other */

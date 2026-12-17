@@ -7745,6 +7745,62 @@ function pbScene(ctx,o){const {P,st,k,xy,col,bg,ink}=o,s=st.s,[X0,Y0,X1,Y1]=o.bo
     if(s.k==='stay'){const r=(24+10*Math.sin(Math.min(1,st.f*2)*Math.PI))*k;ctx.fillStyle=c;ctx.globalAlpha=.2;ctx.beginPath();ctx.arc(x,y,r+8*k,0,7);ctx.fill();ctx.globalAlpha=1;}
     ctx.shadowColor='rgba(0,0,0,.3)';ctx.shadowBlur=12*k;ctx.fillStyle=c;ctx.strokeStyle='#fff';ctx.lineWidth=6*k;ctx.beginPath();ctx.arc(x,y,(s.k==='go'?25:15)*k,0,7);ctx.fill();ctx.stroke();ctx.shadowBlur=0;
     if(s.k==='go')drawIco(ctx,MODE_ICON[s.mode]||MODE_ICON.route,x-15*k,y-15*k,30*k,'#fff',2.2);}}
+/* ---- the video drawn by several threads at once ----
+   The main thread works out each frame as before, but onto a recorder (vidRec) that keeps the drawing calls instead of
+   drawing; workers replay them on their own OffscreenCanvas, all at the same time, and send back the picture, which is
+   encoded in order. The same calls on the same pixels: the frames are the same as drawn here, only made in parallel. */
+const VID_WORKER=`let cv,cx,bg,bgx,bgk=null;const im=new Map(),gr=new Map(),bases=new Map();
+function run(c,ops){for(const o of ops){const t=o[0];
+  if(t==='='){c[o[1]]=o[2];}
+  else if(t==='=g'){c[o[1]]=gr.get(o[2]);}
+  else if(t==='g'){const g=o[2]==='L'?c.createLinearGradient(...o[3]):c.createRadialGradient(...o[3]);o[4].forEach(s=>g.addColorStop(s[0],s[1]));gr.set(o[1],g);}
+  else if(t==='i'){c.drawImage(im.get(o[1]),...o[2]);}
+  else if(t==='p'){c[o[1]](new Path2D(o[2]),...o[3]);}
+  else if(t==='bg'){if(bgk!==o[1]){bgx.clearRect(0,0,bg.width,bg.height);run(bgx,bases.get(o[1]));bgk=o[1];}c.drawImage(bg,0,0);}
+  else c[t](...o[1]);}}
+onmessage=e=>{const m=e.data;
+  if(m.init){cv=new OffscreenCanvas(m.W,m.H);cx=cv.getContext('2d');bg=new OffscreenCanvas(m.W,m.H);bgx=bg.getContext('2d');return;}
+  if(m.imgs)for(const [id,b] of m.imgs)im.set(id,b);
+  if(m.base)bases.set(m.base[0],m.base[1]);
+  try{run(cx,m.ops);const b=cv.transferToImageBitmap();postMessage({k:m.k,b},[b]);}catch(err){postMessage({k:m.k,err:String(err)});}};`;
+function vidRec(real,reg){const ops=[],st={};let gn=0;
+  const img=x=>{let id=reg.ids.get(x);if(id==null){id=reg.ids.size;reg.ids.set(x,id);reg.list.push(x);}return id;};
+  const r={ops,
+    measureText(t){real.font=st.font||real.font;return real.measureText(t);},
+    createLinearGradient(...a){const g={__g:reg.gn++,stops:[],addColorStop(o,c){this.stops.push([o,c]);}};g.rec=['g',g.__g,'L',a,g.stops];ops.push(g.rec);return g;},
+    createRadialGradient(...a){const g={__g:reg.gn++,stops:[],addColorStop(o,c){this.stops.push([o,c]);}};g.rec=['g',g.__g,'R',a,g.stops];ops.push(g.rec);return g;},
+    drawImage(x,...a){ops.push(['i',img(x),a]);},
+    fill(...a){if(a[0]&&a[0].__d!=null)ops.push(['p','fill',a[0].__d,a.slice(1)]);else ops.push(['fill',a]);},
+    stroke(...a){if(a[0]&&a[0].__d!=null)ops.push(['p','stroke',a[0].__d,a.slice(1)]);else ops.push(['stroke',a]);},
+    clip(...a){if(a[0]&&a[0].__d!=null)ops.push(['p','clip',a[0].__d,a.slice(1)]);else ops.push(['clip',a]);}};
+  ['save','restore','beginPath','closePath','moveTo','lineTo','arc','arcTo','rect','ellipse','quadraticCurveTo','bezierCurveTo','fillRect','strokeRect','clearRect','fillText','strokeText','translate','scale','rotate','setTransform','resetTransform','setLineDash']
+    .forEach(n=>{r[n]=(...a)=>{ops.push([n,a]);};});
+  ['fillStyle','strokeStyle','lineWidth','lineCap','lineJoin','font','globalAlpha','shadowColor','shadowBlur','shadowOffsetX','shadowOffsetY','textAlign','textBaseline','miterLimit','globalCompositeOperation','imageSmoothingEnabled','imageSmoothingQuality','lineDashOffset']
+    .forEach(n=>Object.defineProperty(r,n,{get(){return st[n];},set(v){st[n]=v;if(v&&v.__g!=null)ops.push(['=g',n,v.__g]);else ops.push(['=',n,v]);}}));
+  return r;}
+/* a pool of workers, or null where the browser cannot (no OffscreenCanvas 2D in workers): then one thread draws, as before */
+function vidPool(W,H){
+  if(!window.Worker||!window.OffscreenCanvas||!window.createImageBitmap||window.__vidOne)return null;
+  try{if(!new OffscreenCanvas(1,1).getContext('2d'))return null;}catch(e){return null;}
+  const n=Math.max(2,Math.min(4,(navigator.hardwareConcurrency||4)-1)),url=URL.createObjectURL(new Blob([VID_WORKER],{type:'text/javascript'}));
+  let ws;try{ws=Array.from({length:n},()=>new Worker(url));}catch(e){URL.revokeObjectURL(url);return null;}
+  ws.forEach(w=>w.postMessage({init:1,W,H}));
+  const reg={ids:new Map(),list:[],gn:0},bmps=[],sent=ws.map(()=>({imgs:0,bases:new Set()})),wait=new Map(),allBases=new Map();let bad=null;
+  ws.forEach(w=>{w.onmessage=e=>{const m=e.data,f=wait.get(m.k);if(!f)return;wait.delete(m.k);if(m.err){bad=m.err;f.rej(new Error(m.err));}else f.res(m.b);};w.onerror=e=>{bad=e.message||'worker';wait.forEach(f=>f.rej(new Error(bad)));wait.clear();};});
+  const bmpOf=async i=>{while(bmps.length<=i){const x=reg.list[bmps.length];bmps.push(await createImageBitmap(x));}return bmps[i];};
+  return {n,reg,
+    /* record frame k with draw(rec) and hand it to a worker; resolves to its ImageBitmap */
+    async send(k,real,draw){const rec=vidRec(real,reg);
+      rec.bgUse=(key,fn)=>{if(!allBases.has(key)){const b=vidRec(real,reg);fn(b);allBases.set(key,b.ops);}rec.ops.push(['bg',key]);};
+      const P2=window.Path2D;window.Path2D=class extends P2{constructor(d){super(d);this.__d=typeof d==='string'?d:null;}};
+      try{draw(rec);}finally{window.Path2D=P2;}
+      await bmpOf(reg.list.length-1);
+      const wi=k%n,w=ws[wi],sn=sent[wi],imgs=[];for(let i=sn.imgs;i<reg.list.length;i++)imgs.push([i,bmps[i]]);sn.imgs=reg.list.length;
+      const msg={k,ops:rec.ops,imgs:imgs.length?imgs:null};
+      for(const o of rec.ops)if(o[0]==='bg'&&!sn.bases.has(o[1])){sn.bases.add(o[1]);msg.base=[o[1],allBases.get(o[1])];}
+      if(bad)throw new Error(bad);
+      const pr=new Promise((res,rej)=>wait.set(k,{res,rej}));w.postMessage(msg);return pr;},
+    close(){ws.forEach(w=>w.terminate());URL.revokeObjectURL(url);bmps.forEach(b=>b.close&&b.close());}};}
 async function playVideo(di){
   const cv0=document.createElement('canvas'),codec=await vidCodec(VID.W,VID.H),mime=codec?'video/mp4':PB_MIME();
   if(!mime||!codec&&!cv0.captureStream){toast(tr('这个浏览器不能录视频','This browser cannot record video'),null,null,'err');return;}
@@ -7765,7 +7821,7 @@ async function playVideo(di){
   h.fillStyle='#F6F5F0';h.fillRect(0,0,W,MY);
   h.fillStyle=POSTER_INK;h.font=pfont(700,46);h.fillText(fitText(h,T.title||'',W-420),MX+8,92);
   h.fillStyle=POSTER_MUT;h.font=pfont(500,29);h.fillText(fitText(h,trip?(T.dateRange||autoRange(T.days)||''):[dayName(D,di),D.title].filter(Boolean).join(' · '),W-420),MX+8,140);
-  cv0.width=W;cv0.height=H;const ctx=cv0.getContext('2d');
+  cv0.width=W;cv0.height=H;const ctx0=cv0.getContext('2d');let ctx=ctx0;
   const bgC=document.createElement('canvas');bgC.width=W;bgC.height=H;const bgX=bgC.getContext('2d');let bgK=null;const vidFull=!!window.__vidFull;
   const frame=t=>{const at=vidAt(C,t),v=at.v,st=playState(P,Math.min(P.total,at.ms)),s=st.s,col=colOf(s.di),sc=2**v.z,ox=v.cx*sc-MW/2,oy=v.cy*sc-MH/2;
     const sp=xy=>[MX+xy[0]*sc-ox,MY+xy[1]*sc-oy],spl=ll=>sp(z0(ll));
@@ -7775,7 +7831,7 @@ async function playVideo(di){
       c.save();rr(c,MX,MY,MW,MH,R);c.clip();c.fillStyle='#E9E8E1';c.fillRect(MX,MY,MW,MH);
       vidDrawTiles(c,v,cache);if(baseMode!=='sat'){c.fillStyle='rgba(255,255,255,.18)';c.fillRect(MX,MY,MW,MH);}c.restore();};
     const dk=vidDusk(st.clock),so={P,st,xy:spl,k:1,col:colOf,marks:markArr,box:[MX,MY,MX+MW,MY+MH],bg:'#fff',ink:POSTER_INK,lw:MW*.42};
-    if(key===bgK&&!vidFull){if(bgC.k!==key){base(bgX);bgC.k=key;}ctx.drawImage(bgC,0,0);}else base(ctx);bgK=key;
+    if(ctx.bgUse)ctx.bgUse(key,base);else if(key===bgK&&!vidFull){if(bgC.k!==key){base(bgX);bgC.k=key;}ctx.drawImage(bgC,0,0);}else base(ctx);bgK=key;
     ctx.save();rr(ctx,MX,MY,MW,MH,R);ctx.clip();
     if(dk>0){ctx.fillStyle=`rgba(14,30,72,${(.2*dk).toFixed(3)})`;ctx.fillRect(MX,MY,MW,MH);}
     pbScene(ctx,so);
@@ -7798,19 +7854,36 @@ async function playVideo(di){
   const FR=1000/30;
   if(codec){
     /* every frame drawn at its exact time and encoded: even motion however fast the device draws */
-    const S=[];let desc=null,err=null;
-    const enc=new VideoEncoder({output:(ch,md)=>{const b=new Uint8Array(ch.byteLength);ch.copyTo(b);S.push({data:b,key:ch.type==='key'});if(md&&md.decoderConfig&&md.decoderConfig.description)desc=new Uint8Array(md.decoderConfig.description.buffer||md.decoderConfig.description);},error:e=>{err=e;}});
-    enc.configure(codec);
-    const N=Math.ceil(C.total/FR)+1;let yAt=performance.now();
-    for(let k=0;k<N&&!err;k++){if(pbRec!==tok)break;
-      {const w=feed.wait(vidAt(C,Math.min(C.total,k*FR)).v);if(w){await w;if(pbRec!==tok)break;}}
-      frame(Math.min(C.total,k*FR));const vf=new VideoFrame(cv0,{timestamp:Math.round(k*1e6/30),duration:Math.round(1e6/30)});enc.encode(vf,{keyFrame:k%60===0});vf.close();
-      if(enc.encodeQueueSize>8)await new Promise(r=>{const f=()=>{enc.encodeQueueSize>8?setTimeout(f,2):r();};f();});
-      /* hand the page a moment only every ~50 ms (the ring and Cancel stay live) instead of waiting a screen refresh every other frame */
-      if(performance.now()-yAt>50){vidBusy(.05+.95*k/N);await new Promise(r=>setTimeout(r,0));yAt=performance.now();}}
-    const cancelled=pbRec!==tok;
-    if(!cancelled&&!err){try{await enc.flush();}catch(e){err=e;}}
-    try{enc.close();}catch(e){}
+    /* frames from a pool of workers when the browser has one (any failure there: start again on this thread alone) */
+    const N=Math.ceil(C.total/FR)+1,T_=k=>Math.min(C.total,k*FR);
+    const run=async pool=>{const S=[];let desc=null,err=null,yAt=performance.now();
+      const enc=new VideoEncoder({output:(ch,md)=>{const b=new Uint8Array(ch.byteLength);ch.copyTo(b);S.push({data:b,key:ch.type==='key'});if(md&&md.decoderConfig&&md.decoderConfig.description)desc=new Uint8Array(md.decoderConfig.description.buffer||md.decoderConfig.description);},error:e=>{err=e;}});
+      enc.configure(codec);
+      const put=(src,k)=>{const vf=new VideoFrame(src,{timestamp:Math.round(k*1e6/30),duration:Math.round(1e6/30)});enc.encode(vf,{keyFrame:k%60===0});vf.close();},
+        room=async()=>{if(enc.encodeQueueSize>8)await new Promise(r=>{const f=()=>{enc.encodeQueueSize>8?setTimeout(f,2):r();};f();});},
+        breathe=async k=>{if(performance.now()-yAt>50){vidBusy(.05+.95*k/N);await new Promise(r=>setTimeout(r,0));yAt=performance.now();}};
+      try{
+        if(pool){const q=[];let done=0;
+          const take=async()=>{const b=await q.shift();put(b,done);b.close();done++;await room();};
+          for(let k=0;k<N&&!err;k++){if(pbRec!==tok)break;
+            {const w=feed.wait(vidAt(C,T_(k)).v);if(w){await w;if(pbRec!==tok)break;}}
+            q.push(pool.send(k,ctx0,rec=>{ctx=rec;try{frame(T_(k));}finally{ctx=ctx0;}}));
+            while(q.length>=pool.n*2)await take();
+            await breathe(k);}
+          while(q.length&&pbRec===tok&&!err)await take();q.forEach(p=>p.then(b=>b.close(),()=>{}));}
+        else for(let k=0;k<N&&!err;k++){if(pbRec!==tok)break;
+          {const w=feed.wait(vidAt(C,T_(k)).v);if(w){await w;if(pbRec!==tok)break;}}
+          frame(T_(k));put(cv0,k);await room();
+          /* hand the page a moment only every ~50 ms (the ring and Cancel stay live) */
+          await breathe(k);}
+      }catch(e){try{enc.close();}catch(x){}throw e;}
+      if(pbRec===tok&&!err){try{await enc.flush();}catch(e){err=e;}}
+      try{enc.close();}catch(e){}
+      return {S,desc,err};};
+    let out,pool=vidPool(W,H);
+    try{out=await run(pool);}catch(e){if(pool)pool.close();pool=null;ctx=ctx0;out=await run(null);}
+    if(pool)pool.close();
+    const {S,desc,err}=out,cancelled=pbRec!==tok;
     pbRec=null;pv.classList.remove('rec');vidBusyOff();if(cancelled)return;
     if(err||!desc||!S.length){toast(tr('视频没录成','The video could not be made'),null,null,'err');pv.hidden=true;pv.classList.remove('vid');return;}
     pbBlob=mp4Mux(S,desc,W,H,30);
