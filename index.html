@@ -298,6 +298,7 @@ body.resizing,body.resizing *{cursor:col-resize!important;user-select:none!impor
 .st-time b{font-weight:600;font-size:var(--fs-m);color:var(--c)}
 .st-time small{font-weight:500;font-size:var(--fs-s);color:var(--muted)}
 .day-t h2 .auto{color:var(--muted);font-weight:600}
+.day-t h2.ed{cursor:text}
 .leg-list{display:flex;flex-direction:column;align-items:stretch;gap:3px;margin:4px 0 4px 10px;min-width:0}
 .leg-list .leg-chip{margin:0;border-radius:var(--r-s);display:grid;grid-template-columns:auto auto minmax(0,1fr);align-items:start;column-gap:7px;padding:5px 10px 5px 8px}
 .leg-list .leg-chip .ico{margin-top:1px}
@@ -4049,13 +4050,13 @@ function daySpan(d){
   return parts.map(x=>`<span>${esc(x)}</span>`).join('');
 }
 /* a day without a title is named after where it starts and ends */
-function dayTitle(d){
-  if(d.title)return esc(d.title);
+function autoTitle(d){
   const cut=s=>s.length>18?s.slice(0,17)+'…':s;
   const R=realStops(d),a=R[0]&&T.places[R[0].place],b=R.length>1&&T.places[R[R.length-1].place];
-  if(!a)return `<span class="auto">${tr('未命名','Untitled')}</span>`;
-  return `<span class="auto">${esc(cut(a.name))}${b&&b!==a?` → ${esc(cut(b.name))}`:''}</span>`;
+  if(!a)return tr('未命名','Untitled');
+  return cut(a.name)+(b&&b!==a?' → '+cut(b.name):'');
 }
+function dayTitle(d){return d.title?esc(d.title):`<span class="auto">${esc(autoTitle(d))}</span>`;}
 /* ---------- checks after import: things an AI often gets wrong ---------- */
 let issues=[],issOpen=null;
 const rangeKey=x=>{const m=String(x).match(RANGE);return m?normTime(m[1])+'-'+normTime(m[2]):'';};
@@ -4225,7 +4226,7 @@ function mealStopRow(d,di,s,i){
   return `<li class="stop meal" data-drag="stop" data-di="${di}" data-i="${i}"><div class="st-row">${time}<span class="st-node"><i class="meal">${DI.meal}</i></span><button type="button" class="place meal-b" data-mq="${di}:${i}"><span class="st-name"><span>${esc(nm)}</span><span class="tbd">${tr('地点待定','Place TBD')}</span></span>${s.note?`<span class="st-sub has-note"><span>${esc(s.note)}</span></span>`:''}</button>${ops}</div>${stopIss(di,i)}${hereOK(d,i)&&!hereOK(d,i+1)?legView(d,prevReal(d,i),di):''}</li>`;}
 const mealBtn=di=>ibtn(`data-meal-add="${di}" aria-haspopup="menu"`,DI.meal,tr('加一顿饭，地点待定','Add a meal, place to be decided'),'meal-add');
 function dayView(d,di){
-  return `<section class="day" style="--c:${dvar(di)}" data-sec="${di}"><div class="day-h"><button type="button" class="hit" data-day="${di}"><span class="badge"><b>${esc(d.date||'D'+(di+1))}</b><small>${esc(wdShow(d)||tr(`第${di+1}天`,`Day ${di+1}`))}</small></span><span class="day-t"><h2>${dayTitle(d)}</h2><p>${daySpan(d)}${ignPill(di)}<span class="wxw" data-wx="${di}">${wxHTML(wxFor(di))}</span></p></span></button>${ibtn(`data-day-menu="${di}" aria-haspopup="menu"`,DI.more,tr('日程操作','Day options'))}</div>`+passRow(di)
+  return `<section class="day" style="--c:${dvar(di)}" data-sec="${di}"><div class="day-h"><button type="button" class="hit" data-day="${di}"><span class="badge"><b>${esc(d.date||'D'+(di+1))}</b><small>${esc(wdShow(d)||tr(`第${di+1}天`,`Day ${di+1}`))}</small></span><span class="day-t"><h2${activeDay===di&&!readOnly?' class="ed"':''}>${dayTitle(d)}</h2><p>${daySpan(d)}${ignPill(di)}<span class="wxw" data-wx="${di}">${wxHTML(wxFor(di))}</span></p></span></button>${ibtn(`data-day-menu="${di}" aria-haspopup="menu"`,DI.more,tr('日程操作','Day options'))}</div>`+passRow(di)
     +(d.notes?`<div class="notes">${esc(d.notes)}</div>`:'')
     +`<ol class="stops" data-list="${di}" data-empty="${tr('把地点拖到这里','Drop places here')}">${d.stops.map((s,i)=>stopRow(d,di,s,i)).join('')}</ol><div class="day-add">${DI.add}${addStopBox(di,true)}${mealBtn(di)}</div></section>`;
 }
@@ -4304,7 +4305,7 @@ function dayCard(a,di){
   const D=T.days[di];if(!D)return;if(readOnly){ROTOAST();return;}
   openMenu(a,`<div class="tq-card dc-card">
     <div class="dc-date"><input data-dc="date" value="${esc(D.date||'')}" placeholder="${tr('日期','Date')}" aria-label="${tr('日期','Date')}"><input data-dc="weekday" value="${esc(D.weekday||'')}" placeholder="${tr('星期','Day')}" aria-label="${tr('星期','Weekday')}"></div>
-    <input class="qi dc-title" data-dc="title" value="${esc(D.title||'')}" placeholder="${esc(dayTitle({...D,title:''})||tr('标题','Title'))}" aria-label="${tr('标题','Title')}" enterkeyhint="done">
+    <input class="qi dc-title" data-dc="title" value="${esc(D.title||'')}" placeholder="${esc(autoTitle(D))}" aria-label="${tr('标题','Title')}" enterkeyhint="done">
     <textarea class="qi dc-notes" data-dc="notes" rows="2" placeholder="${tr('备注','Notes')}" aria-label="${tr('备注','Notes')}">${esc(D.notes||'')}</textarea></div>
     <button type="button" data-m="done" class="tq-done">${tr('完成','Done')}</button>`,()=>{},true);
   if(!menuEl)return;const M=menuEl;M.setAttribute('role','dialog');M.classList.add('tq-menu','dc-menu');
@@ -4810,7 +4811,9 @@ panel.addEventListener('click',e=>{
   if(b.dataset.copyfix!=null){const sc=b.dataset.copyfix===''?null:+b.dataset.copyfix,list=issues.filter(x=>!x.ign&&(sc==null||x.di===sc));
     const txt=tr('请按下面几点修改刚才的行程 JSON，只输出修改后的完整 JSON：','Please fix the itinerary JSON you just made as follows, and output only the complete corrected JSON:')+'\n'+list.map((x,i)=>`${i+1}. ${x.ai||x.msg}`).join('\n');
     copyText(txt).then(ok=>toast(ok?tr('已复制，发给 AI 后导入新的 JSON','Copied. Send it to the AI, then import the new JSON'):tr('无法复制','Could not copy')));return;}
-  if(b.dataset.day!=null){setDay(+b.dataset.day);return;}
+  if(b.dataset.day!=null){const di=+b.dataset.day;
+    if(e.target.closest('.day-t h2.ed')){e.stopPropagation();dayCard(b,di);return;}
+    setDay(di);return;}
   if(b.dataset.addPass!=null){e.stopPropagation();addPass(+b.dataset.addPass);return;}
   if(b.dataset.passTg!=null){e.stopPropagation();const [a,j]=b.dataset.passTg.split(':').map(Number);togglePass(a,j);return;}
   if(b.dataset.pass!=null){e.stopPropagation();const [a,j]=b.dataset.pass.split(':').map(Number);passEdit(b,a,j);return;}
@@ -8163,7 +8166,7 @@ async function makePoster(){
       const d=T.days[di],col=POSTER_C[di%7];
       if(!one){
         if(draw){ctx.fillStyle=col;rr(ctx,P,y,96,96,18);ctx.fill();ctx.fillStyle='#fff';ctx.textAlign='center';ctx.font=pfont(700,30);ctx.fillText(d.date||'D'+(di+1),P+48,y+48);ctx.font=pfont(500,20);ctx.fillText(wdShow(d)||tr(`第${di+1}天`,`Day ${di+1}`),P+48,y+76);ctx.textAlign='left';}
-        ctx.font=pfont(700,36);const tt=wrapText(ctx,d.title||dayTitle(d).replace(/<[^>]+>/g,'').replace(/&amp;/g,'&'),W-P-(P+120));
+        ctx.font=pfont(700,36);const tt=wrapText(ctx,d.title||autoTitle(d),W-P-(P+120));
         if(draw){ctx.fillStyle=ink;tt.forEach((l,i)=>ctx.fillText(l,P+120,y+40+i*46));}
         const span=daySpan(d).replace(/<\/span><span>/g,'   ').replace(/<[^>]+>/g,'').replace(/&amp;/g,'&');
         ctx.font=pfont(500,24);const sl=wrapText(ctx,span,W-P-(P+120));
