@@ -9002,7 +9002,7 @@ function settingsHTML(){
   ${setItem(SET_ICON.map,tr('底图','Base map'),setSeg('base',baseMode,[['clear',tr('清晰','Clear')],['detail',tr('街道','Streets')],['sat',tr('卫星','Satellite')],['vec',tr('离线','Offline')]]))}
   ${setItem(SET_ICON.follow,tr('滑动列表时地图跟随','Map follows the list'),setSeg('follow',followOn()?'on':'off',[['on',tr('开','On')],['off',tr('关','Off')]]))}
   ${setItem(ICON_GO,tr('导航出发时间','Directions leave at'),setSeg('nav',navNow()?'now':'plan',[['plan',tr('按行程','Planned time')],['now',tr('现在','Now')]]))}
-  <div class="set-item set-tiles" id="tilesCard" hidden><div class="set-l">${SET_ICON.cloud}<span>${tr('离线地图','Offline map')}</span></div><span class="sr-v"><em id="tilesN"></em><button type="button" class="set-clear" data-tiles-clear>${tr('清除','Clear')}</button></span></div>
+  <div class="set-item set-tiles" id="tilesCard"${tilesTxt?'':' hidden'}><div class="set-l">${SET_ICON.cloud}<span>${tr('离线地图','Offline map')}</span></div><span class="sr-v"><em id="tilesN">${esc(tilesTxt)}</em><button type="button" class="set-clear" data-tiles-clear>${tr('清除','Clear')}</button></span></div>
   </div>
   <h3 class="set-h">${tr('货币','Currency')}</h3>
   <div class="set-card set-list">
@@ -9020,13 +9020,26 @@ function settingsHTML(){
 `;
 }
 function renderSettings(){const el=$('#paneSettings');if(!el||el.hidden)return;const f=document.activeElement,key=f&&el.contains(f)&&f.dataset&&(f.dataset.sv?`[data-sk="${f.dataset.sk}"][data-sv="${f.dataset.sv}"]`:f.dataset.curPick?`[data-cur-pick="${f.dataset.curPick}"]`:f.dataset.dock?`[data-dock="${f.dataset.dock}"]`:f.dataset.allbk?`[data-allbk="${f.dataset.allbk}"]`:null);
-  el.innerHTML=settingsHTML();const n=key&&el.querySelector(key);if(n)n.focus({preventScroll:true});tilesInfo();}
+  const y=scrollY,t=document.createElement('div');t.innerHTML=settingsHTML();morph(el,t);if(scrollY!==y)scrollTo(0,y);
+  const n=key&&el.querySelector(key);if(n&&n!==document.activeElement)n.focus({preventScroll:true});tilesInfo();}
+/* a settings tap used to rebuild the whole pane, which on some browsers (iOS Safari) threw the page back to the top:
+   update the live nodes in place instead, so only what changed is touched and the scroll position and focus stay */
+function morph(a,b){const an=a.childNodes,bn=[...b.childNodes];
+  for(let i=0;i<bn.length;i++){const x=an[i],y=bn[i];
+    if(!x){a.appendChild(y);continue;}
+    if(x.isEqualNode(y))continue;
+    if(x.nodeType!==y.nodeType||x.nodeName!==y.nodeName){a.replaceChild(y,x);continue;}
+    if(x.nodeType!==1){x.nodeValue=y.nodeValue;continue;}
+    for(const at of [...x.attributes])if(!y.hasAttribute(at.name))x.removeAttribute(at.name);
+    for(const at of [...y.attributes])if(x.getAttribute(at.name)!==at.value)x.setAttribute(at.name,at.value);
+    morph(x,y);}
+  while(an.length>bn.length)a.removeChild(a.lastChild);}
 /* map tiles kept by sw.js for offline use: shown in settings once there are some, with a way to drop them */
-const TILE_CACHE='itinera-tiles';
+const TILE_CACHE='itinera-tiles';var tilesTxt='';
 async function tilesInfo(){const card=$('#tilesCard');if(!card||!window.caches)return;
-  try{const ks=await caches.keys();let n=0;for(const k of [TILE_CACHE,VEC_CACHE])if(ks.includes(k))n+=(await(await caches.open(k)).keys()).length;if(!n)return;
+  try{const ks=await caches.keys();let n=0;for(const k of [TILE_CACHE,VEC_CACHE])if(ks.includes(k))n+=(await(await caches.open(k)).keys()).length;if(!n){tilesTxt='';card.hidden=true;return;}
     let mb=null;try{const e=await navigator.storage.estimate();const u=e.usageDetails&&e.usageDetails.caches!=null?e.usageDetails.caches:e.usage;mb=u/1048576;}catch(_){}
-    $('#tilesN').textContent=mb!=null?tr(`约 ${mb<10?mb.toFixed(1):Math.round(mb)} MB`,`About ${mb<10?mb.toFixed(1):Math.round(mb)} MB`):tr(`${n} 块`,`${n} tiles`);card.hidden=false;}catch(e){}}
+    tilesTxt=mb!=null?tr(`约 ${mb<10?mb.toFixed(1):Math.round(mb)} MB`,`About ${mb<10?mb.toFixed(1):Math.round(mb)} MB`):tr(`${n} 块`,`${n} tiles`);$('#tilesN').textContent=tilesTxt;card.hidden=false;}catch(e){}}
 function openSettings(){showHome('settings');}
 $('#paneSettings').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
@@ -9042,7 +9055,7 @@ $('#paneSettings').addEventListener('click',e=>{
   if(b.hasAttribute('data-dock-reset')){try{localStorage.removeItem(DOCK_KEY);}catch(_){}applyDock();renderSettings();return;}
   if(b.dataset.curPick){curPicker(b.dataset.curPick);return;}
   if(b.dataset.allbk){allBackup(b.dataset.allbk);return;}
-  if(b.hasAttribute('data-tiles-clear')){try{localStorage.removeItem(VEC_DL);}catch(_){}Promise.all([caches.delete(TILE_CACHE),caches.delete(VEC_CACHE)]).then(()=>{const c=$('#tilesCard');if(c)c.hidden=true;toast(tr('已清除离线地图','Offline map cleared'),null,null,'ok');}).catch(()=>{});return;}
+  if(b.hasAttribute('data-tiles-clear')){try{localStorage.removeItem(VEC_DL);}catch(_){}Promise.all([caches.delete(TILE_CACHE),caches.delete(VEC_CACHE)]).then(()=>{tilesTxt='';const c=$('#tilesCard');if(c)c.hidden=true;toast(tr('已清除离线地图','Offline map cleared'),null,null,'ok');}).catch(()=>{});return;}
 });
 $('#paneSettings').addEventListener('keydown',e=>{if((e.key==='ArrowRight'||e.key==='ArrowLeft')&&e.target.matches('.set-seg button')){const bs=[...e.target.parentNode.children],i=bs.indexOf(e.target),n=bs[(i+(e.key==='ArrowRight'?1:bs.length-1))%bs.length];e.preventDefault();n.click();}});
 document.addEventListener('langchange',()=>renderSettings());
