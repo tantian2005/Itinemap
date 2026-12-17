@@ -2150,11 +2150,11 @@ input.t24.tpk-on{background:var(--field);outline:1px solid var(--accent)}
 .lc-t,.dc-title,.dc-notes,.dc-date input{width:100%;box-sizing:border-box;font:inherit;font-size:var(--fs-m);color:var(--ink);background:color-mix(in srgb,var(--ink) 5%,transparent);border:0;border-radius:var(--r-m);padding:8px 10px;resize:none;outline:none}
 .lc-t:focus,.dc-title:focus,.dc-notes:focus,.dc-date input:focus{box-shadow:inset 0 0 0 1px var(--accent)}
 .lc-fl{display:inline-flex;align-items:center;gap:6px}
-.lc-tw{position:relative}.lc-tw .lc-t{padding-right:40px}
-@media (pointer:coarse){.menu .lc-q{width:40px;height:40px;top:0;right:0}.lc-tw .lc-t{padding-right:44px}}
-.lc-q,.menu .lc-q{box-sizing:border-box;position:absolute;top:4px;right:4px;width:32px;height:32px;display:grid;place-items:center;border:0;border-radius:var(--r-sm,8px);background:none;color:var(--accent);cursor:pointer}
-.lc-q:hover,.menu .lc-q:hover{background:color-mix(in srgb,var(--accent) 10%,transparent)}.lc-q[aria-busy=true]{opacity:.5;pointer-events:none}.lc-q[aria-busy=true] svg{animation:lcq 1s linear infinite}
+.lc-q,.menu .lc-q{box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:40px;margin-top:6px;padding:8px 12px;border:0;border-radius:var(--r-m);background:var(--accent);color:var(--accent-ink);font:inherit;font-size:var(--fs-s);font-weight:600;text-decoration:none;cursor:pointer}
+.lc-q .ico,.menu .lc-q .ico{width:18px;height:18px;color:inherit}
+.lc-q:hover,.menu .lc-q:hover{background:color-mix(in srgb,var(--accent) 88%,var(--ink));color:var(--accent-ink)}.lc-q[aria-busy=true]{opacity:.6;pointer-events:none}.lc-q[aria-busy=true] svg{animation:lcq 1s linear infinite}
 @keyframes lcq{to{rotate:360deg}}
+.menu .lc-modes .lc-m[aria-busy=true]{pointer-events:none;opacity:.5}
 .lc-fl .pass-tg{all:unset;display:inline-flex;cursor:pointer;color:var(--muted)}.lc-fl .pass-tg.on{color:var(--accent)}
 .dc-menu{width:min(340px,calc(100vw - 16px))}
 .dc-date{display:flex;gap:6px}.dc-date input{flex:1;min-width:0}.dc-date input+input{flex:.7}
@@ -4266,8 +4266,8 @@ function legCard(a,di,i){
   const nx=D.stops[nextReal(D,i)],pp=T.places[S.place],qq=nx&&T.places[nx.place];
   /* inside mainland China Transitous has no timetables: the button opens Amap's public transport route instead */
   const cn=pp&&qq&&inMainland(pp.lat,pp.lng)&&inMainland(qq.lat,qq.lng);
-  const qBtn=cn?`<a class="lc-q" href="${amapNav(pp,qq,'bus')}" target="_blank" rel="noopener" title="${tr('在高德地图查公交地铁线路','Public transport route in Amap')}" aria-label="${tr('在高德地图查公交地铁线路','Public transport route in Amap')}">${ICON_TQ}</a>`
-    :`<button type="button" class="lc-q" data-lc-q title="${tr('查实际公共交通线路（Transitous）','Look up the real public transport route (Transitous)')}" aria-label="${tr('查实际车程','Look up the real route')}">${ICON_TQ}</button>`;
+  const qBtn=cn?`<a class="lc-q" href="${amapNav(pp,qq,'bus')}" target="_blank" rel="noopener" title="${tr('在高德地图查公交地铁线路','Public transport route in Amap')}" aria-label="${tr('在高德地图查公交地铁线路','Public transport route in Amap')}">${ICON_TQ}<span>${tr('高德查线路','Route in Amap')}</span></a>`
+    :`<button type="button" class="lc-q" data-lc-q title="${tr('查实际公共交通线路（Transitous）','Look up the real public transport route (Transitous)')}" aria-label="${tr('查实际车程','Look up the real route')}">${ICON_TQ}<span>${tr('查实际线路','Real route')}</span></button>`;
   const ph=cn?tr('交通说明，如 08:15–09:30 G123 或 地铁 2 号线','Details, e.g. 08:15–09:30 G123 or Metro Line 2'):tr('交通说明，如 08:15–09:30 ICE 123','Details, e.g. 08:15–09:30 ICE 123');
   openMenu(a,`<div class="mh">${esc(stopName(S))} → ${esc(nx?stopName(nx):'')}</div><div class="tq-card lc-card">
     <div class="lc-modes" role="group" aria-label="${tr('交通方式','Transport')}">${modes()}</div>
@@ -4281,8 +4281,10 @@ function legCard(a,di,i){
   M.addEventListener('click',ev=>{const b=ev.target.closest('[data-lm-k],[data-lc-pass],[data-lc-q]');if(!b)return;ev.stopPropagation();
     if(b.dataset.lcQ!=null){transitLookup(di,i,b).then(ok=>{if(!ok||!M.isConnected)return;ta.value=S.leg||'';grow(ta);M.querySelector('.lc-modes').innerHTML=modes();});return;}
     if(b.dataset.lcPass!=null){togglePass(di,i);const w=M.querySelector('.lc-fl');if(w)w.innerHTML=(pass()||DI.coin)+tr('车费','Fare');return;}
-    const v=b.dataset.lmK;if((S.mode||'')===v)return;commit(()=>{if(v)S.mode=v;else delete S.mode;},null);
-    M.querySelector('.lc-modes').innerHTML=modes();});
+    const v=b.dataset.lmK;if((S.mode||'')!==v){commit(()=>{if(v)S.mode=v;else delete S.mode;},null);M.querySelector('.lc-modes').innerHTML=modes();}
+    /* 自动 first tries the real public transport route, and keeps the estimate when there is none */
+    if(!v&&!cn&&!(S.leg||'').trim()&&legInfo(D,i)?.dk>=1&&!['walk','bike','flight'].includes(auto())){const ab=M.querySelector('[data-lm-k=""]');
+      transitLookup(di,i,ab,true).then(ok=>{if(!ok||!M.isConnected)return;ta.value=S.leg||'';grow(ta);M.querySelector('.lc-modes').innerHTML=modes();});}});
   M.addEventListener('change',ev=>{const el=ev.target,k=el.dataset.lc;if(!k)return;
     if(k==='leg'){const v=el.value.trim();if(v!==(S.leg||''))commit(()=>{S.leg=v;},null);M.querySelector('.lc-modes').innerHTML=modes();return;}
     if(k==='legCost'){let v=el.value.replace(/[,，\s]/g,'');v=v&&parseFloat(v)>0?String(parseFloat(v)):'';el.value=v;if(v===(S.legCost||''))return;
@@ -4312,16 +4314,22 @@ function tzOff(p,at=new Date()){
 /* when to ask for: the trip day's weekday in the next 7 days, at the leg's departure (else 09:00), in UTC from the longitude */
 function tqWhen(D,S,p){const w=dayWeekday(D),hm0=mins(S.end)??mins(S.time)??9*60,n=new Date();let k=1;if(w!=null)while((n.getDay()+k)%7!==w)k++;
   const x=new Date(Date.UTC(n.getUTCFullYear(),n.getUTCMonth(),n.getUTCDate()+k,0,0)),off=tzOff(p,new Date(x.getTime()+hm0*6e4));x.setUTCMinutes(hm0-off);return x.toISOString().replace(/\.\d+Z$/,'Z');}
-/* the parts of an itinerary as leg text: the wait before a ride counts in that ride; short walks are left out */
-function tqText(it){const L=it.legs||[],out=[];let prev=Date.parse(it.startTime);
-  for(const l of L){const m=TQ_MODE[l.mode]||'route',end=Date.parse(l.endTime),mn=Math.max(1,Math.round(((m==='walk'?Date.parse(l.endTime)-Date.parse(l.startTime):end-prev))/60000));prev=end;
-    if(m==='walk'){if(mn>=3)out.push(tr(`步行 ${mn} 分钟`,`walk ${mn} min`));continue;}
+/* the parts of an itinerary as leg text: the wait before a ride counts in that ride; short walks are left out
+   (under 3 min, or under 5 min when the trip changes vehicles) and their minutes go into the next ride, or the last one */
+function tqText(it){const L=it.legs||[],out=[],rides=L.filter(l=>(TQ_MODE[l.mode]||'route')!=='walk').length,short=rides>1?5:3;let prev=Date.parse(it.startTime),last=null;
+  const fmt=x=>x.walk?tr(`步行 ${x.mn} 分钟`,`walk ${x.mn} min`):`${x.line}${x.fr&&x.to?` ${x.fr} → ${x.to}`:''} ${tr(`${x.mn} 分钟`,`${x.mn} min`)}`;
+  for(const l of L){const m=TQ_MODE[l.mode]||'route',end=Date.parse(l.endTime);
+    if(m==='walk'){const mn=Math.max(1,Math.round((end-Date.parse(l.startTime))/60000));
+      if(mn>=short||!rides){out.push({walk:1,mn});prev=end;}
+      else if(last&&!L.slice(L.indexOf(l)+1).some(x=>(TQ_MODE[x.mode]||'route')!=='walk')){last.mn+=Math.max(0,Math.round((end-prev)/60000));prev=end;}
+      continue;}
+    const mn=Math.max(1,Math.round((end-prev)/60000));prev=end;
     const ln=String(l.routeShortName||'').trim(),word=modeName(m)||l.mode,line=ln?(m==='subway'||m==='tram'?tr(`${word} ${ln} 号线`,`${word} ${ln}`):`${word} ${ln}`):word;
-    const fr=l.from&&l.from.name,to=l.to&&l.to.name;out.push(`${line}${fr&&to?` ${fr} → ${to}`:''} ${tr(`${mn} 分钟`,`${mn} min`)}`);}
-  return out.join(tr('；','; '));}
-async function transitLookup(di,i,btn){
+    out.push(last={line,fr:l.from&&l.from.name,to:l.to&&l.to.name,mn});}
+  return out.map(fmt).join(tr('；','; '));}
+async function transitLookup(di,i,btn,quiet){
   const D=T.days[di],S=D&&D.stops[i],j=D?nextReal(D,i):-1,p=S&&T.places[S.place],q=j>=0&&T.places[D.stops[j].place];if(!p||!q)return false;
-  if(!navigator.onLine){toast(tr('离线时查不了线路','Offline: no route lookup'),null,null,'off');return false;}
+  if(!navigator.onLine){if(!quiet)toast(tr('离线时查不了线路','Offline: no route lookup'),null,null,'off');return false;}
   btn&&btn.setAttribute('aria-busy','true');let j0=null;
   try{const u=`${TQ_API}?fromPlace=${p.lat},${p.lng}&toPlace=${q.lat},${q.lng}&time=${encodeURIComponent(tqWhen(D,S,p))}&numItineraries=5`;
     const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),12000);j0=await fetch(u,{signal:ctl.signal}).then(r=>r.ok?r.json():null).finally(()=>clearTimeout(tm));}
