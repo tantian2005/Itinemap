@@ -265,10 +265,25 @@ async function run(W){
     W.fetch=async()=>{throw new Error('net');};ok(!(await W.transitLookup(0,0,null)),'网络出错不报错');
     W.fetch=kf;W.legCard(doc.body,0,0);ok(doc.querySelector('.lc-menu .lc-q'),'交通卡片里有查线路的图标');
     {const q=doc.querySelector('.lc-menu .lc-q'),t=doc.querySelector('.lc-menu .lc-t'),qr=q.getBoundingClientRect(),tr=t.getBoundingClientRect();
-      ok(W.getComputedStyle(q).position==='absolute'&&qr.top<tr.top+12&&qr.right>tr.right-12,'查线路图标在输入框右上角，不掉到下面',qr.top+' '+tr.top);
+      ok(qr.top>=tr.bottom-1&&qr.width>=tr.width*.8&&qr.height>=32,'查线路是输入框下面的整行按钮',qr.top+' '+tr.bottom+' '+qr.width+' '+tr.width+' '+qr.height);
+      ok(/查实际线路|Real route/.test(q.textContent)&&W.getComputedStyle(q).backgroundColor!=='rgba(0, 0, 0, 0)','查线路按钮有字、有底色，一眼能看到');
       const dn=doc.querySelector('.lc-menu .tq-done');ok(dn&&/M6\.5 6\.5/.test(dn.innerHTML)&&!dn.classList.contains('ok'),'没改动时卡片的退出键是 ✕');
       const f=doc.querySelector('.lc-menu [data-lc="legCost"]');f.value='3';f.dispatchEvent(new W.Event('input',{bubbles:true}));
       ok(/M5\.5 12\.5/.test(dn.innerHTML)&&dn.classList.contains('ok'),'改了以后变成 ✓');}
+    W.closeMenu();
+    {const L=(m,a,b,x)=>Object.assign({mode:m,startTime:`2026-12-15T08:${a}:00Z`,endTime:`2026-12-15T08:${b}:00Z`},x||{});
+      const it={startTime:'2026-12-15T08:00:00Z',legs:[L('WALK','00','04'),L('SUBWAY','04','14',{routeShortName:'1',from:{name:'A'},to:{name:'B'}}),L('WALK','14','18'),L('BUS','18','30',{routeShortName:'42',from:{name:'C'},to:{name:'D'}}),L('WALK','30','34')]};
+      const t=W.tqText(it);ok(!/步行|walk/.test(t),'换乘时 5 分钟以下的步行不写',t);
+      ok(/(地铁 1 号线|Metro 1) A → B 14 (分钟|min)/.test(t)&&/C → D 20 (分钟|min)/.test(t),'省掉的步行分钟算进下一段车，最后一段算进上一段车',t);
+      it.legs[2]=L('WALK','14','20');it.legs[3]=L('BUS','20','30',{routeShortName:'42',from:{name:'C'},to:{name:'D'}});ok(/(步行 6 分钟|walk 6 min)/.test(W.tqText(it)),'换乘时 5 分钟及以上的步行照写');
+      const one={startTime:'2026-12-15T08:00:00Z',legs:[L('WALK','00','04'),L('SUBWAY','04','14',{routeShortName:'1'})]};ok(/(步行 4 分钟|walk 4 min)/.test(W.tqText(one)),'不换乘时 3 分钟以上的步行照写');}
+    {S.leg='';delete S.mode;let n=0;W.fetch=async u=>{n++;return {ok:true,json:async()=>FX};};
+      W.legCard(doc.body,0,0);doc.querySelector('.lc-menu [data-lm-k=""]').click();await new Promise(r=>setTimeout(r,30));
+      eq(n,1,'点「自动」先查实际线路');eq(S.mode,'subway','查到就按实际线路');ok(/Iéna/.test(doc.querySelector('.lc-menu .lc-t').value),'查到的线路显示在卡片里');
+      W.closeMenu();S.leg='地铁 9 号线';delete S.mode;n=0;W.legCard(doc.body,0,0);doc.querySelector('.lc-menu [data-lm-k=""]').click();await new Promise(r=>setTimeout(r,30));
+      eq(n,0,'已经写了交通说明时，点「自动」不覆盖');
+      W.closeMenu();S.leg='';S.mode='walk';W.fetch=async()=>({ok:true,json:async()=>({itineraries:[]})});W.legCard(doc.body,0,0);doc.querySelector('.lc-menu [data-lm-k=""]').click();await new Promise(r=>setTimeout(r,30));
+      ok(!S.mode&&!S.leg,'查不到时回退到估算');W.fetch=kf;}
     W.closeMenu();I.T=keep;}
 
   group('导航带出发时间');
