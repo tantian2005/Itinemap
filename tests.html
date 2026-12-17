@@ -472,6 +472,8 @@ async function run(W){
     eq(W.tripYear(t),null,'日期没写年份时没有年份');
     t.year=2026;eq(W.tripYear(t),2026,'填写的年份');
     eq(t.days.map(d=>W.dayDate(d,t).toDateString()),[new Date(2026,11,31),new Date(2027,0,1),new Date(2027,0,6)].map(x=>x.toDateString()),'跨年：12.31 在 2026 年，1.1 和 1.6 在 2027 年');
+    {const p=new Date();p.setHours(0,0,0,0);p.setDate(p.getDate()-120);const d={date:`${p.getMonth()+1}.${p.getDate()}`,weekday:'周'+'日一二三四五六'[p.getDay()]};
+     eq(W.dayDate(d,{days:[]}).toDateString(),p.toDateString(),'没有年份但写了星期：按星期定年份，四个月前的行程不会算到明年');}
     eq(W.tripYear(trip({},[D('2025-09-26'),D('9.27')])),2025,'从写了年份的日期读出年份');
     const r=W.normalize({year:2027,places:{a:{name:'A',lat:1,lng:1}},days:[{date:'5.1',stops:['a']}]});eq(r.t.year,2027,'导入时读取 year');
     eq(W.exportObj(r.t).year,2027,'导出时带上 year');

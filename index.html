@@ -3838,7 +3838,11 @@ function dayDate(d,t){
   /* the trip's own year: 12.31 then 1.1 rolls over into the next year */
   t=t&&t.days?t:T;const Y=t&&t.days&&t.days.includes(d)?tripYear(t):null;
   if(Y){const m0=firstMonth(t);return new Date(Y+(m0&&+m[1]<m0?1:0),+m[1]-1,+m[2]);}
-  const now=new Date(),x=new Date(now.getFullYear(),+m[1]-1,+m[2]);if(now-x>60*864e5)x.setFullYear(x.getFullYear()+1);return x;
+  const now=new Date(),x=new Date(now.getFullYear(),+m[1]-1,+m[2]);if(now-x>60*864e5)x.setFullYear(x.getFullYear()+1);
+  /* no year anywhere, but the day names its weekday (9.26 周六): the nearest year where they agree, so a trip from
+     last autumn stays last autumn */
+  const wd=givenWeekday(d);if(wd!=null&&x.getDay()!==wd)for(const y of [x.getFullYear()-1,x.getFullYear()+1]){const z=new Date(y,+m[1]-1,+m[2]);if(z.getDay()===wd&&z.getMonth()===+m[1]-1)return z;}
+  return x;
 }
 /* a trip's year: the one it was given, else a four-digit year in its dates */
 function tripYear(t){
@@ -3854,12 +3858,13 @@ function crossesYear(t){const ms=(t&&t.days||[]).map(d=>{const m=String(d.date||
 const yearLabel=(y,t)=>y?(crossesYear(t)?`${y}–${String(y+1).slice(2)}`:`${y}`):'';
 function firstMonth(t){for(const d of t.days){const m=String(d.date||'').match(/(?:^|[^\d])(\d{1,2})\s*[./月-]\s*\d{1,2}/);if(m&&+m[1]<=12)return +m[1];}return null;}
 /* 0 = Sunday … 6 = Saturday, from the weekday the trip gives, otherwise from the date */
-function dayWeekday(d){
+function givenWeekday(d){
   const w=String(d&&d.weekday||'');let m=w.match(/(?:周|星期|礼拜)([一二三四五六日天])/);
   if(m)return WD_ZH.indexOf(m[1]==='天'?'日':m[1]);
   m=w.match(/^\s*(sun|mon|tue|wed|thu|fri|sat)/i);if(m)return ['sun','mon','tue','wed','thu','fri','sat'].indexOf(m[1].toLowerCase());
-  const x=dayDate(d);return x?x.getDay():null;
+  return null;
 }
+function dayWeekday(d){const g=givenWeekday(d);if(g!=null)return g;const x=dayDate(d);return x?x.getDay():null;}
 /* the weekdays named in a piece of text: 周一、五 / 星期二 / Mondays and Fridays / Tue */
 function weekdaysIn(text){
   const s=String(text||''),out=new Set();
