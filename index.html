@@ -7846,19 +7846,22 @@ function vidPool(W,H){
   ws.forEach(w=>w.postMessage({init:1,W,H}));
   const reg={ids:new Map(),list:[],gn:0},bmps=[],sent=ws.map(()=>({imgs:0,bases:new Set()})),wait=new Map(),allBases=new Map();let bad=null;
   ws.forEach(w=>{w.onmessage=e=>{const m=e.data,f=wait.get(m.k);if(!f)return;wait.delete(m.k);if(m.err){bad=m.err;f.rej(new Error(m.err));}else f.res(m.b);};w.onerror=e=>{bad=e.message||'worker';wait.forEach(f=>f.rej(new Error(bad)));wait.clear();};});
-  const bmpOf=async i=>{while(bmps.length<=i){const x=reg.list[bmps.length];bmps.push(await createImageBitmap(x));}return bmps[i];};
+  /* one ImageBitmap per picture, started the moment the picture is first drawn; frames are recorded while earlier ones
+     still wait for theirs, so a frame sends only pictures that are ready (sending one not made yet broke Safari) */
+  const bmpP=[],bmpOf=n=>{while(bmpP.length<n){const i=bmpP.length;bmpP.push(createImageBitmap(reg.list[i]).then(b=>{bmps[i]=b;return b;}));}return Promise.all(bmpP.slice(0,n));};
   return {n,reg,
     /* record frame k with draw(rec) and hand it to a worker; resolves to its ImageBitmap */
     async send(k,real,draw){const rec=vidRec(real,reg);
       rec.bgUse=(key,fn)=>{if(!allBases.has(key)){const b=vidRec(real,reg);fn(b);allBases.set(key,b.ops);}rec.ops.push(['bg',key]);};
       const P2=window.Path2D;window.Path2D=class extends P2{constructor(d){super(d);this.__d=typeof d==='string'?d:null;}};
       try{draw(rec);}finally{window.Path2D=P2;}
-      await bmpOf(reg.list.length-1);
-      const wi=k%n,w=ws[wi],sn=sent[wi],imgs=[];for(let i=sn.imgs;i<reg.list.length;i++)imgs.push([i,bmps[i]]);sn.imgs=reg.list.length;
+      const need=reg.list.length;await bmpOf(need);
+      const wi=k%n,w=ws[wi],sn=sent[wi],imgs=[];for(let i=sn.imgs;i<need;i++)imgs.push([i,bmps[i]]);sn.imgs=Math.max(sn.imgs,need);
       const msg={k,ops:rec.ops,imgs:imgs.length?imgs:null};
       for(const o of rec.ops)if(o[0]==='bg'&&!sn.bases.has(o[1])){sn.bases.add(o[1]);msg.base=[o[1],allBases.get(o[1])];}
       if(bad)throw new Error(bad);
-      const pr=new Promise((res,rej)=>wait.set(k,{res,rej}));w.postMessage(msg);return pr;},
+      /* a frame nobody waits for any more (a worker failed and this thread took over) must not report its failure */
+      const pr=new Promise((res,rej)=>wait.set(k,{res,rej}));pr.catch(()=>{});w.postMessage(msg);return pr;},
     close(){ws.forEach(w=>w.terminate());URL.revokeObjectURL(url);bmps.forEach(b=>b.close&&b.close());}};}
 async function playVideo(di){
   const cv0=document.createElement('canvas'),codec=await vidCodec(VID.W,VID.H),mime=codec?'video/mp4':PB_MIME();
