@@ -3799,6 +3799,7 @@ const numbered=p=>!!p&&p.kind!=='hotel'&&p.kind!=='transport';
 function seqNum(d,id){if(!numbered(T.places[id]))return '';const ids=[];d.stops.forEach(x=>{if(numbered(T.places[x.place])&&!ids.includes(x.place))ids.push(x.place);});const k=ids.indexOf(id);return k<0?'':String(k+1);}
 const nodeNum=(d,s)=>seqNum(d,s.place);
 /* the way on from stop i to the next place, as chips */
+const SHORT_WALK=/^(?:步行|走路|walk(?:ing)?)\s*约?\s*(\d+)\s*(?:分钟|分|mins?|minutes)$/i;
 function legView(d,i,di=T.days.indexOf(d)){
   const s=d.stops[i],nx=d.stops[nextReal(d,i)];
   let leg='';
@@ -3811,7 +3812,10 @@ function legView(d,i,di=T.days.indexOf(d)){
     const fee=lp?` <em class="leg-fee in-pass" title="${esc(tr(`含在${passName(lp.p)}里`,`On the ${passName(lp.p)}`))}">${DI.ticket}${fv?`<s>${fv}</s>`:''}</em>`:fv?` <em class="leg-fee">${fv}</em>`:'';
     /* the fare sits on the last chip; a ride on a pass shows its ticket on the last vehicle of the pass, not on the walk after it */
     let at=info.items.length-1;if(lp){const ok=passModes(lp.p);for(let k=info.items.length-1;k>=0;k--)if(ok.includes(info.items[k].mode)){at=k;break;}}
-    const chips2=info.items.map((it,k)=>`<span class="leg-chip${!k&&dist?' has-d':''}"${lm}>${MODE_ICON[it.mode]}${!k?dist:''}<span class="lp">${it.text?legPartHTML(it.text):`<span>${[modeName(it.mode),dk>=.05?fmtKm(dk):'',est].filter(Boolean).join(' · ')}</span>`}</span>${k===at?fee:''}</span>`).join('');
+    /* a leg that changes vehicles hides its short walks (5 min or less); they still count in the time */
+    const shown=info.items.filter(x=>x.mode!=='walk').length>1?info.items.filter(x=>!(x.mode==='walk'&&+(String(x.text).match(SHORT_WALK)||[])[1]<=5)):info.items;
+    if(shown.length<info.items.length&&!shown.includes(info.items[at]))at=shown.length-1;else at=shown.indexOf(info.items[at]);
+    const chips2=shown.map((it,k)=>`<span class="leg-chip${!k&&dist?' has-d':''}"${lm}>${MODE_ICON[it.mode]}${!k?dist:''}<span class="lp">${it.text?legPartHTML(it.text):`<span>${[modeName(it.mode),dk>=.05?fmtKm(dk):'',est].filter(Boolean).join(' · ')}</span>`}</span>${k===at?fee:''}</span>`).join('');
     leg=`<div class="st-leg${long?' long':''}"><span></span><span class="st-rail"></span>${chips2?`<div class="leg-list">${chips2}</div>`:'<span></span>'}${legGo(d,i,info)}</div>`;
   }
   return leg;
@@ -4315,12 +4319,12 @@ function tzOff(p,at=new Date()){
 function tqWhen(D,S,p){const w=dayWeekday(D),hm0=mins(S.end)??mins(S.time)??9*60,n=new Date();let k=1;if(w!=null)while((n.getDay()+k)%7!==w)k++;
   const x=new Date(Date.UTC(n.getUTCFullYear(),n.getUTCMonth(),n.getUTCDate()+k,0,0)),off=tzOff(p,new Date(x.getTime()+hm0*6e4));x.setUTCMinutes(hm0-off);return x.toISOString().replace(/\.\d+Z$/,'Z');}
 /* the parts of an itinerary as leg text: the wait before a ride counts in that ride; short walks are left out
-   (under 3 min, or under 5 min when the trip changes vehicles) and their minutes go into the next ride, or the last one */
-function tqText(it){const L=it.legs||[],out=[],rides=L.filter(l=>(TQ_MODE[l.mode]||'route')!=='walk').length,short=rides>1?5:3;let prev=Date.parse(it.startTime),last=null;
+   (under 3 min, or up to 5 min when the trip changes vehicles) and their minutes go into the next ride, or the last one */
+function tqText(it){const L=it.legs||[],out=[],rides=L.filter(l=>(TQ_MODE[l.mode]||'route')!=='walk').length,short=rides>1?5:2;let prev=Date.parse(it.startTime),last=null;
   const fmt=x=>x.walk?tr(`步行 ${x.mn} 分钟`,`walk ${x.mn} min`):`${x.line}${x.fr&&x.to?` ${x.fr} → ${x.to}`:''} ${tr(`${x.mn} 分钟`,`${x.mn} min`)}`;
   for(const l of L){const m=TQ_MODE[l.mode]||'route',end=Date.parse(l.endTime);
     if(m==='walk'){const mn=Math.max(1,Math.round((end-Date.parse(l.startTime))/60000));
-      if(mn>=short||!rides){out.push({walk:1,mn});prev=end;}
+      if(mn>short||!rides){out.push({walk:1,mn});prev=end;}
       else if(last&&!L.slice(L.indexOf(l)+1).some(x=>(TQ_MODE[x.mode]||'route')!=='walk')){last.mn+=Math.max(0,Math.round((end-prev)/60000));prev=end;}
       continue;}
     const mn=Math.max(1,Math.round((end-prev)/60000));prev=end;
