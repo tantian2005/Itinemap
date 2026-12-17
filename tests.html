@@ -1600,6 +1600,42 @@ async function run(W){
       ok(!W.vecWanted({year:2026,days:[D('11.1'),D('11.5')],places:{}},now),'已经过去的行程不提供');
       ok(!W.vecWanted({days:[D(''),D('')],places:{}},now),'没有日期的行程（比如样例）不提供');}
     ok(!I.vecOK||!I.vecOK(),'测试页不用矢量底图（不联网）');}
+  group('实验室：公交地铁火车按真实线路');
+  {const p={lat:48.86,lng:2.34},q={lat:48.8702,lng:2.3605},t0=Date.parse('2027-01-05T09:00:00Z'),T_=m=>new Date(t0+m*60000).toISOString();
+    const lg=(mode,a,b,pts,n)=>({mode,startTime:T_(a),endTime:T_(b),routeShortName:n||'',legGeometry:{points:pts,precision:6}});
+    const wa='_ude|A_iymCg^o}@',wz='_fxe|A_k`oCoKg^',bus='gtee|Aog{mCf{C_jZ_mVowH',sub='gtee|Aog{mCwsMo}@_|B_db@';
+    const A={duration:600,startTime:T_(0),endTime:T_(10),legs:[lg('WALK',0,2,wa),lg('BUS',2,9,bus,'38'),lg('WALK',9,10,wz)]};
+    const B={duration:660,startTime:T_(0),endTime:T_(11),legs:[lg('WALK',0,2,wa),lg('SUBWAY',2,10,sub,'7'),lg('WALK',10,11,wz)]};
+    const B2={...B,duration:720,legs:[lg('WALK',0,2,wa),lg('SUBWAY',2,11,bus,'4'),lg('WALK',11,12,wz)]};
+    eq(I.ptDec('_ude|A_iymCg^o}@'),[[48.86,2.34],[48.8605,2.341]],'解码 6 位小数的折线');
+    const cs=I.ptPick({itineraries:[A,B]},'pt-subway',p,q);ok(cs&&cs.some(x=>x[0]===48.868&&x[1]===2.342),'坐地铁的一段挑坐地铁的方案，不挑更快的公交',JSON.stringify(cs));
+    eq(cs[0],[48.86,2.34],'从起点走到车站的路也画上');eq(cs[cs.length-1],[48.8702,2.3605],'一直画到终点');
+    ok(I.ptPick({itineraries:[A,B]},'pt-bus',p,q).some(x=>x[0]===48.858),'坐公交的一段挑公交方案');
+    ok(I.ptPick({itineraries:[B,B2]},'pt-subway-4',p,q).some(x=>x[0]===48.858),'交通里写了线路号就挑坐这条线的方案');
+    eq(I.ptPick({itineraries:[A]},'pt-subway',p,q),null,'只有别的交通方式时不画（保持弧线）');
+    eq(I.ptPick({itineraries:[{...A,legs:[lg('TRAM',2,9,bus,'741')]}]},'pt-bus',p,q)!=null,true,'数据把公交标成电车也认（首尔）');
+    eq(I.ptPick({itineraries:[]},'pt-train',p,q),null,'查不到就不画');
+    eq(I.ptHints({items:[{text:'08:10–08:40 U5 Alexanderplatz'}]}),['u5'],'从交通说明里认出线路号，不把时间当线路');
+    eq(I.ptHints({items:[{text:'地铁 2 号线'}]}),['2'],'中文的几号线也认');
+    {const w=I.ptWhen({lat:48.86,lng:2.34},new Date('2026-12-17T08:00:00Z'));eq(w,'2027-01-05T10:00:00Z','查一周后的周二上午十点（避开年底节假日）');
+      eq(I.ptWhen({lat:35.68,lng:139.7},new Date('2027-02-03T08:00:00Z')),'2027-02-09T01:00:00Z','按经度换成当地上午十点');}
+    const o=W.localStorage.getItem(I.LAB_PT),info={dk:2,items:[{text:'',mode:'subway'}],long:false};
+    try{W.localStorage.setItem(I.LAB_PT,'0');ok(!I.legRoute(p,q,info).walk,'实验室没打开：地铁仍是弧线');
+      W.localStorage.setItem(I.LAB_PT,'1');{const r=I.legRoute(p,q,info);ok(r.walk&&r.pf==='pt-subway','打开后地铁一段去查真实线路',JSON.stringify(r));}
+      ok(I.legRoute({lat:31.23,lng:121.47},{lat:31.24,lng:121.5},info).walk===false,'中国大陆不查（Transitous 没有数据）');
+      eq(I.legRoute(p,{lat:48.70,lng:2.30},{dk:18,items:[{text:'',mode:'walk'}],long:false}).walk,false,'步行规则不变');
+      {const far={lat:45.76,lng:4.84};eq(I.legRoute(p,far,{dk:400,items:[{text:'TGV',mode:'hsr'}],long:true}).pf,'pt-hsr-tgv','长途高铁也查');
+        eq(I.legRoute(p,far,{dk:400,items:[{text:'FlixBus',mode:'bus'}],long:true}).pf,'car','长途大巴仍走公路');}
+      const kf=W.fetch,calls=[];let ans={itineraries:[A,B]};W.fetch=async u=>{calls.push(String(u));return {ok:true,status:200,json:async()=>ans};};
+      const k=Object.keys(W.walkStore());
+      try{const w=await W.walkFetch(p,q,'pt-subway');ok(calls.length===1&&/api\.transitous\.org\/api\/v5\/plan\?fromPlace=48\.860000,2\.340000&toPlace=48\.870200,2\.360500&time=/.test(calls[0]),'向 Transitous 要线路',calls[0]);
+        ok(w&&w.length>=4&&w.some(x=>Math.abs(x.lat-48.868)<1e-4),'地铁一段换成真实线路',JSON.stringify(w));
+        await W.walkFetch(p,q,'pt-subway');eq(calls.length,1,'存下来，下次不再请求');
+        ans={itineraries:[]};const q2={lat:48.88,lng:2.37};eq(await W.walkFetch(p,q2,'pt-subway'),null,'查不到就留着弧线');
+        await W.walkFetch(p,q2,'pt-subway');eq(calls.length,2,'查不到也记下，几天内不再问');
+        ok(I.legRoute(p,q,info).real,'地图上直接用存下的线路');}
+      finally{W.fetch=kf;const st=W.walkStore();Object.keys(st).forEach(x=>{if(!k.includes(x))delete st[x];});}}
+    finally{if(o==null)W.localStorage.removeItem(I.LAB_PT);else W.localStorage.setItem(I.LAB_PT,o);}}
   group('设计规范：机器能查的部分');
   {const keep=I.T,app=doc.querySelector('#app'),hid=app.hidden;
     const sm=I.SAMPLES[0];I.T=W.normalize(JSON.parse(doc.querySelector(sm.zh).textContent)).t;app.hidden=false;W.derive();W.renderAll();
