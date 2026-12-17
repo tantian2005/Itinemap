@@ -2641,8 +2641,23 @@ function extractJSON(text){
 /* times: "8:00" becomes "08:00"; "10:00-12:00" is a start and an end */
 const RANGE=/(\d{1,2}[:：]\d{2})\s*[-–—~～至到]\s*(\d{1,2}[:：]\d{2})/;
 const normTime=t=>{t=str(t);const m=t.match(/^(\d{1,2})[:：.](\d{2})$/);return m?`${m[1].padStart(2,'0')}:${m[2]}`:t;};
-const mins=t=>{const m=String(t||'').match(/^(\d{1,2}):(\d{2})$/);return m?+m[1]*60+ +m[2]:null;};
-function splitTime(v){v=str(v);const m=v.match(new RegExp('^\\s*'+RANGE.source+'\\s*$'));return m?[normTime(m[1]),normTime(m[2])]:[normTime(v),''];}
+const mins=t=>{const m=String(t||'').match(/^(\d{1,2}):(\d{2})$/);if(!m)return null;const v=+m[1]*60+ +m[2];return +m[2]<60&&v<=1440?v:null;};
+/* a time from imported JSON: 9:30, 9.30, 9h30, 9点30, 930, 9:30 pm; 25:99 is no time. Words such as 早上 stay as they are */
+function clockIn(v){v=str(v);if(!/\d/.test(v))return v;
+  const a=v.match(/^(\d{1,2})(?:\s*[:：.hH时点]\s*(\d{2}))?\s*分?\s*([AaPp])\.?\s*[Mm]\.?$/);
+  if(a){const h=+a[1],mi=+(a[2]||0);if(h<1||h>12||mi>59)return '';return `${String(h%12+(/p/i.test(a[3])?12:0)).padStart(2,'0')}:${String(mi).padStart(2,'0')}`;}
+  const t=parseTimeInput(v);return mins(t)!=null?t:/^\d{1,2}[:：.]\d{2}$/.test(v)?'':v;}
+/* an amount from imported JSON: 1,200 · 1.200,50 · 12,50 · €15 · 30-40 (the first) · 免费/free = 0 */
+function amt(v){const s=String(v??'').trim();if(/^(免费|free|gratis|kostenlos|gratuit)$/i.test(s))return 0;
+  const m=s.replace(/(\d)[\s'’](?=\d{3}(?!\d))/g,'$1').match(/\d[\d.,]*/);if(!m)return NaN;let x=m[0].replace(/[.,]+$/,'');
+  const dot=x.lastIndexOf('.'),com=x.lastIndexOf(',');
+  if(dot>=0&&com>=0)x=dot>com?x.replace(/,/g,''):x.replace(/\./g,'').replace(',','.');
+  else if(com>=0)x=/^\d{1,3}(,\d{3})+$/.test(x)?x.replace(/,/g,''):x.replace(/,/g,'.');
+  else if(/^\d{1,3}(\.\d{3}){2,}$/.test(x))x=x.replace(/\./g,'');
+  return parseFloat(x);}
+/* the currency written into an amount: "15 EUR", "€15", "£8" */
+function amtCur(v){const s=String(v??'');const c=s.toUpperCase().match(/(?:^|[^A-Z])([A-Z]{3})(?![A-Z])/);if(c&&CURS.includes(c[1]))return c[1];return s.includes('€')?'EUR':s.includes('£')?'GBP':'';}
+function splitTime(v){v=str(v);const m=v.match(new RegExp('^\\s*'+RANGE.source+'\\s*$'));return m?[clockIn(m[1]),clockIn(m[2])]:[clockIn(v),''];}
 function legTimes(leg){
   const all=[...String(leg||'').matchAll(new RegExp(RANGE.source,'g'))];
   if(all.length)return {start:normTime(all[0][1]),end:normTime(all[all.length-1][2])};
@@ -2824,7 +2839,7 @@ function normalize(raw){
     /* a meal with its place still to be decided: a stop without a place */
     const mealFrom=x=>{if(typeof x==='string')x={meal:x};if(!x||typeof x!=='object')return null;
       const [t0,t1]=splitTime(pick(x,A.time)),m=normMeal(pick(x,['meal','type','kind','name','餐','类型']),t0);if(!m)return null;
-      const end=normTime(pick(x,A.end))||t1,note=str(pick(x,A.snote)),cost=parseFloat(String(pick(x,A.scost)??'').replace(/[^\d.]/g,'')),cur=str(pick(x,A.scur)).toUpperCase();
+      const end=clockIn(pick(x,A.end))||t1,note=str(pick(x,A.snote)),cost=amt(pick(x,A.scost)),cur=(str(pick(x,A.scur))||amtCur(pick(x,A.scost))).toUpperCase();
       return {meal:m,time:t0,...(x.here===undefined?{_auto:1}:x.here&&x.here!=='false'?{here:1}:{}),...(end?{end}:{}),leg:str(pick(x,A.leg)),...(note?{note}:{}),...(cost>0?{cost:String(cost)}:{}),...(cost>0&&/^[A-Z]{3}$/.test(cur)?{cur}:{}),...(+x.stay>0&&+x.stay<=1440?{stay:Math.round(+x.stay)}:{}),...(x.ta?{ta:1}:{}),...(x.ea?{ea:1}:{})};};
     const stops=(Array.isArray(ss)?ss:[]).map((s,j)=>{
       if(typeof s==='string')s={place:s};else if(Array.isArray(s))s={place:s[0],time:s[1],leg:s[2]};
@@ -2841,9 +2856,9 @@ function normalize(raw){
       if(!pid){if(ref==null||ref==='')E.push(tr(`${label}第 ${j+1} 站没有写地点。`,`${label}, stop ${j+1} has no place.`));return null;}
       const [t0,t1]=splitTime(pick(s,A.time));
       const md=normMode(pick(s,A.mode));
-      const lc=parseFloat(String(pick(s,['legCost','fare','legPrice','交通费用','车费'])??'').replace(/[^\d.]/g,'')),lcur=str(pick(s,['legCur','fareCur','legCurrency'])).toUpperCase();
-      const note=str(pick(s,A.snote)),cost=parseFloat(String(pick(s,A.scost)??'').replace(/[^\d.]/g,'')),cur=str(pick(s,A.scur)).toUpperCase(),bref=str(pick(s,A.sref));
-      return {place:pid,time:t0,end:normTime(pick(s,A.end))||t1,leg:str(pick(s,A.leg)),...(md?{mode:md}:{}),...(note?{note}:{}),...(cost>0?{cost:String(cost)}:cost===0&&String(pick(s,A.scost)).trim()!==''?{cost:'0'}:{}),...(cost>0&&/^[A-Z]{3}$/.test(cur)?{cur}:{}),...(bref?{ref:bref}:{}),...(lc>0?{legCost:String(lc)}:{}),...(lc>0&&/^[A-Z]{3}$/.test(lcur)?{legCur:lcur}:{}),...(+s.stay>0&&+s.stay<=1440?{stay:Math.round(+s.stay)}:{}),...(s.ta?{ta:1}:{}),...(s.ea?{ea:1}:{}),...(s.pass===true||s.pass===1?{pass:1}:s.pass===false||s.pass===0?{pass:0}:{})};
+      const lcv=pick(s,['legCost','fare','legPrice','交通费用','车费']),lc=amt(lcv),lcur=(str(pick(s,['legCur','fareCur','legCurrency']))||amtCur(lcv)).toUpperCase();
+      const note=str(pick(s,A.snote)),cost=amt(pick(s,A.scost)),cur=(str(pick(s,A.scur))||amtCur(pick(s,A.scost))).toUpperCase(),bref=str(pick(s,A.sref));
+      return {place:pid,time:t0,end:clockIn(pick(s,A.end))||t1,leg:str(pick(s,A.leg)),...(md?{mode:md}:{}),...(note?{note}:{}),...(cost>0?{cost:String(cost)}:cost===0&&String(pick(s,A.scost)).trim()!==''?{cost:'0'}:{}),...(cost>0&&/^[A-Z]{3}$/.test(cur)?{cur}:{}),...(bref?{ref:bref}:{}),...(lc>0?{legCost:String(lc)}:{}),...(lc>0&&/^[A-Z]{3}$/.test(lcur)?{legCur:lcur}:{}),...(+s.stay>0&&+s.stay<=1440?{stay:Math.round(+s.stay)}:{}),...(s.ta?{ta:1}:{}),...(s.ea?{ea:1}:{}),...(s.pass===true||s.pass===1?{pass:1}:s.pass===false||s.pass===0?{pass:0}:{})};
     }).filter(Boolean);
     const wd=pick(d,A.weekday);
     /* meals listed apart from the stops go in by their time */
@@ -2875,7 +2890,7 @@ function normalize(raw){
 /* transit passes from an import: {name, cost, cur, days, modes}; a 72-hour card is days:3 */
 function normPasses(v){if(v&&typeof v==='object'&&!Array.isArray(v))v=[v];if(!Array.isArray(v))return [];
   return v.map(x=>{if(typeof x==='string')x={name:x};if(!x||typeof x!=='object')return null;
-    const o={},nm=str(x.name??x.title),c=parseFloat(String(x.cost??x.price??'').replace(/[^\d.]/g,'')),cur=str(x.cur??x.currency).toUpperCase();
+    const o={},nm=str(x.name??x.title),c=amt(x.cost??x.price),cur=(str(x.cur??x.currency)||amtCur(x.cost??x.price)).toUpperCase();
     let n=Math.round(+(x.days??x.duration)),h=Math.round(+(x.hours??x.hrs));if(!(h>0)){const m=String(x.validity??x.duration??x.name??'').match(/(\d+)\s*(?:h\b|hours?|小时)/i);h=m?+m[1]:0;}if(!(h>0&&h<=744))h=0;if(!(n>0))n=1;
     const st=normTime(x.start??x.from??'');
     const ms=(Array.isArray(x.modes)?x.modes:typeof x.modes==='string'?x.modes.split(/[,，\s]+/):[]).map(normMode).filter(m=>PASS_MODES.includes(m));
@@ -3255,7 +3270,8 @@ function showErrors(list,pending){
 }
 /* AIs sometimes leave out coordinates. Look those places up by name near the rest of the trip. */
 let nomQ=Promise.resolve();
-function nomSearch(q,c){
+/* (not nomSearch: that is the place search further down, with another signature, and a second declaration replaces the first) */
+function nomFind(q,c){
   const run=async()=>{const w=Math.max(0,1100-(Date.now()-lastNom));if(w)await new Promise(r=>setTimeout(r,w));lastNom=Date.now();
     const vb=c?`&viewbox=${c.lng-1.5},${c.lat+1.5},${c.lng+1.5},${c.lat-1.5}`:'';
     const r=await tfetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&accept-language=${lang==='en'?'en':'zh-CN,zh,en'}&q=${encodeURIComponent(q)}${vb}`);
@@ -3272,7 +3288,7 @@ async function geocodeMissing(t,ids,onProg){
   async function one(id){
     const p=t.places[id],qs=[...new Set([p.nameLocal,p.name].filter(Boolean))];let hit=null;
     for(const q of qs){try{const j=await (await tfetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=6${c?`&lat=${c.lat.toFixed(4)}&lon=${c.lng.toFixed(4)}`:''}${photonLang()}`)).json();hit=pickNear(j.features.map(fromPhoton));}catch(e){}if(hit)break;}
-    if(!hit)for(const q of qs){try{hit=pickNear(await nomSearch(q,c));}catch(e){}if(hit)break;}
+    if(!hit)for(const q of qs){try{hit=pickNear(await nomFind(q,c));}catch(e){}if(hit)break;}
     if(hit){p.lat=+hit.lat.toFixed(6);p.lng=+hit.lng.toFixed(6);p.approx=true;ok++;}
     onProg(++done);
   }
@@ -3821,7 +3837,11 @@ function dayDate(d,t){
   /* the trip's own year: 12.31 then 1.1 rolls over into the next year */
   t=t&&t.days?t:T;const Y=t&&t.days&&t.days.includes(d)?tripYear(t):null;
   if(Y){const m0=firstMonth(t);return new Date(Y+(m0&&+m[1]<m0?1:0),+m[1]-1,+m[2]);}
-  const now=new Date(),x=new Date(now.getFullYear(),+m[1]-1,+m[2]);if(now-x>60*864e5)x.setFullYear(x.getFullYear()+1);return x;
+  const now=new Date(),x=new Date(now.getFullYear(),+m[1]-1,+m[2]);if(now-x>60*864e5)x.setFullYear(x.getFullYear()+1);
+  /* no year anywhere, but the day names its weekday (9.26 周六): the nearest year where they agree, so a trip from
+     last autumn stays last autumn */
+  const wd=givenWeekday(d);if(wd!=null&&x.getDay()!==wd)for(const y of [x.getFullYear()-1,x.getFullYear()+1]){const z=new Date(y,+m[1]-1,+m[2]);if(z.getDay()===wd&&z.getMonth()===+m[1]-1)return z;}
+  return x;
 }
 /* a trip's year: the one it was given, else a four-digit year in its dates */
 function tripYear(t){
@@ -3837,12 +3857,13 @@ function crossesYear(t){const ms=(t&&t.days||[]).map(d=>{const m=String(d.date||
 const yearLabel=(y,t)=>y?(crossesYear(t)?`${y}–${String(y+1).slice(2)}`:`${y}`):'';
 function firstMonth(t){for(const d of t.days){const m=String(d.date||'').match(/(?:^|[^\d])(\d{1,2})\s*[./月-]\s*\d{1,2}/);if(m&&+m[1]<=12)return +m[1];}return null;}
 /* 0 = Sunday … 6 = Saturday, from the weekday the trip gives, otherwise from the date */
-function dayWeekday(d){
+function givenWeekday(d){
   const w=String(d&&d.weekday||'');let m=w.match(/(?:周|星期|礼拜)([一二三四五六日天])/);
   if(m)return WD_ZH.indexOf(m[1]==='天'?'日':m[1]);
   m=w.match(/^\s*(sun|mon|tue|wed|thu|fri|sat)/i);if(m)return ['sun','mon','tue','wed','thu','fri','sat'].indexOf(m[1].toLowerCase());
-  const x=dayDate(d);return x?x.getDay():null;
+  return null;
 }
+function dayWeekday(d){const g=givenWeekday(d);if(g!=null)return g;const x=dayDate(d);return x?x.getDay():null;}
 /* the weekdays named in a piece of text: 周一、五 / 星期二 / Mondays and Fridays / Tue */
 function weekdaysIn(text){
   const s=String(text||''),out=new Set();
@@ -4273,9 +4294,22 @@ function legCard(a,di,i){
 const ICON_TQ='<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/><path d="M8 12.5v-3.5a1.5 1.5 0 0 1 1.5-1.5h2a1.5 1.5 0 0 1 1.5 1.5v3.5M8 11h5"/></svg>';
 const TQ_API='https://api.transitous.org/api/v5/plan',TQ_SRC='<a href="https://transitous.org/sources/" target="_blank" rel="noopener">Transitous</a>';
 const TQ_MODE={WALK:'walk',BUS:'bus',COACH:'bus',TRAM:'tram',CABLE_CAR:'tram',FUNICULAR:'tram',AERIAL_LIFT:'tram',SUBWAY:'subway',METRO:'subway',FERRY:'boat',RAIL:'train',REGIONAL_RAIL:'train',REGIONAL_FAST_RAIL:'train',SUBURBAN:'train',LONG_DISTANCE:'train',NIGHT_RAIL:'train',HIGHSPEED_RAIL:'hsr',AIRPLANE:'flight'};
+/* a place's UTC offset in minutes at a moment: the time zone of the common travel regions (summer time included),
+   else the longitude's hour. Paris by longitude alone is UTC+0, Tokyo rounded up UTC+10. [west, south, east, north, zone] */
+const TZ_BOX=[[-10.7,49.8,1.8,61,'Europe/London'],[-9.6,36.9,-6.2,42.2,'Europe/Lisbon'],[-18.2,27.5,-13.3,29.5,'Atlantic/Canary'],
+  [25.6,35.8,44.9,42.2,'Europe/Istanbul'],[19.3,34.7,28.3,41.8,'Europe/Athens'],[24,41.2,32,70.5,'Europe/Helsinki'],[-9.4,35.5,24,71.5,'Europe/Paris'],
+  [-13.2,27.6,-1,36,'Africa/Casablanca'],[24.7,22,36.9,31.7,'Africa/Cairo'],[51,22.6,56.4,26.1,'Asia/Dubai'],
+  [124.5,33,131,38.7,'Asia/Seoul'],[128.5,24,142,41.6,'Asia/Tokyo'],[139,41,146,45.6,'Asia/Tokyo'],[97,5,108.5,23.4,'Asia/Bangkok'],
+  [73,18,135,54,'Asia/Shanghai'],[-161,18,-154,23,'Pacific/Honolulu'],[-85,24,-66,48,'America/New_York'],[-102,25,-85,49.5,'America/Chicago'],
+  [-114,31,-102,49.5,'America/Denver'],[-125,32,-114,49.5,'America/Los_Angeles']];
+function tzOff(p,at=new Date()){
+  const z=TZ_BOX.find(b=>p.lng>=b[0]&&p.lat>=b[1]&&p.lng<=b[2]&&p.lat<=b[3]);
+  if(z)try{const s=new Intl.DateTimeFormat('en-US',{timeZone:z[4],timeZoneName:'longOffset'}).formatToParts(at).find(x=>x.type==='timeZoneName').value,
+    m=s.match(/^GMT(?:([+-])(\d{1,2})(?::(\d{2}))?)?$/);if(m)return m[1]?(m[1]==='-'?-1:1)*(+m[2]*60+ +(m[3]||0)):0;}catch(e){}
+  return Math.round(p.lng/15)*60;}
 /* when to ask for: the trip day's weekday in the next 7 days, at the leg's departure (else 09:00), in UTC from the longitude */
 function tqWhen(D,S,p){const w=dayWeekday(D),hm0=mins(S.end)??mins(S.time)??9*60,n=new Date();let k=1;if(w!=null)while((n.getDay()+k)%7!==w)k++;
-  const x=new Date(Date.UTC(n.getUTCFullYear(),n.getUTCMonth(),n.getUTCDate()+k,0,0)),off=Math.ceil(p.lng/15)*60;x.setUTCMinutes(hm0-off);return x.toISOString().replace(/\.\d+Z$/,'Z');}
+  const x=new Date(Date.UTC(n.getUTCFullYear(),n.getUTCMonth(),n.getUTCDate()+k,0,0)),off=tzOff(p,new Date(x.getTime()+hm0*6e4));x.setUTCMinutes(hm0-off);return x.toISOString().replace(/\.\d+Z$/,'Z');}
 /* the parts of an itinerary as leg text: the wait before a ride counts in that ride; short walks are left out */
 function tqText(it){const L=it.legs||[],out=[];let prev=Date.parse(it.startTime);
   for(const l of L){const m=TQ_MODE[l.mode]||'route',end=Date.parse(l.endTime),mn=Math.max(1,Math.round(((m==='walk'?Date.parse(l.endTime)-Date.parse(l.startTime):end-prev))/60000));prev=end;
@@ -4378,7 +4412,7 @@ $('#panel').addEventListener('keydown',e=>{const c=e.target.closest&&e.target.cl
 const COARSE=matchMedia('(pointer:coarse)').matches,T24=`class="t24" type="text" inputmode="numeric" placeholder="--:--" autocomplete="off" spellcheck="false"${COARSE?' readonly':''}`;
 function parseTimeInput(v){
   v=String(v||'').trim();if(!v)return '';
-  const m=v.match(/^(\d{1,2})(?:\s*[:：.时hH]\s*(\d{1,2})?\s*分?)?$/)||v.match(/^(\d{1,2})(\d{2})$/);
+  const m=v.match(/^(\d{1,2})(?:\s*[:：.时点hH]\s*(\d{1,2})?\s*分?)?$/)||v.match(/^(\d{1,2})(\d{2})$/);
   if(!m)return normTime(v);
   const h=+m[1],mi=+(m[2]||0);
   return h<24&&mi<60?`${String(h).padStart(2,'0')}:${String(mi).padStart(2,'0')}`:normTime(v);
@@ -5365,7 +5399,7 @@ function ptHints(info){const t=info.items.map(x=>x.text||'').join(' ').replace(/
 function ptPf(m,info){if(!labPt()||!PT_REL[m])return '';const h=ptHints(info);return 'pt-'+m+(h.length?'-'+h.join('.'):'');}
 function ptWhen(p,now=new Date()){let k=6;while((now.getUTCDay()+k)%7!==2)k++;const x=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate()+k,10));
   while(x.getUTCMonth()===11&&x.getUTCDate()>=22||x.getUTCMonth()===0&&x.getUTCDate()<=2)x.setUTCDate(x.getUTCDate()+7);
-  x.setUTCMinutes(-Math.round(p.lng/15)*60);return x.toISOString().replace(/\.\d+Z$/,'Z');}
+  x.setUTCMinutes(-tzOff(p,x));return x.toISOString().replace(/\.\d+Z$/,'Z');}
 /* Google's encoded polyline, 6 decimals in Transitous */
 function ptDec(s,pr=6){const f=10**pr,out=[];let i=0,la=0,lo=0;
   while(i<s.length){for(let k=0;k<2;k++){let sh=0,r=0,b;do{b=s.charCodeAt(i++)-63;r|=(b&31)<<sh;sh+=5;}while(b>=32&&i<s.length);const d=r&1?~(r>>1):r>>1;if(k)lo+=d;else la+=d;}
@@ -9054,7 +9088,7 @@ document.addEventListener('langchange',()=>renderSettings());
 
 /* ================= start ================= */
 /* for tests.html: the state that lives in let/const */
-window.__itinera={get pv(){return pv;},LAB_PT,ptPick,ptDec,ptWhen,ptPf,ptHints,isPt,legRoute,vecOK,vecKey,IDB,WALK_IDB,walkLoad,walkSave,isMeal,cnTileOn,shareName,realStops,catOf,get undoStack(){return undoStack;},get redoStack(){return redoStack;},get issOpen(){return issOpen;},get saveIssue(){return saveIssue;},get map(){initMap();return map;},get T(){return T;},set T(v){T=v;},get store(){return store;},set store(v){store=v;},get issues(){return issues;},get flags(){return flags;},get SAMPLES(){return SAMPLES;},MODE_KEYS,MODE_ICON,MODE_EMOJI,modeName,KINDS,get activeDay(){return activeDay;},isBackup:x=>isBackup(x),untouchedBlank:t=>untouchedBlank(t),defaultAddDay:(...a)=>defaultAddDay(...a),timeProblems:d=>timeProblems(d),shiftDay:(d,m)=>shiftDay(d,m),swapDays:(...a)=>swapDays(...a),insertDayAfter:(...a)=>insertDayAfter(...a),sortByTime:a=>sortByTime(a),removeDay:(...a)=>removeDay(...a),nextDay:d=>nextDay(d),fillDates:(a,b)=>fillDates(a,b),autoRange:d=>autoRange(d),tripPlaceName:t=>tripPlaceName(t),grip:(...a)=>grip(...a),optimizeOrder:(a,b)=>optimizeOrder(a,b),routeKm:(a,b)=>routeKm(a,b),packTrip:t=>packTrip(t),unpackTrip:c=>unpackTrip(c),ownMatches:q=>ownMatches(q),exportObj:t=>exportObj(t)};
+window.__itinera={mins,tzOff,get pv(){return pv;},LAB_PT,ptPick,ptDec,ptWhen,ptPf,ptHints,isPt,legRoute,vecOK,vecKey,IDB,WALK_IDB,walkLoad,walkSave,isMeal,cnTileOn,shareName,realStops,catOf,get undoStack(){return undoStack;},get redoStack(){return redoStack;},get issOpen(){return issOpen;},get saveIssue(){return saveIssue;},get map(){initMap();return map;},get T(){return T;},set T(v){T=v;},get store(){return store;},set store(v){store=v;},get issues(){return issues;},get flags(){return flags;},get SAMPLES(){return SAMPLES;},MODE_KEYS,MODE_ICON,MODE_EMOJI,modeName,KINDS,get activeDay(){return activeDay;},isBackup:x=>isBackup(x),untouchedBlank:t=>untouchedBlank(t),defaultAddDay:(...a)=>defaultAddDay(...a),timeProblems:d=>timeProblems(d),shiftDay:(d,m)=>shiftDay(d,m),swapDays:(...a)=>swapDays(...a),insertDayAfter:(...a)=>insertDayAfter(...a),sortByTime:a=>sortByTime(a),removeDay:(...a)=>removeDay(...a),nextDay:d=>nextDay(d),fillDates:(a,b)=>fillDates(a,b),autoRange:d=>autoRange(d),tripPlaceName:t=>tripPlaceName(t),grip:(...a)=>grip(...a),optimizeOrder:(a,b)=>optimizeOrder(a,b),routeKm:(a,b)=>routeKm(a,b),packTrip:t=>packTrip(t),unpackTrip:c=>unpackTrip(c),ownMatches:q=>ownMatches(q),exportObj:t=>exportObj(t)};
 loadStore();keepStorage();walkLoad();applyI18n();renderTrips();$('#ver').textContent=VERSION;setHomeTab(store.trips.length?'gallery':'import');applyTheme();openSharedLink();
 /* phones: typing in the sheet opens it fully so the keyboard does not cover the field */
 $('#side').addEventListener('focusin',e=>{
