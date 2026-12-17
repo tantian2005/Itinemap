@@ -89,6 +89,9 @@ async function run(W){
   eq([cm('',{dk:.8}),cm('',{dk:50}),cm('',{dk:800})],['walk','motor','flight'],'没写时间：按距离');
   eq([cm('',{dk:3,min:60}),cm('',{dk:10,min:60}),cm('',{dk:1000,min:120})],['walk','motor','flight'],'写了时间：按速度');
   eq([cm('坐有轨电车'),cm('骑共享单车'),cm('JR 特急'),cm('地铁 2 号线'),cm('打车')],['tram','bike','train','subway','car'],'关键词');
+  eq([cm('箱根空中缆车 到大涌谷'),cm('登山缆车 到早云山'),cm('Peak 2 Peak Gondola'),cm('Harder funicular'),cm('Seilbahn zum Gipfel'),cm('登山电车 到强罗')],['cable','cable','cable','cable','cable','tram'],'缆车、索道、地面缆车是缆车，登山电车还是电车');
+  eq([W.normMode('cable'),W.normMode('gondola'),W.normMode('索道'),W.normMode('funicular')],['cable','cable','cable','cable'],'导入的 mode 认得缆车');
+  eq([I.modeName('cable')!=='',!!I.MODE_ICON.cable,I.MODE_EMOJI.cable],[true,true,'🚡'],'缆车有名字和图标');
   eq([cm('2号线 春熙路–天府广场'),cm('G1234 成都东–重庆北'),cm('C6203'),cm('K818'),cm('滴滴'),cm('机场摆渡车')],['subway','hsr','hsr','train','car','bus'],'国内关键词：号线、车次、滴滴、摆渡车');
   eq(cm('',{forced:'bus',dk:50}),'bus','手动选的方式优先');
   eq([I.MODE_ICON.motor===I.MODE_ICON.route,I.modeName('motor'),I.MODE_EMOJI.motor],[true,'','↓'],'认不出交通工具：画箭头，不写机动车');

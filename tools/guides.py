@@ -182,8 +182,8 @@ days=[
  (('到因特拉肯', 'To Interlaken'), ('沿途经过布吕尼格山口和布里恩茨湖。', 'The line crosses the Brünig Pass and runs along Lake Brienz.'), [
   ('hotel_luz', '', '09:30', 'train', ('09:30–09:40 步行到琉森站；09:40–11:30 琉森–因特拉肯快车 到因特拉肯东', '09:30–09:40 walk to Luzern station; 09:40–11:30 Luzern–Interlaken Express to Interlaken Ost'), N),
   ('int_ost', '11:30', '11:40', 'walk', ('11:40–11:50 步行', '11:40–11:50 walk'), N),
-  ('hotel_int', '11:50', '12:30', 'train', ('12:30–12:40 步行；12:40–12:50 哈德缆车', '12:30–12:40 walk; 12:40–12:50 Harder funicular'), ('先寄存行李', 'Leave the luggage first')),
-  ('harder', '12:50', '15:00', 'train', ('15:00–15:10 缆车下山；15:10–15:20 步行', '15:00–15:10 funicular down; 15:10–15:20 walk'), ('山顶餐厅吃午饭，看少女峰三峰', 'Lunch facing the Eiger, Mönch and Jungfrau')),
+  ('hotel_int', '11:50', '12:30', 'cable', ('12:30–12:40 步行；12:40–12:50 哈德缆车', '12:30–12:40 walk; 12:40–12:50 Harder funicular'), ('先寄存行李', 'Leave the luggage first')),
+  ('harder', '12:50', '15:00', 'cable', ('15:00–15:10 缆车下山；15:10–15:20 步行', '15:00–15:10 funicular down; 15:10–15:20 walk'), ('山顶餐厅吃午饭，看少女峰三峰', 'Lunch facing the Eiger, Mönch and Jungfrau')),
   ('hotel_int', '15:20', '', '', N, N),
  ]),
  (('少女峰', 'Jungfraujoch'), ('挑晴天去。山顶 3454 米，动作放慢；少女峰铁路要订座。', 'Pick a clear day. At 3,454 m, take it slowly; the Jungfrau Railway needs a seat reservation.'), [
@@ -300,8 +300,8 @@ days=[
  (('箱根', 'Hakone'), ('箱根周游券包含浪漫特快以外的箱根交通，大件行李可以用宅急便寄到京都。', 'The Hakone Free Pass covers the local transport; send big luggage ahead to Kyoto by takkyubin.'), [
   ('hotel_tyo', '', '08:30', 'train', ('08:40–10:10 小田急浪漫特快 新宿–箱根汤本；10:10–10:20 步行', '08:40–10:10 Odakyu Romancecar, Shinjuku to Hakone-Yumoto; 10:10–10:20 walk'), N),
   ('hotel_hak', '10:20', '10:40', 'train', ('10:40–11:20 箱根登山电车 箱根汤本–强罗', '10:40–11:20 Hakone Tozan Railway to Gora'), ('先寄存行李', 'Leave the luggage first')),
-  ('gora', '11:20', '11:30', 'train', ('11:30–11:40 登山缆车 到早云山；11:45–12:00 箱根空中缆车 到大涌谷', '11:30–11:40 cable car to Sounzan; 11:45–12:00 Hakone Ropeway to Owakudani'), N),
-  ('owakudani', '12:00', '13:15', 'train', ('13:15–13:40 箱根空中缆车 到桃源台', '13:15–13:40 Hakone Ropeway to Togendai'), ('午饭和黑鸡蛋', 'Lunch and a black egg')),
+  ('gora', '11:20', '11:30', 'cable', ('11:30–11:40 登山缆车 到早云山；11:45–12:00 箱根空中缆车 到大涌谷', '11:30–11:40 cable car to Sounzan; 11:45–12:00 Hakone Ropeway to Owakudani'), N),
+  ('owakudani', '12:00', '13:15', 'cable', ('13:15–13:40 箱根空中缆车 到桃源台', '13:15–13:40 Hakone Ropeway to Togendai'), ('午饭和黑鸡蛋', 'Lunch and a black egg')),
   ('togendai', '13:40', '13:50', 'boat', ('13:50–14:30 芦之湖海盗船 桃源台–元箱根', '13:50–14:30 Lake Ashi cruise to Moto-Hakone'), N),
   ('hakone_shrine', '14:40', '15:40', 'bus', ('15:50–16:30 箱根登山巴士 元箱根–箱根汤本', '15:50–16:30 Hakone Tozan bus to Hakone-Yumoto'), N),
   ('hotel_hak', '16:30', '', '', N, ('泡温泉，吃旅馆的怀石晚饭', 'Hot spring and a kaiseki dinner at the ryokan')),
@@ -689,7 +689,7 @@ days=[
   ('hotel_sf', '19:30', '', '', N, N),
  ]),
  (('恶魔岛和渔人码头', "Alcatraz and Fisherman's Wharf"), ('恶魔岛船票提前几周订。', 'Book the Alcatraz ferry weeks ahead.'), [
-  ('hotel_sf', '', '08:00', 'tram', ('08:00–08:10 步行到 Powell 和 Market 街口；08:15–08:35 Powell-Hyde 线缆车 到 Hyde 和 Lombard 街口', '08:00–08:10 walk to Powell and Market; 08:15–08:35 Powell–Hyde cable car to Hyde and Lombard'), ('缆车起点排队长，可以在后面的站上车', 'The queue at the turnaround is long; board at a later stop')),
+  ('hotel_sf', '', '08:00', 'cable', ('08:00–08:10 步行到 Powell 和 Market 街口；08:15–08:35 Powell-Hyde 线缆车 到 Hyde 和 Lombard 街口', '08:00–08:10 walk to Powell and Market; 08:15–08:35 Powell–Hyde cable car to Hyde and Lombard'), ('缆车起点排队长，可以在后面的站上车', 'The queue at the turnaround is long; board at a later stop')),
   ('lombard', '08:35', '09:00', 'walk', ('09:00–09:20 步行下坡', '09:00–09:20 walk downhill'), N),
   ('wharf', '09:20', '10:20', 'walk', ('10:20–10:30 步行', '10:20–10:30 walk'), N),
   ('pier33', '10:30', '10:50', 'boat', ('10:50–11:05 渡轮 33 号码头–恶魔岛', '10:50–11:05 ferry to Alcatraz'), N),
