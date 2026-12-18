@@ -1435,6 +1435,9 @@ async function run(W){
       b.click();ok(W.playMode&&W.playDi==='all'&&I.activeDay==null,'点了回放整个旅程，并切到全部');eq($d('tripPlay').getAttribute('aria-pressed'),'true','按钮按下');
       W.playToggle(false);W.playT=W.playP.segs.find(s=>s.di===1).ms+5;W.playFrame('snap');ok(doc.querySelector('#chips .chip.pb-now[data-v="1"]'),'正在放的那天在日期里标出来');
       ok(/1|2/.test(doc.querySelector('#playN .pb-day').textContent),'提示条写是哪一天');
+      {const P=W.playP,dup=P.segs.find(s=>s.k==='stay'&&!s.night&&P.segs.some(x=>x!==s&&x.k==='stay'&&x.id===s.id&&x.ms<s.ms));ok(dup,'测试行程里有出现两次的地点');
+        if(dup){W.playT=dup.ms+5;W.playFrame('snap');const h=doc.querySelector('.place.hl'),li=h&&h.closest('li.stop');
+          ok(li&&+li.dataset.di===dup.di&&+li.dataset.i===dup.i,'同一地点第二次出现时，列表高亮的是第二次那一行',li&&li.dataset.di+':'+li.dataset.i+' vs '+dup.di+':'+dup.i);}}
       W.setDay(1);eq(W.playDi,1,'点某一天就只放那一天');ok(!doc.querySelector('#chips .chip.pb-now'),'不再标');
       W.setDay(null);eq(W.playDi,'all','点全部又放整个旅程');$d('tripPlay').click();ok(!W.playMode,'再点一次停下');}
     ok(!W.dockBtns().includes('playBtn')&&doc.getElementById('playBtn').hidden,'回放按钮默认不在底栏');
@@ -1465,6 +1468,17 @@ async function run(W){
     pills[1].click();ok(W.nightAt('h',1)===2,'点按钮加上这一晚');W.undo();ok(W.nightAt('h',1)!==2,'一步撤销');
     W.showHome();I.T=keep;I.store=keepStore;}
 
+  group('电脑上自动备份到文件夹');
+  {const files={},dir={name:'行程备份',getFileHandle:async(n,o)=>({createWritable:async()=>({write:async x=>{files[n]=x;},close:async()=>{}})}),queryPermission:async()=>'granted'};
+    const keep=[I.abkDir,I.abkPerm,I.store],at=W.localStorage.getItem('itinmap.backupAt');
+    try{if(!I.store.trips.length)I.store={...I.store,trips:[{id:'abk',updated:Date.now(),trip:{title:'X',days:[],places:{}}}]};I.abkDir=dir;I.abkPerm='granted';await W.abkWrite();const ks=Object.keys(files);
+      ok(ks.length===1&&/^itinera-\d{4}-\d{2}-\d{2}\.json$/.test(ks[0]),'按天写一个备份文件',ks.join());
+      {const j=JSON.parse(files[ks[0]]);ok(j.kind==='itinera-backup'&&j.trips.length===I.store.trips.length,'内容和手动备份一样，能直接恢复');}
+      ok(+W.localStorage.getItem('itinmap.backupAt')>Date.now()-5000,'记下备份时间，首页不再提醒');
+      if(I.ABK_OK){W.showHome('settings');W.renderSettings();ok(/行程备份/.test(doc.querySelector('.set-bk .bk-auto').textContent),'备份卡片写出备份到哪个文件夹');
+        I.abkPerm='prompt';W.renderSettings();ok(doc.querySelector('.set-bk [data-abk="resume"]'),'浏览器要再允许时，卡片上点一下继续');}else ok(false,'无头浏览器应支持选文件夹');
+      I.abkPerm='granted';dir.getFileHandle=async()=>{throw new W.DOMException('x','NotAllowedError');};await W.abkWrite();eq(I.abkPerm,'prompt','没有权限时等用户点继续');}
+    finally{I.abkDir=keep[0];I.abkPerm=keep[1];I.store=keep[2];if(at==null)W.localStorage.removeItem('itinmap.backupAt');else W.localStorage.setItem('itinmap.backupAt',at);}}
   group('多个窗口同时打开');
   {const keep=I.T,keepStore=I.store,LS=W.localStorage,K='itinmap.test',RK=K+'.rev',keepRaw=LS.getItem(K),keepRev=LS.getItem(RK);
     const mk=(id,up,title)=>({id,updated:up,trip:{...trip({h:P('H',1,1)},[{date:'',title:'',stops:[{place:'h',time:'',leg:''}]}]),title}});
@@ -1634,6 +1648,13 @@ async function run(W){
     eq(W.vecTilesOf({s:48.855,n:48.855,w:2.345,e:2.345},14,14).length,1,'一个点在 14 级是一块瓦片');eq(W.vecTilesOf({s:48.855,n:48.855,w:2.345,e:2.345},5,14).length,10,'5 到 14 级各一块');
     const t={days:[{stops:[{place:'a'},{place:'b'}]},{stops:[{place:'c'}]},{stops:[{place:'a'}]}],places:{a:{lat:48.86,lng:2.34},b:{lat:48.87,lng:2.36},c:{lat:51.5,lng:-.12}}};
     const ar=W.vecAreas(t);eq(ar.map(a=>a.days),[[0,2],[1]],'按城市分区，记下哪几天在这里');
+    {const T0=I.T,kf=W.fetch,calls=[],st=W.walkStore(),k0=Object.keys(st);
+      I.T={days:[{date:'',stops:[{place:'h',time:'',leg:'',mode:'walk'},{place:'m',time:'',leg:'',mode:'car'},{place:'z',time:'',leg:''}]}],places:{h:{name:'H',lat:48.80,lng:2.30,kind:'hotel'},m:{name:'M',lat:48.808,lng:2.305,kind:'sight'},z:{name:'Z',lat:48.85,lng:2.40,kind:'sight'}}};
+      try{const legs=W.vecLegs([0]);eq(legs.map(x=>x[2]),['foot','car'],'下载离线地图时把这几天的步行和驾车路线也列进来');
+        W.fetch=async u=>{calls.push(String(u));return {ok:true,status:200,json:async()=>({code:'Ok',routes:[{distance:900,geometry:{coordinates:[[2.30,48.80],[2.302,48.804],[2.305,48.808]]}}]})};};
+        const wf=I.walkFail;I.walkFail=0;let n=0;await W.vecRoutes(legs,()=>n++);I.walkFail=wf;eq(n,2,'每查完一段报一次进度');ok(calls.some(u=>/routed-foot\/route\/v1\/driving\/2\.300000,48\.800000;2\.305000,48\.808000/.test(u))&&calls.some(u=>/routed-car\/route\/v1\/driving\/2\.305000,48\.808000;2\.400000/.test(u)),'向路由要这些路线',calls.join(' '));
+        eq(W.vecLegs([0]).length,0,'查好存下的不再列');}
+      finally{W.fetch=kf;I.T=T0;Object.keys(st).forEach(x=>{if(!k0.includes(x))delete st[x];});}}
     ok(ar[0].s<48.86&&ar[0].n>48.87&&ar[0].w<2.34&&ar[0].e>2.36,'区域把地点都包在里面，四周留出余地');
     {const a=ar[0],z14=ts=>ts.filter(x=>x[0]===14).length;ok(a.pts&&a.pts.length>=3,'记下地点和路上的点');
       ok(z14(W.vecTilesOf(a))<z14(W.vecTilesOf({s:a.s,n:a.n,w:a.w,e:a.e})),'街道级图块只取地点附近和路上，比整片少',z14(W.vecTilesOf(a))+' / '+z14(W.vecTilesOf({s:a.s,n:a.n,w:a.w,e:a.e})));
