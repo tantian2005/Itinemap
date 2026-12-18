@@ -1638,6 +1638,8 @@ async function run(W){
     const cv=doc.createElement('canvas');cv.width=cv.height=720;const g=cv.getContext('2d');
     const read=f=>{W.qrDraw(cv,W.qrMatrix(f));const r=W.jsQR(g.getImageData(0,0,720,720).data,720,720);return r&&r.data;};
     const got=fr.map(read);eq(got.filter((x,i)=>x!==fr[i]).length,0,'每张码都能读回原文');
+    {const ms=W.qrSame(fr);let bad=0;fr.forEach((f,i)=>[null,0.4,1.7].forEach(tt=>{W.qrDots(cv,ms[i],tt);const r=W.jsQR(g.getImageData(0,0,720,720).data,720,720);if(!r||r.data!==f)bad++;}));
+     eq(bad,0,'粒子样式的离线码每张都能读回（静止和动画中）');}
     const st=W.scanState();let last=null;[...got.keys()].reverse().concat([0]).forEach(i=>{last=W.scanFeed(st,got[i]);});
     eq([last.id,last.packed===packed],['trip42',true],'不按顺序、有重复也能拼回整个行程');
     ok(W.scanFeed(W.scanState(),'hello').bad,'别的二维码认出来不是路书的');
@@ -1700,7 +1702,7 @@ async function run(W){
        try{await W.sendToDevice();ok(!q('.qrx-n').hidden&&q('.qrx-pin').hidden&&q('.qrx-sw').hidden&&posts.length===n0,'没网时直接显示多个码，不提示切换');doc.querySelector('#qrxClose').click();}
        finally{delete W.navigator.onLine;}}
       down=true;await W.sendToDevice();ok(!q('.qrx-n').hidden&&q('.qrx-pin').hidden&&!q('.qrx-sw').hidden,'中转连不上时退回多个码，没有代码，可以再试数字代码');ok(!q('.qrx-why').hidden,'连不上时说明原因');
-      {const keepST=W.setTimeout;let asked=0;W.setTimeout=(f,ms,...x)=>{if(ms>=4000)asked=Math.max(asked,ms);return keepST(f,ms,...x);};
+      {const keepST=W.setTimeout;let asked=0;W.setTimeout=(f,ms,...x)=>{if(ms>=10000)asked=Math.max(asked,ms);return keepST(f,ms,...x);};
        try{q('.qrx-sw').click();await until(()=>!q('.qrx-why').hidden&&!q('.qrx-n').hidden&&asked);ok(asked>=15000,'点改用数字代码时多等一会儿中转',asked);}
        finally{W.setTimeout=keepST;}}doc.querySelector('#qrxClose').click();
     }finally{W.fetch=keepFetch;W.showHome();I.T=keep;I.store=keepStore;}}
