@@ -1534,9 +1534,13 @@ async function run(W){
     mod.days.push({date:'',title:'加的一天',stops:[{place:'h',time:'',leg:''},{place:'a',time:'',leg:''},{place:'h',time:'',leg:''}]});
     {const D=I.updDiff(t,W.normalize(JSON.parse(JSON.stringify(mod))).t);
       eq(D.days.map(x=>x.i),[0,1,2,3],'改了的 4 天都列出来');
-      ok(D.days[0].add.includes('新地点')&&D.days[1].tm===1&&D.days[2].del.includes('C')&&D.days[3].isNew,'每天写出加了、删了、改了几处时间、新的一天',JSON.stringify(D.days));}
+      const has=(x,k,re)=>x.L.some(l=>l.k===k&&re.test(l.t));
+      ok(has(D.days[0],'add',/14:00 新地点/)&&has(D.days[1],'tm',/B：11:00 → 12:30/)&&has(D.days[2],'del',/^C$/)&&D.days[3].isNew,'逐站写出加了、删了、时间从几点改到几点、新的一天',JSON.stringify(D.days));
+      eq(D.days[1].L.length,1,'酒店出现两次也按顺序配对，不会多报');}
     await W.importText(JSON.stringify(mod),'paste');
     ok(I.updEl&&I.updEl.querySelectorAll('.upd-r').length===4,'导入带 tripId 的回复：不新建行程，列出要更新的天');
+    {const d=I.updEl.querySelector('.upd-d');ok(d&&!d.hidden&&/新地点/.test(d.textContent),'改动不多时直接展开每一条');
+      const m=I.updEl.querySelector('[data-u-more="0"]');m.click();ok(I.updEl.querySelector('.upd-d').hidden,'点箭头收起');I.updEl.querySelector('[data-u-more="0"]').click();}
     eq(I.store.trips.length,1,'还没有新建行程');
     I.updEl.querySelector('[data-u="1"]').click();eq(I.updEl.querySelector('[data-u="1"]').getAttribute('aria-checked'),'false','点一天就不要这一天的修改');
     ok(/3/.test(I.updEl.querySelector('[data-u-go]').textContent),'按钮写出更新几天',I.updEl.querySelector('[data-u-go]').textContent);
@@ -1553,6 +1557,14 @@ async function run(W){
     await W.importText(JSON.stringify(mod2),'paste');ok(I.updEl,'没有 tripId 时按同名行程找');
     I.updEl.querySelector('[data-u-new]').click();eq(I.store.trips.length,2,'「另存为新行程」新建一个');
     W.showHome();await W.importText(JSON.stringify(js),'paste');ok(!I.updEl&&I.T&&I.T.days.length===3,'和原来一样：不弹对比，直接打开');
+    /* the AI renamed a place a little and nudged its pin, under a new id: still the same place */
+    {const m3=JSON.parse(JSON.stringify(js));m3.places.l2={...m3.places.a,name:'A 博物馆',lat:48.8603,lng:2.3402};delete m3.places.a;
+      m3.days.forEach(d=>d.stops.forEach(x=>{if(x.place==='a')x.place='l2';}));m3.days[0].stops[1].time='10:30';
+      const nw=W.normalize(m3).t,D=I.updDiff(t,nw),L=D.days[0]?D.days[0].L:[];
+      ok(L.some(l=>l.k==='ren'&&/A → A 博物馆/.test(l.t))&&L.some(l=>l.k==='tm'&&/10:00 → 10:30/.test(l.t))&&!L.some(l=>l.k==='add'||l.k==='del'),'名字稍有不同、坐标差几十米：认作同一个地点，写出改名和时间',JSON.stringify(L));
+      const out=I.updApply(t,nw,new Set([0]),false);eq([out.days[0].stops[1].place,out.places.a.name,out.places.a.link],['a','A 博物馆','https://a.example'],'更新后沿用原来的地点 id 和官网');}
+    ok(I.updSim({name:'Musée du Louvre'},{name:'louvre'})&&I.updSim({name:'卢浮宫'},{name:'x',nameZh:'卢浮宫博物馆'})&&!I.updSim({name:'A'},{name:'B'}),'名字比较：忽略大小写和重音，一个包含另一个就算相近');
+    ok(!I.updSame({name:'星巴克',lat:48.86,lng:2.34,kind:'food'},{name:'星巴克',lat:48.9,lng:2.4,kind:'food'},false),'同名但相距很远（连锁店）不算同一个');
     /* ids that collide: a different place under an old id gets an id of its own */
     {const nw=W.normalize({title:'x',places:{a:{name:'别处',lat:40,lng:3,kind:'sight'},h:{name:'酒店',lat:48.87,lng:2.33,kind:'hotel'}},days:[{stops:[{place:'h'},{place:'a'},{place:'h'}]}]}).t;
       const out=I.updApply(t,nw,new Set([0]),false);const id=out.days[0].stops[1].place;
