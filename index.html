@@ -7057,6 +7057,40 @@ const WALK_KMH=4.6,WALK_DETOUR=1.3,RING_STEPS=[5,10,15,20,30],RING_OPTS=[10,15,2
 function ringKm(m){return m/60*WALK_KMH/WALK_DETOUR;}
 function walkMin(d){return Math.max(1,Math.round(d*WALK_DETOUR/WALK_KMH*60));}
 function ringMin(){const v=+lsGet('itinmap.ringMin');return RING_OPTS.includes(v)?v:15;}
+const ringSteps=()=>RING_STEPS.filter(m=>m<=ringMin()).slice(-3);
+/* the real walking reach along the streets: FOSSGIS's Valhalla (valhalla1.openstreetmap.de), with the same terms as the
+   OSRM routes (at most one request a second, shared with them; OpenStreetMap credit and a fix-the-map link). Asked once
+   per centre and minutes (its own queue, spaced from the route requests by walkLast), kept (newest ISO_MAX) in IndexedDB. Until it answers, offline or when it fails, the rings are
+   circles of the straight-line estimate. Which places are inside follows whatever is drawn. */
+const ISO_API='https://valhalla1.openstreetmap.de/isochrone?json=',ISO_IDB=SKEY==='itinmap.test'?'iso-test':'iso',ISO_MAX=60;
+var isoMem=null,isoReady=null,isoFail=0,isoKey=null,isoQ=Promise.resolve(),isoOn=SKEY!=='itinmap.test';
+const isoK=(c,st)=>(+c.lat).toFixed(4)+','+(+c.lng).toFixed(4)+'|'+st.join(',');
+const ISO_SRC=()=>`${tr('步行范围','Walking reach')} <a href="https://valhalla1.openstreetmap.de/" target="_blank" rel="noopener">FOSSGIS Valhalla</a> · <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">${tr('报告地图错误','Report a map error')}</a>`;
+function isoLoad(){return isoReady||(isoReady=(async()=>{let m=null;if(ISO_IDB!=='iso-test')try{m=await IDB.get(ISO_IDB);}catch(e){}isoMem={...(m&&typeof m==='object'?m:{}),...(isoMem||{})};})());}
+function isoSave(){clearTimeout(isoSave.t);isoSave.t=setTimeout(()=>{IDB.set(ISO_IDB,isoMem).catch(()=>{});},300);}
+/* the reach for the rings now on the map: {p:{minutes:[[lat,lng],…]}} or null */
+function isoNow(){return ringC&&isoMem&&isoMem[isoK(ringC,ringSteps())]||null;}
+function isoFetch(){if(!isoOn||!ringMode||!ringC)return;const st=ringSteps(),k=isoK(ringC,st),c=ringC;if(isoKey===k)return;isoKey=k;
+  isoLoad().then(()=>{if(isoMem[k]){if(ringMode)ringDraw();return;}
+    if(navigator.onLine===false||isoFail>=3)return;
+    const run=async()=>{if(isoKey!==k||isoMem[k])return;const w=Math.max(0,1100-(Date.now()-walkLast));if(w)await new Promise(r=>setTimeout(r,w));
+      if(isoKey!==k)return;walkLast=Date.now();
+      const q={locations:[{lat:+(+c.lat).toFixed(6),lon:+(+c.lng).toFixed(6)}],costing:'pedestrian',contours:st.map(m=>({time:m})),polygons:true,generalize:20};
+      const r=await tfetch(ISO_API+encodeURIComponent(JSON.stringify(q)),8000);if(!r.ok)throw new Error(r.status);const j=await r.json();isoFail=0;
+      const pl={};(j.features||[]).forEach(f=>{const m=f.properties&&f.properties.contour,g=f.geometry;if(!m||!g)return;
+        const rg=g.type==='Polygon'?g.coordinates[0]:g.type==='MultiPolygon'?g.coordinates.map(x=>x[0]).sort((a,b)=>b.length-a.length)[0]:null;
+        if(rg&&rg.length>3)pl[m]=rg.map(([x,y])=>[+y.toFixed(5),+x.toFixed(5)]);});
+      if(!st.every(m=>pl[m]))return;
+      isoMem[k]={p:pl,t:Date.now()};const ks=Object.keys(isoMem);if(ks.length>ISO_MAX)ks.sort((a,b)=>isoMem[a].t-isoMem[b].t).slice(0,ks.length-ISO_MAX).forEach(x=>delete isoMem[x]);
+      isoSave();if(ringMode&&isoKey===k)ringDraw();};
+    const pr=isoQ.then(run,run);isoQ=pr.catch(()=>{isoFail++;if(isoKey===k)isoKey=null;});});}
+const inPoly=(pt,poly)=>{let o=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const [ya,xa]=poly[i],[yb,xb]=poly[j];
+  if((ya>pt.lat)!==(yb>pt.lat)&&pt.lng<(xb-xa)*(pt.lat-ya)/(yb-ya)+xa)o=!o;}return o;};
+/* inside the walk of m minutes (the drawn reach, else the straight-line estimate); slack widens the estimate a little */
+function ringIn(p,m=ringMin(),slack=1){const iso=isoNow();if(iso&&iso.p[m])return inPoly(p,iso.p[m]);return km(p,ringC)<=ringKm(m)*slack;}
+/* minutes to a place inside the rings: the straight-line estimate, kept between the rings it lies between */
+function ringMinOf(p){const d=km(p,ringC),m=walkMin(d),iso=isoNow();if(!iso)return m;
+  const st=ringSteps();let lo=0;for(const s of st){if(iso.p[s]&&inPoly(p,iso.p[s]))return Math.max(Math.min(m,s),Math.min(lo+1,s));lo=s;}return m;}
 const fmtHM=m=>m<60?tr(`${m} 分钟`,`${m} min`):tr(`${Math.floor(m/60)} 小时${m%60?` ${m%60} 分`:''}`,`${Math.floor(m/60)} h${m%60?` ${m%60} min`:''}`);
 function offTools(keep){if(keep!=='box'&&selMode)setBox(false);if(keep!=='ring'&&ringMode)setRing(false);if(keep!=='meas'&&measMode)setMeas(false);if(keep!=='stay'&&stayMode)setStay(false);if(keep!=='play'&&playMode)setPlay(false);}
 
@@ -7122,9 +7156,9 @@ function toolMarks(){
   const R=ringMode&&ringC?ringKm(ringMin()):0;
   for(const id in markers){const el=markers[id].getElement();if(!el)continue;const mk=el.querySelector('.mk'),p=T.places[id];
     if(mk)mk.classList.toggle('sel',msel.has(id));
-    const d=R&&id!==ringId?km(p,ringC):null,out=d!=null&&d>R;
+    const d=R&&id!==ringId?km(p,ringC):null,out=d!=null&&!ringIn(p);
     el.classList.toggle('ring-out',out);
-    let w=el.querySelector('.rw');if(d!=null&&!out){if(!w){w=document.createElement('span');w.className='rw';el.append(w);}w.textContent=walkMin(d)+tr('′','′');}else if(w)w.remove();}
+    let w=el.querySelector('.rw');if(d!=null&&!out){if(!w){w=document.createElement('span');w.className='rw';el.append(w);}w.textContent=ringMinOf(p)+tr('′','′');}else if(w)w.remove();}
   panel.querySelectorAll('.place[data-id],.bk[data-id]').forEach(x=>x.classList.toggle('msel',msel.has(x.dataset.id)));
 }
 
@@ -7263,13 +7297,14 @@ function ringHome(){
 }
 /* the places of the trip within the walk, nearest first: {id, d (km), m (minutes), days, free (not on any day)} */
 function ringPlaces(){
-  if(!ringC)return [];const R=ringKm(ringMin()),bk=backupIds();
-  return Object.keys(T.places).filter(id=>id!==ringId&&T.places[id].lat!=null).map(id=>{const d=km(T.places[id],ringC);return {id,d,m:walkMin(d),days:pdays[id]||[],free:!(pdays[id]||[]).length,bk:bk.includes(id)};})
-    .filter(x=>x.d<=R).sort((a,b)=>a.d-b.d);
+  if(!ringC)return [];const bk=backupIds();
+  return Object.keys(T.places).filter(id=>id!==ringId&&T.places[id].lat!=null&&ringIn(T.places[id])).map(id=>{const p=T.places[id],d=km(p,ringC);return {id,d,m:ringMinOf(p),days:pdays[id]||[],free:!(pdays[id]||[]).length,bk:bk.includes(id)};})
+    .sort((a,b)=>a.m-b.m||a.d-b.d);
 }
 /* the day a place found near the centre would go into: the day on screen, else the centre's own day */
 function ringDay(){if(typeof activeDay==='number')return activeDay;const ds=ringId&&pdays[ringId];return ds&&ds.length===1?ds[0]:null;}
-const ringBox=()=>{const r=ringKm(ringMin()),dl=r/111.32,dg=r/(111.32*Math.cos(ringC.lat*Math.PI/180));return {w:ringC.lng-dg,e:ringC.lng+dg,n:ringC.lat+dl,s:ringC.lat-dl};};
+const ringBox=()=>{const iso=isoNow(),pg=iso&&iso.p[ringMin()];if(pg){const la=pg.map(x=>x[0]),lo=pg.map(x=>x[1]);return {w:Math.min(...lo),e:Math.max(...lo),n:Math.max(...la),s:Math.min(...la)};}
+  const r=ringKm(ringMin()),dl=r/111.32,dg=r/(111.32*Math.cos(ringC.lat*Math.PI/180));return {w:ringC.lng-dg,e:ringC.lng+dg,n:ringC.lat+dl,s:ringC.lat-dl};};
 const RING_Q=[...QUICK,['shop',['超市','Groceries'],'<path d="M4 5h2l2.2 10.5h9.6L20 8H7.3"/><circle cx="9.5" cy="19" r="1.4"/><circle cx="16.5" cy="19" r="1.4"/>']];
 const RING_QW={shop:['超市','supermarket']};
 /* the list under the search box while the rings are on: quick finds inside the walk, then the trip's places in it */
@@ -7286,16 +7321,18 @@ function ringList(){
 function ringDraw(){
   if(!map)return;if(!ringLayer)ringLayer=L.layerGroup().addTo(map);ringLayer.clearLayers();
   if(!ringMode||!ringC){toolMarks();return;}
-  const M=ringMin(),steps=RING_STEPS.filter(m=>m<=M).slice(-3);
-  steps.forEach(m=>{const r=ringKm(m)*1000,main=m===M;
-    L.circle(ringC,{radius:r,className:'ring'+(main?' ring-main':''),interactive:false}).addTo(ringLayer);
-    const top=L.latLng(ringC.lat+r/111320,ringC.lng);
+  const M=ringMin(),steps=ringSteps(),iso=isoNow();
+  steps.forEach(m=>{const r=ringKm(m)*1000,main=m===M,cls='ring'+(main?' ring-main':'')+(iso?' ring-real':''),pg=iso&&iso.p[m];
+    if(pg)L.polygon(pg,{className:cls,interactive:false,attribution:ISO_SRC()}).addTo(ringLayer);
+    else L.circle(ringC,{radius:r,className:cls,interactive:false}).addTo(ringLayer);
+    const top=pg?L.latLng(pg.reduce((a,b)=>b[0]>a[0]?b:a)):L.latLng(ringC.lat+r/111320,ringC.lng);
     L.marker(top,{icon:L.divIcon({className:'ring-lw',html:`<span class="ring-l">${tr(`${m} 分`,`${m} min`)}</span>`,iconSize:[0,0]}),interactive:false,keyboard:false}).addTo(ringLayer);});
   if(!ringId)L.marker(ringC,{icon:L.divIcon({className:'ring-lw',html:'<i class="ring-c"></i>',iconSize:[0,0]}),interactive:false,keyboard:false}).addTo(ringLayer);
   const n=ringPlaces().length,ct=ringId&&T.places[ringId];
   $('#ringN').textContent=(ct?ct.name+' · ':'')+tr(`${n} 站`,`${n} place${n===1?'':'s'}`);
   $('#ringHint').querySelectorAll('[data-rm]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.rm===M));
   toolMarks();ringList();ringPlace();
+  if(!iso)isoFetch();if(!!iso!==!!ringDraw.attr){ringDraw.attr=!!iso;setTimeout(placeAttr,0);}
 }
 /* keep the whole ring in view, a little zoomed in if it is tiny */
 /* on a phone the list of finds sits under the search box, so the minutes go to the foot of the map, above the sheet */
@@ -7328,7 +7365,7 @@ ms.res.addEventListener('click',e=>{const t=e.target.closest('.rl-tg');if(t){e.s
    to, each result says how much walking it adds to that day; searches for a kind of place (cafe, museum) put the ones
    on the way first, and well-known ones (Wikidata) a little ahead. */
 function planRank(items,q){
-  if(ringMode&&ringC){const R=ringKm(ringMin())*1.15;return items.filter(it=>km(it,ringC)<=R).sort((a,b)=>km(a,ringC)-km(b,ringC)).map(it=>({...it,lab:tr(`${walkMin(km(it,ringC))} 分`,`${walkMin(km(it,ringC))} min`)}));}
+  if(ringMode&&ringC){return items.filter(it=>ringIn(it,ringMin(),1.15)).map(it=>({...it,m:ringMinOf(it)})).sort((a,b)=>a.m-b.m||km(a,ringC)-km(b,ringC)).map(it=>({...it,lab:tr(`${it.m} 分`,`${it.m} min`)}));}
   const di=targetDay();if(di==null)return items;
   const out=items.map(it=>{const w=wayNote(it,di);return w?{...it,lab:w.txt,add:w.s.min/10}:it;});
   if(catOf(q))out.sort((a,b)=>(a.add-(a.wd?.25:0)-(a.imp||0)*.3)-(b.add-(b.wd?.25:0)-(b.imp||0)*.3));
@@ -9256,7 +9293,7 @@ document.addEventListener('langchange',()=>renderSettings());
 
 /* ================= start ================= */
 /* for tests.html: the state that lives in let/const */
-window.__itinera={updDiff,updApply,updTarget,aiEditText,get updEl(){return updEl;},storeIdle:()=>idbQ,get storeReady(){return storeReady;},get storeMode(){return storeMode;},get LS_MAX(){return LS_MAX;},set LS_MAX(v){LS_MAX=v;},TKEY,mins,tzOff,get pv(){return pv;},LAB_PT,ptPick,ptDec,ptWhen,ptPf,ptHints,isPt,legRoute,vecOK,vecKey,IDB,WALK_IDB,walkLoad,walkSave,isMeal,cnTileOn,shareName,realStops,catOf,get undoStack(){return undoStack;},get redoStack(){return redoStack;},get issOpen(){return issOpen;},get saveIssue(){return saveIssue;},get map(){initMap();return map;},get T(){return T;},set T(v){T=v;},get store(){return store;},set store(v){store=v;},get issues(){return issues;},get flags(){return flags;},get SAMPLES(){return SAMPLES;},MODE_KEYS,MODE_ICON,MODE_EMOJI,modeName,KINDS,get activeDay(){return activeDay;},isBackup:x=>isBackup(x),untouchedBlank:t=>untouchedBlank(t),defaultAddDay:(...a)=>defaultAddDay(...a),timeProblems:d=>timeProblems(d),shiftDay:(d,m)=>shiftDay(d,m),swapDays:(...a)=>swapDays(...a),insertDayAfter:(...a)=>insertDayAfter(...a),sortByTime:a=>sortByTime(a),removeDay:(...a)=>removeDay(...a),nextDay:d=>nextDay(d),fillDates:(a,b)=>fillDates(a,b),autoRange:d=>autoRange(d),tripPlaceName:t=>tripPlaceName(t),grip:(...a)=>grip(...a),optimizeOrder:(a,b)=>optimizeOrder(a,b),routeKm:(a,b)=>routeKm(a,b),packTrip:t=>packTrip(t),unpackTrip:c=>unpackTrip(c),ownMatches:q=>ownMatches(q),exportObj:t=>exportObj(t)};
+window.__itinera={get isoOn(){return isoOn;},set isoOn(v){isoOn=v;},isoNow,ringIn,ringMinOf,inPoly,get isoMem(){return isoMem;},set isoMem(v){isoMem=v;},updDiff,updApply,updTarget,aiEditText,get updEl(){return updEl;},storeIdle:()=>idbQ,get storeReady(){return storeReady;},get storeMode(){return storeMode;},get LS_MAX(){return LS_MAX;},set LS_MAX(v){LS_MAX=v;},TKEY,mins,tzOff,get pv(){return pv;},LAB_PT,ptPick,ptDec,ptWhen,ptPf,ptHints,isPt,legRoute,vecOK,vecKey,IDB,WALK_IDB,walkLoad,walkSave,isMeal,cnTileOn,shareName,realStops,catOf,get undoStack(){return undoStack;},get redoStack(){return redoStack;},get issOpen(){return issOpen;},get saveIssue(){return saveIssue;},get map(){initMap();return map;},get T(){return T;},set T(v){T=v;},get store(){return store;},set store(v){store=v;},get issues(){return issues;},get flags(){return flags;},get SAMPLES(){return SAMPLES;},MODE_KEYS,MODE_ICON,MODE_EMOJI,modeName,KINDS,get activeDay(){return activeDay;},isBackup:x=>isBackup(x),untouchedBlank:t=>untouchedBlank(t),defaultAddDay:(...a)=>defaultAddDay(...a),timeProblems:d=>timeProblems(d),shiftDay:(d,m)=>shiftDay(d,m),swapDays:(...a)=>swapDays(...a),insertDayAfter:(...a)=>insertDayAfter(...a),sortByTime:a=>sortByTime(a),removeDay:(...a)=>removeDay(...a),nextDay:d=>nextDay(d),fillDates:(a,b)=>fillDates(a,b),autoRange:d=>autoRange(d),tripPlaceName:t=>tripPlaceName(t),grip:(...a)=>grip(...a),optimizeOrder:(a,b)=>optimizeOrder(a,b),routeKm:(a,b)=>routeKm(a,b),packTrip:t=>packTrip(t),unpackTrip:c=>unpackTrip(c),ownMatches:q=>ownMatches(q),exportObj:t=>exportObj(t)};
 loadStore();keepStorage();walkLoad();applyI18n();renderTrips();$('#ver').textContent=VERSION;setHomeTab(store.trips.length?'gallery':'import');applyTheme();openSharedLink();
 /* phones: typing in the sheet opens it fully so the keyboard does not cover the field */
 $('#side').addEventListener('focusin',e=>{

@@ -1490,6 +1490,31 @@ async function run(W){
     if(keepRaw==null)LS.removeItem(K);else LS.setItem(K,keepRaw);if(keepRev==null)LS.removeItem(RK);else LS.setItem(RK,keepRev);W.loadStore();
     I.T=keep;I.store=keepStore;}
 
+  group('周边：真实街道的步行范围');
+  {const keep=I.T,keepStore=I.store,kf=W.fetch,keepR=W.localStorage.getItem('itinmap.ringMin');W.localStorage.setItem('itinmap.ringMin','15');
+    const t=trip({h:P('酒店',48.86,2.34,'hotel'),a:P('A',48.8605,2.3405),b:P('B',48.86,2.35),c:P('C',48.866,2.34)},
+      [{date:'',title:'',stops:[{place:'h',time:'',leg:''},{place:'a',time:'',leg:''},{place:'b',time:'',leg:''},{place:'c',time:'',leg:''},{place:'h',time:'',leg:''}]}]);
+    I.store={trips:[{id:'iso',updated:1,trip:t}]};W.openTrip('iso');W.setDay(0);
+    const box=(dy,dxw,dxe)=>[[2.34-dxw,48.86-dy],[2.34+dxe,48.86-dy],[2.34+dxe,48.86+dy],[2.34-dxw,48.86+dy],[2.34-dxw,48.86-dy]];
+    let asked=null;
+    W.fetch=async u=>{u=String(u);if(!/valhalla1\.openstreetmap\.de\/isochrone/.test(u))throw new Error('x');asked=JSON.parse(decodeURIComponent(u.split('json=')[1]));
+      return {ok:true,json:async()=>({type:'FeatureCollection',features:[[15,box(.008,.004,.004)],[10,box(.005,.003,.003)],[5,box(.002,.002,.002)]].map(([m,c])=>({type:'Feature',properties:{contour:m},geometry:{type:'Polygon',coordinates:[c]}}))})};};
+    try{
+      I.isoOn=true;I.isoMem={};W.setRing(true);
+      ok(W.ringLayer.getLayers().some(x=>x instanceof W.L.Circle),'还没拿到真实范围时先画圆圈');
+      for(let i=0;i<30&&!I.isoNow();i++)await new Promise(r=>setTimeout(r,100));
+      ok(asked&&asked.costing==='pedestrian'&&asked.contours.map(x=>x.time).join()==='5,10,15','向 Valhalla 要步行 5、10、15 分钟的范围',JSON.stringify(asked));
+      ok(I.isoNow()&&W.ringLayer.getLayers().filter(x=>x instanceof W.L.Polygon).length===3&&!W.ringLayer.getLayers().some(x=>x instanceof W.L.Circle),'拿到后换成三圈真实形状');
+      const ids=W.ringPlaces().map(x=>x.id);ok(ids.includes('a')&&ids.includes('c')&&!ids.includes('b'),'圈里有哪些地点按真实形状算（东边的 B 走不到）',ids.join());
+      eq(W.ringPlaces().find(x=>x.id==='a').m<=5,true,'5 分钟圈里的地点不超过 5 分');
+      {const m=W.ringPlaces().find(x=>x.id==='c').m;ok(m>10&&m<=15,'10 和 15 分钟圈之间的地点写 11–15 分',String(m));}
+      ok(I.inPoly({lat:48.86,lng:2.34},I.isoNow().p[5])&&!I.inPoly({lat:48.86,lng:2.35},I.isoNow().p[15]),'点在不在范围里');
+      await new Promise(r=>setTimeout(r,20));ok(/Valhalla/.test(doc.getElementById('lgAttr').innerHTML)&&/fixthemap/.test(doc.getElementById('lgAttr').innerHTML),'署名 FOSSGIS Valhalla 并附报告地图错误');
+      const n=asked;asked=null;W.setRing(false);W.setRing(true);await new Promise(r=>setTimeout(r,50));ok(!asked&&I.isoNow(),'同一个中心再打开直接用存下的范围，不再请求');
+      W.setRing(false);
+    }finally{W.fetch=kf;I.isoOn=false;I.isoMem={};if(keepR==null)W.localStorage.removeItem('itinmap.ringMin');else W.localStorage.setItem('itinmap.ringMin',keepR);
+      W.showHome();I.T=keep;I.store=keepStore;}}
+
   group('交给 AI 修改，按天更新');
   {const keep=I.T,keepStore=I.store;
     const pa=P('A',48.86,2.34);pa.link='https://a.example';
