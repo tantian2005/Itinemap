@@ -1676,27 +1676,41 @@ async function run(W){
       I.store={trips:[]};ok(await W.receiveRelay(code)&&I.store.trips[0].id==='trip77','扫中转码收到行程，id 跟发送方一样');
       I.store={trips:[]};ok(await W.receiveRelay(sent.pin,true)&&I.store.trips[0].id==='trip77','输入 4 位代码也能收到');
       const again=await W.relaySend(W.tripBytes('trip78',packed));ok(again.pin!==sent.pin,'已占用的代码不会再发',again.pin);
-      W.pinOpen();const pi=doc.querySelector('#pinx .pin-in');ok(pi&&pi.maxLength===4,'输入代码的框');
+      const until=async f=>{for(let i=0;i<150&&!f();i++)await new Promise(r=>setTimeout(r,20));return f();};
+      await W.recvOpen(false);const pi=doc.querySelector('#scan .pin-in');ok(pi&&pi.maxLength===4,'扫码和输入代码在同一个界面');
+      ok(doc.querySelector('#scan').classList.contains('nocam')&&doc.activeElement===pi,'电脑上先不开相机，光标在代码框');
+      ok(!(W.navigator.mediaDevices&&W.navigator.mediaDevices.getUserMedia)||doc.querySelector('#scan .scan-cam'),'能用相机时同一界面里有扫码按钮');
       I.store={trips:[]};pi.value='a'+again.pin;pi.dispatchEvent(new Event('input'));
-      for(let i=0;i<100&&doc.querySelector('#pinx');i++)await new Promise(r=>setTimeout(r,20));
-      ok(!doc.querySelector('#pinx')&&I.store.trips[0]&&I.store.trips[0].id==='trip78','输满 4 位自动接收并关上（非数字会去掉）');
+      await until(()=>!doc.querySelector('#scan'));
+      ok(!doc.querySelector('#scan')&&I.store.trips[0]&&I.store.trips[0].id==='trip78','输满 4 位自动接收并关上（非数字会去掉）');
       I.store={trips:[{id:'s',updated:1,trip:big}]};W.openTrip('s');
-      await W.sendToDevice();ok(doc.querySelector('#qrx .qrx-n').hidden,'有网时只显示一个码');ok(/^\d{4}$/.test(doc.querySelector('#qrx .qrx-pin').textContent),'码下面显示 4 位代码');doc.querySelector('#qrxClose').click();
+      const q=x=>doc.querySelector('#qrx '+x);
+      await W.sendToDevice();ok(q('.qrx-n').hidden,'有网时只显示一个码');ok(/^\d{4}$/.test(q('.qrx-pin').textContent)&&!q('.qrx-pin').hidden,'码下面显示 4 位代码');ok(q('.qrx-sw').hidden,'网络好时不提示切换');doc.querySelector('#qrxClose').click();
       {const n0=posts.length;Object.defineProperty(W.navigator,'connection',{value:{effectiveType:'2g',rtt:1800,downlink:0.1},configurable:true});
-       try{ok(W.weakNet(),'认出弱网');await W.sendToDevice();ok(!doc.querySelector('#qrx .qrx-n').hidden&&posts.length===n0,'弱网直接用多个码，不等中转');doc.querySelector('#qrxClose').click();}
+       try{ok(W.weakNet(),'认出弱网');await W.sendToDevice();
+         ok(!q('.qrx-pin').hidden&&q('.qrx-n').hidden&&!q('.qrx-sw').hidden,'弱网默认仍是二维码加数字，另外提示可以切换');
+         const n1=posts.length,pin1=q('.qrx-pin').textContent;q('.qrx-sw').click();await until(()=>!q('.qrx-n').hidden);
+         ok(!q('.qrx-n').hidden&&q('.qrx-pin').hidden&&posts.length===n1,'点切换在同一个界面里换成离线多码');
+         ok(!q('.qrx-sw').hidden,'多码时可以换回数字代码');q('.qrx-sw').click();await until(()=>!q('.qrx-pin').hidden);
+         ok(q('.qrx-n').hidden&&q('.qrx-pin').textContent===pin1&&posts.length===n1,'换回来还是同一个代码，不再重新上传');
+         ok(n1>n0,'弱网也先走中转');doc.querySelector('#qrxClose').click();}
        finally{delete W.navigator.connection;}
        Object.defineProperty(W.navigator,'connection',{value:{effectiveType:'4g',rtt:50,downlink:10},configurable:true});ok(!W.weakNet(),'好网络不算弱网');delete W.navigator.connection;}
-      down=true;await W.sendToDevice();ok(!doc.querySelector('#qrx .qrx-n').hidden&&!doc.querySelector('#qrx .qrx-pin'),'中转连不上时退回多个码，没有代码');doc.querySelector('#qrxClose').click();
+      {const n0=posts.length;Object.defineProperty(W.navigator,'onLine',{value:false,configurable:true});
+       try{await W.sendToDevice();ok(!q('.qrx-n').hidden&&q('.qrx-pin').hidden&&q('.qrx-sw').hidden&&posts.length===n0,'没网时直接显示多个码，不提示切换');doc.querySelector('#qrxClose').click();}
+       finally{delete W.navigator.onLine;}}
+      down=true;await W.sendToDevice();ok(!q('.qrx-n').hidden&&q('.qrx-pin').hidden&&!q('.qrx-sw').hidden,'中转连不上时退回多个码，没有代码，可以再试数字代码');doc.querySelector('#qrxClose').click();
     }finally{W.fetch=keepFetch;W.showHome();I.T=keep;I.store=keepStore;}}
 
   group('首页加号');
   {const keepStore=I.store;I.store={trips:[]};W.showHome('gallery');W.renderTrips();
-    ok(doc.querySelector('#trips [data-gopin]'),'没有行程时也能输入代码');ok(!doc.querySelector('#impDev').hidden&&doc.querySelector('#impDev [data-gopin]'),'没有行程时导入页也有输入代码');doc.querySelector('#trips [data-gopin]').click();ok(doc.querySelector('#pinx'),'点了打开输入代码');doc.querySelector('#pinxClose').click();
+    ok(doc.querySelectorAll('#trips [data-gorecv]').length===1&&!doc.querySelector('#trips [data-goscan],#trips [data-gopin]'),'没有行程时扫码和输入代码是一个按钮');ok(!doc.querySelector('#impDev').hidden&&doc.querySelector('#impDev [data-gorecv]'),'没有行程时导入页也有');
+    doc.querySelector('#trips [data-gorecv]').click();await new Promise(r=>setTimeout(r,0));ok(doc.querySelector('#scan .pin-in'),'点了打开扫码 / 输入代码');doc.querySelector('#scan .scan-x').click();ok(!doc.querySelector('#scan'),'关掉');
     ok(doc.querySelector('#moveAll').hidden,'首页不再单独放备份按钮');
     I.store={trips:[{id:'a',updated:1,trip:trip({a:P('A',1,1)},[{date:'',title:'',stops:[{place:'a',time:'',leg:''}]}])}]};W.renderTrips();
     doc.querySelector('#newBlank').click();const items=[...doc.querySelectorAll('.menu [data-m]')].map(b=>b.dataset.m);
-    ok(items[0]==='blank'&&items.includes('pin')&&items.includes('out')&&items.includes('in'),'加号菜单：新建行程、输入代码、备份、恢复',items.join(','));ok(doc.querySelector('#impDev').hidden,'有行程后导入页不再显示');
-    ok(!W.navigator.mediaDevices||items.includes('scan'),'能用相机时有扫一扫');W.closeMenu();
+    ok(items[0]==='blank'&&items[1]==='recv'&&!items.includes('pin')&&!items.includes('scan')&&items.includes('out')&&items.includes('in'),'加号菜单：新建行程、扫码 / 输入代码（一项）、备份、恢复',items.join(','));ok(doc.querySelector('#impDev').hidden,'有行程后导入页不再显示');
+    W.closeMenu();
     ok(!doc.querySelector('#paneImport #scanBtn'),'导入页只管 AI，不放扫码');
     W.setHomeTab('settings');ok(doc.querySelector('#paneSettings [data-allbk="out"]')&&doc.querySelector('#paneSettings [data-allbk="in"]'),'设置里有备份和恢复');
     {const ps=doc.querySelector('#paneSettings'),first=ps.querySelector('.set-title').nextElementSibling;ok(first&&first.classList.contains('set-bk')&&first.contains(ps.querySelector('[data-allbk="out"]')),'备份卡片排在设置最前面');
