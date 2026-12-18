@@ -1844,6 +1844,16 @@ body.ro #panel input,body.ro #panel textarea,body.ro #panel select,body.ro #pane
 .cp-k .ico{width:20px;height:20px;stroke-width:2.4}
 .cp-k small{min-width:18px;height:18px;border-radius:var(--r-pill);background:var(--accent);color:var(--accent-ink);font:700 var(--fs-xs)/18px var(--font-ui);text-align:center}
 .cp-none{padding:28px 12px;text-align:center;color:var(--muted);font-size:var(--fs-s)}
+.upd-r[aria-checked=false] .cp-n{opacity:.55}
+.upd-c{flex:none;width:24px;height:24px;border-radius:var(--r-pill);display:grid;place-items:center;box-sizing:border-box;border:1.5px solid color-mix(in srgb,var(--ink) 28%,transparent);color:transparent}
+.upd-r[aria-checked=true] .upd-c{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.upd-c .ico{width:16px;height:16px;stroke-width:2.6}
+.upd .cp-n span{white-space:normal}
+.upd-same{padding:12px}
+.upd-f{display:flex;gap:8px;padding:12px 16px 16px;border-top:1px solid var(--lg-hair)}
+.upd-b{flex:1;min-height:44px;border:0;border-radius:var(--r-pill);font:600 var(--fs-s)/1.2 var(--font-ui);color:var(--ink);background:color-mix(in srgb,var(--ink) 7%,transparent);cursor:pointer;padding:0 14px}
+.upd-b.go{color:var(--accent-ink);background:var(--accent)}
+.upd-b:disabled{opacity:.45;cursor:default}
 @media (max-width:820px){
   .cp-back{place-items:end stretch;padding:0}
   .cp{width:100%;max-height:86vh;height:86vh;border-radius:var(--r-3xl) var(--r-3xl) 0 0;transform:translateY(100%);opacity:1;padding-bottom:env(safe-area-inset-bottom)}
@@ -3348,7 +3358,8 @@ async function importText(text,source){
   $('#errs').hidden=true;
   let r,notes=[];
   const back=()=>{if(!$('#app').hidden)showHome();if(source==='file')$('#paste').value=String(text).slice(0,200000);};
-  try{const x=extractJSON(text);notes=x.notes;r=normalize(x.o);}
+  let raw=null;
+  try{const x=extractJSON(text);notes=x.notes;raw=x.o;r=normalize(x.o);}
   catch(e){back();showErrors([e.message]);return;}
   if(notes.length)r.W.unshift(tr('JSON 有格式问题，已自动修复：','The JSON had format problems that were fixed: ')+notes.map(k=>tr(...NOTE_TEXT[k])).join(tr('，',', '))+tr('。','.'));
   const miss=Object.keys(r.t.places).filter(id=>r.t.places[id].lat==null);
@@ -3364,6 +3375,7 @@ async function importText(text,source){
     if(found)r.W.unshift(tr(`${found} 个地点没有坐标，已按名称自动查到并标为大致位置，请在地图上核对。`,`${found} place${found>1?'s':''} had no coordinates and ${found>1?'were':'was'} looked up by name. They are marked approximate, so check them on the map.`));
   }
   if(r.E.length){back();showErrors(r.E,r);return;}
+  {const e=source==='demo'||source==='shared'?null:updTarget(raw,r.t);if(e){updOpen(e,r.t,r.W);return;}}
   createTrip(r.t,r.W,source==='demo'||source==='shared');
   if(source==='shared')setReadOnly(true);
 }
@@ -3382,6 +3394,90 @@ function createTrip(t,W,demo){
   openTrip(id);
   if(W&&W.length)toast(W.length===1?W[0]:W[0]+tr(` 另有 ${W.length-1} 处按默认值处理。`,` ${W.length-1} more item${W.length>2?'s were':' was'} filled in with defaults.`));
 }
+/* ================= edit with an AI, then take its changes day by day ================= */
+/* the trip goes out as JSON with its id; the reply comes back through the import box. A reply that carries the id (or,
+   failing that, the same title as one of my trips) updates that trip: each changed day is listed and can be taken or left,
+   and the whole update is one undo step. */
+function aiEditText(id,t){const o={tripId:id,...exportObj(t)};
+  return tr('下面是我在路书 Itinera 里的行程 JSON。请按最后写的要求修改：没改的部分原样保留，地点的 id 和 tripId 不变，新地点写上坐标，只输出修改后的完整 JSON。',
+    'Below is my trip from Itinera as JSON. Change it as I ask at the end: keep everything else as it is, keep the place ids and tripId, give new places coordinates, and output only the complete changed JSON.')
+    +'\n\n'+JSON.stringify(o)+'\n\n'+tr('我的要求：','What to change: ');}
+async function aiEditCopy(){if(!curId||curId==='demo')return;
+  toast(await copyText(aiEditText(curId,T))?tr('已复制，写上要求发给 AI，回复粘贴到导入页','Copied. Add what to change, send it to an AI, then paste the reply on the Import page'):tr('无法复制','Could not copy'),null,null,'ok');}
+function updTarget(raw,t){const id=raw&&typeof raw==='object'&&typeof raw.tripId==='string'?raw.tripId:'';
+  return (id&&store.trips.find(e=>e.id===id))||store.trips.find(e=>e.trip&&e.trip.title&&e.trip.title.trim()===String(t.title||'').trim())||null;}
+const updKey=(t,s)=>{if(isMeal(s))return 'm:'+s.meal;const p=t.places[s.place];return p?'p:'+p.name+'@'+(+p.lat).toFixed(3)+','+(+p.lng).toFixed(3):'x:'+s.place;};
+const updName=(t,s)=>isMeal(s)?mealName(s.meal):(t.places[s.place]||{}).name||s.place;
+const updRest=s=>JSON.stringify([s.mode||'',s.leg||'',s.note||'',s.cost||'',s.cur||'',s.ref||'',s.stay||'',s.legCost||'',s.legCur||'',s.here||0]);
+/* what changed in one day: a and b are the old and new day (either may be missing) */
+function updDay(ta,a,tb,b){
+  const A=a?a.stops:[],B=b?b.stops:[],ka=A.map(s=>updKey(ta,s)),kb=B.map(s=>updKey(tb,s));
+  const add=[...new Set(B.filter((s,i)=>!ka.includes(kb[i])).map(s=>updName(tb,s)))],del=[...new Set(A.filter((s,i)=>!kb.includes(ka[i])).map(s=>updName(ta,s)))];
+  /* a place that comes twice (the hotel at both ends) is matched in order: first with first, second with second */
+  const occ=k=>{const c={};return k.map(x=>x+'#'+(c[x]=(c[x]||0)+1));},oa=occ(ka),ob=occ(kb);
+  let tm=0,other=0;B.forEach((s,i)=>{const j=oa.indexOf(ob[i]);if(j<0)return;const o=A[j];if((o.time||'')!==(s.time||'')||(o.end||'')!==(s.end||''))tm++;if(updRest(o)!==updRest(s))other++;});
+  const order=!add.length&&!del.length&&ka.join('|')!==kb.join('|');
+  const meta=!!(a&&b)&&JSON.stringify([a.date||'',a.title||'',a.notes||'',a.passes||[]])!==JSON.stringify([b.date||'',b.title||'',b.notes||'',b.passes||[]]);
+  return {add,del,tm,other,order,meta,isNew:!a&&!!b,gone:!!a&&!b,any:!a!==!b||add.length||del.length||tm||other||order||meta};}
+const updInfoSig=t=>JSON.stringify([t.title||'',t.dateRange||'',t.year||'',t.cur||'',t.slack==null?'':t.slack,t.todo||[],(t.backups||[]).map(k=>(t.places[k]||{}).name||k),t.dest||null]);
+function updDiff(old,nw){const n=Math.max(old.days.length,nw.days.length),days=[];
+  for(let i=0;i<n;i++){const x=updDay(old,old.days[i],nw,nw.days[i]);if(x.any)days.push({i,...x});}
+  return {days,info:updInfoSig(old)!==updInfoSig(nw)};}
+function updLine(x){const L=[],j=a=>a.slice(0,3).join(tr('、',', '))+(a.length>3?tr(` 等 ${a.length} 处`,` and ${a.length-3} more`):'');
+  if(x.isNew)L.push(tr('新的一天','New day'));if(x.gone)L.push(tr('删掉这一天','Day removed'));
+  if(!x.isNew&&x.add.length)L.push('+ '+j(x.add));if(!x.gone&&x.del.length)L.push('− '+j(x.del));
+  if(x.order)L.push(tr('顺序','Order'));if(x.tm)L.push(tr(`${x.tm} 处时间`,`${x.tm} time${x.tm>1?'s':''}`));
+  if(x.other)L.push(tr(`${x.other} 处交通、备注或费用`,`${x.other} transport, note or cost change${x.other>1?'s':''}`));if(x.meta)L.push(tr('日期、标题或备注','Date, title or notes'));
+  return L.join(' · ');}
+/* the old trip with the chosen days (indexes into the longer of the two) and, if info, the trip-wide fields taken from the new one.
+   A place the new trip shares with the old (same id and close by, or same name close by) keeps what only the old one knew. */
+function updApply(old,nw,pick,info){
+  const out=JSON.parse(JSON.stringify(old)),idMap={};
+  const near=(p,q)=>p&&q&&km(p,q)<.3;
+  const use=id=>{if(id in idMap)return idMap[id];const np=nw.places[id];if(!np)return idMap[id]=id;
+    const op=out.places[id];let tid=id;
+    if(op&&(near(op,np)||op.name===np.name)){const m={...op,...JSON.parse(JSON.stringify(np))};
+      ['link','desc','nameLocal','nameEn','nameZh'].forEach(k=>{if(!m[k]&&op[k])m[k]=op[k];});if(!(np.facts&&np.facts.length))m.facts=op.facts||[];out.places[id]=m;}
+    else{const hit=Object.keys(out.places).find(k=>out.places[k].name===np.name&&near(out.places[k],np));
+      if(hit)tid=hit;else{if(op){let n=2;while(out.places[id+'_'+n])n++;tid=id+'_'+n;}out.places[tid]=JSON.parse(JSON.stringify(np));}}
+    return idMap[id]=tid;};
+  const n=Math.max(old.days.length,nw.days.length),days=[];
+  for(let i=0;i<n;i++){
+    if(!pick.has(i)){if(old.days[i])days.push(out.days[i]);continue;}
+    const b=nw.days[i];if(!b)continue;
+    const d=JSON.parse(JSON.stringify(b));d.stops.forEach(s=>{if(!isMeal(s))s.place=use(s.place);});days.push(d);}
+  out.days=days.length?days:out.days;
+  if(info){['title','dateRange','year','cur','slack','todo','dest'].forEach(k=>{if(nw[k]!==undefined&&nw[k]!=='')out[k]=JSON.parse(JSON.stringify(nw[k]));else if(k!=='title')delete out[k];});
+    out.backups=(nw.backups||[]).map(use);}
+  return out;}
+let updEl=null;
+function updClose(){const b=updEl;if(!b)return;updEl=null;b.classList.remove('in');setTimeout(()=>b.remove(),220);}
+function updOpen(entry,nw,W){if(updEl)updClose();
+  const old=entry.trip,D=updDiff(old,nw);
+  if(!D.days.length&&!D.info){openTrip(entry.id);toast(tr('和现在的行程一样，没有修改','Same as the trip you have; nothing changed'));$('#paste').value='';return;}
+  const pick=new Set(D.days.map(x=>x.i));let info=D.info;
+  const ttl=tr(`更新「${old.title}」`,`Update “${old.title}”`);
+  const back=document.createElement('div');back.className='cp-back';
+  const tick='<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  const row=(k,b,sub,on)=>`<button type="button" role="checkbox" class="cp-r upd-r" data-u="${k}" aria-checked="${on}"><span class="upd-c">${tick}</span><span class="cp-n"><b>${esc(b)}</b><span>${esc(sub)}</span></span></button>`;
+  const paint=()=>{const n=pick.size+(info?1:0);
+    back.querySelector('.cp-l').innerHTML=(D.info?row('info',tr('行程信息','Trip details'),tr('标题、日期、币种、清单或备选','Title, dates, currency, to-do or backups'),info):'')
+      +D.days.map(x=>{const d=nw.days[x.i]||old.days[x.i];return row(x.i,dayName(d,x.i)+(d.title?' · '+d.title:''),updLine(x),pick.has(x.i));}).join('')
+      +(()=>{const same=Math.max(old.days.length,nw.days.length)-D.days.length;return same>0?`<div class="cp-none upd-same">${tr(`其余 ${same} 天没有变化`,`${same} other day${same>1?'s':''} unchanged`)}</div>`:'';})();
+    const go=back.querySelector('[data-u-go]');go.disabled=!n;go.textContent=tr(`更新 ${pick.size} 天`,`Update ${pick.size} day${pick.size===1?'':'s'}`)+(info&&!pick.size?tr('（只改行程信息）',' (details only)'):'');};
+  back.innerHTML=`<div class="cp upd" role="dialog" aria-modal="true" aria-label="${esc(ttl)}"><div class="cp-h"><i class="cp-grab" aria-hidden="true"></i><b>${esc(ttl)}</b><button type="button" class="cp-x" data-u-x aria-label="${tr('关闭','Close')}"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button></div>
+    <div class="cp-l" role="group"></div><div class="upd-f"><button type="button" class="upd-b" data-u-new>${tr('另存为新行程','Save as a new trip')}</button><button type="button" class="upd-b go" data-u-go></button></div></div>`;
+  document.body.append(back);updEl=back;paint();
+  back.addEventListener('click',e=>{
+    if(e.target===back||e.target.closest('[data-u-x]')){updClose();return;}
+    if(e.target.closest('[data-u-new]')){updClose();createTrip(nw,W);return;}
+    if(e.target.closest('[data-u-go]')){updClose();const ids=new Set(pick),inf=info;openTrip(entry.id);
+      commit(()=>{T=updApply(T,nw,ids,inf);if(typeof activeDay==='number'&&activeDay>=T.days.length)activeDay=null;},tr('已按 AI 的修改更新','Updated with the AI’s changes'));$('#paste').value='';return;}
+    const r=e.target.closest('[data-u]');if(!r)return;const k=r.dataset.u;
+    if(k==='info')info=!info;else{const i=+k;pick.has(i)?pick.delete(i):pick.add(i);}
+    paint();const r2=back.querySelector(`[data-u="${k}"]`);if(r2)r2.focus({preventScroll:true});});
+  back.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();updClose();}});
+  requestAnimationFrame(()=>{back.classList.add('in');const f=back.querySelector('[data-u-go]');if(f&&!mob.matches)f.focus({preventScroll:true});});}
 $('#go').onclick=()=>importText($('#paste').value,'paste');
 
 $('#paste').addEventListener('input',()=>{$('#errs').hidden=true;});
@@ -6833,11 +6929,12 @@ function tripMenu(e){
     (demo?`<button type="button" role="menuitem" data-m="keep">${tr('保存为我的行程','Save as my trip')}</button>`:'')+
     `<button type="button" role="menuitem" data-m="cur">${tr('币种','Currency')}${val(T.cur||defCur())}</button>`+
     (demo?'':`<button type="button" role="menuitem" data-m="copy">${tr('复制一份','Make a copy')}</button>`)+
+    (demo||readOnly?'':`<button type="button" role="menuitem" data-m="ai">${tr('交给 AI 修改','Edit with an AI')}</button>`)+
     (readOnly?'':`<button type="button" role="menuitem" data-m="hist">${tr('历史记录','History')}</button>`)+
     (demo||readOnly||!vecOK()||!vecWanted()||!vecPlan().length?'':`<button type="button" role="menuitem" data-m="offline">${tr('离线地图','Offline map')}${val(vecState().left.length?tr('下载','Download'):tr('已下载','Downloaded'))}</button>`)+
     dockMenuItems()+
     `<hr><button type="button" role="menuitem" data-m="blank">${tr('新建空白行程','New blank trip')}</button><button type="button" role="menuitem" data-m="import">${tr('导入行程…','Import a trip…')}</button>`,
-    m=>{if(m==='hist'){setTimeout(()=>histOpen(true),0);return;}if(m==='offline'){vecDownload();return;}if(m==='pick'){setPick(true);return;}if(m==='move'){setMove(true);return;}if(m==='link'){setLink(true);return;}if(m==='box'){setBox(true);return;}if(m==='ring'){setRing(true);return;}if(m==='meas'){setMeas(true);return;}if(m==='stay'){setStay(true);return;}if(m==='play'){setPlay(true);return;}if(m==='share'){const a=$('#tripMenu');setTimeout(()=>shareMenu(a),0);return;}if(m==='cur'){const a=$('#tripMenu');setTimeout(()=>tripCurMenu(a),0);return;}if(m==='year'||m==='yr'){const a=$('#tripMenu');setTimeout(()=>setYear(a),0);return;}if(m==='blank')newBlank();else if(m==='import')goImport();else if(m==='keep'){openTrip(keepDemo());toast(tr('已保存到我的行程','Saved to My trips'),null,null,'ok');}else if(m==='rename'){editTrip=true;renderHead();$('#tTitle').focus();$('#tTitle').select();}else if(m==='copy'){openTrip(copyTrip());toast(tr('已复制，现在编辑的是副本','Copied; you are now editing the copy'),null,null,'ok');}},true,'tmenu');
+    m=>{if(m==='hist'){setTimeout(()=>histOpen(true),0);return;}if(m==='offline'){vecDownload();return;}if(m==='pick'){setPick(true);return;}if(m==='move'){setMove(true);return;}if(m==='link'){setLink(true);return;}if(m==='box'){setBox(true);return;}if(m==='ring'){setRing(true);return;}if(m==='meas'){setMeas(true);return;}if(m==='stay'){setStay(true);return;}if(m==='play'){setPlay(true);return;}if(m==='share'){const a=$('#tripMenu');setTimeout(()=>shareMenu(a),0);return;}if(m==='cur'){const a=$('#tripMenu');setTimeout(()=>tripCurMenu(a),0);return;}if(m==='year'||m==='yr'){const a=$('#tripMenu');setTimeout(()=>setYear(a),0);return;}if(m==='blank')newBlank();else if(m==='import')goImport();else if(m==='keep'){openTrip(keepDemo());toast(tr('已保存到我的行程','Saved to My trips'),null,null,'ok');}else if(m==='rename'){editTrip=true;renderHead();$('#tTitle').focus();$('#tTitle').select();}else if(m==='ai'){aiEditCopy();return;}if(m==='copy'){openTrip(copyTrip());toast(tr('已复制，现在编辑的是副本','Copied; you are now editing the copy'),null,null,'ok');}},true,'tmenu');
   const M=menuEl;if(!M||readOnly)return;
   M.addEventListener('change',ev=>{const k=ev.target.dataset.tm;if(!k)return;const v=ev.target.value.trim();
     if(k==='title'&&!v){ev.target.value=T.title;return;}if((T[k]||'')===v)return;
@@ -9158,7 +9255,7 @@ document.addEventListener('langchange',()=>renderSettings());
 
 /* ================= start ================= */
 /* for tests.html: the state that lives in let/const */
-window.__itinera={storeIdle:()=>idbQ,get storeReady(){return storeReady;},get storeMode(){return storeMode;},get LS_MAX(){return LS_MAX;},set LS_MAX(v){LS_MAX=v;},TKEY,mins,tzOff,get pv(){return pv;},LAB_PT,ptPick,ptDec,ptWhen,ptPf,ptHints,isPt,legRoute,vecOK,vecKey,IDB,WALK_IDB,walkLoad,walkSave,isMeal,cnTileOn,shareName,realStops,catOf,get undoStack(){return undoStack;},get redoStack(){return redoStack;},get issOpen(){return issOpen;},get saveIssue(){return saveIssue;},get map(){initMap();return map;},get T(){return T;},set T(v){T=v;},get store(){return store;},set store(v){store=v;},get issues(){return issues;},get flags(){return flags;},get SAMPLES(){return SAMPLES;},MODE_KEYS,MODE_ICON,MODE_EMOJI,modeName,KINDS,get activeDay(){return activeDay;},isBackup:x=>isBackup(x),untouchedBlank:t=>untouchedBlank(t),defaultAddDay:(...a)=>defaultAddDay(...a),timeProblems:d=>timeProblems(d),shiftDay:(d,m)=>shiftDay(d,m),swapDays:(...a)=>swapDays(...a),insertDayAfter:(...a)=>insertDayAfter(...a),sortByTime:a=>sortByTime(a),removeDay:(...a)=>removeDay(...a),nextDay:d=>nextDay(d),fillDates:(a,b)=>fillDates(a,b),autoRange:d=>autoRange(d),tripPlaceName:t=>tripPlaceName(t),grip:(...a)=>grip(...a),optimizeOrder:(a,b)=>optimizeOrder(a,b),routeKm:(a,b)=>routeKm(a,b),packTrip:t=>packTrip(t),unpackTrip:c=>unpackTrip(c),ownMatches:q=>ownMatches(q),exportObj:t=>exportObj(t)};
+window.__itinera={updDiff,updApply,updTarget,aiEditText,get updEl(){return updEl;},storeIdle:()=>idbQ,get storeReady(){return storeReady;},get storeMode(){return storeMode;},get LS_MAX(){return LS_MAX;},set LS_MAX(v){LS_MAX=v;},TKEY,mins,tzOff,get pv(){return pv;},LAB_PT,ptPick,ptDec,ptWhen,ptPf,ptHints,isPt,legRoute,vecOK,vecKey,IDB,WALK_IDB,walkLoad,walkSave,isMeal,cnTileOn,shareName,realStops,catOf,get undoStack(){return undoStack;},get redoStack(){return redoStack;},get issOpen(){return issOpen;},get saveIssue(){return saveIssue;},get map(){initMap();return map;},get T(){return T;},set T(v){T=v;},get store(){return store;},set store(v){store=v;},get issues(){return issues;},get flags(){return flags;},get SAMPLES(){return SAMPLES;},MODE_KEYS,MODE_ICON,MODE_EMOJI,modeName,KINDS,get activeDay(){return activeDay;},isBackup:x=>isBackup(x),untouchedBlank:t=>untouchedBlank(t),defaultAddDay:(...a)=>defaultAddDay(...a),timeProblems:d=>timeProblems(d),shiftDay:(d,m)=>shiftDay(d,m),swapDays:(...a)=>swapDays(...a),insertDayAfter:(...a)=>insertDayAfter(...a),sortByTime:a=>sortByTime(a),removeDay:(...a)=>removeDay(...a),nextDay:d=>nextDay(d),fillDates:(a,b)=>fillDates(a,b),autoRange:d=>autoRange(d),tripPlaceName:t=>tripPlaceName(t),grip:(...a)=>grip(...a),optimizeOrder:(a,b)=>optimizeOrder(a,b),routeKm:(a,b)=>routeKm(a,b),packTrip:t=>packTrip(t),unpackTrip:c=>unpackTrip(c),ownMatches:q=>ownMatches(q),exportObj:t=>exportObj(t)};
 loadStore();keepStorage();walkLoad();applyI18n();renderTrips();$('#ver').textContent=VERSION;setHomeTab(store.trips.length?'gallery':'import');applyTheme();openSharedLink();
 /* phones: typing in the sheet opens it fully so the keyboard does not cover the field */
 $('#side').addEventListener('focusin',e=>{

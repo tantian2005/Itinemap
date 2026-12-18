@@ -1490,6 +1490,50 @@ async function run(W){
     if(keepRaw==null)LS.removeItem(K);else LS.setItem(K,keepRaw);if(keepRev==null)LS.removeItem(RK);else LS.setItem(RK,keepRev);W.loadStore();
     I.T=keep;I.store=keepStore;}
 
+  group('交给 AI 修改，按天更新');
+  {const keep=I.T,keepStore=I.store;
+    const pa=P('A',48.86,2.34);pa.link='https://a.example';
+    const t=trip({h:P('酒店',48.87,2.33,'hotel'),a:pa,b:P('B',48.861,2.345),c:P('C',48.865,2.35)},
+      [{date:'',title:'',stops:[{place:'h',time:'',leg:''},{place:'a',time:'10:00',leg:''},{place:'h',time:'',leg:''}]},
+       {date:'',title:'',stops:[{place:'h',time:'',leg:''},{place:'b',time:'11:00',leg:''},{place:'h',time:'',leg:''}]},
+       {date:'',title:'',stops:[{place:'h',time:'',leg:''},{place:'c',time:'',leg:''},{place:'b',time:'',leg:''},{place:'h',time:'',leg:''}]}]);
+    t.title='巴黎小试';
+    I.store={trips:[{id:'u1',updated:1,trip:JSON.parse(JSON.stringify(t))}]};W.showHome();
+    const txt=I.aiEditText('u1',t),js=JSON.parse(txt.slice(txt.indexOf('{'),txt.lastIndexOf('}')+1));
+    eq([js.tripId,js.title,js.days.length],['u1','巴黎小试',3],'复制给 AI 的文字里有行程 JSON 和 tripId');
+    const mod=JSON.parse(JSON.stringify(js));
+    delete mod.places.a.link;
+    mod.places.n={name:'新地点',lat:48.862,lng:2.338,kind:'sight'};mod.days[0].stops.splice(2,0,{place:'n',time:'14:00',leg:''});
+    mod.days[1].stops[1].time='12:30';
+    mod.days[2].stops=mod.days[2].stops.filter(x=>x.place!=='c');
+    mod.days.push({date:'',title:'加的一天',stops:[{place:'h',time:'',leg:''},{place:'a',time:'',leg:''},{place:'h',time:'',leg:''}]});
+    {const D=I.updDiff(t,W.normalize(JSON.parse(JSON.stringify(mod))).t);
+      eq(D.days.map(x=>x.i),[0,1,2,3],'改了的 4 天都列出来');
+      ok(D.days[0].add.includes('新地点')&&D.days[1].tm===1&&D.days[2].del.includes('C')&&D.days[3].isNew,'每天写出加了、删了、改了几处时间、新的一天',JSON.stringify(D.days));}
+    await W.importText(JSON.stringify(mod),'paste');
+    ok(I.updEl&&I.updEl.querySelectorAll('.upd-r').length===4,'导入带 tripId 的回复：不新建行程，列出要更新的天');
+    eq(I.store.trips.length,1,'还没有新建行程');
+    I.updEl.querySelector('[data-u="1"]').click();eq(I.updEl.querySelector('[data-u="1"]').getAttribute('aria-checked'),'false','点一天就不要这一天的修改');
+    ok(/3/.test(I.updEl.querySelector('[data-u-go]').textContent),'按钮写出更新几天',I.updEl.querySelector('[data-u-go]').textContent);
+    I.updEl.querySelector('[data-u-go]').click();
+    ok(W.document.body.classList.contains('in-app')&&I.T.days.length===4,'更新后打开这个行程，多了一天');
+    ok(I.T.days[0].stops.some(x=>(I.T.places[x.place]||{}).name==='新地点'),'接受的那天加上了新地点');
+    eq(I.T.days[1].stops[1].time,'11:00','没接受的那天保持原样');
+    ok(!I.T.days[2].stops.some(x=>x.place==='c'),'接受的那天删掉了 C');
+    eq(I.T.places.a.link,'https://a.example','AI 没写回的官网保留');
+    eq(I.store.trips.length,1,'没有多出一个行程');
+    W.undo();eq([I.T.days.length,I.T.days[0].stops.length],[3,3],'一步撤销回到更新前');
+    /* no tripId: the same title still finds it; the other button saves a copy */
+    W.showHome();const mod2=JSON.parse(JSON.stringify(mod));delete mod2.tripId;
+    await W.importText(JSON.stringify(mod2),'paste');ok(I.updEl,'没有 tripId 时按同名行程找');
+    I.updEl.querySelector('[data-u-new]').click();eq(I.store.trips.length,2,'「另存为新行程」新建一个');
+    W.showHome();await W.importText(JSON.stringify(js),'paste');ok(!I.updEl&&I.T&&I.T.days.length===3,'和原来一样：不弹对比，直接打开');
+    /* ids that collide: a different place under an old id gets an id of its own */
+    {const nw=W.normalize({title:'x',places:{a:{name:'别处',lat:40,lng:3,kind:'sight'},h:{name:'酒店',lat:48.87,lng:2.33,kind:'hotel'}},days:[{stops:[{place:'h'},{place:'a'},{place:'h'}]}]}).t;
+      const out=I.updApply(t,nw,new Set([0]),false);const id=out.days[0].stops[1].place;
+      ok(id!=='a'&&out.places[id].name==='别处'&&out.places.a.name==='A','同一个 id 是另一个地点时另起 id，不改原来的地点',id);}
+    W.showHome();I.T=keep;I.store=keepStore;}
+
   group('行程太多时存进 IndexedDB');
   {const keep=I.T,keepStore=I.store,LS=W.localStorage,K='itinmap.test',RK=K+'.rev',keepRaw=LS.getItem(K),keepRev=LS.getItem(RK),keepMax=I.LS_MAX;
     const mk=(id,up,title)=>({id,updated:up,trip:{...trip({h:P('H',1,1)},[{date:'',title:'',stops:[{place:'h',time:'',leg:''}]}]),title}});
