@@ -6004,17 +6004,60 @@ function dedupe(list){
   return out;
 }
 /* Search what the map shows first; when nothing is there, a box 5 and then 25 times as wide around it, then anywhere.
-   Inside a box: a name that is exactly the query first, then the nearest (from the middle of what the map shows).
-   A few farther matches follow the ones on the map, so the famous place of that name is never out of reach. */
+   Inside a box the nearest come first (from the middle of what the map shows). How well the name matches only scales
+   the distance: a name that is exactly the query counts as 4 times nearer, one that only looks like it (a typo,
+   a word missing) 3 times farther; names that have nothing of the query (found by address) come after. A few farther matches follow the ones on the map, so the famous place of that
+   name is never out of reach. */
 const SEARCH_GROW=[1,5,25];
 const normQ=v=>String(v||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[\s'’\-.,]/g,'');
+/* letters without accents, lower case, punctuation as spaces: "Sacré-Cœur" → "sacre coeur" */
+const FZ_LIG={ß:'ss',œ:'oe',æ:'ae',ø:'o',ł:'l',đ:'d',ı:'i',þ:'th'};
+const fzNorm=v=>String(v||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[ßœæøłđıþ]/g,c=>FZ_LIG[c])
+  .replace(/[\s\p{P}\p{S}]+/gu,' ').trim();
+/* the fewest edits (a letter added, dropped, changed or two swapped) that turn a into some part of b */
+function fzIn(a,b){
+  let p2=null,p=new Array(b.length+1).fill(0),best=a.length;
+  for(let i=1;i<=a.length;i++){const r=[i];
+    for(let j=1;j<=b.length;j++){let v=Math.min(p[j]+1,r[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));
+      if(p2&&i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])v=Math.min(v,p2[j-2]+1);r.push(v);}
+    p2=p;p=r;}
+  for(const v of p)best=Math.min(best,v);return best;
+}
+const fzOk=(a,b)=>{const n=a.length;if(n<4)return false;return fzIn(a,b)<=(n<8?1:2);};
+/* how well one name fits the query: 0 the same, 1 it holds the query (or every word of it), 2 it looks like it, 3 not */
+function fzTier(q,name){
+  const a=fzNorm(q),b=fzNorm(name);if(!a||!b)return 3;
+  const ca=a.replace(/ /g,''),cb=b.replace(/ /g,'');
+  if(ca===cb)return 0;
+  if(cb.includes(ca))return 1;
+  const qw=a.split(' '),nw=b.split(' ');
+  if(qw.length>1&&qw.every(w=>nw.some(x=>x.startsWith(w))))return 1;
+  if(cb.length>=3&&ca.includes(cb)&&cb.length>=ca.length/2)return 1;
+  if(/\p{Script=Han}/u.test(ca))return charShare(ca,cb)>=.6?2:3;
+  if(fzOk(ca,cb))return 2;
+  const lw=qw.filter(w=>w.length>=3);
+  if(lw.length&&lw.every(w=>nw.some(x=>x.startsWith(w)||fzOk(w,x)||(x.length>=4&&fzOk(x,w)))))return 2;
+  return 3;
+}
+const fzBest=(q,names)=>names.reduce((m,v)=>v?Math.min(m,fzTier(q,v)):m,3);
+/* a query in Chinese (or another non-Latin script) cannot be judged against names that have only Latin letters */
+const FZ_NL=/[^\u0000-ɏḀ-ỿ\s\d\p{P}\p{S}]/u;
+const itTier=(q,x)=>{if(!q)return 1;const ns=[x.name,x.local,x.en,x.zh];return FZ_NL.test(q)&&!ns.some(v=>v&&FZ_NL.test(v))?1:fzBest(q,ns);};
+const FZ_W=[.25,1,3,1];
 function pickNearest(list,c,rings,q){
   list=dedupe(list);
-  const n=normQ(q),exact=x=>n&&[x.name,x.local,x.en,x.zh].some(v=>normQ(v)===n)?0:1;
-  const order=a=>a.sort((x,y)=>exact(x)-exact(y)||km(c,x)-km(c,y));
+  const t=new Map(list.map(x=>[x,itTier(q,x)])),far=x=>km(c,x)*FZ_W[t.get(x)];
+  const order=a=>a.sort((x,y)=>(t.get(x)>2)-(t.get(y)>2)||far(x)-far(y));
   for(const b of rings){const r=list.filter(x=>inSBox(x,b));
-    if(r.length){const far=order(list.filter(x=>!inSBox(x,b)&&(!exact(x)||[x.name,x.local,x.en,x.zh].some(v=>n&&normQ(v).includes(n))))).slice(0,3);return [...order(r).slice(0,10-far.length),...far];}}
-  return [...list.filter(x=>km(c,x)<=500),...list.filter(x=>km(c,x)>500)].slice(0,10);
+    if(r.length){const more=order(list.filter(x=>!inSBox(x,b)&&q&&t.get(x)<=1)).slice(0,3);return [...order(r).slice(0,10-more.length),...more];}}
+  return [...order(list.filter(x=>km(c,x)<=500)),...list.filter(x=>km(c,x)>500)].slice(0,10);
+}
+/* a misspelt name: Wikipedia's "did you mean" (English, or Chinese for Chinese characters) gives the right spelling */
+async function spellFix(q){
+  const w=/\p{Script=Han}/u.test(q)?'zh':'en';
+  const j=await cachedJson(`https://${w}.wikipedia.org/w/api.php?action=query&format=json&origin=*&list=search&srlimit=1&srinfo=suggestion&srprop=&srsearch=${encodeURIComponent(q)}`,3000);
+  const s=j&&j.query&&j.query.searchinfo&&j.query.searchinfo.suggestion;
+  return s&&fzNorm(s)!==fzNorm(q)?s:'';
 }
 /* Nominatim understands kinds of places only in English: 面包店 → bakery. These search only near the map. */
 const CAT_ZH={'餐厅':'restaurant','饭店':'restaurant','餐馆':'restaurant','饭馆':'restaurant','中餐':'chinese restaurant','中餐馆':'chinese restaurant','日料':'japanese restaurant','咖啡馆':'cafe','咖啡店':'cafe','咖啡厅':'cafe','咖啡':'cafe','面包店':'bakery','面包房':'bakery','甜品店':'pastry shop','冰淇淋':'ice cream','酒吧':'bar','快餐':'fast food','超市':'supermarket','便利店':'convenience store','药店':'pharmacy','药房':'pharmacy','医院':'hospital','银行':'bank','取款机':'atm','书店':'bookshop','酒店':'hotel','宾馆':'hotel','旅馆':'hotel','青旅':'hostel','民宿':'guest house','厕所':'toilets','洗手间':'toilets','卫生间':'toilets','公园':'park','博物馆':'museum','美术馆':'art gallery','教堂':'church','寺庙':'temple','市场':'marketplace','菜市场':'marketplace','商场':'mall','购物中心':'mall','地铁站':'subway station','火车站':'train station','车站':'station','公交站':'bus stop','汽车站':'bus station','机场':'airport','码头':'ferry terminal','加油站':'fuel','停车场':'parking','充电站':'charging station','景点':'attraction','观景台':'viewpoint','电影院':'cinema','邮局':'post office','洗衣房':'laundry','游乐园':'theme park','动物园':'zoo','海滩':'beach','沙滩':'beach'};
@@ -6079,6 +6122,13 @@ async function searchPlaces(q,live=()=>true,onPart,near){
     got.n2=await nomSearch(nq,wide,live,!!cat);emit();})();
   const [n]=await Promise.allSettled([pN,pP,pW]);
   if(n.status==='rejected'&&!all().length){if(n.reason&&n.reason.message==='stale')return {items:[],c};throw n.reason;}
+  /* nothing whose name holds the query: search again with the spelling Wikipedia suggests */
+  let fix='';
+  if(!cat&&live()&&fzNorm(q).replace(/ /g,'').length>=4&&!all().some(x=>itTier(q,x)<=1)){
+    try{fix=await spellFix(q);
+      if(fix&&live()){const r=await nomSearch(fix,wide,live);
+        if(r.length){got.n2=[...(got.n2||[]),...r];return {items:pickNearest(all(),c,rings,fix),c,fix};}}}catch(e){}
+    fix='';}
   return {items:pickNearest(all(),c,rings,q),c};
 }
 /* Mainland China: Chinese maps (and Google's China map) use GCJ-02, Baidu uses BD-09; the base map here is WGS-84 */
@@ -6234,10 +6284,11 @@ async function runSearch(near){
   if(!pv){ms.res.hidden=false;ms.items=[];ms.res.innerHTML=ownH+skel(3,'ms-sk')+resFoot(q);}
   try{
     const live=()=>seq===ms.seq&&!pv;
-    const show=({items,c},done)=>{
-      if(!live())return;items=planRank(items,q);
+    const show=({items,c,fix},done)=>{
+      if(!live())return;items=planRank(items,fix||q);
+      const fx=fix&&items.length?`<div class="ms-sec">${esc(tr(`改搜「${fix}」`,`Showing "${fix}"`))}</div>`:'';
       ms.items=items;pinsSet(items);ms.active=-1;ms.res.hidden=false;
-      const draw=()=>{ms.res.innerHTML=ownH+(items.length?list(items,c)+(done?'':skel(1,'ms-sk more'))
+      const draw=()=>{ms.res.innerHTML=ownH+fx+(items.length?list(items,c)+(done?'':skel(1,'ms-sk more'))
         :!done?skel(3,'ms-sk'):own.length?'':`<div class="ms-msg">${inMainland(c.lat,c.lng)?tr('没有找到。可以在高德或大众点评里分享这个地点，把分享的文字粘贴到这里。','Nothing found. Share the place from Amap or Dianping and paste the shared text here.'):tr('没有找到','Nothing found')}</div>`)+resFoot(q);};
       /* names in the page language fill in when they arrive (cached ones are applied before the first draw) */
       const pz=zhNames(items,live);
@@ -6249,13 +6300,15 @@ async function runSearch(near){
   }catch(e){if(seq===ms.seq&&!pv){ms.res.hidden=false;ms.items=[];const lr=lastResGet(q);
     ms.res.innerHTML=ownH+errNote(tr('搜索失败','Search failed'),'search')+(lr?`<div class="st-off old"><span>${tr(`${hmAt(lr.at)} 的结果`,`Results from ${hmAt(lr.at)}`)}</span></div>`+list(lr.items,lr.c):'')+resFoot(q);if(lr)ms.items=lr.items;}}
 }
-/* places already in the trip come first in a search: by any of their names, then by their note text */
+/* places already in the trip come first in a search: by any of their names (also misspelt), then by their note text;
+   among those that fit as well, the nearest to the map first */
 function ownMatches(q){
   const n=String(q||'').trim().toLowerCase();if(!n||!T)return [];
-  const score=p=>{const names=[p.name,p.nameLocal,p.nameEn,p.nameZh].filter(Boolean).map(x=>x.toLowerCase());
-    if(names.some(x=>x===n))return 3;if(names.some(x=>x.startsWith(n)))return 2;if(names.some(x=>x.includes(n)))return 1;
-    return n.length>1&&String(p.desc||'').toLowerCase().includes(n)?.5:0;};
-  return Object.keys(T.places).map(id=>({id,s:score(T.places[id])})).filter(x=>x.s).sort((a,b)=>b.s-a.s).slice(0,5).map(x=>x.id);
+  const score=p=>{const t=fzBest(n,[p.name,p.nameLocal,p.nameEn,p.nameZh]);
+    if(t<=1)return 3;if(n.length>1&&fzNorm(p.desc).includes(fzNorm(n)))return 2;return t===2?1:0;};
+  let c=null;try{c=boxMid(searchBox());}catch(e){}
+  const d=id=>c?km(c,T.places[id]):0;
+  return Object.keys(T.places).map(id=>({id,s:score(T.places[id])})).filter(x=>x.s).sort((a,b)=>b.s-a.s||d(a.id)-d(b.id)).slice(0,5).map(x=>x.id);
 }
 function ownHTML(ids){
   if(!ids.length)return '';

@@ -404,7 +404,8 @@ async function run(W){
     eq(I.ownMatches('卢浮'),['lv'],'按中文名称找到');
     eq(I.ownMatches('博物馆'),['o'],'名称里有的排前面');
     eq(I.ownMatches('印象派'),['o'],'介绍里写到的也能找到');
-    eq(I.ownMatches(''),[],'空的搜索不出结果');}
+    eq(I.ownMatches(''),[],'空的搜索不出结果');
+    eq(I.ownMatches('louvra'),['lv'],'行程里的地点拼错一个字母也能找到');}
 
   group('复制为文字');
   {const t=trip({h:P('酒店',1,1,'hotel'),a:P('卢浮宫',1,1)},[{date:'5.1',weekday:'周五',title:'抵达',notes:'记得订票',stops:[{place:'h',time:'',end:'09:00',leg:'09:00–09:20 地铁 1 号线；步行'},{place:'a',time:'09:30',end:'12:00',leg:'',note:'先看蒙娜丽莎',ref:'AB12'},{place:'h',time:'18:00',leg:''}]}]);
@@ -867,7 +868,11 @@ async function run(W){
     eq(W.pickNearest([it('b',4),it('a',3),it('x',20)],c,rings).map(x=>x.name),['a','b'],'范围内没有就往外扩一圈');
     eq(W.pickNearest([it('x',20),it('y',10)],c,rings).map(x=>x.name),['x','y'],'都在圈外时保留搜索引擎的顺序');
     eq(W.pickNearest([it('a',.2),{...it('a',.2),ref:'N2'}],c,rings).length,1,'同名同点去重');
-    eq(W.pickNearest([it('Rue du Panthéon',.1),{...it('Panthéon',.5),local:'Panthéon'}],c,rings,'pantheon').map(x=>x.name),['Panthéon','Rue du Panthéon'],'名字完全一样的排最前（不分大小写和重音）');
+    eq(W.pickNearest([it('Rue du Panthéon',.1),{...it('Panthéon',.3),local:'Panthéon'}],c,rings,'pantheon').map(x=>x.name),['Panthéon','Rue du Panthéon'],'名字完全一样的稍远一点也排前面（不分大小写和重音）');
+    eq(W.pickNearest([it('Rue du Panthéon',.05),it('Panthéon',.6)],c,rings,'pantheon').map(x=>x.name),['Rue du Panthéon','Panthéon'],'距离优先：同名的远很多就排在近的后面');
+    eq(W.pickNearest([it('Eiffel Tower',.4),it('Eiffel Tower Café',.1)],c,rings,'eifel tower').map(x=>x.name),['Eiffel Tower Café','Eiffel Tower'],'拼错的名字也算匹配，按远近排');
+    eq(W.pickNearest([it('Sagrada Família',.5),it('Bar Pepe',.1)],c,rings,'sagrada famila').map(x=>x.name),['Sagrada Família','Bar Pepe'],'名字像搜索词的排在名字不相干的前面');
+    eq([W.fzTier('louvre','Musée du Louvre'),W.fzTier('notre dame','Cathédrale Notre-Dame de Paris'),W.fzTier('Neuschwanstien','Schloss Neuschwanstein'),W.fzTier('colosseo roma','Colosseo'),W.fzTier('卢浮','卢浮宫'),W.fzTier('卢浮美术馆','卢浮宫博物馆'),W.fzTier('pantheon','Panthéon'),W.fzTier('louvre','Orsay')],[1,1,2,1,1,2,0,3],'模糊匹配：不分大小写重音标点、词序、错一两个字母、中文字大半相同');
     eq([I.catOf('面包店'),I.catOf('超市附近'),I.catOf('卢浮宫')],['bakery','supermarket',undefined],'中文的地点类别换成 Nominatim 认识的英文');
     eq(W.growBox({w:-2,e:2,n:2,s:-2},5),{w:-10,e:10,n:10,s:-10},'放大 5 倍');
     eq(W.growBox({w:-10,e:10,n:10,s:-10},25),null,'太大就不再限定范围');
@@ -889,6 +894,8 @@ async function run(W){
       try{await new Promise(r=>setTimeout(r,30));
         if(/photon/.test(u)){if(slowPh)throw Object.assign(new Error('timed out'),{name:'TimeoutError'});return new Response(JSON.stringify({features:[feat('远',5),feat('近',.3)]}));}
         if(/wbgetentities/.test(u))return new Response(JSON.stringify({entities:{Q28785:{labels:{'zh-cn':{value:'圣心堂'},en:{value:'Sacré-Cœur'}},descriptions:{'zh-cn':{value:'巴黎的天主教堂'}}}}}));
+        if(/en\.wikipedia/.test(u))return new Response(JSON.stringify(/Eifel/.test(u)?{query:{searchinfo:{suggestion:'eiffel tower'},search:[]}}:{query:{searchinfo:{},search:[]}}));
+        if(/nominatim/.test(u)&&/q=(eiffel%20tower|tour%20eiffel)/i.test(u))return new Response(JSON.stringify([nom('Tour Eiffel',.01)]));
         if(/zh\.wikipedia/.test(u)&&/%E8%8E%8E/.test(u))return new Response(JSON.stringify(/nearcoord/.test(u)?{}:{query:{pages:{1:{title:'莎士比亞書店',index:1,varianttitles:{'zh-cn':'莎士比亚书店'},langlinks:[{lang:'en','*':'Shakespeare and Company (bookstore)'}]}}}}));
         if(/nominatim/.test(u)&&/Shakespeare/.test(u))return new Response(JSON.stringify(/bounded=1/.test(u)?[]:[nom('Shakespeare and Company',.01)]));
         if(/%E8%8E%8E/.test(u))return new Response('[]');
@@ -916,6 +923,9 @@ async function run(W){
       eq(r5.items.map(x=>[x.zh,x.local]),[['莎士比亚书店','Shakespeare and Company']],'维基条目没有坐标时用它的英文名在地图上找');
       seen.length=0;const r4=await W.searchPlaces('モンマルトル'+tag);
       eq(r4.items.map(x=>[x.zh,x.en]),[['圣心堂','Sacré-Cœur']],'日文等其他文字从 Wikidata 找，带中英文名');
+      seen.length=0;const r6=await W.searchPlaces('Eifel Towr');
+      eq([r6.fix,r6.items[0]&&r6.items[0].name],['eiffel tower','Tour Eiffel'],'拼错了：按维基百科建议的拼法再搜一次');
+      seen.length=0;const r7=await W.searchPlaces('Tour Eiffel');ok(!seen.some(u=>/wikipedia/.test(u))&&!r7.fix,'找到名字对得上的就不再纠错');
       seen.length=0;await W.searchPlaces('Wikidata only for non-Latin '+tag);ok(!seen.some(u=>/wikidata/.test(u)),'拉丁字母的搜索不问 Wikidata');
     }finally{W.fetch=keep;}}
 
