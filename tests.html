@@ -1898,6 +1898,15 @@ async function run(W){
     for(const mode of ['light','dark']){root.setAttribute('data-theme',mode);const v=k=>W.getComputedStyle(root).getPropertyValue(k);
       const low=[];for(const f of ['--ink','--muted'])for(const b of ['--bg','--panel'])if(cr(v(f),v(b))<4.5)low.push(`${f}/${b} ${cr(v(f),v(b)).toFixed(2)}`);
       eq(low,[],mode+'：正文和次要文字对比度不低于 4.5:1');
+      /* the selected home tab and a pressed dock button: text on the glass lens, the lens laid over the page */
+      {const pr=doc.createElement('i');pr.style.cssText='position:absolute;background:var(--lg-lens);color:var(--lg-lens-ink)';doc.body.append(pr);const pc=W.getComputedStyle(pr);
+        const rgba=x=>{let m=x.match(/^color\(srgb ([\d.e-]+) ([\d.e-]+) ([\d.e-]+)(?: \/ ([\d.]+))?\)$/);if(m)return [+m[1],+m[2],+m[3],m[4]==null?1:+m[4]];
+          m=x.match(/^rgba?\((\d+), (\d+), (\d+)(?:, ([\d.]+))?\)$/);return m?[m[1]/255,m[2]/255,m[3]/255,m[4]==null?1:+m[4]]:null;};
+        const L=rgba(pc.backgroundColor),F=rgba(pc.color),B=hex(v('--bg'));pr.remove();
+        const toHex=c=>'#'+c.map(x=>Math.round(Math.min(1,Math.max(0,x))*255).toString(16).padStart(2,'0')).join('');
+        ok(!!(L&&F&&B),mode+'：读得出玻璃镜片和上面文字的颜色',pc.backgroundColor+' / '+pc.color);
+        if(L&&F&&B){const bg=toHex(B.map((x,i)=>L[i]*L[3]+x*(1-L[3]))),fg=toHex(F.slice(0,3)),c=cr(fg,bg);
+          ok(c>=4.5,mode+'：选中的标签、按下的工具按钮文字对比度不低于 4.5:1',`${fg} on ${bg}: ${c.toFixed(2)}`);}}
       if(mode==='dark'){const lowM=[1,2,3,4,5,6,7].filter(n=>cr(v('--on-c'),v('--d'+n))<7).map(n=>`--d${n} ${cr(v('--on-c'),v('--d'+n)).toFixed(2)}`);
         eq(lowM,[],'深色：地图标记上的数字对比度不低于 7:1');}}
     if(th)root.setAttribute('data-theme',th);else root.removeAttribute('data-theme');

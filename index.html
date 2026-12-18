@@ -221,7 +221,7 @@ html.iosapp body.in-app .app{bottom:auto;height:var(--apph,100%)}
     background:color-mix(in srgb,var(--panel) 92%,transparent);backdrop-filter:blur(14px) saturate(1.3);-webkit-backdrop-filter:blur(14px) saturate(1.3);border-top:1px solid var(--line)}
   .htabs button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:54px;padding:4px 0;border-radius:0;font-size:var(--fs-xs);background:none!important;box-shadow:none!important;color:var(--muted)}
   .htabs button .ico{display:block;width:24px;height:24px}
-  .htabs button[aria-selected="true"]{color:var(--accent)}
+  .htabs button[aria-selected="true"]{color:var(--lg-lens-ink)}
   .htabs button:active{opacity:.6}
   .trips.gal .trip .tt,.sample .st{padding:8px 10px 10px}
   .trips.gal .trip b,.sample b{font-size:var(--fs-s)}
@@ -903,14 +903,14 @@ li.stop.fresh .st-node i{animation:ring .9s ease-out 2}
   .htabs::before{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(140deg,var(--lg-sn),transparent 38%,transparent 72%,var(--lg-rim))}
   .htabs button{min-height:52px;border-radius:var(--r-pill);gap:2px;color:#2b3654;text-shadow:0 1px 1px rgba(255,255,255,.6);transition:scale .2s var(--lg-spring),color .2s}
   .htabs button:active{opacity:1;scale:.94}
-  .htabs button[aria-selected="true"]{color:var(--accent)}
+  .htabs button[aria-selected="true"]{color:var(--lg-lens-ink)}
   .htl{top:4px;bottom:4px;border-radius:var(--r-pill);background:var(--lg-lens);box-shadow:0 4px 14px rgba(0,0,0,.16),inset 0 1px 0 var(--lg-sp),inset 0 -1px 0 var(--lg-rim),inset 0 0 0 .5px var(--lg-r)}
   /* while typing, the capsule steps aside for the keyboard */
   body.kb .htabs{opacity:0;pointer-events:none}
   .home{padding-bottom:110px}
 }
-@media (max-width:600px){:root[data-theme="dark"] .htabs button{color:#e8edf8;text-shadow:0 1px 2px rgba(0,0,0,.4)}:root[data-theme="dark"] .htabs button[aria-selected="true"]{color:var(--accent)}}
-@media (max-width:600px) and (prefers-color-scheme:dark){:root:not([data-theme="light"]) .htabs button{color:#e8edf8;text-shadow:0 1px 2px rgba(0,0,0,.4)}:root:not([data-theme="light"]) .htabs button[aria-selected="true"]{color:var(--accent)}}
+@media (max-width:600px){:root[data-theme="dark"] .htabs button{color:#e8edf8;text-shadow:0 1px 2px rgba(0,0,0,.4)}:root[data-theme="dark"] .htabs button[aria-selected="true"]{color:var(--lg-lens-ink)}}
+@media (max-width:600px) and (prefers-color-scheme:dark){:root:not([data-theme="light"]) .htabs button{color:#e8edf8;text-shadow:0 1px 2px rgba(0,0,0,.4)}:root:not([data-theme="light"]) .htabs button[aria-selected="true"]{color:var(--lg-lens-ink)}}
 @media (prefers-reduced-motion:reduce){.htl{transition:none}}
 @media (prefers-reduced-transparency:reduce){.htabs{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:var(--panel)!important}}
 /* ---------- liquid glass dock: the trip toolbar floats as one shared glass capsule (over the map on wide screens, at the foot of the screen on phones); a light follows the pointer and buttons spring when pressed */
@@ -925,7 +925,7 @@ li.stop.fresh .st-node i{animation:ring .9s ease-out 2}
   #app .tbar button{border-radius:var(--r-pill);color:#2b3654;text-shadow:0 1px 1px rgba(255,255,255,.6);transition:scale .3s var(--lg-spring),background .2s,box-shadow .2s,color .2s}
   #app .tbar button:hover:not(:disabled){background:var(--lg-rim)}
   #app .tbar button:active:not(:disabled){scale:.92;background:var(--lg-rim)}
-  #app .tbar button[aria-pressed="true"]{background:var(--lg-lens);color:var(--accent);text-shadow:none;box-shadow:0 3px 10px rgba(0,0,0,.14),inset 0 1px 0 var(--lg-sp),inset 0 -1px 0 var(--lg-rim),inset 0 0 0 .5px var(--lg-r)}
+  #app .tbar button[aria-pressed="true"]{background:var(--lg-lens);color:var(--lg-lens-ink);text-shadow:none;box-shadow:0 3px 10px rgba(0,0,0,.14),inset 0 1px 0 var(--lg-sp),inset 0 -1px 0 var(--lg-rim),inset 0 0 0 .5px var(--lg-r)}
   #app .tbar .tsep{background:color-mix(in srgb,var(--ink) 16%,transparent);height:20px}
   
   :root[data-theme="dark"] #app .tbar button:not([aria-pressed="true"]){color:#e8edf8;text-shadow:0 1px 2px rgba(0,0,0,.4)}
@@ -944,9 +944,9 @@ li.stop.fresh .st-node i{animation:ring .9s ease-out 2}
 @media (prefers-reduced-motion:reduce){#app .tbar button{transition:none}#app .tbar button:active:not(:disabled){scale:none}}
 @media (prefers-reduced-transparency:reduce){#app .tbar{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:var(--panel)!important}#app .tbar::after{display:none}}
 /* ---------- liquid glass on every floating control: one material (fill, blur, rim, specular edge) shared with the dock; capsules and circles */
-:root{--lg-lens:color-mix(in srgb,var(--accent) 13%,rgba(255,255,255,.95))}
-:root[data-theme="dark"]{--lg-lens:color-mix(in srgb,var(--accent) 22%,rgba(255,255,255,.14))}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--lg-ctl:rgba(20,26,34,.55);--lg-pop:rgba(24,30,38,.82);--lg-bar:rgba(14,19,26,.72);--lg-lens:color-mix(in srgb,var(--accent) 22%,rgba(255,255,255,.14))}}
+:root{--lg-lens:color-mix(in srgb,var(--accent) 13%,rgba(255,255,255,.95));--lg-lens-ink:var(--accent)}
+:root[data-theme="dark"]{--lg-lens:color-mix(in srgb,var(--accent) 22%,rgba(255,255,255,.14));--lg-lens-ink:color-mix(in srgb,var(--accent) 55%,#fff)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--lg-ctl:rgba(20,26,34,.55);--lg-pop:rgba(24,30,38,.82);--lg-bar:rgba(14,19,26,.72);--lg-lens:color-mix(in srgb,var(--accent) 22%,rgba(255,255,255,.14));--lg-lens-ink:color-mix(in srgb,var(--accent) 55%,#fff)}}
 .glass,.menu{background:var(--lg-ctl);border:0;
   -webkit-backdrop-filter:blur(20px) saturate(1.6) brightness(var(--lg-tbr));backdrop-filter:blur(20px) saturate(1.6) brightness(var(--lg-tbr));
   box-shadow:0 0 0 .5px var(--lg-r),inset 0 1px 0 var(--lg-sp),inset 0 -1px 1px var(--lg-rim),0 8px 24px var(--lg-tsh)}
@@ -994,7 +994,7 @@ li.stop.fresh .st-node i{animation:ring .9s ease-out 2}
     box-shadow:0 0 0 .5px var(--lg-r),inset 0 1px 0 var(--lg-sp),inset 0 -1px 1px var(--lg-rim),0 6px 18px var(--lg-tsh)}
   .htabs button{border-radius:var(--r-pill);padding:8px 22px;transition:scale .2s var(--lg-spring),color .2s}
   .htabs button:active{scale:.95}
-  .htabs button[aria-selected="true"]{color:var(--accent)}
+  .htabs button[aria-selected="true"]{color:var(--lg-lens-ink)}
   .htl{top:4px;bottom:4px;border-radius:var(--r-pill);background:var(--lg-lens);box-shadow:0 3px 10px rgba(0,0,0,.12),inset 0 1px 0 var(--lg-sp),inset 0 -1px 0 var(--lg-rim),inset 0 0 0 .5px var(--lg-r)}
   .brandrow .themebtn,.brandrow .langbtn{border:0;height:34px;border-radius:var(--r-pill);background:var(--lg-ctl);
     -webkit-backdrop-filter:blur(20px) saturate(1.6);backdrop-filter:blur(20px) saturate(1.6);
@@ -2960,7 +2960,8 @@ function idbLoad(){return storeReady=IDB.get(TKEY).then(v=>{
 function loadStore(){const x=readLS();storeRev=diskRev();syncAt=Date.now();
   /* no trips in localStorage at all: they may still be in IndexedDB if the marker could not be written */
   if(isMark(x)||!x){storeMode=x?'idb':'ls';store={trips:[]};
-    idbLoad().then(ok=>{if(!ok)return;storeMode='idb';if(!document.body.classList.contains('in-app')){renderTrips();if(store.trips.length)setHomeTab('gallery');}});
+    idbLoad().then(ok=>{if(!ok)return;storeMode='idb';if(!document.body.classList.contains('in-app')){renderTrips();if(store.trips.length)setHomeTab('gallery');}
+      if(typeof renderSettings==='function')renderSettings();if(typeof abkSoon==='function')abkSoon(0);});
     return;}
   storeMode='ls';if(x&&Array.isArray(x.trips))store=x;}
 /* a save that finds another tab's revision: per trip, the one changed last wins; a trip on one side only was added
