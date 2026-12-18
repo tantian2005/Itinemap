@@ -280,8 +280,8 @@ async function run(W){
     W.fetch=async()=>{throw new Error('net');};ok(!(await W.transitLookup(0,0,null)),'网络出错不报错');
     W.fetch=kf;W.legCard(doc.body,0,0);ok(doc.querySelector('.lc-menu .lc-q'),'交通卡片里有查线路的图标');
     {const q=doc.querySelector('.lc-menu .lc-q'),t=doc.querySelector('.lc-menu .lc-t'),qr=q.getBoundingClientRect(),tr=t.getBoundingClientRect();
-      ok(qr.top>=tr.bottom-1&&qr.width>=tr.width*.8&&qr.height>=32,'查线路是输入框下面的整行按钮',qr.top+' '+tr.bottom+' '+qr.width+' '+tr.width+' '+qr.height);
-      ok(/查实际线路|Real route/.test(q.textContent)&&W.getComputedStyle(q).backgroundColor!=='rgba(0, 0, 0, 0)','查线路按钮有字、有底色，一眼能看到');
+      ok(qr.top<tr.top+12&&qr.right>tr.right-12&&qr.bottom<=tr.bottom,'查线路在输入框右上角，不另占一行',qr.top+' '+tr.top);
+      ok(/查线路|Route/.test(q.textContent)&&W.getComputedStyle(q).backgroundColor!=='rgba(0, 0, 0, 0)','查线路有字、有浅色底，一眼能看到但不抢完成键');
       const dn=doc.querySelector('.lc-menu .tq-done');ok(dn&&/M6\.5 6\.5/.test(dn.innerHTML)&&!dn.classList.contains('ok'),'没改动时卡片的退出键是 ✕');
       const f=doc.querySelector('.lc-menu [data-lc="legCost"]');f.value='3';f.dispatchEvent(new W.Event('input',{bubbles:true}));
       ok(/M5\.5 12\.5/.test(dn.innerHTML)&&dn.classList.contains('ok'),'改了以后变成 ✓');}
@@ -290,7 +290,8 @@ async function run(W){
       const it={startTime:'2026-12-15T08:00:00Z',legs:[L('WALK','00','04'),L('SUBWAY','04','14',{routeShortName:'1',from:{name:'A'},to:{name:'B'}}),L('WALK','14','18'),L('BUS','18','30',{routeShortName:'42',from:{name:'C'},to:{name:'D'}}),L('WALK','30','34')]};
       const t=W.tqText(it);ok(!/步行|walk/.test(t),'换乘时 5 分钟以下的步行不写',t);
       ok(/(地铁 1 号线|Metro 1) A → B 14 (分钟|min)/.test(t)&&/C → D 20 (分钟|min)/.test(t),'省掉的步行分钟算进下一段车，最后一段算进上一段车',t);
-      it.legs[2]=L('WALK','14','20');it.legs[3]=L('BUS','20','30',{routeShortName:'42',from:{name:'C'},to:{name:'D'}});ok(/(步行 6 分钟|walk 6 min)/.test(W.tqText(it)),'换乘时 5 分钟及以上的步行照写');
+      it.legs[2]=L('WALK','14','20');it.legs[3]=L('BUS','20','30',{routeShortName:'42',from:{name:'C'},to:{name:'D'}});ok(/(步行 6 分钟|walk 6 min)/.test(W.tqText(it)),'换乘时超过 5 分钟的步行照写');
+      it.legs[2]=L('WALK','14','19');it.legs[3]=L('BUS','19','30',{routeShortName:'42',from:{name:'C'},to:{name:'D'}});ok(!/步行|walk/.test(W.tqText(it)),'换乘中间正好 5 分钟的步行也不写',W.tqText(it));
       const one={startTime:'2026-12-15T08:00:00Z',legs:[L('WALK','00','04'),L('SUBWAY','04','14',{routeShortName:'1'})]};ok(/(步行 4 分钟|walk 4 min)/.test(W.tqText(one)),'不换乘时 3 分钟以上的步行照写');}
     {S.leg='';delete S.mode;let n=0;W.fetch=async u=>{n++;return {ok:true,json:async()=>FX};};
       W.legCard(doc.body,0,0);doc.querySelector('.lc-menu [data-lm-k=""]').click();await new Promise(r=>setTimeout(r,30));
@@ -299,6 +300,10 @@ async function run(W){
       eq(n,0,'已经写了交通说明时，点「自动」不覆盖');
       W.closeMenu();S.leg='';S.mode='walk';W.fetch=async()=>({ok:true,json:async()=>({itineraries:[]})});W.legCard(doc.body,0,0);doc.querySelector('.lc-menu [data-lm-k=""]').click();await new Promise(r=>setTimeout(r,30));
       ok(!S.mode&&!S.leg,'查不到时回退到估算');W.fetch=kf;}
+    {S.leg='公交 20 A → B 27 分钟；步行 5 分钟；火车 RB35 B → C 48 分钟；步行 4 分钟';delete S.mode;const h=W.legView(D,0,0);
+      ok(!/步行|walk/i.test(h)&&/RB35/.test(h)&&/公交 20/.test(h),'已有行程里换乘中间 5 分钟以内的步行不显示',h.length);
+      S.leg='火车 RB35 B → C 48 分钟；步行 4 分钟';ok(/步行 4/.test(W.legView(D,0,0)),'不换乘时步行照常显示');
+      S.leg='公交 20 A → B 27 分钟；步行 12 分钟；火车 RB35 B → C 48 分钟';ok(/步行 12/.test(W.legView(D,0,0)),'换乘中间较长的步行照常显示');}
     W.closeMenu();I.T=keep;}
 
   group('导航带出发时间');
@@ -399,7 +404,8 @@ async function run(W){
     eq(I.ownMatches('卢浮'),['lv'],'按中文名称找到');
     eq(I.ownMatches('博物馆'),['o'],'名称里有的排前面');
     eq(I.ownMatches('印象派'),['o'],'介绍里写到的也能找到');
-    eq(I.ownMatches(''),[],'空的搜索不出结果');}
+    eq(I.ownMatches(''),[],'空的搜索不出结果');
+    eq(I.ownMatches('louvra'),['lv'],'行程里的地点拼错一个字母也能找到');}
 
   group('复制为文字');
   {const t=trip({h:P('酒店',1,1,'hotel'),a:P('卢浮宫',1,1)},[{date:'5.1',weekday:'周五',title:'抵达',notes:'记得订票',stops:[{place:'h',time:'',end:'09:00',leg:'09:00–09:20 地铁 1 号线；步行'},{place:'a',time:'09:30',end:'12:00',leg:'',note:'先看蒙娜丽莎',ref:'AB12'},{place:'h',time:'18:00',leg:''}]}]);
@@ -862,7 +868,11 @@ async function run(W){
     eq(W.pickNearest([it('b',4),it('a',3),it('x',20)],c,rings).map(x=>x.name),['a','b'],'范围内没有就往外扩一圈');
     eq(W.pickNearest([it('x',20),it('y',10)],c,rings).map(x=>x.name),['x','y'],'都在圈外时保留搜索引擎的顺序');
     eq(W.pickNearest([it('a',.2),{...it('a',.2),ref:'N2'}],c,rings).length,1,'同名同点去重');
-    eq(W.pickNearest([it('Rue du Panthéon',.1),{...it('Panthéon',.5),local:'Panthéon'}],c,rings,'pantheon').map(x=>x.name),['Panthéon','Rue du Panthéon'],'名字完全一样的排最前（不分大小写和重音）');
+    eq(W.pickNearest([it('Rue du Panthéon',.1),{...it('Panthéon',.3),local:'Panthéon'}],c,rings,'pantheon').map(x=>x.name),['Panthéon','Rue du Panthéon'],'名字完全一样的稍远一点也排前面（不分大小写和重音）');
+    eq(W.pickNearest([it('Rue du Panthéon',.05),it('Panthéon',.6)],c,rings,'pantheon').map(x=>x.name),['Rue du Panthéon','Panthéon'],'距离优先：同名的远很多就排在近的后面');
+    eq(W.pickNearest([it('Eiffel Tower',.4),it('Eiffel Tower Café',.1)],c,rings,'eifel tower').map(x=>x.name),['Eiffel Tower Café','Eiffel Tower'],'拼错的名字也算匹配，按远近排');
+    eq(W.pickNearest([it('Sagrada Família',.5),it('Bar Pepe',.1)],c,rings,'sagrada famila').map(x=>x.name),['Sagrada Família','Bar Pepe'],'名字像搜索词的排在名字不相干的前面');
+    eq([W.fzTier('louvre','Musée du Louvre'),W.fzTier('notre dame','Cathédrale Notre-Dame de Paris'),W.fzTier('Neuschwanstien','Schloss Neuschwanstein'),W.fzTier('colosseo roma','Colosseo'),W.fzTier('卢浮','卢浮宫'),W.fzTier('卢浮美术馆','卢浮宫博物馆'),W.fzTier('pantheon','Panthéon'),W.fzTier('louvre','Orsay')],[1,1,2,1,1,2,0,3],'模糊匹配：不分大小写重音标点、词序、错一两个字母、中文字大半相同');
     eq([I.catOf('面包店'),I.catOf('超市附近'),I.catOf('卢浮宫')],['bakery','supermarket',undefined],'中文的地点类别换成 Nominatim 认识的英文');
     eq(W.growBox({w:-2,e:2,n:2,s:-2},5),{w:-10,e:10,n:10,s:-10},'放大 5 倍');
     eq(W.growBox({w:-10,e:10,n:10,s:-10},25),null,'太大就不再限定范围');
@@ -884,6 +894,8 @@ async function run(W){
       try{await new Promise(r=>setTimeout(r,30));
         if(/photon/.test(u)){if(slowPh)throw Object.assign(new Error('timed out'),{name:'TimeoutError'});return new Response(JSON.stringify({features:[feat('远',5),feat('近',.3)]}));}
         if(/wbgetentities/.test(u))return new Response(JSON.stringify({entities:{Q28785:{labels:{'zh-cn':{value:'圣心堂'},en:{value:'Sacré-Cœur'}},descriptions:{'zh-cn':{value:'巴黎的天主教堂'}}}}}));
+        if(/en\.wikipedia/.test(u))return new Response(JSON.stringify(/Eifel/.test(u)?{query:{searchinfo:{suggestion:'eiffel tower'},search:[]}}:{query:{searchinfo:{},search:[]}}));
+        if(/nominatim/.test(u)&&/q=(eiffel%20tower|tour%20eiffel)/i.test(u))return new Response(JSON.stringify([nom('Tour Eiffel',.01)]));
         if(/zh\.wikipedia/.test(u)&&/%E8%8E%8E/.test(u))return new Response(JSON.stringify(/nearcoord/.test(u)?{}:{query:{pages:{1:{title:'莎士比亞書店',index:1,varianttitles:{'zh-cn':'莎士比亚书店'},langlinks:[{lang:'en','*':'Shakespeare and Company (bookstore)'}]}}}}));
         if(/nominatim/.test(u)&&/Shakespeare/.test(u))return new Response(JSON.stringify(/bounded=1/.test(u)?[]:[nom('Shakespeare and Company',.01)]));
         if(/%E8%8E%8E/.test(u))return new Response('[]');
@@ -911,6 +923,9 @@ async function run(W){
       eq(r5.items.map(x=>[x.zh,x.local]),[['莎士比亚书店','Shakespeare and Company']],'维基条目没有坐标时用它的英文名在地图上找');
       seen.length=0;const r4=await W.searchPlaces('モンマルトル'+tag);
       eq(r4.items.map(x=>[x.zh,x.en]),[['圣心堂','Sacré-Cœur']],'日文等其他文字从 Wikidata 找，带中英文名');
+      seen.length=0;const r6=await W.searchPlaces('Eifel Towr');
+      eq([r6.fix,r6.items[0]&&r6.items[0].name],['eiffel tower','Tour Eiffel'],'拼错了：按维基百科建议的拼法再搜一次');
+      seen.length=0;const r7=await W.searchPlaces('Tour Eiffel');ok(!seen.some(u=>/wikipedia/.test(u))&&!r7.fix,'找到名字对得上的就不再纠错');
       seen.length=0;await W.searchPlaces('Wikidata only for non-Latin '+tag);ok(!seen.some(u=>/wikidata/.test(u)),'拉丁字母的搜索不问 Wikidata');
     }finally{W.fetch=keep;}}
 
@@ -959,9 +974,14 @@ async function run(W){
     ok(/添加一天|Add a day/.test(W.diffLabel({title:'a',dateRange:'',places:{},days:[{stops:[]}]},{title:'a',dateRange:'',places:{},days:[{stops:[]},{stops:[]}]})),'看不出说明时从改动推出');
     /* saving */
     const set=W.Storage.prototype.setItem;W.Storage.prototype.setItem=function(k,v){if(k==='itinmap.test')throw new Error('quota');return set.call(this,k,v);};
-    W.commit(()=>{I.T.title='y';});W.Storage.prototype.setItem=set;
-    ok(I.saveIssue==='fail'&&!doc.querySelector('#saveBar').hidden&&doc.querySelector('#saveBar [data-sb="backup"]'),'保存失败时顶部一直有提醒和导出备份');
+    const iset=I.IDB.set;I.IDB.set=()=>Promise.reject(new Error('no idb'));
+    W.commit(()=>{I.T.title='y';});await I.storeIdle();W.Storage.prototype.setItem=set;I.IDB.set=iset;
+    ok(I.saveIssue==='fail'&&!doc.querySelector('#saveBar').hidden&&doc.querySelector('#saveBar [data-sb="backup"]'),'localStorage 和 IndexedDB 都存不进时，顶部一直有提醒和导出备份');
     W.commit(()=>{I.T.title='z';});ok(!I.saveIssue&&doc.querySelector('#saveBar').hidden,'能保存后提醒消失');
+    W.Storage.prototype.setItem=function(k,v){if(k==='itinmap.test')throw new Error('quota');return set.call(this,k,v);};
+    W.commit(()=>{I.T.title='q';});await I.storeIdle();W.Storage.prototype.setItem=set;
+    ok(!I.saveIssue&&I.storeMode==='idb','localStorage 存不进时改存 IndexedDB，不算失败');
+    W.saveStore();await I.storeIdle();eq(I.storeMode,'ls','又存得进时回到 localStorage');
     /* three states */
     ok(W.skel(3).includes('skel')&&W.errNote('x','wx').includes('data-retry="wx"')&&W.offNote(Date.now()).includes('st-off'),'加载、离线、出错三种状态');
     eq([I.catOf('restaurants'),I.catOf('Cafés'),I.catOf('景点')],['restaurant','cafe','attraction'],'快捷项的类别');
@@ -1085,6 +1105,8 @@ async function run(W){
     I.T=keep;}
 
   group('地图工具');
+  /* the add card above zooms the map with an animation; let it end so it cannot snap the view back mid-test */
+  await new Promise(r=>setTimeout(r,400));
   {const keep=I.T,keepStore=I.store,keepR=W.localStorage.getItem('itinmap.ringMin');W.localStorage.removeItem('itinmap.ringMin');
     const t=trip({h:P('酒店',48.8600,2.3400,'hotel'),a:P('A',48.8610,2.3420),b:P('B',48.8625,2.3440),c:P('C',48.8700,2.3700),d:P('D',48.8800,2.3000)},
       [{date:'',title:'',stops:[{place:'h',time:'',leg:''},{place:'a',time:'',leg:''},{place:'b',time:'',leg:''},{place:'c',time:'',leg:''},{place:'h',time:'',leg:''}]},
@@ -1435,6 +1457,9 @@ async function run(W){
       b.click();ok(W.playMode&&W.playDi==='all'&&I.activeDay==null,'点了回放整个旅程，并切到全部');eq($d('tripPlay').getAttribute('aria-pressed'),'true','按钮按下');
       W.playToggle(false);W.playT=W.playP.segs.find(s=>s.di===1).ms+5;W.playFrame('snap');ok(doc.querySelector('#chips .chip.pb-now[data-v="1"]'),'正在放的那天在日期里标出来');
       ok(/1|2/.test(doc.querySelector('#playN .pb-day').textContent),'提示条写是哪一天');
+      {const P=W.playP,dup=P.segs.find(s=>s.k==='stay'&&!s.night&&P.segs.some(x=>x!==s&&x.k==='stay'&&x.id===s.id&&x.ms<s.ms));ok(dup,'测试行程里有出现两次的地点');
+        if(dup){W.playT=dup.ms+5;W.playFrame('snap');const h=doc.querySelector('.place.hl'),li=h&&h.closest('li.stop');
+          ok(li&&+li.dataset.di===dup.di&&+li.dataset.i===dup.i,'同一地点第二次出现时，列表高亮的是第二次那一行',li&&li.dataset.di+':'+li.dataset.i+' vs '+dup.di+':'+dup.i);}}
       W.setDay(1);eq(W.playDi,1,'点某一天就只放那一天');ok(!doc.querySelector('#chips .chip.pb-now'),'不再标');
       W.setDay(null);eq(W.playDi,'all','点全部又放整个旅程');$d('tripPlay').click();ok(!W.playMode,'再点一次停下');}
     ok(!W.dockBtns().includes('playBtn')&&doc.getElementById('playBtn').hidden,'回放按钮默认不在底栏');
@@ -1465,6 +1490,17 @@ async function run(W){
     pills[1].click();ok(W.nightAt('h',1)===2,'点按钮加上这一晚');W.undo();ok(W.nightAt('h',1)!==2,'一步撤销');
     W.showHome();I.T=keep;I.store=keepStore;}
 
+  group('电脑上自动备份到文件夹');
+  {const files={},dir={name:'行程备份',getFileHandle:async(n,o)=>({createWritable:async()=>({write:async x=>{files[n]=x;},close:async()=>{}})}),queryPermission:async()=>'granted'};
+    const keep=[I.abkDir,I.abkPerm,I.store],at=W.localStorage.getItem('itinmap.backupAt');
+    try{if(!I.store.trips.length)I.store={...I.store,trips:[{id:'abk',updated:Date.now(),trip:{title:'X',days:[],places:{}}}]};I.abkDir=dir;I.abkPerm='granted';await W.abkWrite();const ks=Object.keys(files);
+      ok(ks.length===1&&/^itinera-\d{4}-\d{2}-\d{2}\.json$/.test(ks[0]),'按天写一个备份文件',ks.join());
+      {const j=JSON.parse(files[ks[0]]);ok(j.kind==='itinera-backup'&&j.trips.length===I.store.trips.length,'内容和手动备份一样，能直接恢复');}
+      ok(+W.localStorage.getItem('itinmap.backupAt')>Date.now()-5000,'记下备份时间，首页不再提醒');
+      if(I.ABK_OK){W.showHome('settings');W.renderSettings();ok(/行程备份/.test(doc.querySelector('.set-bk .bk-auto').textContent),'备份卡片写出备份到哪个文件夹');
+        I.abkPerm='prompt';W.renderSettings();ok(doc.querySelector('.set-bk [data-abk="resume"]'),'浏览器要再允许时，卡片上点一下继续');}else ok(false,'无头浏览器应支持选文件夹');
+      I.abkPerm='granted';dir.getFileHandle=async()=>{throw new W.DOMException('x','NotAllowedError');};await W.abkWrite();eq(I.abkPerm,'prompt','没有权限时等用户点继续');}
+    finally{I.abkDir=keep[0];I.abkPerm=keep[1];I.store=keep[2];if(at==null)W.localStorage.removeItem('itinmap.backupAt');else W.localStorage.setItem('itinmap.backupAt',at);}}
   group('多个窗口同时打开');
   {const keep=I.T,keepStore=I.store,LS=W.localStorage,K='itinmap.test',RK=K+'.rev',keepRaw=LS.getItem(K),keepRev=LS.getItem(RK);
     const mk=(id,up,title)=>({id,updated:up,trip:{...trip({h:P('H',1,1)},[{date:'',title:'',stops:[{place:'h',time:'',leg:''}]}]),title}});
@@ -1482,6 +1518,114 @@ async function run(W){
     ok(!W.document.body.classList.contains('in-app'),'另一个窗口删掉了这个行程：回到首页');
     if(keepRaw==null)LS.removeItem(K);else LS.setItem(K,keepRaw);if(keepRev==null)LS.removeItem(RK);else LS.setItem(RK,keepRev);W.loadStore();
     I.T=keep;I.store=keepStore;}
+
+  group('周边：真实街道的步行范围');
+  {const keep=I.T,keepStore=I.store,kf=W.fetch,keepR=W.localStorage.getItem('itinmap.ringMin');W.localStorage.setItem('itinmap.ringMin','15');
+    const t=trip({h:P('酒店',48.86,2.34,'hotel'),a:P('A',48.8605,2.3405),b:P('B',48.86,2.35),c:P('C',48.866,2.34)},
+      [{date:'',title:'',stops:[{place:'h',time:'',leg:''},{place:'a',time:'',leg:''},{place:'b',time:'',leg:''},{place:'c',time:'',leg:''},{place:'h',time:'',leg:''}]}]);
+    I.store={trips:[{id:'iso',updated:1,trip:t}]};W.openTrip('iso');W.setDay(0);
+    const box=(dy,dxw,dxe)=>[[2.34-dxw,48.86-dy],[2.34+dxe,48.86-dy],[2.34+dxe,48.86+dy],[2.34-dxw,48.86+dy],[2.34-dxw,48.86-dy]];
+    let asked=null;
+    W.fetch=async u=>{u=String(u);if(!/valhalla1\.openstreetmap\.de\/isochrone/.test(u))throw new Error('x');asked=JSON.parse(decodeURIComponent(u.split('json=')[1]));
+      return {ok:true,json:async()=>({type:'FeatureCollection',features:[[15,box(.008,.004,.004)],[10,box(.005,.003,.003)],[5,box(.002,.002,.002)]].map(([m,c])=>({type:'Feature',properties:{contour:m},geometry:{type:'Polygon',coordinates:[c]}}))})};};
+    try{
+      I.isoOn=true;I.isoMem={};W.setRing(true);
+      ok(W.ringLayer.getLayers().some(x=>x instanceof W.L.Circle),'还没拿到真实范围时先画圆圈');
+      for(let i=0;i<30&&!I.isoNow();i++)await new Promise(r=>setTimeout(r,100));
+      ok(asked&&asked.costing==='pedestrian'&&asked.contours.map(x=>x.time).join()==='5,10,15','向 Valhalla 要步行 5、10、15 分钟的范围',JSON.stringify(asked));
+      ok(I.isoNow()&&W.ringLayer.getLayers().filter(x=>x instanceof W.L.Polygon).length===3&&!W.ringLayer.getLayers().some(x=>x instanceof W.L.Circle),'拿到后换成三圈真实形状');
+      const ids=W.ringPlaces().map(x=>x.id);ok(ids.includes('a')&&ids.includes('c')&&!ids.includes('b'),'圈里有哪些地点按真实形状算（东边的 B 走不到）',ids.join());
+      eq(W.ringPlaces().find(x=>x.id==='a').m<=5,true,'5 分钟圈里的地点不超过 5 分');
+      {const m=W.ringPlaces().find(x=>x.id==='c').m;ok(m>10&&m<=15,'10 和 15 分钟圈之间的地点写 11–15 分',String(m));}
+      ok(I.inPoly({lat:48.86,lng:2.34},I.isoNow().p[5])&&!I.inPoly({lat:48.86,lng:2.35},I.isoNow().p[15]),'点在不在范围里');
+      await new Promise(r=>setTimeout(r,20));ok(/Valhalla/.test(doc.getElementById('lgAttr').innerHTML)&&/fixthemap/.test(doc.getElementById('lgAttr').innerHTML),'署名 FOSSGIS Valhalla 并附报告地图错误');
+      const n=asked;asked=null;W.setRing(false);W.setRing(true);await new Promise(r=>setTimeout(r,50));ok(!asked&&I.isoNow(),'同一个中心再打开直接用存下的范围，不再请求');
+      W.setRing(false);
+    }finally{W.fetch=kf;I.isoOn=false;I.isoMem={};if(keepR==null)W.localStorage.removeItem('itinmap.ringMin');else W.localStorage.setItem('itinmap.ringMin',keepR);
+      W.showHome();I.T=keep;I.store=keepStore;}}
+
+  group('交给 AI 修改，按天更新');
+  {const keep=I.T,keepStore=I.store;
+    const pa=P('A',48.86,2.34);pa.link='https://a.example';
+    const t=trip({h:P('酒店',48.87,2.33,'hotel'),a:pa,b:P('B',48.861,2.345),c:P('C',48.865,2.35)},
+      [{date:'',title:'',stops:[{place:'h',time:'',leg:''},{place:'a',time:'10:00',leg:''},{place:'h',time:'',leg:''}]},
+       {date:'',title:'',stops:[{place:'h',time:'',leg:''},{place:'b',time:'11:00',leg:''},{place:'h',time:'',leg:''}]},
+       {date:'',title:'',stops:[{place:'h',time:'',leg:''},{place:'c',time:'',leg:''},{place:'b',time:'',leg:''},{place:'h',time:'',leg:''}]}]);
+    t.title='巴黎小试';
+    I.store={trips:[{id:'u1',updated:1,trip:JSON.parse(JSON.stringify(t))}]};W.showHome();
+    const txt=I.aiEditText('u1',t),js=JSON.parse(txt.slice(txt.indexOf('{'),txt.lastIndexOf('}')+1));
+    eq([js.tripId,js.title,js.days.length],['u1','巴黎小试',3],'复制给 AI 的文字里有行程 JSON 和 tripId');
+    const mod=JSON.parse(JSON.stringify(js));
+    delete mod.places.a.link;
+    mod.places.n={name:'新地点',lat:48.862,lng:2.338,kind:'sight'};mod.days[0].stops.splice(2,0,{place:'n',time:'14:00',leg:''});
+    mod.days[1].stops[1].time='12:30';
+    mod.days[2].stops=mod.days[2].stops.filter(x=>x.place!=='c');
+    mod.days.push({date:'',title:'加的一天',stops:[{place:'h',time:'',leg:''},{place:'a',time:'',leg:''},{place:'h',time:'',leg:''}]});
+    {const D=I.updDiff(t,W.normalize(JSON.parse(JSON.stringify(mod))).t);
+      eq(D.days.map(x=>x.i),[0,1,2,3],'改了的 4 天都列出来');
+      const has=(x,k,re)=>x.L.some(l=>l.k===k&&re.test(l.t));
+      ok(has(D.days[0],'add',/14:00 新地点/)&&has(D.days[1],'tm',/B：11:00 → 12:30/)&&has(D.days[2],'del',/^C$/)&&D.days[3].isNew,'逐站写出加了、删了、时间从几点改到几点、新的一天',JSON.stringify(D.days));
+      eq(D.days[1].L.length,1,'酒店出现两次也按顺序配对，不会多报');}
+    await W.importText(JSON.stringify(mod),'paste');
+    ok(I.updEl&&I.updEl.querySelectorAll('.upd-r').length===4,'导入带 tripId 的回复：不新建行程，列出要更新的天');
+    {const d=I.updEl.querySelector('.upd-d');ok(d&&!d.hidden&&/新地点/.test(d.textContent),'改动不多时直接展开每一条');
+      const m=I.updEl.querySelector('[data-u-more="0"]');m.click();ok(I.updEl.querySelector('.upd-d').hidden,'点箭头收起');I.updEl.querySelector('[data-u-more="0"]').click();}
+    eq(I.store.trips.length,1,'还没有新建行程');
+    I.updEl.querySelector('[data-u="1"]').click();eq(I.updEl.querySelector('[data-u="1"]').getAttribute('aria-checked'),'false','点一天就不要这一天的修改');
+    ok(/3/.test(I.updEl.querySelector('[data-u-go]').textContent),'按钮写出更新几天',I.updEl.querySelector('[data-u-go]').textContent);
+    I.updEl.querySelector('[data-u-go]').click();
+    ok(W.document.body.classList.contains('in-app')&&I.T.days.length===4,'更新后打开这个行程，多了一天');
+    ok(I.T.days[0].stops.some(x=>(I.T.places[x.place]||{}).name==='新地点'),'接受的那天加上了新地点');
+    eq(I.T.days[1].stops[1].time,'11:00','没接受的那天保持原样');
+    ok(!I.T.days[2].stops.some(x=>x.place==='c'),'接受的那天删掉了 C');
+    eq(I.T.places.a.link,'https://a.example','AI 没写回的官网保留');
+    eq(I.store.trips.length,1,'没有多出一个行程');
+    W.undo();eq([I.T.days.length,I.T.days[0].stops.length],[3,3],'一步撤销回到更新前');
+    /* no tripId: the same title still finds it; the other button saves a copy */
+    W.showHome();const mod2=JSON.parse(JSON.stringify(mod));delete mod2.tripId;
+    await W.importText(JSON.stringify(mod2),'paste');ok(I.updEl,'没有 tripId 时按同名行程找');
+    I.updEl.querySelector('[data-u-new]').click();eq(I.store.trips.length,2,'「另存为新行程」新建一个');
+    W.showHome();await W.importText(JSON.stringify(js),'paste');ok(!I.updEl&&I.T&&I.T.days.length===3,'和原来一样：不弹对比，直接打开');
+    /* the AI renamed a place a little and nudged its pin, under a new id: still the same place */
+    {const m3=JSON.parse(JSON.stringify(js));m3.places.l2={...m3.places.a,name:'A 博物馆',lat:48.8603,lng:2.3402};delete m3.places.a;
+      m3.days.forEach(d=>d.stops.forEach(x=>{if(x.place==='a')x.place='l2';}));m3.days[0].stops[1].time='10:30';
+      const nw=W.normalize(m3).t,D=I.updDiff(t,nw),L=D.days[0]?D.days[0].L:[];
+      ok(L.some(l=>l.k==='ren'&&/A → A 博物馆/.test(l.t))&&L.some(l=>l.k==='tm'&&/10:00 → 10:30/.test(l.t))&&!L.some(l=>l.k==='add'||l.k==='del'),'名字稍有不同、坐标差几十米：认作同一个地点，写出改名和时间',JSON.stringify(L));
+      const out=I.updApply(t,nw,new Set([0]),false);eq([out.days[0].stops[1].place,out.places.a.name,out.places.a.link],['a','A 博物馆','https://a.example'],'更新后沿用原来的地点 id 和官网');}
+    ok(I.updSim({name:'Musée du Louvre'},{name:'louvre'})&&I.updSim({name:'卢浮宫'},{name:'x',nameZh:'卢浮宫博物馆'})&&!I.updSim({name:'A'},{name:'B'}),'名字比较：忽略大小写和重音，一个包含另一个就算相近');
+    ok(!I.updSame({name:'星巴克',lat:48.86,lng:2.34,kind:'food'},{name:'星巴克',lat:48.9,lng:2.4,kind:'food'},false),'同名但相距很远（连锁店）不算同一个');
+    /* ids that collide: a different place under an old id gets an id of its own */
+    {const nw=W.normalize({title:'x',places:{a:{name:'别处',lat:40,lng:3,kind:'sight'},h:{name:'酒店',lat:48.87,lng:2.33,kind:'hotel'}},days:[{stops:[{place:'h'},{place:'a'},{place:'h'}]}]}).t;
+      const out=I.updApply(t,nw,new Set([0]),false);const id=out.days[0].stops[1].place;
+      ok(id!=='a'&&out.places[id].name==='别处'&&out.places.a.name==='A','同一个 id 是另一个地点时另起 id，不改原来的地点',id);}
+    W.showHome();I.T=keep;I.store=keepStore;}
+
+  group('行程太多时存进 IndexedDB');
+  {const keep=I.T,keepStore=I.store,LS=W.localStorage,K='itinmap.test',RK=K+'.rev',keepRaw=LS.getItem(K),keepRev=LS.getItem(RK),keepMax=I.LS_MAX;
+    const mk=(id,up,title)=>({id,updated:up,trip:{...trip({h:P('H',1,1)},[{date:'',title:'',stops:[{place:'h',time:'',leg:''}]}]),title}});
+    try{
+      I.store={trips:[mk('a',1,'A'),mk('b',1,'B')]};W.saveStore();eq(I.storeMode,'ls','放得下时仍在 localStorage');
+      I.LS_MAX=200;W.saveStore();await I.storeIdle();
+      eq(I.storeMode,'idb','超过上限：改存 IndexedDB');eq(LS.getItem(K),'{"idb":1}','localStorage 只留一个标记');
+      const v=await I.IDB.get(I.TKEY);eq(v&&v.store.trips.map(e=>e.trip.title),['A','B'],'行程都在 IndexedDB 里');eq(LS.getItem(RK),v.rev,'版本号仍写在 localStorage，别的窗口能收到');
+      ok(!I.saveIssue,'没有保存失败的提醒');
+      I.store={trips:[]};W.loadStore();eq(I.store.trips.length,0,'打开时先是空的');await I.storeReady;
+      eq(I.store.trips.map(e=>e.trip.title),['A','B'],'从 IndexedDB 读回全部行程');
+      W.openTrip('b');W.commit(()=>{I.T.title='B 改了';});await I.storeIdle();
+      eq((await I.IDB.get(I.TKEY)).store.trips.map(e=>e.trip.title),['A','B 改了'],'修改存进 IndexedDB');
+      {const v2=await I.IDB.get(I.TKEY);v2.store.trips[1].trip.title='B 在另一个窗口改了';v2.store.trips[1].updated=Date.now()-1;v2.rev='w1';
+        await I.IDB.set(I.TKEY,v2);LS.setItem(RK,'w1');W.syncStore();await I.storeIdle();
+        eq(I.T.title,'B 在另一个窗口改了','另一个窗口存进 IndexedDB 的修改也会同步过来');}
+      {const v3=await I.IDB.get(I.TKEY);v3.store.trips[0].trip.title='A 在另一个窗口改了';v3.store.trips[0].updated=Date.now()+20;v3.rev='w2';await I.IDB.set(I.TKEY,v3);
+        W.commit(()=>{I.T.title='B 这里又改了';});await I.storeIdle();
+        eq((await I.IDB.get(I.TKEY)).store.trips.map(e=>e.trip.title),['A 在另一个窗口改了','B 这里又改了'],'没收到通知时保存也不会盖掉另一个窗口的修改');}
+      W.showHome();
+      I.LS_MAX=keepMax;W.saveStore();await I.storeIdle();
+      eq(I.storeMode,'ls','行程变小后搬回 localStorage');ok(Array.isArray(JSON.parse(LS.getItem(K)).trips),'localStorage 里又是完整的行程');
+      eq(await I.IDB.get(I.TKEY),undefined,'IndexedDB 里的那份删掉');
+    }finally{I.LS_MAX=keepMax;await I.storeIdle();try{await I.IDB.del(I.TKEY);}catch(e){}
+      if(keepRaw==null)LS.removeItem(K);else LS.setItem(K,keepRaw);if(keepRev==null)LS.removeItem(RK);else LS.setItem(RK,keepRev);W.loadStore();
+      I.T=keep;I.store=keepStore;}}
 
   group('扫码传到另一台设备');
   {const keep=I.T,keepStore=I.store;
@@ -1634,6 +1778,13 @@ async function run(W){
     eq(W.vecTilesOf({s:48.855,n:48.855,w:2.345,e:2.345},14,14).length,1,'一个点在 14 级是一块瓦片');eq(W.vecTilesOf({s:48.855,n:48.855,w:2.345,e:2.345},5,14).length,10,'5 到 14 级各一块');
     const t={days:[{stops:[{place:'a'},{place:'b'}]},{stops:[{place:'c'}]},{stops:[{place:'a'}]}],places:{a:{lat:48.86,lng:2.34},b:{lat:48.87,lng:2.36},c:{lat:51.5,lng:-.12}}};
     const ar=W.vecAreas(t);eq(ar.map(a=>a.days),[[0,2],[1]],'按城市分区，记下哪几天在这里');
+    {const T0=I.T,kf=W.fetch,calls=[],st=W.walkStore(),k0=Object.keys(st);
+      I.T={days:[{date:'',stops:[{place:'h',time:'',leg:'',mode:'walk'},{place:'m',time:'',leg:'',mode:'car'},{place:'z',time:'',leg:''}]}],places:{h:{name:'H',lat:48.80,lng:2.30,kind:'hotel'},m:{name:'M',lat:48.808,lng:2.305,kind:'sight'},z:{name:'Z',lat:48.85,lng:2.40,kind:'sight'}}};
+      try{const legs=W.vecLegs([0]);eq(legs.map(x=>x[2]),['foot','car'],'下载离线地图时把这几天的步行和驾车路线也列进来');
+        W.fetch=async u=>{calls.push(String(u));return {ok:true,status:200,json:async()=>({code:'Ok',routes:[{distance:900,geometry:{coordinates:[[2.30,48.80],[2.302,48.804],[2.305,48.808]]}}]})};};
+        const wf=I.walkFail;I.walkFail=0;let n=0;await W.vecRoutes(legs,()=>n++);I.walkFail=wf;eq(n,2,'每查完一段报一次进度');ok(calls.some(u=>/routed-foot\/route\/v1\/driving\/2\.300000,48\.800000;2\.305000,48\.808000/.test(u))&&calls.some(u=>/routed-car\/route\/v1\/driving\/2\.305000,48\.808000;2\.400000/.test(u)),'向路由要这些路线',calls.join(' '));
+        eq(W.vecLegs([0]).length,0,'查好存下的不再列');}
+      finally{W.fetch=kf;I.T=T0;Object.keys(st).forEach(x=>{if(!k0.includes(x))delete st[x];});}}
     ok(ar[0].s<48.86&&ar[0].n>48.87&&ar[0].w<2.34&&ar[0].e>2.36,'区域把地点都包在里面，四周留出余地');
     {const a=ar[0],z14=ts=>ts.filter(x=>x[0]===14).length;ok(a.pts&&a.pts.length>=3,'记下地点和路上的点');
       ok(z14(W.vecTilesOf(a))<z14(W.vecTilesOf({s:a.s,n:a.n,w:a.w,e:a.e})),'街道级图块只取地点附近和路上，比整片少',z14(W.vecTilesOf(a))+' / '+z14(W.vecTilesOf({s:a.s,n:a.n,w:a.w,e:a.e})));
@@ -1686,6 +1837,39 @@ async function run(W){
         ok(I.legRoute(p,q,info).real,'地图上直接用存下的线路');}
       finally{W.fetch=kf;const st=W.walkStore();Object.keys(st).forEach(x=>{if(!k.includes(x))delete st[x];});}}
     finally{if(o==null)W.localStorage.removeItem(I.LAB_PT);else W.localStorage.setItem(I.LAB_PT,o);}}
+  group('多段换乘的一段按写下的车次画线');
+  {const enc=pts=>{let o='',pa=0,pb=0;const e=v=>{v=v<0?~(v<<1):v<<1;let r='';while(v>=32){r+=String.fromCharCode((32|(v&31))+63);v>>=5;}return r+String.fromCharCode(v+63);};
+      pts.forEach(([a,b])=>{const A=Math.round(a*1e6),B=Math.round(b*1e6);o+=e(A-pa)+e(B-pb);pa=A;pb=B;});return o;};
+    const ride=(mode,n,fr,to,a,b)=>({mode,routeShortName:n,from:{name:fr},to:{name:to},startTime:'2027-05-25T05:00:00Z',endTime:'2027-05-25T06:00:00Z',legGeometry:{points:enc([a,b]),precision:6}});
+    const BS=[47.547,7.589],LU=[47.0502,8.3102],VI=[47.0094,8.4824],AG=[47.0494,8.5476],RK=[47.0563,8.4853],p={lat:47.5585,lng:7.597},q={lat:RK[0],lng:RK[1]};
+    const fast={duration:9000,legs:[ride('REGIONAL_RAIL','IR26','Basel SBB','Arth-Goldau',BS,AG),ride('FUNICULAR','R81','Arth-Goldau RB','Rigi Kulm',AG,RK)]};
+    const slow={duration:12600,legs:[ride('TRAM','2','Basel, Wettsteinplatz','Basel, Bahnhof SBB',[47.56,7.594],BS),ride('REGIONAL_RAIL','IR27','Basel SBB','Luzern',BS,LU),ride('FERRY','3600','Luzern Bahnhofquai','Vitznau',LU,VI),ride('FUNICULAR','R82','Vitznau','Rigi Kulm',VI,RK)]};
+    const leg='07:27–07:45 B603 公交到 Schifflände；07:53–08:00 8 路电车到 Basel SBB；08:04–09:05 IR26 Basel SBB→Luzern；09:12–10:09 BAT3600 游船 Luzern→Vitznau；10:15–10:47 CC82 登山齿轨火车 Vitznau→Rigi Kulm';
+    const info={dk:68,long:false,items:leg.split('；').map((text,i)=>({text,mode:['bus','tram','train','boat','train'][i]}))};
+    const S=I.ptxOf(info);ok(S&&S.R.length===5,'认出五段车',JSON.stringify(S));
+    eq(S.names,['Schifflände','Basel SBB','Luzern','Vitznau','Rigi Kulm'],'认出写下的车站');
+    eq(S.hs,['b603','8','ir26','bat3600','cc82'],'认出全部车次，不只前三个');eq(S.at,447,'按这一段自己的出发时间查（07:27）');
+    eq([I.ptxSame('Basel SBB','Basel, Bahnhof SBB'),I.ptxSame('Luzern','Luzern Bahnhofquai'),I.ptxSame('Basel SBB','Arth-Goldau'),I.ptxSame('Zürich HB','Zurich HB')],[true,true,false,true],'车站名宽松比对');
+    eq(I.ptxOf({dk:2,long:false,items:[{text:'',mode:'subway'}]}),null,'没写车次车站的一段不算');
+    {const c=I.ptxPick({itineraries:[fast,slow]},S);ok(c&&c.some(x=>x[0]===VI[0]&&x[1]===VI[1]),'挑经过 Luzern、Vitznau 的方案，不挑更快的 Arth-Goldau',JSON.stringify(c));}
+    eq(I.ptxPick({itineraries:[fast]},S),null,'只查到别的走法就不画它');
+    {const r={mode:'boat',hs:['bat3600'],fr:'Luzern',to:'Vitznau'},viaB={duration:3660,legs:[ride('REGIONAL_RAIL','IR32','Luzern','Küssnacht am Rigi',LU,[47.08,8.44]),ride('BUS','508','Küssnacht','Vitznau, Station',[47.08,8.44],VI)]};
+      const c=I.ptxOne({itineraries:[viaB,{duration:3660,legs:[ride('FERRY','3600','Luzern Bahnhofquai','Vitznau',LU,VI)]}]},r);ok(c&&c.length===2&&c[0][0]===LU[0],'单段：挑写下的游船，不挑火车换公交',JSON.stringify(c));
+      eq(I.ptxOne({itineraries:[viaB]},r),null,'单段没有对得上的就画直线');}
+    {const info2={...info,items:info.items.map(x=>({...x,text:x.text.replace(/\d\d:\d\d/g,m=>m==='07:27'?'07:57':m)}))};eq(I.ptxPf(info2),I.ptxPf(info),'只改时间，存下的线路照用');}
+    const o=W.localStorage.getItem(I.LAB_PT),kf=W.fetch,k0=Object.keys(W.walkStore());
+    try{W.localStorage.setItem(I.LAB_PT,'0');ok(!I.legRoute(p,q,info).walk,'实验室没打开、没存过：保持弧线');
+      const xp=I.ptxPf(info);I.walkPut(I.walkK(p,q,xp),{c:[BS,LU,VI]});{const r=I.legRoute(p,q,info);ok(r.real&&r.w.length===5,'查实际线路存下的线路不看实验室开关，直接画',JSON.stringify(r));}
+      delete W.walkStore()[I.walkK(p,q,xp)];
+      W.localStorage.setItem(I.LAB_PT,'1');eq(I.legRoute(p,q,info).pf,xp,'打开实验室：按写下的车次去查');
+      {const bi={dk:60,long:false,items:[{text:'Bus 1 A→B',mode:'bus'},{text:'IC 5 B→C',mode:'train'}]};ok(/^pt-x/.test(I.legRoute(p,{lat:47.1,lng:8.2},bi).pf),'几段车的一段不交给公路路线');}
+      const calls=[];W.fetch=async u=>{u=String(u);calls.push(u);
+        const js=/geocode/.test(u)?(/Luzern/.test(u)?[{name:'Luzern',lat:LU[0],lon:LU[1]}]:/Vitznau/.test(u)?[{name:'Vitznau',lat:VI[0],lon:VI[1]}]:/Basel/.test(u)?[{name:'Basel SBB',lat:BS[0],lon:BS[1]}]:/Schiffl/.test(u)?[{name:'Basel, Schifflände',lat:47.5592,lon:7.5872}]:[{name:'Rigi Kulm',lat:RK[0],lon:RK[1]}])
+          :calls.length===1?{itineraries:[fast]}:/fromPlace=47\.050200/.test(u)?{itineraries:[{duration:3600,legs:[ride('FERRY','3600','Luzern Bahnhofquai','Vitznau',LU,VI)]}]}:{itineraries:[]};
+        return {ok:true,status:200,json:async()=>js};};
+      const c=await I.ptxRun(p,q,S);ok(c&&[BS,LU,VI].every(z=>c.some(x=>x[0]===z[0]&&x[1]===z[1])),'整段查不到就一段一段查，经过写下的每个车站',JSON.stringify(c));
+      ok(calls.some(u=>/geocode\?text=Luzern&type=STOP/.test(u))&&/time=\d{4}-\d\d-\d\dT0[56]%3A27%3A00Z/.test(calls[0]),'按 07:27 查，车站用 Transitous 的站名搜索',calls.slice(0,3).join(' | '));}
+    finally{W.fetch=kf;const st=W.walkStore();Object.keys(st).forEach(x=>{if(!k0.includes(x))delete st[x];});if(o==null)W.localStorage.removeItem(I.LAB_PT);else W.localStorage.setItem(I.LAB_PT,o);}}
   group('设计规范：机器能查的部分');
   {const keep=I.T,app=doc.querySelector('#app'),hid=app.hidden;
     const sm=I.SAMPLES[0];I.T=W.normalize(JSON.parse(doc.querySelector(sm.zh).textContent)).t;app.hidden=false;W.derive();W.renderAll();

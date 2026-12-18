@@ -84,7 +84,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 /* ---------- home ---------- */
 .home{min-height:100vh;min-height:100dvh;padding:max(20px,var(--sat)) max(16px,env(safe-area-inset-right)) max(28px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
 .h-wrap{max-width:1080px;margin:0 auto}
-.brandrow{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:4px 0 22px}
+.brandrow{align-items:center;justify-content:space-between;gap:12px;margin:4px 0 22px}
 .brand{display:flex;align-items:center;gap:10px;font-family:var(--font-sign);font-weight:700;font-size:var(--fs-xl);letter-spacing:.06em}
 .brand svg{width:30px;height:30px;flex:none}
 .h-grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:20px;align-items:start}
@@ -103,7 +103,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .mt-tiles img{position:absolute;max-width:none;display:block;user-select:none;-webkit-user-drag:none}
 .mthumb>svg{position:absolute!important;inset:0;width:100%!important;height:100%!important;aspect-ratio:auto!important;border:0!important;background:none!important}
 .trips.gal .trip:active,.sample:active{transform:scale(.98)}
-.p-import{max-width:760px;margin:0 auto}
+.p-import{margin:0 auto}
 .hnote{display:flex;align-items:center;gap:10px;margin:0 0 20px;padding:8px 8px 8px 14px;border-radius:var(--r-l);background:var(--warn-bg);color:var(--warn-ink);border:1px solid color-mix(in srgb,var(--warn) 45%,transparent);font-size:var(--fs-s);line-height:1.45}
 .hnote span{flex:1;min-width:0}
 .hnote .xbtn{color:inherit}
@@ -124,12 +124,12 @@ button,input,select,textarea{font:inherit;color:inherit}
 .c-meta>i{width:3px;height:3px;border-radius:50%;background:currentColor;opacity:.55}
 .c-edit{display:inline-flex;align-items:center;gap:3px;margin-left:auto;font-size:var(--fs-xs);opacity:.7}
 .c-edit .ico{width:11px;height:11px}
-.tdel{position:absolute;top:8px;right:8px;width:32px;height:32px;border-radius:var(--r-s);display:grid;place-items:center;padding:0;cursor:pointer;color:var(--muted);opacity:0;transition:opacity .15s}
+.tdel{position:absolute;top:8px;right:8px;width:32px;height:32px;display:grid;place-items:center;padding:0;cursor:pointer;color:var(--muted);opacity:0;transition:opacity .15s}
 .tdel .ico{width:16px;height:16px}
 .tdel:hover{color:var(--danger)}
 .trip:hover .tdel,.trip:focus-within .tdel{opacity:1}
 @media (hover:none){.tdel{opacity:1}}
-.trips.gal .empty{grid-column:1/-1;display:flex;align-items:center;gap:12px;padding:22px;border:1px dashed var(--line);border-radius:var(--r-xl);color:var(--muted)}
+.trips.gal .empty{grid-column:1/-1;display:flex;align-items:center;gap:12px;border-radius:var(--r-xl);color:var(--muted)}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-xl);padding:22px;box-shadow:var(--shadow)}
 .h-import h1{font-size:var(--fs-xl);line-height:1.25;margin:6px 0 14px;text-wrap:balance}
 .steps{margin:0 0 16px;padding:0;list-style:none;display:grid;gap:10px;counter-reset:s}
@@ -178,7 +178,6 @@ h1.brand{margin:0;font-size:var(--fs-xl)}
 .info::after{content:attr(data-tip);position:absolute;z-index:30;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%);width:max-content;max-width:240px;padding:6px 10px;border-radius:var(--r-xs);background:var(--ink);color:var(--panel);font:400 var(--fs-xs)/1.45 var(--font-ui);text-align:left;opacity:0;pointer-events:none;transition:opacity .15s}
 .info:hover::after,.info:focus::after{opacity:1}
 .ver{text-align:center}
-.home{background:radial-gradient(900px 420px at 0% -8%,color-mix(in srgb,var(--accent) 11%,transparent),transparent 70%),var(--bg)}
 .brandrow{margin-bottom:34px}
 .hero{max-width:680px;margin:0 0 28px}
 .hero h2{margin:0 0 10px;font-size:var(--fs-xl);line-height:1.18;letter-spacing:-.005em;text-wrap:balance}
@@ -273,25 +272,24 @@ body.resizing,body.resizing *{cursor:col-resize!important;user-select:none!impor
 .chip .dot{width:9px;height:9px;border-radius:50%;background:var(--c,var(--muted))}
 .chip[aria-pressed="true"]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
 .scroll{overflow-y:auto;min-height:0;flex:1;padding-bottom:max(18px,env(safe-area-inset-bottom))}
-.day{padding:0 18px 8px max(18px,env(safe-area-inset-left));border-bottom:1px solid var(--line);background:var(--panel)}
-.day-h{position:sticky;top:0;z-index:3;background:inherit;padding:14px 0 6px}
+.day{padding:0 18px 8px max(18px,env(safe-area-inset-left));background:var(--panel)}
+.day-h{position:sticky;top:0;z-index:3;background:inherit}
 .day-h{display:flex;align-items:center;gap:10px}
 .day-h .hit{all:unset;display:flex;align-items:center;gap:10px;flex:1;min-width:0;cursor:pointer;border-radius:var(--r-s)}
-.badge{flex:none;width:46px;height:46px;border-radius:var(--r-s);background:var(--c);color:var(--on-c);display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:var(--font-sign);line-height:1}
+.badge{flex:none;background:var(--c);color:var(--on-c);display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:var(--font-sign);line-height:1}
 .badge b{font-size:var(--fs-m);font-weight:700}.badge small{font-size:var(--fs-xs);font-weight:600;opacity:.9;margin-top:2px}
-.day-t{min-width:0}.day-t h2{font-size:var(--fs-m);margin:0;line-height:1.3}
+.day-t{min-width:0}.day-t h2{margin:0;line-height:1.3}
 .day-t p{margin:0;color:var(--muted);font-family:var(--font-sign);font-size:var(--fs-m);letter-spacing:.01em}
-.notes{margin:10px 0 4px;font-size:var(--fs-s);color:var(--muted);white-space:pre-wrap}
 /* timeline: time column, a node on a rail, then the stop; between stops a transport row on the same rail */
-.notes{margin:10px 0 2px;padding:8px 11px;border-radius:var(--r-s);background:color-mix(in srgb,var(--c) 7%,transparent);color:var(--ink);font-size:var(--fs-s);line-height:1.55;white-space:pre-wrap}
-.day-t p{display:flex;flex-wrap:wrap;align-items:center;gap:0 9px}
+.notes{margin:10px 0 2px;background:color-mix(in srgb,var(--c) 7%,transparent);color:var(--ink);font-size:var(--fs-s);line-height:1.55;white-space:pre-wrap}
+.day-t p{display:flex;flex-wrap:wrap;align-items:center}
 .day-t p span+span::before{content:"";display:inline-block;width:1px;height:11px;background:var(--line);margin-right:9px;vertical-align:-1px}
 /* a separator never starts a wrapped line: each part carries its own bar, and the first 10px of the line are clipped away */
 .day-t p{gap:0;margin-left:-10px;clip-path:inset(0 0 0 10px)}
 .day-t p span{white-space:nowrap;margin-right:9px}
 .day-t p span::before{content:"";display:inline-block;width:1px;height:11px;background:var(--line);margin-right:9px;vertical-align:-1px}
 .stops{list-style:none;margin:12px 0 4px;padding:0;position:relative}
-.stops:empty{min-height:40px;border:1.5px dashed var(--line);border-radius:var(--r-s)}
+.stops:empty{border-radius:var(--r-s)}
 .stop{position:relative}
 .st-row,.st-leg{display:grid;grid-template-columns:44px 20px minmax(0,1fr) auto;column-gap:8px;align-items:center}
 .st-time{display:flex;flex-direction:column;align-items:flex-end;line-height:1.15;font-family:var(--font-sign);font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -300,7 +298,7 @@ body.resizing,body.resizing *{cursor:col-resize!important;user-select:none!impor
 .day-t h2 .auto{color:var(--muted);font-weight:600}
 .day-t h2.ed{cursor:text}
 .leg-list{display:flex;flex-direction:column;align-items:stretch;gap:3px;margin:4px 0 4px 10px;min-width:0}
-.leg-list .leg-chip{margin:0;border-radius:var(--r-s);display:grid;grid-template-columns:auto auto minmax(0,1fr);align-items:start;column-gap:7px;padding:5px 10px 5px 8px}
+.leg-list .leg-chip{margin:0;display:grid;grid-template-columns:auto auto minmax(0,1fr);align-items:start;column-gap:7px;padding:5px 10px 5px 8px}
 .leg-list .leg-chip .ico{margin-top:1px}
 .leg-list .leg-chip>.ico+span{grid-column:2/-1}
 .side{container-type:inline-size}
@@ -308,8 +306,7 @@ body.resizing,body.resizing *{cursor:col-resize!important;user-select:none!impor
   .leg-list .leg-chip{grid-template-columns:auto minmax(0,1fr);row-gap:1px}
   .leg-list .leg-chip>b,.leg-list .leg-chip>span{grid-column:2}
 }
-.st-leg>.leg-go{align-self:center;display:grid;place-items:center;width:32px;height:32px;border-radius:var(--r-s);color:var(--muted)}
-.st-leg>.leg-go:hover{background:color-mix(in srgb,var(--ink) 7%,transparent);color:var(--ink)}
+.st-leg>.leg-go{align-self:center;display:grid;place-items:center}
 .st-leg>.leg-go .ico{width:17px;height:17px}
 .leg-dist{font-style:normal;color:var(--muted);font-size:var(--fs-xs);padding-left:4px;font-variant-numeric:tabular-nums}
 .leg-chip b{font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -328,10 +325,10 @@ body.resizing,body.resizing *{cursor:col-resize!important;user-select:none!impor
 .st-node i.transport{background:var(--panel);border:3px solid var(--c)}
 .st-node i.hotel{border-radius:4px;background:var(--panel);border:2.5px solid var(--c)}
 .st-node i.approx{background:var(--panel);border:2px dashed var(--c)}
-.place{all:unset;box-sizing:border-box;display:flex;flex-direction:column;gap:1px;min-width:0;padding:7px 10px;margin:1px 0;border-radius:var(--r-m);cursor:pointer}
+.place{all:unset;box-sizing:border-box;display:flex;flex-direction:column;gap:1px;min-width:0;padding:7px 10px;margin:1px 0;cursor:pointer}
 .place:hover{background:color-mix(in srgb,var(--c) 9%,transparent)}
 .place:focus-visible{outline:2px solid var(--accent)}
-.st-name{display:flex;align-items:center;gap:6px;min-width:0;font-weight:600;font-size:var(--fs-s);line-height:1.35}
+.st-name{display:flex;align-items:center;gap:6px;min-width:0;font-weight:600;line-height:1.35}
 .st-name>span:first-child{overflow-wrap:anywhere}
 .st-sub{color:var(--muted);font-size:var(--fs-xs);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .st-sub.has-note{color:var(--ink);white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
@@ -343,7 +340,6 @@ body.resizing,body.resizing *{cursor:col-resize!important;user-select:none!impor
 .v-h .tag{white-space:nowrap;flex:none}
 .v-more{display:flex;gap:6px;margin-top:6px}
 .v-more .qi{font-size:var(--fs-s);padding:5px 8px;border-radius:var(--r-xs);background:var(--panel);min-width:0}
-.v-ref{flex:1}
 .v-cost{display:flex;align-items:center;gap:4px;flex:none}
 .v-cost .qi{width:76px;text-align:right}
 .v-cost select{font-size:var(--fs-xs);padding:4px 4px;border-radius:var(--r-xs);border:1px solid var(--line);background:var(--panel);color:var(--ink)}
@@ -353,7 +349,7 @@ body.resizing,body.resizing *{cursor:col-resize!important;user-select:none!impor
 .v-t input[type=text]:focus{background:var(--field);outline:1px solid var(--accent)}
 .v-t input[type=text]::placeholder{color:var(--muted);opacity:.6}
 .v-move{margin-left:auto;max-width:44%;font-size:var(--fs-xs);padding:4px 6px;border-radius:var(--r-xs);border:1px solid var(--line);background:var(--panel);color:var(--muted)}
-.visit textarea.v-note{display:block;width:100%;font-size:var(--fs-s);padding:6px 8px;border-radius:var(--r-xs);background:var(--panel)}
+.visit textarea.v-note{display:block;width:100%;border-radius:var(--r-xs)}
 .gm{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:var(--r-s);overflow:hidden}
 .gm-l{padding:0 8px 0 10px;font-size:var(--fs-s);color:var(--muted)}
 .gm a{padding:8px 10px;font-size:var(--fs-s);color:var(--ink);text-decoration:none;border-left:1px solid var(--line)}
@@ -368,18 +364,17 @@ body.resizing,body.resizing *{cursor:col-resize!important;user-select:none!impor
 .leg-chip span+em,.leg-chip b+em{padding-left:7px;border-left:1px solid var(--line)}
 .st-leg.long .leg-chip{color:var(--ink);background:color-mix(in srgb,var(--c) 11%,transparent)}
 @media (max-width:820px){.place{padding:9px 10px}.st-name{font-size:var(--fs-m)}}
-.warnbox{margin:12px 18px 0 max(18px,env(safe-area-inset-left));padding:10px 12px;border-radius:var(--r-m);background:var(--warn-bg);border:1px solid color-mix(in srgb,var(--warn) 55%,transparent);color:var(--warn-ink);font-size:var(--fs-s)}
+.warnbox{margin:12px 18px 0 max(18px,env(safe-area-inset-left));background:var(--warn-bg);color:var(--warn-ink);font-size:var(--fs-s)}
 .warnbox b{font-size:var(--fs-s)}
 .warnbox summary{cursor:pointer;list-style:none}
 .warnbox summary::-webkit-details-marker{display:none}
-.warnbox summary::after{content:" ▾";font-size:var(--fs-xs)}
-.warnbox:not([open]) summary::after{content:" ▸"}
+.warnbox summary::after{font-size:var(--fs-xs)}
 .iss{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}
 .iss li{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;padding-top:6px;border-top:1px solid color-mix(in srgb,var(--warn) 30%,transparent)}
 .iss li>span:first-child{flex:1 1 220px}
 .iss-act{display:flex;gap:6px}
-.warnbox .row{margin-top:6px;gap:6px}
-.warnbox button{appearance:none;border:1px solid color-mix(in srgb,var(--warn) 65%,transparent);background:transparent;color:inherit;border-radius:var(--r-xs);padding:2px 8px;cursor:pointer;font-size:var(--fs-s);font-weight:600}
+.warnbox .row{gap:6px}
+.warnbox button{appearance:none;background:transparent;cursor:pointer;font-weight:600}
 .sect{padding:14px 18px 10px max(18px,env(safe-area-inset-left));border-bottom:1px solid var(--line)}
 .sect h2{font-size:var(--fs-m);margin:0 0 6px}
 .bk{all:unset;box-sizing:border-box;display:grid;grid-template-columns:auto 1fr;gap:0 10px;padding:8px 6px;border-radius:var(--r-xs);cursor:pointer;width:100%}
@@ -387,7 +382,7 @@ body.resizing,body.resizing *{cursor:col-resize!important;user-select:none!impor
 .bk .ring{grid-row:span 2;width:22px;height:22px;border-radius:50%;border:2px dashed var(--backup);color:var(--backup);font:700 var(--fs-xs)/18px var(--font-ui);text-align:center;margin-top:2px}
 .bk .ring.free{border-style:solid;border-color:var(--free);color:var(--free)}
 .bk b{font-weight:600}.bk span{color:var(--muted);font-size:var(--fs-xs)}
-.adds{padding:14px 18px 6px max(18px,env(safe-area-inset-left));display:flex;flex-wrap:wrap;gap:8px}
+.adds{padding:14px 18px 6px max(18px,env(safe-area-inset-left));display:flex;flex-wrap:wrap}
 
 /* inline editing: fields look like text until hovered or focused */
 .qi{display:block;width:calc(100% + 14px);margin:0 -7px;padding:3px 6px;border:1px solid transparent;border-radius:var(--r-xs);background:transparent;color:var(--ink);font:inherit;min-width:0}
@@ -440,14 +435,13 @@ textarea.qi,textarea.fi{resize:none;overflow:hidden;line-height:1.5}
 .note.warn{background:var(--warn-bg);color:var(--warn-ink);border:1px solid color-mix(in srgb,var(--warn) 55%,transparent)}
 .d-links{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px;align-items:center}
 .d-links select{width:auto;max-width:100%}
-.d-del{margin-top:10px;align-self:flex-start}
 /* map */
 .mapwrap{position:relative;min-width:0;min-height:0;overflow:hidden;background:var(--bg)}
 #map{position:absolute;inset:0;background:var(--bg)}
 .leaflet-container{font-family:var(--font-ui);background:var(--bg)}
 .leaflet-tile-pane{filter:var(--tiles)}
 .leaflet-gl-layer{position:absolute;left:0;top:0}.leaflet-gl-layer .maplibregl-canvas{position:absolute;left:0;top:0}.leaflet-gl-layer.maplibregl-map{overflow:hidden}
-.leaflet-control-attribution{background:color-mix(in srgb,var(--panel) 85%,transparent)!important;color:var(--muted)!important;font-size:var(--fs-xs)}
+.leaflet-control-attribution{background:color-mix(in srgb,var(--panel) 85%,transparent)!important;color:var(--muted)!important}
 .leaflet-control-attribution a{color:var(--accent)!important}
 .leaflet-tooltip{background:var(--ink);color:var(--panel);border:0;border-radius:4px;padding:3px 8px;font-size:var(--fs-xs);box-shadow:none}
 .leaflet-tooltip-top:before{border-top-color:var(--ink)}
@@ -467,7 +461,7 @@ textarea.qi,textarea.fi{resize:none;overflow:hidden;line-height:1.5}
 .mk.backup{background:var(--panel);color:var(--backup);border:2px dashed var(--backup);font:700 var(--fs-xs)/1 var(--font-ui)}
 .mk.free{--c:var(--free)}
 .mk.warn{box-shadow:0 0 0 3px var(--warn),0 0 0 6px color-mix(in srgb,var(--warn) 35%,transparent)}
-.mk.sel{transform:scale(1.35);box-shadow:0 0 0 3px var(--accent),0 2px 8px rgba(0,0,0,.35);cursor:grab}
+.mk.sel{cursor:grab}
 .mk.sel.warn{box-shadow:0 0 0 3px var(--warn),0 0 0 6px var(--accent)}
 .mk.dim{opacity:.22}
 :root[data-theme="dark"] .mk:not(.approx):not(.transport):not(.hotel):not(.backup){color:#0E1620}
@@ -475,7 +469,7 @@ textarea.qi,textarea.fi{resize:none;overflow:hidden;line-height:1.5}
 /* map controls */
 .glass{background:color-mix(in srgb,var(--panel) 90%,transparent);backdrop-filter:blur(12px) saturate(1.3);-webkit-backdrop-filter:blur(12px) saturate(1.3);border:1px solid var(--line);box-shadow:var(--shadow)}
 .ctl{position:absolute;z-index:1000;top:max(12px,var(--sat));right:max(12px,env(safe-area-inset-right));display:flex;flex-direction:column;gap:8px}
-.cg{display:flex;flex-direction:column;border-radius:var(--r-m);overflow:hidden}
+.cg{display:flex;flex-direction:column;overflow:hidden}
 .cg button{width:38px;height:38px;border:0;background:transparent;color:var(--ink);font:500 var(--fs-l)/1 var(--font-ui);cursor:pointer;display:grid;place-items:center;padding:0}
 .cg button+button{border-top:1px solid var(--line)}
 .cg button:hover{background:color-mix(in srgb,var(--ink) 7%,transparent)}
@@ -495,7 +489,7 @@ textarea.qi,textarea.fi{resize:none;overflow:hidden;line-height:1.5}
 .laymenu button[aria-pressed="true"]{color:var(--accent);font-weight:600}
 .laymenu button[aria-pressed="true"] i{border-color:var(--accent)}
 .sat .leaflet-tile-pane{filter:none}
-.legend{position:absolute;z-index:1000;left:max(12px,env(safe-area-inset-left));bottom:max(24px,env(safe-area-inset-bottom));border-radius:var(--r-m);padding:8px 32px 8px 12px;font-size:var(--fs-xs);color:var(--muted);display:none;flex-wrap:wrap;gap:6px 14px;max-width:min(560px,calc(100% - 24px - 140px))}
+.legend{position:absolute;z-index:1000;left:max(12px,env(safe-area-inset-left));padding:8px 32px 8px 12px;font-size:var(--fs-xs);color:var(--muted);display:none;flex-wrap:wrap;gap:6px 14px;max-width:min(560px,calc(100% - 24px - 140px))}
 .legend.show{display:flex}
 .lg-attr{flex-basis:100%;font-size:var(--fs-xs);opacity:.8}
 .lg-attr a{color:inherit}
@@ -514,9 +508,9 @@ textarea.qi,textarea.fi{resize:none;overflow:hidden;line-height:1.5}
 .lg.w{background:var(--panel);box-shadow:0 0 0 3px var(--warn)}
 .lg.r{width:18px;height:0;border-radius:0;border-top:2px dashed var(--muted)}
 .drag-hint,.pick-hint{position:absolute;z-index:1000;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--panel);font-size:var(--fs-xs);padding:6px 12px;border-radius:var(--r-pill);white-space:nowrap;box-shadow:var(--shadow)}
-.drag-hint{bottom:max(24px,env(safe-area-inset-bottom));pointer-events:none}
-.pick-hint{top:calc(max(12px,var(--sat)) + 54px);display:flex;align-items:center;gap:10px}
-.link-hint select{appearance:none;border:0;border-radius:var(--r-pill);padding:3px 10px;font:600 var(--fs-xs)/1.3 var(--font-ui);background:color-mix(in srgb,var(--panel) 18%,transparent);color:var(--panel);max-width:150px}
+.drag-hint{pointer-events:none}
+.pick-hint{top:calc(max(12px,var(--sat)) + 54px);display:flex;align-items:center}
+.link-hint select{appearance:none;border:0;border-radius:var(--r-pill);font:600 var(--fs-xs)/1.3 var(--font-ui);max-width:150px}
 .link-hint select option{color:var(--ink);background:var(--panel)}
 #map.linking .leaflet-marker-icon{cursor:copy}
 .pick-hint button{all:unset;cursor:pointer;font-weight:700;color:var(--accent);filter:brightness(1.4)}
@@ -537,10 +531,10 @@ textarea.qi,textarea.fi{resize:none;overflow:hidden;line-height:1.5}
 @keyframes pulse{from{transform:scale(.45);opacity:.9}to{transform:scale(1.3);opacity:0}}
 /* search over the map */
 .msearch{position:absolute;z-index:1002;top:max(12px,var(--sat));left:calc(max(12px,env(safe-area-inset-left)) + 52px);width:min(400px,calc(100% - 136px))}
-.homefab{appearance:none;position:absolute;z-index:1002;top:max(12px,var(--sat));left:max(12px,env(safe-area-inset-left));width:44px;height:44px;padding:0;border-radius:var(--r-l);display:grid;place-items:center;color:var(--ink);cursor:pointer}
+.homefab{appearance:none;position:absolute;z-index:1002;top:max(12px,var(--sat));left:max(12px,env(safe-area-inset-left));width:44px;height:44px;padding:0;display:grid;place-items:center;color:var(--ink);cursor:pointer}
 .homefab .ico{width:20px;height:20px}
 .homefab:hover{color:var(--accent);border-color:var(--accent)}
-.ms-box{display:flex;align-items:center;gap:8px;border-radius:var(--r-l);padding:0 6px 0 12px;height:44px}
+.ms-box{display:flex;align-items:center;gap:8px;padding:0 6px 0 12px;height:44px}
 .ms-box .ico{color:var(--muted)}
 .ms-box input{flex:1;min-width:0;height:100%;border:0;background:transparent;color:var(--ink);font-size:var(--fs-s);outline:none}
 .ms-box input::-webkit-search-cancel-button{display:none}
@@ -555,9 +549,9 @@ textarea.qi,textarea.fi{resize:none;overflow:hidden;line-height:1.5}
 .ms-item .km{color:var(--muted);font-size:var(--fs-xs);font-variant-numeric:tabular-nums;white-space:nowrap}
 .ms-item small{grid-column:2/-1;color:var(--muted);font-size:var(--fs-xs);overflow-wrap:anywhere}
 .ms-msg{padding:8px 10px;color:var(--muted);font-size:var(--fs-s)}
-.ms-foot{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:8px 10px 4px;border-top:1px solid var(--line);margin-top:4px}
+.ms-foot{display:flex;flex-wrap:wrap;align-items:center;border-top:1px solid var(--line);margin-top:4px}
 .ms-foot .sp{flex:1}
-.ms-card{padding:6px 6px 2px;display:flex;flex-direction:column;gap:9px}
+.ms-card{display:flex;flex-direction:column}
 .ms-card .qi{width:calc(100% + 8px);margin:0 -4px;font-size:var(--fs-m);font-weight:700}
 .ms-card .addr{color:var(--muted);font-size:var(--fs-xs);margin-top:-6px}
 .ms-card .row{flex-wrap:nowrap}
@@ -622,17 +616,16 @@ a.pi:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @media (hover:none){.grip{opacity:.5}}
 .bkw{display:flex;align-items:center}
 .bkw .bk{flex:1;min-width:0}
-.stops:empty::after{content:attr(data-empty);display:block;padding:9px 12px;color:var(--muted);font-size:var(--fs-xs)}
+.stops:empty::after{content:attr(data-empty);padding:9px 12px;color:var(--muted);font-size:var(--fs-xs)}
 .dnd-src{opacity:.3}
 .dnd-ghost{position:fixed;z-index:6000;pointer-events:none;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:var(--r-s);box-shadow:0 10px 28px rgba(0,0,0,.22);padding:6px 12px;font-weight:600;font-size:var(--fs-s);white-space:nowrap}
 .dnd-line{position:fixed;z-index:5999;height:3px;border-radius:2px;background:var(--accent);pointer-events:none;box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 25%,transparent)}
 body.dnd-on,body.dnd-on *{cursor:grabbing!important;user-select:none!important}
 .grab{display:none}
-.menu{position:fixed;z-index:3100;background:var(--panel);border:1px solid var(--line);border-radius:var(--r-m);box-shadow:var(--shadow);padding:6px;min-width:180px;display:flex;flex-direction:column}
-.menu button{all:unset;padding:8px 10px;border-radius:var(--r-m);cursor:pointer;font-size:var(--fs-s)}
-.menu button:hover,.menu button:focus-visible{background:color-mix(in srgb,var(--accent) 10%,transparent)}
-.toast{position:fixed;z-index:4000;left:50%;bottom:calc(max(22px,env(safe-area-inset-bottom)) + 64px);transform:translate(-50%,20px);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;background:var(--ink);color:var(--panel);padding:9px 14px;border-radius:var(--r-s);font-size:var(--fs-s);display:flex;align-items:center;gap:12px;box-shadow:var(--shadow);max-width:min(560px,calc(100% - 32px))}
-.toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.menu{position:fixed;z-index:3100;background:var(--panel);border:1px solid var(--line);border-radius:var(--r-m);box-shadow:var(--shadow);display:flex;flex-direction:column}
+.menu button{all:unset;padding:8px 10px;cursor:pointer;font-size:var(--fs-s)}
+.toast{position:fixed;z-index:4000;left:50%;bottom:calc(max(22px,env(safe-area-inset-bottom)) + 64px);opacity:0;pointer-events:none;background:var(--ink);color:var(--panel);border-radius:var(--r-s);font-size:var(--fs-s);display:flex;align-items:center;box-shadow:var(--shadow);max-width:min(560px,calc(100% - 32px))}
+.toast.show{opacity:1;pointer-events:auto}
 .toast button{all:unset;cursor:pointer;color:var(--accent);font-weight:700;filter:brightness(1.4);white-space:nowrap}
 
 
@@ -654,16 +647,16 @@ body.dnd-on,body.dnd-on *{cursor:grabbing!important;user-select:none!important}
 .legend{top:calc(max(12px,var(--sat)) + 56px);bottom:auto}
 .drag-hint{bottom:calc(max(22px,env(safe-area-inset-bottom)) + 62px)}
 /* trip menu */
-.menu .mh{padding:6px 10px 4px;font-size:var(--fs-xs);color:var(--muted);font-weight:600}
+.menu .mh{font-size:var(--fs-xs);color:var(--muted);font-weight:600}
 .menu button.on{color:var(--accent);font-weight:700}
 .menu button.danger{color:var(--danger)}
 .menu hr{border:0;border-top:1px solid var(--line);margin:4px 2px}
 /* time and transport inputs in the day editor */
 /* image preview */
-.poster{position:fixed;inset:0;z-index:5000;background:rgba(10,14,20,.72);display:flex;flex-direction:column;align-items:center;padding:max(16px,var(--sat)) 16px max(16px,env(safe-area-inset-bottom))}
-.poster .pv-img{flex:1;min-height:0;overflow:auto;width:min(560px,100%);border-radius:var(--r-l);background:#fff}
+.poster{position:fixed;inset:0;z-index:5000;display:flex;flex-direction:column;align-items:center;padding:max(16px,var(--sat)) 16px max(16px,env(safe-area-inset-bottom))}
+.poster .pv-img{flex:1;min-height:0;overflow:auto;width:min(560px,100%);background:#fff}
 .poster img{display:block;width:100%}
-.poster .pv-bar{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;justify-content:center}
+.poster .pv-bar{display:flex;margin-top:12px;flex-wrap:wrap;justify-content:center}
 .tbar button[aria-pressed="true"]{background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent)}
 .tbar .s{display:none}
 .side .tbar .l{display:none}.side .tbar .s{display:inline}
@@ -688,7 +681,7 @@ button.ttl .ico{flex:none;color:var(--muted);width:20px;height:20px}
 .ibtn.sm .ico{width:15px;height:15px}
 /* editing a day in place */
 .leg-fee{font-style:normal;margin-left:6px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
-.day-add{display:flex;padding:2px 0 4px 72px}
+.day-add{display:flex}
 .day-add .fi.addstop{max-width:none}
 .fi.addstop{width:auto;flex:1;max-width:280px;border-style:dashed;background:transparent;color:var(--muted)}
 .day-h .ibtn{margin-left:4px}
@@ -784,7 +777,6 @@ html:not(:has(body.in-app)){scrollbar-gutter:stable}
 #panel.swap>*{animation:fadeUp .26s var(--ease-out) both}
 #panel.swap>*:nth-child(2){animation-delay:40ms}#panel.swap>*:nth-child(n+3){animation-delay:80ms}
 #map.intro .mk{animation:popIn .5s var(--ease-out) both}
-.menu{animation:menuIn .15s ease-out;transform-origin:top center}
 .ms-res:not([hidden]){animation:fadeUp .18s ease-out}
 li.stop.fresh>.st-row{animation:flashBg 1.4s ease-out;border-radius:var(--r-m)}
 li.stop.fresh .st-node i{animation:ring .9s ease-out 2}
@@ -813,7 +805,7 @@ li.stop.fresh .st-node i{animation:ring .9s ease-out 2}
 @media (min-width:1600px){.app{grid-template-columns:var(--sw,460px) 1fr}.split{left:calc(var(--sw,460px) - 4px)}}
 .wxw:empty{display:none}
 .wx{white-space:nowrap;font-variant-numeric:tabular-nums}
-.todo{margin:12px 18px 4px max(18px,env(safe-area-inset-left));border:1px solid var(--line);border-radius:var(--r-m);padding:0 12px;background:color-mix(in srgb,var(--accent) 4%,var(--panel))}
+.todo{margin:12px 18px 4px max(18px,env(safe-area-inset-left));border:1px solid var(--line);padding:0 12px}
 /* weather, to-do and costs sit side by side as slim pills while closed; an open one takes the whole row */
 .cards{display:flex;flex-wrap:wrap;gap:6px;margin:10px 18px 2px max(18px,env(safe-area-inset-left))}
 .cards>.todo{margin:0;flex:1 1 auto;min-width:0}
@@ -831,7 +823,7 @@ li.stop.fresh .st-node i{animation:ring .9s ease-out 2}
 .td-list li{display:flex;align-items:center;gap:6px}
 .td-list label{flex:1;display:flex;align-items:center;gap:8px;padding:5px 0;cursor:pointer;font-size:var(--fs-s);min-width:0}
 .td-list label span{overflow-wrap:anywhere}
-.td-list input{width:17px;height:17px;accent-color:var(--accent);flex:none}
+.td-list input{accent-color:var(--accent);flex:none}
 .td-list li.done label span{text-decoration:line-through;color:var(--muted)}
 .td-add{width:100%;margin:0 0 10px}
 .c-when{display:block;font:600 var(--fs-xs)/1.3 var(--font-ui);color:var(--accent);margin-bottom:2px}
@@ -892,9 +884,8 @@ li.stop.fresh .st-node i{animation:ring .9s ease-out 2}
   .g-sec .hh .tfind:not([hidden])~.sp{display:none}
 }
 /* ---------- liquid glass: the home tabs carry a lens that slides to the chosen tab and swells while pressed */
-:root{--lg-spring:cubic-bezier(.3,1.35,.5,1);--lg-ease:cubic-bezier(.3,.8,.3,1);
-  --lg-tab:rgba(255,255,255,.48);--lg-tbr:1.04;--lg-tsh:rgba(40,60,100,.14);--lg-th:rgba(255,255,255,.92);--lg-r:rgba(255,255,255,.65);--lg-sp:rgba(255,255,255,.95);--lg-rim:rgba(255,255,255,.35);--lg-sn:rgba(255,255,255,.6)}
-:root[data-theme="dark"]{--lg-tab:rgba(0,0,0,.13);--lg-tbr:.88;--lg-tsh:rgba(0,0,0,.3);--lg-th:rgba(255,255,255,.17);--lg-r:rgba(255,255,255,.16);--lg-sp:rgba(255,255,255,.3);--lg-rim:rgba(255,255,255,.07);--lg-sn:rgba(255,255,255,.13)}
+:root{--lg-spring:cubic-bezier(.3,1.35,.5,1);--lg-ease:cubic-bezier(.3,.8,.3,1);--lg-tbr:1.04;--lg-tsh:rgba(40,60,100,.14);--lg-th:rgba(255,255,255,.92)}
+:root[data-theme="dark"]{--lg-tbr:.88;--lg-tsh:rgba(0,0,0,.3);--lg-th:rgba(255,255,255,.17)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--lg-tab:rgba(0,0,0,.13);--lg-tbr:.88;--lg-tsh:rgba(0,0,0,.3);--lg-th:rgba(255,255,255,.17);--lg-r:rgba(255,255,255,.16);--lg-sp:rgba(255,255,255,.3);--lg-rim:rgba(255,255,255,.07);--lg-sn:rgba(255,255,255,.13)}}
 .htabs{position:relative}
 .htabs button{position:relative;z-index:1}
@@ -936,7 +927,7 @@ li.stop.fresh .st-node i{animation:ring .9s ease-out 2}
   #app .tbar button:active:not(:disabled){scale:.92;background:var(--lg-rim)}
   #app .tbar button[aria-pressed="true"]{background:var(--lg-lens);color:var(--accent);text-shadow:none;box-shadow:0 3px 10px rgba(0,0,0,.14),inset 0 1px 0 var(--lg-sp),inset 0 -1px 0 var(--lg-rim),inset 0 0 0 .5px var(--lg-r)}
   #app .tbar .tsep{background:color-mix(in srgb,var(--ink) 16%,transparent);height:20px}
-  :root[data-theme="dark"] #app .tbar{--lg-dock:rgba(14,19,26,.5)}
+  
   :root[data-theme="dark"] #app .tbar button:not([aria-pressed="true"]){color:#e8edf8;text-shadow:0 1px 2px rgba(0,0,0,.4)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) #app .tbar{--lg-dock:rgba(14,19,26,.5)}:root:not([data-theme="light"]) #app .tbar button:not([aria-pressed="true"]){color:#e8edf8;text-shadow:0 1px 2px rgba(0,0,0,.4)}}
 @media (max-width:820px){
@@ -953,8 +944,8 @@ li.stop.fresh .st-node i{animation:ring .9s ease-out 2}
 @media (prefers-reduced-motion:reduce){#app .tbar button{transition:none}#app .tbar button:active:not(:disabled){scale:none}}
 @media (prefers-reduced-transparency:reduce){#app .tbar{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:var(--panel)!important}#app .tbar::after{display:none}}
 /* ---------- liquid glass on every floating control: one material (fill, blur, rim, specular edge) shared with the dock; capsules and circles */
-:root{--lg-ctl:rgba(255,255,255,.58);--lg-pop:rgba(255,255,255,.8);--lg-bar:rgba(255,255,255,.74);--lg-lens:color-mix(in srgb,var(--accent) 13%,rgba(255,255,255,.95))}
-:root[data-theme="dark"]{--lg-ctl:rgba(20,26,34,.55);--lg-pop:rgba(24,30,38,.82);--lg-bar:rgba(14,19,26,.72);--lg-lens:color-mix(in srgb,var(--accent) 22%,rgba(255,255,255,.14))}
+:root{--lg-lens:color-mix(in srgb,var(--accent) 13%,rgba(255,255,255,.95))}
+:root[data-theme="dark"]{--lg-lens:color-mix(in srgb,var(--accent) 22%,rgba(255,255,255,.14))}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--lg-ctl:rgba(20,26,34,.55);--lg-pop:rgba(24,30,38,.82);--lg-bar:rgba(14,19,26,.72);--lg-lens:color-mix(in srgb,var(--accent) 22%,rgba(255,255,255,.14))}}
 .glass,.menu{background:var(--lg-ctl);border:0;
   -webkit-backdrop-filter:blur(20px) saturate(1.6) brightness(var(--lg-tbr));backdrop-filter:blur(20px) saturate(1.6) brightness(var(--lg-tbr));
@@ -1020,10 +1011,9 @@ li.stop.fresh .st-node i{animation:ring .9s ease-out 2}
 .drag-hint .hx{all:unset;box-sizing:border-box;flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;cursor:pointer;color:var(--accent-ink);background:var(--accent)}
 .drag-hint .hx .ico{width:16px;height:16px;stroke-width:2.3}
 /* ---------- liquid glass, everywhere it floats: hints, toasts, menus, the image preview, small round controls; one shared light that follows the mouse */
-:root{--lg-mat:blur(20px) saturate(1.6) brightness(var(--lg-tbr));--lg-edge:0 0 0 .5px var(--lg-r),inset 0 1px 0 var(--lg-sp),inset 0 -1px 1px var(--lg-rim)}
 @media (max-width:820px){:root{--lg-mat:blur(14px) saturate(1.5) brightness(var(--lg-tbr))}}
 .glass,.menu,#app .tbar,.htabs,.dockx{-webkit-backdrop-filter:var(--lg-mat);backdrop-filter:var(--lg-mat)}
-.toast,.pick-hint,.drag-hint{background:var(--lg-pop);color:var(--ink);border-radius:var(--r-pill);-webkit-backdrop-filter:var(--lg-mat);backdrop-filter:var(--lg-mat);box-shadow:var(--lg-edge),0 8px 24px var(--lg-tsh)}
+.toast,.pick-hint,.drag-hint{background:var(--lg-pop);color:var(--ink);border-radius:var(--r-pill);-webkit-backdrop-filter:var(--lg-mat);backdrop-filter:var(--lg-mat)}
 /* toasts and map hints: flat glass with one clear hairline, a soft drop, no inner shine */
 :root{--lg-hair:rgba(18,28,45,.11);--lg-ok:#1F9D55}
 :root[data-theme="dark"]{--lg-hair:rgba(255,255,255,.14);--lg-ok:#2FB46A}
@@ -1352,7 +1342,7 @@ body.pb-solo #mapwrap .ctl{visibility:hidden;opacity:0;pointer-events:none}
 .poster .pv-bar .btn.primary{background:var(--accent);color:var(--accent-ink)}
 /* exit buttons are a ✕ (nothing to save here); same round size in every overlay bar */
 .pv-bar .btn.pv-x{width:40px;min-width:40px;height:40px;padding:0;display:grid;place-items:center}.pv-bar .btn.pv-x .ico{width:18px;height:18px}
-.hbtn,.ibtn:not(.sm):not(.pri){border:0;border-radius:50%;background:var(--lg-ctl);box-shadow:var(--lg-edge),0 3px 10px var(--lg-tsh);transition:scale .3s var(--lg-spring),background .2s}
+.hbtn,.ibtn:not(.sm):not(.pri){border:0;border-radius:50%;background:var(--lg-ctl);transition:scale .3s var(--lg-spring),background .2s}
 .hbtn:active,.ibtn:active,.tdel:active{scale:.9}
 /* the light: a soft highlight under the mouse on any glass control */
 .lglit::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(90px circle at var(--mx,50%) var(--my,50%),var(--lg-sn),transparent 70%);opacity:.65}
@@ -1429,7 +1419,7 @@ li.stop.past:hover,li.stop.past:focus-within{opacity:1}
 .detail .fl{margin:4px 4px -6px;font-size:var(--fs-xs);letter-spacing:.02em}
 .grp{display:flex;flex-direction:column;border-radius:var(--r-xl);padding:0 12px;background:color-mix(in srgb,var(--ink) 4%,var(--panel))}
 .grp>*+*{border-top:1px solid color-mix(in srgb,var(--ink) 8%,transparent)}
-.grp .row{display:flex;align-items:center;gap:10px;min-height:44px;padding:3px 0}
+.grp .row{display:flex;align-items:center;gap:10px;padding:3px 0}
 .grp .row>.ico,.grp .row label>.ico{color:var(--muted);width:18px;height:18px;flex:none}
 .grp .qi{flex:1;width:auto;margin:0;font-size:var(--fs-m);border-radius:var(--r-s)}
 .grp>textarea.qi{margin:0 -6px;padding:10px 6px;width:auto;flex:none}
@@ -1462,7 +1452,7 @@ li.stop.past:hover,li.stop.past:focus-within{opacity:1}
 .nt[data-half]{border-style:dashed;color:var(--ink)}
 .visit.grp{padding:0 12px;border:1.5px solid transparent;background:color-mix(in srgb,var(--c) 7%,var(--panel))}
 .visit.grp.cur{border-color:color-mix(in srgb,var(--c) 50%,transparent)}
-.visit .v-h{margin:0;min-height:48px;gap:10px}
+.visit .v-h{margin:0;gap:10px}
 .visit .v-mbtn{margin-left:auto;color:var(--ink)}
 .visit textarea.v-note{background:transparent;padding:8px 6px;font-size:var(--fs-m)}
 .visit .v-more{margin:0;gap:10px}
@@ -1518,8 +1508,7 @@ li.stop.past:hover,li.stop.past:focus-within{opacity:1}
 .d-step .ibtn:disabled{box-shadow:none;background:transparent}
 .visit .v-mbtn,.grp .ibtn.sm,.d-step .ibtn{width:32px;height:32px}
 .day-add{position:relative;align-items:center}
-.day-add>.ico{position:absolute;left:86px;top:calc(50% + 3px);transform:translateY(-50%);width:17px;height:17px;color:var(--accent);pointer-events:none;z-index:1}
-.day-add .fi.addstop{padding-left:40px}
+.day-add>.ico{position:absolute;transform:translateY(-50%);width:17px;height:17px;color:var(--accent);pointer-events:none;z-index:1}
 button.fi.addstop{appearance:none;cursor:pointer;text-align:left;font:inherit;font-weight:600;width:100%}
 /* an empty day shows no drop box until something is being dragged */
 .stops:empty{min-height:0;border:0;margin-top:4px;margin-bottom:0}
@@ -1786,7 +1775,7 @@ body.ro #panel input,body.ro #panel textarea,body.ro #panel select,body.ro #pane
 /* settings: a home tab; two plain cards of segmented choices */
 .p-settings{max-width:600px;margin-inline:auto;width:100%}
 .set-title{margin:6px 0 14px;font-size:var(--fs-xl);font-weight:700;letter-spacing:-.02em}
-.set-card{border-radius:var(--r-2xl);padding:4px 18px 18px;margin-bottom:14px;background:var(--panel);box-shadow:0 0 0 1px var(--lg-hair)}
+.set-card{border-radius:var(--r-2xl);background:var(--panel);box-shadow:0 0 0 1px var(--lg-hair)}
 .set-l{display:flex;align-items:center;gap:8px;margin:16px 0 8px;font-size:var(--fs-s);font-weight:600;color:var(--muted)}
 .set-l .ico{width:16px;height:16px;flex:none}
 .set-l>span:not(.v-cost){flex:1}
@@ -1844,10 +1833,35 @@ body.ro #panel input,body.ro #panel textarea,body.ro #panel select,body.ro #pane
 .cp-k .ico{width:20px;height:20px;stroke-width:2.4}
 .cp-k small{min-width:18px;height:18px;border-radius:var(--r-pill);background:var(--accent);color:var(--accent-ink);font:700 var(--fs-xs)/18px var(--font-ui);text-align:center}
 .cp-none{padding:28px 12px;text-align:center;color:var(--muted);font-size:var(--fs-s)}
+.upd-r[aria-checked=false] .cp-n{opacity:.55}
+.upd-c{flex:none;width:24px;height:24px;border-radius:var(--r-pill);display:grid;place-items:center;box-sizing:border-box;border:1.5px solid color-mix(in srgb,var(--ink) 28%,transparent);color:transparent}
+.upd-r[aria-checked=true] .upd-c{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.upd-c .ico{width:16px;height:16px;stroke-width:2.6}
+.upd .cp-n span{white-space:normal}
+.upd-top{display:flex;align-items:center;gap:2px}
+.upd-top .upd-r{flex:1;min-width:0}
+.upd-more{flex:none;width:40px;height:40px;border:0;border-radius:var(--r-pill);background:none;color:var(--muted);display:grid;place-items:center;cursor:pointer}
+.upd-more:hover{background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.upd-more .ico{width:18px;height:18px;transition:transform var(--dur-2,.22s) var(--ease-out,ease)}
+.upd-more[aria-expanded=true] .ico{transform:rotate(180deg)}
+.upd-d{list-style:none;margin:0 8px 8px 48px;padding:0;display:flex;flex-direction:column;gap:4px;font-size:var(--fs-s);color:var(--ink)}
+.upd-d li{display:flex;gap:8px;line-height:1.4}
+.upd-d i{flex:none;width:12px;font-style:normal;font-weight:700;color:var(--muted);text-align:center}
+.upd-d .u-add i{color:var(--accent)}
+.upd-d .u-del{color:var(--muted)}
+.upd-d .u-del span{text-decoration:line-through}
+.upd-d .u-del i{color:var(--warn)}
+.upd-r[aria-checked=false]~.upd-more,.upd-i:has(.upd-r[aria-checked=false]) .upd-d{opacity:.55}
+.upd-same{padding:12px}
+.upd-f{display:flex;gap:8px;padding:12px 16px 16px;border-top:1px solid var(--lg-hair)}
+.upd-b{flex:1;min-height:44px;border:0;border-radius:var(--r-pill);font:600 var(--fs-s)/1.2 var(--font-ui);color:var(--ink);background:color-mix(in srgb,var(--ink) 7%,transparent);cursor:pointer;padding:0 14px}
+.upd-b.go{color:var(--accent-ink);background:var(--accent)}
+.upd-b:disabled{opacity:.45;cursor:default}
 @media (max-width:820px){
   .cp-back{place-items:end stretch;padding:0}
   .cp{width:100%;max-height:86vh;height:86vh;border-radius:var(--r-3xl) var(--r-3xl) 0 0;transform:translateY(100%);opacity:1;padding-bottom:env(safe-area-inset-bottom)}
   .cp-back.in .cp{transform:none}
+  .cp.upd{height:auto}
   .cp-grab{display:block;position:absolute;top:6px;left:50%;width:36px;height:5px;margin-left:-18px;border-radius:3px;background:color-mix(in srgb,var(--ink) 18%,transparent)}
   .cp-h{padding-top:22px}
 }
@@ -1958,6 +1972,12 @@ body.ro #panel input,body.ro #panel textarea,body.ro #panel select,body.ro #pane
 .set-bk .bk-act .btn.primary{flex-grow:2}
 .set-bk .bk-act .btn .ico{width:18px;height:18px}
 .set-bk .bk-act .btn:not(.primary){background:var(--panel)}
+.set-bk .bk-auto{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:8px;width:100%;margin-top:12px;font-size:var(--fs-s);color:var(--muted);cursor:pointer}
+.set-bk .bk-auto>span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.set-bk .bk-auto .ico{width:18px;height:18px;flex:none}
+.set-bk .bk-auto.on{color:var(--ink)}
+.set-bk button.bk-auto:hover>span{text-decoration:underline}
+.set-bk button.bk-auto:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:var(--r-xs)}
 @media (max-width:600px){.set-title{font-size:var(--fs-xl);margin-top:0}.set-card{padding:0 14px}.set-dockc{padding:12px}.set-bk{padding:16px}}
 /* meals with the place still to be decided */
 .st-node i.meal{width:20px;height:20px;background:var(--panel);border:1.5px dashed color-mix(in srgb,var(--c) 75%,transparent);color:var(--c)}
@@ -2049,7 +2069,7 @@ body.ro .histg{display:none}
 .savebar>.ico{flex:none;width:17px;height:17px}
 .savebar>span{flex:1;min-width:0}
 .savebar.fail{background:color-mix(in srgb,var(--danger) 11%,var(--panel));color:var(--danger);border-color:color-mix(in srgb,var(--danger) 35%,transparent)}
-.sb-go{all:unset;box-sizing:border-box;flex:none;height:30px;padding:0 12px;border-radius:var(--r-pill);font-weight:700;font-size:var(--fs-s);cursor:pointer;background:currentColor}
+.sb-go{all:unset;box-sizing:border-box;flex:none;height:30px;padding:0 12px;border-radius:var(--r-pill);font-weight:700;font-size:var(--fs-s);cursor:pointer}
 .sb-go{background:var(--warn);color:#fff}
 .savebar.fail .sb-go{background:var(--danger)}
 .sb-go:focus-visible,.sb-x:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -2150,9 +2170,11 @@ input.t24.tpk-on{background:var(--field);outline:1px solid var(--accent)}
 .lc-t,.dc-title,.dc-notes,.dc-date input{width:100%;box-sizing:border-box;font:inherit;font-size:var(--fs-m);color:var(--ink);background:color-mix(in srgb,var(--ink) 5%,transparent);border:0;border-radius:var(--r-m);padding:8px 10px;resize:none;outline:none}
 .lc-t:focus,.dc-title:focus,.dc-notes:focus,.dc-date input:focus{box-shadow:inset 0 0 0 1px var(--accent)}
 .lc-fl{display:inline-flex;align-items:center;gap:6px}
-.lc-q,.menu .lc-q{box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:40px;margin-top:6px;padding:8px 12px;border:0;border-radius:var(--r-m);background:var(--accent);color:var(--accent-ink);font:inherit;font-size:var(--fs-s);font-weight:600;text-decoration:none;cursor:pointer}
-.lc-q .ico,.menu .lc-q .ico{width:18px;height:18px;color:inherit}
-.lc-q:hover,.menu .lc-q:hover{background:color-mix(in srgb,var(--accent) 88%,var(--ink));color:var(--accent-ink)}.lc-q[aria-busy=true]{opacity:.6;pointer-events:none}.lc-q[aria-busy=true] svg{animation:lcq 1s linear infinite}
+.lc-tw{position:relative}.lc-tw .lc-t{margin:0;padding-right:96px}
+.lc-q,.menu .lc-q{box-sizing:border-box;position:absolute;top:6px;right:6px;display:flex;align-items:center;gap:4px;height:32px;padding:0 10px 0 8px;border:0;border-radius:var(--r-pill);background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--accent);font:inherit;font-size:var(--fs-xs);font-weight:600;white-space:nowrap;text-decoration:none;cursor:pointer}
+.lc-q::before{content:'';position:absolute;inset:-4px}
+.lc-q .ico,.menu .lc-q .ico{width:16px;height:16px;color:inherit}
+.lc-q:hover,.menu .lc-q:hover{background:color-mix(in srgb,var(--accent) 26%,transparent);color:var(--accent)}.lc-q[aria-busy=true]{opacity:.6;pointer-events:none}.lc-q[aria-busy=true] svg{animation:lcq 1s linear infinite}
 @keyframes lcq{to{rotate:360deg}}
 .menu .lc-modes .lc-m[aria-busy=true]{pointer-events:none;opacity:.5}
 .lc-fl .pass-tg{all:unset;display:inline-flex;cursor:pointer;color:var(--muted)}.lc-fl .pass-tg.on{color:var(--accent)}
@@ -2919,9 +2941,28 @@ let store={trips:[]};
    sees a revision it did not write takes the trips from storage before it does anything else, so one tab never writes
    its old copy over another tab's changes. */
 const RKEY=SKEY+'.rev';let storeRev=null,syncAt=0;
+/* where the trips live: localStorage while they fit (read at once on start, ~5 MB for the whole site), IndexedDB once they
+   do not (no such limit). Then localStorage keeps only a marker {idb:1} and the revision, which still tells other tabs that
+   something changed; they read the trips from IndexedDB. Trips that shrink well below the limit move back. Without
+   IndexedDB (some browsers on file://) a full localStorage is a failed save, as before. */
+const TKEY=SKEY==='itinmap.test'?'trips-test':'trips';
+let storeMode='ls',idbRev=null,idbQ=Promise.resolve(),storeReady=Promise.resolve(),LS_MAX=4e6;
+const newRev=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const diskRev=()=>{try{return localStorage.getItem(RKEY);}catch(e){return null;}};
-function readDisk(){try{const x=JSON.parse(localStorage.getItem(SKEY)||'null');return x&&Array.isArray(x.trips)?x:null;}catch(e){return null;}}
-function loadStore(){const x=readDisk();if(x)store=x;storeRev=diskRev();syncAt=Date.now();}
+const isMark=x=>!!(x&&x.idb===1&&!Array.isArray(x.trips));
+function readLS(){try{return JSON.parse(localStorage.getItem(SKEY)||'null');}catch(e){return null;}}
+function readDisk(){const x=readLS();return x&&Array.isArray(x.trips)?x:null;}
+/* trips added in this tab before IndexedDB answered (a share link opened at start) are kept next to the loaded ones */
+function idbLoad(){return storeReady=IDB.get(TKEY).then(v=>{
+    if(!v||!v.store||!Array.isArray(v.store.trips))return false;
+    const mem=store.trips;store=v.store;idbRev=v.rev;syncAt=Date.now();
+    mem.forEach(e=>{if(!store.trips.some(x=>x.id===e.id))store.trips.push(e);});return true;}).catch(()=>false);}
+function loadStore(){const x=readLS();storeRev=diskRev();syncAt=Date.now();
+  /* no trips in localStorage at all: they may still be in IndexedDB if the marker could not be written */
+  if(isMark(x)||!x){storeMode=x?'idb':'ls';store={trips:[]};
+    idbLoad().then(ok=>{if(!ok)return;storeMode='idb';if(!document.body.classList.contains('in-app')){renderTrips();if(store.trips.length)setHomeTab('gallery');}});
+    return;}
+  storeMode='ls';if(x&&Array.isArray(x.trips))store=x;}
 /* a save that finds another tab's revision: per trip, the one changed last wins; a trip on one side only was added
    there after the last sync (keep) or deleted on the other side (drop) */
 function mergeTrips(mine,disk,since){
@@ -2929,16 +2970,35 @@ function mergeTrips(mine,disk,since){
   disk.forEach(d=>{const o=om.get(d.id);if(o)out.push((o.updated||0)>(d.updated||0)?o:d);else if((d.updated||0)>since)out.push(d);});
   mine.forEach(o=>{if(!dm.has(o.id)&&(o.updated||0)>since)out.push(o);});
   return out;}
-function saveStore(){let st=null;
-  try{const r=diskRev();if(r!==storeRev){const d=readDisk();if(d)store.trips=mergeTrips(store.trips,d.trips,syncAt);}
-    const j=JSON.stringify(store);localStorage.setItem(SKEY,j);const v=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-    localStorage.setItem(RKEY,v);storeRev=v;syncAt=Date.now();st=j.length>SAVE_FULL?'full':null;}catch(e){st='fail';}
-  if(!st)keepStorage();
-  if(st!==saveIssue){if(st!=='full')saveSnooze=false;saveIssue=st;renderSaveBar();}}
+function setSaveIssue(st){if(!st){keepStorage();if(typeof abkSoon==='function')abkSoon();}if(st!==saveIssue){if(st!=='full')saveSnooze=false;saveIssue=st;renderSaveBar();}}
+function saveStore(){
+  let j;try{j=JSON.stringify(store);}catch(e){return setSaveIssue('fail');}
+  const idbOK=typeof indexedDB!=='undefined';
+  if(storeMode==='ls'){
+    try{
+      const r=diskRev();if(r!==storeRev){const d=readDisk();if(d)store.trips=mergeTrips(store.trips,d.trips,syncAt);j=JSON.stringify(store);}
+      if(j.length>LS_MAX&&idbOK)throw new Error('big');
+      localStorage.setItem(SKEY,j);const v=newRev();localStorage.setItem(RKEY,v);storeRev=v;syncAt=Date.now();
+      return setSaveIssue(j.length>SAVE_FULL?'full':null);}
+    catch(e){if(!idbOK)return setSaveIssue('fail');}}
+  saveIdb();}
+/* writes run one after another; each first takes another tab's newer copy into account, like the localStorage path */
+function saveIdb(){const first=storeMode!=='idb';storeMode='idb';
+  idbQ=idbQ.then(()=>storeReady).then(async()=>{
+    let v=null;try{v=await IDB.get(TKEY);}catch(e){}
+    if(!first&&v&&v.store&&v.rev!==idbRev)store.trips=mergeTrips(store.trips,v.store.trips,syncAt);
+    if(!first){const j=JSON.stringify(store);if(j.length<LS_MAX*.6)try{
+      localStorage.setItem(SKEY,j);const v=newRev();localStorage.setItem(RKEY,v);storeRev=v;syncAt=Date.now();storeMode='ls';idbRev=null;
+      await IDB.del(TKEY).catch(()=>{});return setSaveIssue(null);}catch(e){}}
+    const rev=newRev();await IDB.set(TKEY,{rev,store:JSON.parse(JSON.stringify(store))});idbRev=rev;
+    const mark=()=>{localStorage.setItem(SKEY,'{"idb":1}');localStorage.setItem(RKEY,rev);};
+    try{mark();}catch(e){try{localStorage.removeItem(SKEY);mark();}catch(e2){}}
+    storeRev=rev;syncAt=Date.now();setSaveIssue(null);})
+  .catch(()=>{if(first)storeMode='ls';setSaveIssue('fail');});
+  return idbQ;}
 /* take another tab's changes: the open trip is swapped in place (one undo step brings this tab's copy back), a trip
    deleted elsewhere closes */
-function syncStore(){
-  const r=diskRev();if(r===storeRev)return false;const d=readDisk();storeRev=r;syncAt=Date.now();if(!d)return false;
+function adoptStore(d){
   store=d;
   if(!document.body.classList.contains('in-app'))renderTrips();
   else if(curId&&curId!=='demo'&&!readOnly){const e=store.trips.find(x=>x.id===curId);
@@ -2946,7 +3006,13 @@ function syncStore(){
     else if(JSON.stringify(e.trip)!==JSON.stringify(T)){
       undoStack.push({s:JSON.stringify(T),l:tr('另一个窗口的修改','Changes from another window'),at:Date.now()});redoStack=[];
       T=e.trip;if(typeof activeDay==='number'&&activeDay>=T.days.length)activeDay=null;if(selected&&!T.places[selected])selected=null;
-      renderAll();toast(tr('已同步另一个窗口的修改','Synced changes from another window'));}}
+      renderAll();toast(tr('已同步另一个窗口的修改','Synced changes from another window'));}}}
+function syncStore(){
+  const r=diskRev();if(r===storeRev)return false;storeRev=r;syncAt=Date.now();
+  const x=readLS();
+  if(isMark(x)){storeMode='idb';idbQ=idbQ.then(()=>IDB.get(TKEY)).then(v=>{if(v&&v.store&&v.rev!==idbRev){idbRev=v.rev;adoptStore(v.store);}}).catch(()=>{});return true;}
+  if(!x||!Array.isArray(x.trips))return false;
+  storeMode='ls';adoptStore(x);
   return true;}
 addEventListener('storage',e=>{if(e.key===RKEY||e.key===SKEY||e.key===null)syncStore();});
 ['pointerdown','keydown','focusin'].forEach(k=>document.addEventListener(k,()=>syncStore(),true));
@@ -3304,7 +3370,8 @@ async function importText(text,source){
   $('#errs').hidden=true;
   let r,notes=[];
   const back=()=>{if(!$('#app').hidden)showHome();if(source==='file')$('#paste').value=String(text).slice(0,200000);};
-  try{const x=extractJSON(text);notes=x.notes;r=normalize(x.o);}
+  let raw=null;
+  try{const x=extractJSON(text);notes=x.notes;raw=x.o;r=normalize(x.o);}
   catch(e){back();showErrors([e.message]);return;}
   if(notes.length)r.W.unshift(tr('JSON 有格式问题，已自动修复：','The JSON had format problems that were fixed: ')+notes.map(k=>tr(...NOTE_TEXT[k])).join(tr('，',', '))+tr('。','.'));
   const miss=Object.keys(r.t.places).filter(id=>r.t.places[id].lat==null);
@@ -3320,6 +3387,7 @@ async function importText(text,source){
     if(found)r.W.unshift(tr(`${found} 个地点没有坐标，已按名称自动查到并标为大致位置，请在地图上核对。`,`${found} place${found>1?'s':''} had no coordinates and ${found>1?'were':'was'} looked up by name. They are marked approximate, so check them on the map.`));
   }
   if(r.E.length){back();showErrors(r.E,r);return;}
+  {const e=source==='demo'||source==='shared'?null:updTarget(raw,r.t);if(e){updOpen(e,r.t,r.W);return;}}
   createTrip(r.t,r.W,source==='demo'||source==='shared');
   if(source==='shared')setReadOnly(true);
 }
@@ -3338,6 +3406,144 @@ function createTrip(t,W,demo){
   openTrip(id);
   if(W&&W.length)toast(W.length===1?W[0]:W[0]+tr(` 另有 ${W.length-1} 处按默认值处理。`,` ${W.length-1} more item${W.length>2?'s were':' was'} filled in with defaults.`));
 }
+/* ================= edit with an AI, then take its changes day by day ================= */
+/* the trip goes out as JSON with its id; the reply comes back through the import box. A reply that carries the id (or,
+   failing that, the same title as one of my trips) updates that trip: each changed day is listed and can be taken or left,
+   and the whole update is one undo step. */
+function aiEditText(id,t){const o={tripId:id,...exportObj(t)};
+  return tr('下面是我在路书 Itinera 里的行程 JSON。请按最后写的要求修改：没改的部分原样保留，地点的 id 和 tripId 不变，新地点写上坐标，只输出修改后的完整 JSON。',
+    'Below is my trip from Itinera as JSON. Change it as I ask at the end: keep everything else as it is, keep the place ids and tripId, give new places coordinates, and output only the complete changed JSON.')
+    +'\n\n'+JSON.stringify(o)+'\n\n'+tr('我的要求：','What to change: ');}
+async function aiEditCopy(){if(!curId||curId==='demo')return;
+  toast(await copyText(aiEditText(curId,T))?tr('已复制，写上要求发给 AI，回复粘贴到导入页','Copied. Add what to change, send it to an AI, then paste the reply on the Import page'):tr('无法复制','Could not copy'),null,null,'ok');}
+function updTarget(raw,t){const id=raw&&typeof raw==='object'&&typeof raw.tripId==='string'?raw.tripId:'';
+  return (id&&store.trips.find(e=>e.id===id))||store.trips.find(e=>e.trip&&e.trip.title&&e.trip.title.trim()===String(t.title||'').trim())||null;}
+/* the same place in both trips, even when the AI renamed it a little or moved its pin: same id and within 1 km or a similar
+   name; a similar name (one contains the other, in any of its names, ignoring case, accents, spaces and punctuation) within
+   2 km; or a pin within 80 m of the same kind */
+const updNorm=x=>String(x||'').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[\s\p{P}\p{S}]/gu,'');
+function updNames(p){return [p.name,p.nameLocal,p.nameEn,p.nameZh].map(updNorm).filter(x=>x.length>=2);}
+function updSim(p,q){const A=updNames(p),B=updNames(q);return A.some(a=>B.some(b=>a===b||a.includes(b)||b.includes(a)));}
+function updSame(po,pn,sameId){if(!po||!pn||po.lat==null||pn.lat==null)return false;const d=km(po,pn);
+  return sameId&&(d<1||updSim(po,pn))||updSim(po,pn)&&d<2||d<.08&&po.kind===pn.kind;}
+const updName=(t,s)=>isMeal(s)?mealName(s.meal):(t.places[s.place]||{}).name||s.place;
+/* pairs each stop of the new day with a stop of the old one: [[old index or -1, new index], …] plus old stops left over */
+function updPair(ta,A,tb,B){const used=new Set(),pairs=[];
+  B.forEach((s,j)=>{let hit=-1;
+    for(let pass=0;pass<2&&hit<0;pass++)A.forEach((o,i)=>{if(hit>=0||used.has(i))return;
+      if(isMeal(o)||isMeal(s)){if(isMeal(o)&&isMeal(s)&&o.meal===s.meal)hit=i;return;}
+      if(pass===0?o.place===s.place&&updSame(ta.places[o.place],tb.places[s.place],true):updSame(ta.places[o.place],tb.places[s.place],o.place===s.place))hit=i;});
+    if(hit>=0)used.add(hit);pairs.push([hit,j]);});
+  return {pairs,left:A.map((o,i)=>i).filter(i=>!used.has(i))};}
+const updCut=(x,n=36)=>{x=String(x||'').replace(/\s+/g,' ').trim();return x.length>n?x.slice(0,n-1)+'…':x;};
+const updTime=s=>[s.time,s.end].filter(Boolean).join('–')||tr('未定','none');
+const updLeg=s=>updCut(s.leg||modeName(s.mode)||'—',30);
+const updCost=(c,cur)=>c?`${c} ${cur||''}`.trim():tr('无','none');
+/* what changed in one day, line by line: {k: add|del|ren|mv|tm|leg|note|cost|stay|ref|order|meta, t: text} */
+function updDay(ta,a,tb,b){
+  const A=a?a.stops:[],B=b?b.stops:[],L=[],{pairs,left}=updPair(ta,A,tb,B);
+  if(a&&!b){L.push({k:'gone',t:tr(`删掉这一天（${A.length} 站）`,`Day removed (${A.length} stops)`)});return {L,isNew:false,gone:true,any:true};}
+  pairs.forEach(([i,j])=>{const s=B[j],nn=updName(tb,s);
+    if(i<0){L.push({k:'add',t:(s.time?s.time+' ':'')+nn});return;}
+    const o=A[i],on=updName(ta,o),po=ta.places[o.place],pn=tb.places[s.place];
+    if(on!==nn)L.push({k:'ren',t:`${on} → ${nn}`});
+    if(po&&pn&&!isMeal(s)&&km(po,pn)>.15)L.push({k:'mv',t:tr(`${nn}：位置移动 ${fmtKm(km(po,pn))}`,`${nn}: moved ${fmtKm(km(po,pn))}`)});
+    if(updTime(o)!==updTime(s))L.push({k:'tm',t:`${nn}：${updTime(o)} → ${updTime(s)}`});
+    if(j<B.length-1&&((o.leg||'')!==(s.leg||'')||(o.mode||'')!==(s.mode||'')))L.push({k:'leg',t:tr(`${nn} 之后：${updLeg(o)} → ${updLeg(s)}`,`After ${nn}: ${updLeg(o)} → ${updLeg(s)}`)});
+    if((o.stay||0)!==(s.stay||0))L.push({k:'stay',t:tr(`${nn}：停留 ${o.stay?fmtHM(o.stay):'未定'} → ${s.stay?fmtHM(s.stay):'未定'}`,`${nn}: stay ${o.stay?fmtHM(o.stay):'none'} → ${s.stay?fmtHM(s.stay):'none'}`)});
+    if((o.note||'')!==(s.note||''))L.push({k:'note',t:s.note?tr(`${nn}：备注「${updCut(s.note)}」`,`${nn}: note “${updCut(s.note)}”`):tr(`${nn}：删掉备注`,`${nn}: note removed`)});
+    if((o.cost||'')!==(s.cost||'')||(o.cost&&(o.cur||'')!==(s.cur||'')))L.push({k:'cost',t:tr(`${nn}：费用 ${updCost(o.cost,o.cur)} → ${updCost(s.cost,s.cur)}`,`${nn}: cost ${updCost(o.cost,o.cur)} → ${updCost(s.cost,s.cur)}`)});
+    if((o.legCost||'')!==(s.legCost||''))L.push({k:'cost',t:tr(`${nn} 之后：车费 ${updCost(o.legCost,o.legCur)} → ${updCost(s.legCost,s.legCur)}`,`After ${nn}: fare ${updCost(o.legCost,o.legCur)} → ${updCost(s.legCost,s.legCur)}`)});
+    if((o.ref||'')!==(s.ref||''))L.push({k:'ref',t:tr(`${nn}：预订号 ${s.ref||'删掉'}`,`${nn}: booking ${s.ref||'removed'}`)});
+    if(!!o.here!==!!s.here)L.push({k:'leg',t:tr(`${nn}：改到${s.here?'出发前':'到达后'}吃`,`${nn}: eaten ${s.here?'before leaving':'after arriving'}`)});});
+  left.slice().reverse().forEach(i=>L.unshift({k:'del',t:updName(ta,A[i])}));
+  {const seq=pairs.filter(([i])=>i>=0).map(([i])=>i);if(seq.some((x,k)=>k&&x<seq[k-1])){
+    const nm=(arr,t)=>arr.map(s=>updName(t,s)).filter((x,k,z)=>!k||x!==z[k-1]).slice(0,7).join('、')+(arr.length>7?'…':'');
+    L.push({k:'order',t:tr(`顺序：${nm(seq.map(i=>A[i]),ta)}`,`Order: ${nm(seq.map(i=>A[i]),ta)}`)});}}
+  if(a&&b){if((a.title||'')!==(b.title||''))L.push({k:'meta',t:tr(`标题：${b.title||'删掉'}`,`Title: ${b.title||'removed'}`)});
+    if((a.date||'')!==(b.date||''))L.push({k:'meta',t:tr(`日期：${a.date||'未定'} → ${b.date||'未定'}`,`Date: ${a.date||'none'} → ${b.date||'none'}`)});
+    if((a.notes||'')!==(b.notes||''))L.push({k:'meta',t:b.notes?tr(`当天备注「${updCut(b.notes)}」`,`Day notes “${updCut(b.notes)}”`):tr('删掉当天备注','Day notes removed')});
+    if(JSON.stringify(a.passes||[])!==JSON.stringify(b.passes||[]))L.push({k:'meta',t:tr('交通票','Transit passes')});}
+  return {L,isNew:!a&&!!b,gone:false,any:!a&&!!b||L.length>0};}
+function updInfo(old,nw){const L=[],ch=(k,lab,f=x=>x)=>{const x=old[k],y=nw[k];if(JSON.stringify(x??'')!==JSON.stringify(y??''))L.push({k:'meta',t:`${lab}：${f(x)||tr('无','none')} → ${f(y)||tr('无','none')}`});};
+  ch('title',tr('标题','Title'));ch('dateRange',tr('日期','Dates'));ch('year',tr('年份','Year'));ch('cur',tr('币种','Currency'));ch('slack',tr('换乘余量','Buffer'),x=>x==null?'':x+tr(' 分钟',' min'));
+  {const tx=t=>(t.todo||[]).map(x=>x.text),a=tx(old),b=tx(nw);b.filter(x=>!a.includes(x)).forEach(x=>L.push({k:'add',t:tr(`清单：${updCut(x)}`,`To-do: ${updCut(x)}`)}));a.filter(x=>!b.includes(x)).forEach(x=>L.push({k:'del',t:tr(`清单：${updCut(x)}`,`To-do: ${updCut(x)}`)}));}
+  {const bo=(old.backups||[]).map(k=>old.places[k]).filter(Boolean),bn=(nw.backups||[]).map(k=>nw.places[k]).filter(Boolean);
+    bn.filter(p=>!bo.some(q=>updSame(q,p,false))).forEach(p=>L.push({k:'add',t:tr(`备选：${p.name}`,`Backup: ${p.name}`)}));
+    bo.filter(p=>!bn.some(q=>updSame(p,q,false))).forEach(p=>L.push({k:'del',t:tr(`备选：${p.name}`,`Backup: ${p.name}`)}));}
+  if(JSON.stringify(old.dest||null)!==JSON.stringify(nw.dest||null)&&nw.dest)L.push({k:'meta',t:tr(`目的地：${nw.dest.name}`,`Destination: ${nw.dest.name}`)});
+  return L;}
+function updDiff(old,nw){const n=Math.max(old.days.length,nw.days.length),days=[];
+  for(let i=0;i<n;i++){const x=updDay(old,old.days[i],nw,nw.days[i]);if(x.any)days.push({i,...x});}
+  const info=updInfo(old,nw);return {days,info:info.length>0,infoL:info};}
+/* the short line under a day: how many of each kind of change */
+function updLine(x){if(x.isNew)return tr(`新的一天 · ${x.L.length} 站`,`New day · ${x.L.length} stop${x.L.length===1?'':'s'}`);if(x.gone)return x.L[0].t;
+  const n=k=>x.L.filter(l=>k.includes(l.k)).length,P=[];
+  if(n(['add']))P.push(tr(`加 ${n(['add'])} 站`,`+${n(['add'])} stop${n(['add'])>1?'s':''}`));if(n(['del']))P.push(tr(`删 ${n(['del'])} 站`,`−${n(['del'])} stop${n(['del'])>1?'s':''}`));
+  if(n(['tm']))P.push(tr(`${n(['tm'])} 处时间`,`${n(['tm'])} time${n(['tm'])>1?'s':''}`));
+  if(n(['leg']))P.push(tr(`${n(['leg'])} 处交通`,`${n(['leg'])} transport`));
+  if(n(['ren','mv']))P.push(tr(`${n(['ren','mv'])} 处改名或位置`,`${n(['ren','mv'])} renamed or moved`));
+  const r=n(['note','cost','stay','ref','meta']);if(r)P.push(tr(`${r} 处其他`,`${r} other`));if(n(['order']))P.push(tr('顺序','order'));
+  return P.join(' · ');}
+/* the old trip with the chosen days (indexes into the longer of the two) and, if info, the trip-wide fields taken from the new one.
+   A place the new trip shares with the old (updSame) keeps the old id and what only the old one knew. */
+function updApply(old,nw,pick,info){
+  const out=JSON.parse(JSON.stringify(old)),idMap={};
+  const merge=(tid,np)=>{const op=out.places[tid],m={...op,...JSON.parse(JSON.stringify(np))};
+    ['link','desc','nameLocal','nameEn','nameZh'].forEach(k=>{if(!m[k]&&op[k])m[k]=op[k];});if(!(np.facts&&np.facts.length))m.facts=op.facts||[];out.places[tid]=m;};
+  const use=id=>{if(id in idMap)return idMap[id];const np=nw.places[id];if(!np)return idMap[id]=id;
+    const op=out.places[id];let tid=id;
+    if(op&&updSame(op,np,true))merge(id,np);
+    else{const hit=Object.keys(out.places).filter(k=>updSame(out.places[k],np,false)).sort((x,y)=>km(out.places[x],np)-km(out.places[y],np))[0];
+      if(hit)merge(tid=hit,np);else{if(op){let n=2;while(out.places[id+'_'+n])n++;tid=id+'_'+n;}out.places[tid]=JSON.parse(JSON.stringify(np));}}
+    return idMap[id]=tid;};
+  const n=Math.max(old.days.length,nw.days.length),days=[];
+  for(let i=0;i<n;i++){
+    if(!pick.has(i)){if(old.days[i])days.push(out.days[i]);continue;}
+    const b=nw.days[i];if(!b)continue;
+    const d=JSON.parse(JSON.stringify(b));d.stops.forEach(s=>{if(!isMeal(s))s.place=use(s.place);});days.push(d);}
+  out.days=days.length?days:out.days;
+  if(info){['title','dateRange','year','cur','slack','todo','dest'].forEach(k=>{if(nw[k]!==undefined&&nw[k]!=='')out[k]=JSON.parse(JSON.stringify(nw[k]));else if(k!=='title')delete out[k];});
+    out.backups=(nw.backups||[]).map(use);}
+  return out;}
+let updEl=null;
+function updClose(){const b=updEl;if(!b)return;updEl=null;b.classList.remove('in');setTimeout(()=>b.remove(),220);}
+function updOpen(entry,nw,W){if(updEl)updClose();
+  const old=entry.trip,D=updDiff(old,nw);
+  if(!D.days.length&&!D.info){openTrip(entry.id);toast(tr('和现在的行程一样，没有修改','Same as the trip you have; nothing changed'));$('#paste').value='';return;}
+  const pick=new Set(D.days.map(x=>x.i));let info=D.info;
+  const ttl=tr(`更新「${old.title}」`,`Update “${old.title}”`);
+  const back=document.createElement('div');back.className='cp-back';
+  const tick='<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  const chev='<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+  const SIGN={add:'+',del:'−'};
+  const items=[...(D.info?[{k:'info',b:tr('行程信息','Trip details'),L:D.infoL,sub:D.infoL.map(l=>l.t.split('：')[0]).filter((x,i,a)=>a.indexOf(x)===i).slice(0,4).join(tr('、',', '))}]:[]),
+    ...D.days.map(x=>{const d=nw.days[x.i]||old.days[x.i];return {k:x.i,b:dayName(d,x.i)+(d.title?' · '+d.title:''),L:x.L,sub:updLine(x)};})];
+  const total=items.reduce((n,x)=>n+x.L.length,0),open=new Set(total<=12?items.map(x=>String(x.k)):[]);
+  const on=k=>k==='info'?info:pick.has(k);
+  const row=x=>{const k=String(x.k),o=open.has(k);
+    return `<div class="upd-i"><div class="upd-top"><button type="button" role="checkbox" class="cp-r upd-r" data-u="${k}" aria-checked="${on(x.k)}"><span class="upd-c">${tick}</span><span class="cp-n"><b>${esc(x.b)}</b><span>${esc(x.sub)}</span></span></button>`
+      +`<button type="button" class="upd-more" data-u-more="${k}" aria-expanded="${o}" aria-label="${tr('详细','Details')}" title="${tr('详细','Details')}">${chev}</button></div>`
+      +`<ul class="upd-d"${o?'':' hidden'}>${x.L.map(l=>`<li class="u-${l.k}"><i aria-hidden="true">${SIGN[l.k]||'·'}</i><span>${esc(l.t)}</span></li>`).join('')}</ul></div>`;};
+  const paint=()=>{const n=pick.size+(info?1:0),L=back.querySelector('.cp-l'),top=L.scrollTop;
+    L.innerHTML=items.map(row).join('')
+      +(()=>{const same=Math.max(old.days.length,nw.days.length)-D.days.length;return same>0?`<div class="cp-none upd-same">${tr(`其余 ${same} 天没有变化`,`${same} other day${same>1?'s':''} unchanged`)}</div>`:'';})();
+    L.scrollTop=top;
+    const go=back.querySelector('[data-u-go]');go.disabled=!n;go.textContent=tr(`更新 ${pick.size} 天`,`Update ${pick.size} day${pick.size===1?'':'s'}`)+(info&&!pick.size?tr('（只改行程信息）',' (details only)'):'');};
+  back.innerHTML=`<div class="cp upd" role="dialog" aria-modal="true" aria-label="${esc(ttl)}"><div class="cp-h"><i class="cp-grab" aria-hidden="true"></i><b>${esc(ttl)}</b><button type="button" class="cp-x" data-u-x aria-label="${tr('关闭','Close')}"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button></div>
+    <div class="cp-l" role="group"></div><div class="upd-f"><button type="button" class="upd-b" data-u-new>${tr('另存为新行程','Save as a new trip')}</button><button type="button" class="upd-b go" data-u-go></button></div></div>`;
+  document.body.append(back);updEl=back;paint();
+  back.addEventListener('click',e=>{
+    if(e.target===back||e.target.closest('[data-u-x]')){updClose();return;}
+    if(e.target.closest('[data-u-new]')){updClose();createTrip(nw,W);return;}
+    if(e.target.closest('[data-u-go]')){updClose();const ids=new Set(pick),inf=info;openTrip(entry.id);
+      commit(()=>{T=updApply(T,nw,ids,inf);if(typeof activeDay==='number'&&activeDay>=T.days.length)activeDay=null;},tr('已按 AI 的修改更新','Updated with the AI’s changes'));$('#paste').value='';return;}
+    const mo=e.target.closest('[data-u-more]');if(mo){const k=mo.dataset.uMore;open.has(k)?open.delete(k):open.add(k);paint();const m2=back.querySelector(`[data-u-more="${k}"]`);if(m2)m2.focus({preventScroll:true});return;}
+    const r=e.target.closest('[data-u]');if(!r)return;const k=r.dataset.u;
+    if(k==='info')info=!info;else{const i=+k;pick.has(i)?pick.delete(i):pick.add(i);}
+    paint();const r2=back.querySelector(`[data-u="${k}"]`);if(r2)r2.focus({preventScroll:true});});
+  back.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();updClose();}});
+  requestAnimationFrame(()=>{back.classList.add('in');const f=back.querySelector('[data-u-go]');if(f&&!mob.matches)f.focus({preventScroll:true});});}
 $('#go').onclick=()=>importText($('#paste').value,'paste');
 
 $('#paste').addEventListener('input',()=>{$('#errs').hidden=true;});
@@ -3530,10 +3736,11 @@ $('#homeNote').addEventListener('click',e=>{const b=e.target.closest('[data-hn]'
   if(a!=='backup')renderHomeNote();});
 /* all trips in one file: share it (phones) or download it, then open it on the other device to restore */
 const BACKUP_KIND='itinera-backup';
+function backupFile(){const d=new Date(),day=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  return {txt:JSON.stringify({kind:BACKUP_KIND,version:1,exported:d.toISOString(),trips:store.trips},null,1),name:`itinera-${day}.json`};}
 async function exportAll(){
   if(!store.trips.length){toast(tr('还没有行程','No trips yet'));return;}
-  const d=new Date(),day=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-  const txt=JSON.stringify({kind:BACKUP_KIND,version:1,exported:d.toISOString(),trips:store.trips},null,1),name=`itinera-${day}.json`;
+  const {txt,name}=backupFile();
   const file=new File([txt],name,{type:'application/json'});
   if(mob.matches&&navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:name});lsSet('itinmap.backupAt',Date.now());renderHomeNote();renderSettings();return;}catch(e){if(e&&e.name==='AbortError')return;}}
   download(file,name);lsSet('itinmap.backupAt',Date.now());renderHomeNote();renderSettings();toast(tr(`已备份 ${store.trips.length} 个行程`,`Backed up ${store.trips.length} trip${store.trips.length>1?'s':''}`),null,null,'ok');
@@ -3799,6 +4006,7 @@ const numbered=p=>!!p&&p.kind!=='hotel'&&p.kind!=='transport';
 function seqNum(d,id){if(!numbered(T.places[id]))return '';const ids=[];d.stops.forEach(x=>{if(numbered(T.places[x.place])&&!ids.includes(x.place))ids.push(x.place);});const k=ids.indexOf(id);return k<0?'':String(k+1);}
 const nodeNum=(d,s)=>seqNum(d,s.place);
 /* the way on from stop i to the next place, as chips */
+const SHORT_WALK=/^(?:步行|走路|walk(?:ing)?)\s*约?\s*(\d+)\s*(?:分钟|分|mins?|minutes)$/i;
 function legView(d,i,di=T.days.indexOf(d)){
   const s=d.stops[i],nx=d.stops[nextReal(d,i)];
   let leg='';
@@ -3811,7 +4019,10 @@ function legView(d,i,di=T.days.indexOf(d)){
     const fee=lp?` <em class="leg-fee in-pass" title="${esc(tr(`含在${passName(lp.p)}里`,`On the ${passName(lp.p)}`))}">${DI.ticket}${fv?`<s>${fv}</s>`:''}</em>`:fv?` <em class="leg-fee">${fv}</em>`:'';
     /* the fare sits on the last chip; a ride on a pass shows its ticket on the last vehicle of the pass, not on the walk after it */
     let at=info.items.length-1;if(lp){const ok=passModes(lp.p);for(let k=info.items.length-1;k>=0;k--)if(ok.includes(info.items[k].mode)){at=k;break;}}
-    const chips2=info.items.map((it,k)=>`<span class="leg-chip${!k&&dist?' has-d':''}"${lm}>${MODE_ICON[it.mode]}${!k?dist:''}<span class="lp">${it.text?legPartHTML(it.text):`<span>${[modeName(it.mode),dk>=.05?fmtKm(dk):'',est].filter(Boolean).join(' · ')}</span>`}</span>${k===at?fee:''}</span>`).join('');
+    /* a leg that changes vehicles hides its short walks (5 min or less); they still count in the time */
+    const shown=info.items.filter(x=>x.mode!=='walk').length>1?info.items.filter(x=>!(x.mode==='walk'&&+(String(x.text).match(SHORT_WALK)||[])[1]<=5)):info.items;
+    if(shown.length<info.items.length&&!shown.includes(info.items[at]))at=shown.length-1;else at=shown.indexOf(info.items[at]);
+    const chips2=shown.map((it,k)=>`<span class="leg-chip${!k&&dist?' has-d':''}"${lm}>${MODE_ICON[it.mode]}${!k?dist:''}<span class="lp">${it.text?legPartHTML(it.text):`<span>${[modeName(it.mode),dk>=.05?fmtKm(dk):'',est].filter(Boolean).join(' · ')}</span>`}</span>${k===at?fee:''}</span>`).join('');
     leg=`<div class="st-leg${long?' long':''}"><span></span><span class="st-rail"></span>${chips2?`<div class="leg-list">${chips2}</div>`:'<span></span>'}${legGo(d,i,info)}</div>`;
   }
   return leg;
@@ -4266,8 +4477,8 @@ function legCard(a,di,i){
   const nx=D.stops[nextReal(D,i)],pp=T.places[S.place],qq=nx&&T.places[nx.place];
   /* inside mainland China Transitous has no timetables: the button opens Amap's public transport route instead */
   const cn=pp&&qq&&inMainland(pp.lat,pp.lng)&&inMainland(qq.lat,qq.lng);
-  const qBtn=cn?`<a class="lc-q" href="${amapNav(pp,qq,'bus')}" target="_blank" rel="noopener" title="${tr('在高德地图查公交地铁线路','Public transport route in Amap')}" aria-label="${tr('在高德地图查公交地铁线路','Public transport route in Amap')}">${ICON_TQ}<span>${tr('高德查线路','Route in Amap')}</span></a>`
-    :`<button type="button" class="lc-q" data-lc-q title="${tr('查实际公共交通线路（Transitous）','Look up the real public transport route (Transitous)')}" aria-label="${tr('查实际车程','Look up the real route')}">${ICON_TQ}<span>${tr('查实际线路','Real route')}</span></button>`;
+  const qBtn=cn?`<a class="lc-q" href="${amapNav(pp,qq,'bus')}" target="_blank" rel="noopener" title="${tr('在高德地图查公交地铁线路','Public transport route in Amap')}" aria-label="${tr('在高德地图查公交地铁线路','Public transport route in Amap')}">${ICON_TQ}<span>${tr('高德','Amap')}</span></a>`
+    :`<button type="button" class="lc-q" data-lc-q title="${tr('查实际公共交通线路（Transitous）','Look up the real public transport route (Transitous)')}" aria-label="${tr('查实际车程','Look up the real route')}">${ICON_TQ}<span>${tr('查线路','Route')}</span></button>`;
   const ph=cn?tr('交通说明，如 08:15–09:30 G123 或 地铁 2 号线','Details, e.g. 08:15–09:30 G123 or Metro Line 2'):tr('交通说明，如 08:15–09:30 ICE 123','Details, e.g. 08:15–09:30 ICE 123');
   openMenu(a,`<div class="mh">${esc(stopName(S))} → ${esc(nx?stopName(nx):'')}</div><div class="tq-card lc-card">
     <div class="lc-modes" role="group" aria-label="${tr('交通方式','Transport')}">${modes()}</div>
@@ -4315,12 +4526,12 @@ function tzOff(p,at=new Date()){
 function tqWhen(D,S,p){const w=dayWeekday(D),hm0=mins(S.end)??mins(S.time)??9*60,n=new Date();let k=1;if(w!=null)while((n.getDay()+k)%7!==w)k++;
   const x=new Date(Date.UTC(n.getUTCFullYear(),n.getUTCMonth(),n.getUTCDate()+k,0,0)),off=tzOff(p,new Date(x.getTime()+hm0*6e4));x.setUTCMinutes(hm0-off);return x.toISOString().replace(/\.\d+Z$/,'Z');}
 /* the parts of an itinerary as leg text: the wait before a ride counts in that ride; short walks are left out
-   (under 3 min, or under 5 min when the trip changes vehicles) and their minutes go into the next ride, or the last one */
-function tqText(it){const L=it.legs||[],out=[],rides=L.filter(l=>(TQ_MODE[l.mode]||'route')!=='walk').length,short=rides>1?5:3;let prev=Date.parse(it.startTime),last=null;
+   (under 3 min, or up to 5 min when the trip changes vehicles) and their minutes go into the next ride, or the last one */
+function tqText(it){const L=it.legs||[],out=[],rides=L.filter(l=>(TQ_MODE[l.mode]||'route')!=='walk').length,short=rides>1?5:2;let prev=Date.parse(it.startTime),last=null;
   const fmt=x=>x.walk?tr(`步行 ${x.mn} 分钟`,`walk ${x.mn} min`):`${x.line}${x.fr&&x.to?` ${x.fr} → ${x.to}`:''} ${tr(`${x.mn} 分钟`,`${x.mn} min`)}`;
   for(const l of L){const m=TQ_MODE[l.mode]||'route',end=Date.parse(l.endTime);
     if(m==='walk'){const mn=Math.max(1,Math.round((end-Date.parse(l.startTime))/60000));
-      if(mn>=short||!rides){out.push({walk:1,mn});prev=end;}
+      if(mn>short||!rides){out.push({walk:1,mn});prev=end;}
       else if(last&&!L.slice(L.indexOf(l)+1).some(x=>(TQ_MODE[x.mode]||'route')!=='walk')){last.mn+=Math.max(0,Math.round((end-prev)/60000));prev=end;}
       continue;}
     const mn=Math.max(1,Math.round((end-prev)/60000));prev=end;
@@ -4339,7 +4550,7 @@ async function transitLookup(di,i,btn,quiet){
   if(!its.length){toast(tr('这里查不到公共交通线路，继续用估算','No public transport found here; the estimate stays'),null,null,'off');return false;}
   const best=its.reduce((a,b)=>b.duration<a.duration?b:a),txt=tqText(best),ms=best.legs.map(l=>TQ_MODE[l.mode]).filter(m=>m&&m!=='walk');
   const main=ms.reduce((a,m)=>(MODE_RANK[m]??-1)>(MODE_RANK[a]??-1)?m:a,ms[0]),min=Math.round(best.duration/60);
-  commit(()=>{S.leg=txt;S.mode=main;},tr(`按实际线路约 ${fmtDur(min)}`,`About ${fmtDur(min)} by the real route`));
+  commit(()=>{S.leg=txt;S.mode=main;const inf=legInfo(D,i),xp=inf&&ptxPf(inf),c=ptxPath(best.legs);if(xp&&c.length>1)walkPut(walkK(p,q,xp),{c:walkThin(c,Math.max(4,km(p,q)*.5))});},tr(`按实际线路约 ${fmtDur(min)}`,`About ${fmtDur(min)} by the real route`));
   if(typeof map!=='undefined'&&map&&map.attributionControl)map.attributionControl.addAttribution(TQ_SRC);
   return true;}
 /* a card for the day itself: date, weekday, title, notes */
@@ -5217,15 +5428,28 @@ function vecWanted(t=T,now=new Date()){const ds=(t.days||[]).map(d=>dayDate(d,t)
 const vecDone=()=>{try{return JSON.parse(lsGet(VEC_DL)||'{}')||{};}catch(e){return {};}};
 function vecState(t=T,id=curId){const plan=vecPlan(t),d=vecDone()[id]||[],left=plan.filter(p=>p.areas.some(a=>!d.includes(a.key)));return {plan,left};}
 let vecRun=null;
+/* the legs of these days whose real line (walk, drive, or a transit line in Labs) is not kept yet: the offline map fetches them too,
+   so the trip still shows its streets and lines without a network */
+function vecLegs(days){const out=[],seen=new Set();
+  days.forEach(di=>{const d=T.days[di];if(!d)return;const D={stops:realStops(d)};
+    for(let i=1;i<D.stops.length;i++){const a=T.places[D.stops[i-1].place],b=T.places[D.stops[i].place];if(!a||!b||(a.lat===b.lat&&a.lng===b.lng))continue;
+      const r=legRoute(a,b,legInfo(D,i-1)),k=r.walk&&!r.real&&walkK(a,b,r.pf);if(k&&!seen.has(k)){seen.add(k);out.push([a,b,r.pf]);}}});
+  return out;}
+function vecRoutes(legs,step){if(walkWant)legs.forEach(([a,b,pf])=>walkWant.add(walkK(a,b,pf)));
+  return Promise.all(legs.map(([a,b,pf])=>walkFetch(a,b,pf).catch(()=>null).then(w=>{step();return w;})));}
 async function vecDownload(){
   if(vecRun){toast(tr('正在下载离线地图…','Downloading the offline map…'));return;}
   if(navigator.onLine===false){toast(tr('联网后才能下载离线地图','Go online to download the offline map'),null,null,'off');return;}
   const {plan,left}=vecState();if(!plan.length)return;
-  if(!left.length){toast(tr('这趟行程的地图已经下载','This trip\'s map is already downloaded'),null,null,'ok');return;}
+  if(!left.length){const legs=vecLegs(T.days.map((_,i)=>i));
+    if(legs.length){vecRun=true;let k=0;toast(tr('正在下载路线…','Downloading the routes…'));
+      try{await vecRoutes(legs,()=>{k++;toast(tr(`正在下载路线 ${Math.round(k/legs.length*100)}%…`,`Downloading the routes ${Math.round(k/legs.length*100)}%…`));});}finally{vecRun=null;}
+      if(T)renderMap();}
+    toast(tr('这趟行程的地图已经下载','This trip\'s map is already downloaded'),null,null,'ok');return;}
   /* the download is for the offline base map: switch to it (the 4th base map) */
   if(baseMode!=='vec'){baseMode='vec';tileSrc=0;lsSet('itinmap.base','vec');setTiles();}
   const job=left[0],id=curId,n=job.tiles.length,days=[...new Set(job.areas.flatMap(a=>a.days))].sort((a,b)=>a-b);
-  let i=0,done=0,bytes=0,fail=0,stop=false;const said=()=>tr(`正在下载离线地图 ${Math.round(done/n*100)}%…`,`Downloading the offline map ${Math.round(done/n*100)}%…`);
+  const legs=vecLegs(days);let i=0,done=0,bytes=0,fail=0,stop=false,rd=0;const pc=()=>Math.round((done+rd)/(n+legs.length)*100),said=()=>tr(`正在下载离线地图 ${pc()}%…`,`Downloading the offline map ${pc()}%…`);
   vecRun=true;toast(said());const tick=setInterval(()=>{if(!stop)toast(said());},700);
   try{await vecLoad();
     /* the style's own files: sprites and the Latin glyphs of its fonts */
@@ -5235,7 +5459,7 @@ async function vecDownload(){
     const work=async()=>{while(!stop&&i<n){const [z,x,y]=job.tiles[i++];
       const info={};try{await vecGet(await vecTile(z,x,y),VEC_FRESH,info);bytes+=info.net||0;fail=0;done++;}catch(e){if(++fail>=8)stop=true;}
       if(bytes>48*1048576)stop=true;}};
-    await Promise.all([work(),work(),work(),work()]);}
+    await Promise.all([work(),work(),work(),work(),vecRoutes(legs,()=>rd++)]);if(legs.length&&T)renderMap();}
   catch(e){stop=true;fail=8;}
   finally{clearInterval(tick);vecRun=null;}
   if(fail>=8){toast(tr('离线地图没有下载完，联网后再试','The offline map did not finish downloading. Try again online.'),null,null,'err');return;}
@@ -5389,7 +5613,10 @@ function walkThin(c,tol=4){if(c.length<3)return c;const C=L.CRS.EPSG3857,P=c.map
    walk: the leg could follow the roads (pf: which router) */
 function legLine(a,b,info,bend){const r=legRoute(a,b,info);return {...r,line:r.w||arc(a,b,bend)};}
 /* which line service a leg asks (pf), whether it may (walk) and the line once known (w). A long leg only follows a drive or a transit line. */
-function legRoute(a,b,info){const m=info?mainMode(info):'route',pf=info?roadPf(m,km(a,b))||ptPf(m,info):'',walk=!!pf&&(pf==='car'||isPt(pf)||!info.long)&&walkOK(a,b,pf),w=walk&&walkGet(a,b,pf)||null;
+function legRoute(a,b,info){const m=info?mainMode(info):'route',xp=info?ptxPf(info):'',xs=xp&&ptxSpec.get(xp);
+  /* a leg written as its rides: the line kept for that text (asked, or found by 查实际线路) */
+  const xw=xp&&walkGet(a,b,xp);if(xw)return {walk:true,pf:xp,real:true,w:xw};
+  const rp=info&&!(xs&&xs.R.length>1)?roadPf(m,km(a,b)):'',pf=rp||(xp?(labPt()?xp:''):info?ptPf(m,info):''),walk=!!pf&&(pf==='car'||isPt(pf)||!info.long)&&walkOK(a,b,pf),w=walk&&walkGet(a,b,pf)||null;
   return {walk,pf,real:!!w,w};}
 /* the middle of a street line by distance, and the direction there in screen degrees (for the arrow) */
 function lineMid(pts){const s=segLine({},pts),a=lineAt(s,.47).ll,m=lineAt(s,.5).ll,b=lineAt(s,.53).ll,C=L.CRS.EPSG3857,p=C.project(a),q=C.project(b);return {ll:m,ang:Math.atan2(-(q.y-p.y),q.x-p.x)*180/Math.PI};}
@@ -5409,9 +5636,9 @@ const isPt=pf=>/^pt-/.test(pf||'');
 function ptHints(info){const t=info.items.map(x=>x.text||'').join(' ').replace(/\d{1,2}[:：]\d{2}/g,' ');
   return [...new Set((t.match(/[A-Za-z]{0,3}\d{1,4}[A-Za-z]?|\b[A-Z]{1,3}\b/g)||[]).map(x=>x.toLowerCase()))].slice(0,3);}
 function ptPf(m,info){if(!labPt()||!PT_REL[m])return '';const h=ptHints(info);return 'pt-'+m+(h.length?'-'+h.join('.'):'');}
-function ptWhen(p,now=new Date()){let k=6;while((now.getUTCDay()+k)%7!==2)k++;const x=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate()+k,10));
+function ptWhen(p,now=new Date(),hm=600){let k=6;while((now.getUTCDay()+k)%7!==2)k++;const x=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate()+k,0,hm));
   while(x.getUTCMonth()===11&&x.getUTCDate()>=22||x.getUTCMonth()===0&&x.getUTCDate()<=2)x.setUTCDate(x.getUTCDate()+7);
-  x.setUTCMinutes(-tzOff(p,x));return x.toISOString().replace(/\.\d+Z$/,'Z');}
+  x.setUTCMinutes(x.getUTCMinutes()-tzOff(p,x));return x.toISOString().replace(/\.\d+Z$/,'Z');}
 /* Google's encoded polyline, 6 decimals in Transitous */
 function ptDec(s,pr=6){const f=10**pr,out=[];let i=0,la=0,lo=0;
   while(i<s.length){for(let k=0;k<2;k++){let sh=0,r=0,b;do{b=s.charCodeAt(i++)-63;r|=(b&31)<<sh;sh+=5;}while(b>=32&&i<s.length);const d=r&1?~(r>>1):r>>1;if(k)lo+=d;else la+=d;}
@@ -5436,11 +5663,68 @@ function ptFetch1(p,q,pf){
   const k=walkK(p,q,pf),v=walkStore()[k];if(v&&(v.c||Date.now()-v.t<PT_RETRY))return Promise.resolve(walkGet(p,q,pf));
   if(navigator.onLine===false||ptFail>=3||!walkOK(p,q,pf))return Promise.resolve(null);
   const run=async()=>{const v=walkStore()[k];if(v&&v.c)return walkGet(p,q,pf);if(walkWant&&!walkWant.has(k))return null;
-    const f=x=>(+x).toFixed(6),r=await tfetch(`${TQ_API}?fromPlace=${f(p.lat)},${f(p.lng)}&toPlace=${f(q.lat)},${f(q.lng)}&time=${encodeURIComponent(ptWhen(p))}&numItineraries=5`,12000);
-    if(!r.ok)throw new Error(r.status);const c=ptPick(await r.json(),pf,p,q);ptFail=0;
+    let c;if(/^pt-x/.test(pf)){const S=ptxSpec.get(pf);if(!S)return null;c=await ptxRun(p,q,S);}
+    else{const r=await tfetch(ptxQ(p,q,ptWhen(p),5),12000);if(!r.ok)throw new Error(r.status);c=ptPick(await r.json(),pf,p,q);}ptFail=0;
     walkPut(k,c?{c:walkThin(c,Math.max(4,km(p,q)*.5))}:{n:1});return c?walkGet(p,q,pf):null;};
   const pr=ptQ.then(run,run);ptQ=pr.catch(()=>{ptFail++;});return pr.catch(()=>null);}
 const PT_SRC=()=>`${tr('公共交通线路','Transit lines')} ${TQ_SRC}`;
+/* A leg written as its rides (「IR26 Basel SBB→Luzern；游船 Luzern→Vitznau；登山火车 Vitznau→Rigi Kulm」) is drawn as those rides,
+   never as whatever is fastest between its two ends. Asked at the leg's own clock time, an itinerary must pass most of the
+   stations the text names (or, naming fewer than two, ride half the lines it names). None does: each ride is asked on its own
+   between its stations (Transitous' stop search, near the one before); a ride without a fitting line is a straight piece. A station
+   that cannot be found keeps the curve. The line found by 查实际线路 is kept for its text at once, Labs switch or not. */
+const TQ_GEO='https://api.transitous.org/api/v1/geocode',PTX_NO=new Set(['walk','route','car','bike','flight','motor']),ptxSpec=new Map();
+const f6=x=>(+x).toFixed(6),ptxQ=(a,b,when,n=6)=>`${TQ_API}?fromPlace=${f6(a.lat)},${f6(a.lng)}&toPlace=${f6(b.lat)},${f6(b.lng)}&time=${encodeURIComponent(when)}&numItineraries=${n}`;
+const ptxWords=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().split(/[^a-z0-9\u3040-\u30ff\u4e00-\u9fff\uac00-\ud7af]+/).filter(Boolean);
+/* the same station: every word of the shorter name is in the longer (Basel SBB = Basel, Bahnhof SBB; Luzern = Luzern Bahnhofquai) */
+function ptxSame(a,b){const A=ptxWords(a),B=ptxWords(b);if(!A.length||!B.length)return false;const [x,y]=A.length<=B.length?[A,B]:[B,A],Y=new Set(y);return x.every(w=>Y.has(w));}
+/* a line name in the text against a line in the data: IR26 = IR26, BAT3600 = 3600, CC82 = R82, 8 = 8 */
+const ptxLine=(h,n)=>{n=String(n||'').toLowerCase().replace(/\s+/g,'');if(!n)return false;const core=z=>z.replace(/^[a-z]+/,'');return h===n||/\d/.test(n)&&core(h)===core(n);};
+const PTX_MODEW=/[车車船铁鐵線线路交士渡轮輪缆纜梯]|^(?:train|bus|tram|metro|subway|ferry|boat|cable|car|funicular|cog|railway|coach|high-speed|line|u-bahn|s-bahn)$/i;
+const ptxEnd=t=>String(t||'').replace(/\d+\s*(?:分钟|min(?:utes?|s)?\b)/gi,' ').split(/[，,(（]/)[0].trim();
+/* the station before an arrow: the words after the line and its kind (「BAT3600 游船 Luzern」→ Luzern, 「IR26 Basel SBB」→ Basel SBB) */
+function ptxStart(t){const w=ptxEnd(t).split(/\s+/).filter(Boolean),out=[];for(let i=w.length-1;i>=0;i--){if(/\d/.test(w[i])||PTX_MODEW.test(w[i]))break;out.unshift(w[i]);}return out.join(' ');}
+function ptxOf(info){
+  if(!info||info.items.some(x=>x.mode==='flight'))return null;
+  const R=info.items.filter(x=>x.text&&!PTX_NO.has(x.mode)).map(x=>{const r=x.text.match(RANGE)||x.text.match(/(\d{1,2}[:：]\d{2})/),t=x.text.replace(RANGE,' ').replace(/\d{1,2}[:：]\d{2}/g,' ');
+    let fr='',to='';const a=t.split(/\s*(?:→|->|⇒|➔|⟶)\s*/);
+    if(a.length>1){fr=ptxStart(a[0]);to=ptxEnd(a[a.length-1]);}
+    else{const m=t.match(/^(.*)(?:到|至|\bto\b)(.*)$/i);if(m)to=ptxEnd(m[2]);}
+    const hs=[...new Set((t.replace(/\d+\s*(?:分钟|min)/gi,' ').match(/[A-Za-z]{0,4}\d{1,5}[A-Za-z]?/g)||[]).map(z=>z.toLowerCase()))];
+    return {mode:x.mode,fr,to,hs,at:r?mins(normTime(r[1])):null};});
+  if(!R.length||R.length<2&&!(R[0].fr&&R[0].to))return null;
+  const names=[...new Set(R.flatMap(r=>[r.fr,r.to]).filter(Boolean))],hs=[...new Set(R.flatMap(r=>r.hs))];
+  if(!names.length&&!hs.length)return null;
+  return {R,names,hs,at:R.find(r=>r.at!=null)?.at??null};}
+/* the cache name of a leg's text: its words without clock times, so shifting the day keeps the line */
+function ptxPf(info){const S=ptxOf(info);if(!S)return '';let h=5381;const t=info.items.map(x=>x.text).join('|').replace(/\d{1,2}[:：]\d{2}/g,'');
+  for(let i=0;i<t.length;i++)h=(h*33^t.charCodeAt(i))>>>0;const k='pt-x'+h.toString(36);ptxSpec.set(k,S);return k;}
+const ptxRides=it=>(it.legs||[]).filter(l=>TQ_MODE[l.mode]&&TQ_MODE[l.mode]!=='walk');
+function ptxPath(legs){const c=[];(legs||[]).forEach(l=>{const g=l.legGeometry;if(g&&g.points)ptDec(g.points,g.precision||6).forEach(x=>{const z=c[c.length-1];if(!z||z[0]!==x[0]||z[1]!==x[1])c.push(x);});});return c;}
+/* the whole leg in one itinerary, or null */
+function ptxPick(j,S){let best=null,bs=-1;
+  ((j&&j.itineraries)||[]).forEach(it=>{const rd=ptxRides(it);if(!rd.length)return;const st=rd.flatMap(l=>[l.from&&l.from.name,l.to&&l.to.name]).filter(Boolean);
+    const nf=S.names.length?S.names.filter(n=>st.some(x=>ptxSame(n,x))).length/S.names.length:0,hf=S.hs.length?S.hs.filter(h=>rd.some(l=>ptxLine(h,l.routeShortName))).length/S.hs.length:0;
+    if(S.names.length>=2?nf<.6:hf<.5)return;const sc=nf+hf*.5;if(sc>bs){bs=sc;best=it;}});
+  const c=best&&ptxPath(best.legs);return c&&c.length>1?c:null;}
+/* one ride between its stations: a named line ridden, else only rides of its own kind, few changes */
+function ptxOne(j,r){const rel=PT_REL[r.mode]||{[r.mode]:1};let best=null,bs=-1e9;
+  ((j&&j.itineraries)||[]).forEach(it=>{const rd=ptxRides(it);if(!rd.length)return;const named=r.hs.some(h=>rd.some(l=>ptxLine(h,l.routeShortName))),share=rd.filter(l=>rel[TQ_MODE[l.mode]]).length/rd.length;
+    if(!named&&share<1)return;const sc=(named?1:0)+share-.3*(rd.length-1);if(sc>bs){bs=sc;best=it;}});
+  const c=best&&ptxPath(best.legs);return c&&c.length>1?c:null;}
+async function ptxGet(u){const r=await tfetch(u,12000);if(!r.ok)throw new Error(r.status);return r.json();}
+async function ptxChain(p,q,S){const far=km(p,q)+50,memo=new Map();
+  const stop=async(name,near)=>{if(memo.has(name))return memo.get(name);const j=await ptxGet(`${TQ_GEO}?text=${encodeURIComponent(name)}&type=STOP&place=${f6(near.lat)},${f6(near.lng)}`);
+    const x=(Array.isArray(j)?j:[]).find(s=>isFinite(s.lat)&&isFinite(s.lon)&&km(p,{lat:s.lat,lng:s.lon})<=far),v=x?{lat:+x.lat,lng:+x.lon}:null;memo.set(name,v);return v;};
+  const out=[[+p.lat,+p.lng]];let cur=p;
+  for(let k=0;k<S.R.length;k++){const r=S.R[k],last=k===S.R.length-1,nx=S.R[k+1];
+    const A=r.fr?await stop(r.fr,cur):cur,B=last?q:r.to?await stop(r.to,A||cur):nx&&nx.fr?await stop(nx.fr,A||cur):null;if(!A||!B)return null;
+    const c=ptxOne(await ptxGet(ptxQ(A,B,ptWhen(A,undefined,r.at??S.at??600))),r)||[[+A.lat,+A.lng],[+B.lat,+B.lng]];
+    c.forEach(x=>{const z=out[out.length-1];if(z[0]!==x[0]||z[1]!==x[1])out.push(x);});cur=B;}
+  return out;}
+async function ptxRun(p,q,S){let c=ptxPick(await ptxGet(ptxQ(p,q,ptWhen(p,undefined,S.at??600))),S);
+  if(!c&&(S.names.length||S.R.length>1))c=await ptxChain(p,q,S);if(!c)return null;
+  let len=0;for(let i=1;i<c.length;i++)len+=km({lat:c[i-1][0],lng:c[i-1][1]},{lat:c[i][0],lng:c[i][1]});return len>km(p,q)*4+3?null:c;}
 /* a line and the distance along it at each point, so the dot moves at an even pace on uneven street points */
 function segLine(s,line){s.line=line;const c=[0];for(let i=1;i<line.length;i++)c.push(c[i-1]+line[i-1].distanceTo(line[i]));s.cum=c;return s;}
 function lineAt(s,g){const c=s.cum,L0=s.line,d=g*c[c.length-1];let k=0;while(k<c.length-2&&c[k+1]<d)k++;
@@ -5720,17 +6004,60 @@ function dedupe(list){
   return out;
 }
 /* Search what the map shows first; when nothing is there, a box 5 and then 25 times as wide around it, then anywhere.
-   Inside a box: a name that is exactly the query first, then the nearest (from the middle of what the map shows).
-   A few farther matches follow the ones on the map, so the famous place of that name is never out of reach. */
+   Inside a box the nearest come first (from the middle of what the map shows). How well the name matches only scales
+   the distance: a name that is exactly the query counts as 4 times nearer, one that only looks like it (a typo,
+   a word missing) 3 times farther; names that have nothing of the query (found by address) come after. A few farther matches follow the ones on the map, so the famous place of that
+   name is never out of reach. */
 const SEARCH_GROW=[1,5,25];
 const normQ=v=>String(v||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[\s'’\-.,]/g,'');
+/* letters without accents, lower case, punctuation as spaces: "Sacré-Cœur" → "sacre coeur" */
+const FZ_LIG={ß:'ss',œ:'oe',æ:'ae',ø:'o',ł:'l',đ:'d',ı:'i',þ:'th'};
+const fzNorm=v=>String(v||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[ßœæøłđıþ]/g,c=>FZ_LIG[c])
+  .replace(/[\s\p{P}\p{S}]+/gu,' ').trim();
+/* the fewest edits (a letter added, dropped, changed or two swapped) that turn a into some part of b */
+function fzIn(a,b){
+  let p2=null,p=new Array(b.length+1).fill(0),best=a.length;
+  for(let i=1;i<=a.length;i++){const r=[i];
+    for(let j=1;j<=b.length;j++){let v=Math.min(p[j]+1,r[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));
+      if(p2&&i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])v=Math.min(v,p2[j-2]+1);r.push(v);}
+    p2=p;p=r;}
+  for(const v of p)best=Math.min(best,v);return best;
+}
+const fzOk=(a,b)=>{const n=a.length;if(n<4)return false;return fzIn(a,b)<=(n<8?1:2);};
+/* how well one name fits the query: 0 the same, 1 it holds the query (or every word of it), 2 it looks like it, 3 not */
+function fzTier(q,name){
+  const a=fzNorm(q),b=fzNorm(name);if(!a||!b)return 3;
+  const ca=a.replace(/ /g,''),cb=b.replace(/ /g,'');
+  if(ca===cb)return 0;
+  if(cb.includes(ca))return 1;
+  const qw=a.split(' '),nw=b.split(' ');
+  if(qw.length>1&&qw.every(w=>nw.some(x=>x.startsWith(w))))return 1;
+  if(cb.length>=3&&ca.includes(cb)&&cb.length>=ca.length/2)return 1;
+  if(/\p{Script=Han}/u.test(ca))return charShare(ca,cb)>=.6?2:3;
+  if(fzOk(ca,cb))return 2;
+  const lw=qw.filter(w=>w.length>=3);
+  if(lw.length&&lw.every(w=>nw.some(x=>x.startsWith(w)||fzOk(w,x)||(x.length>=4&&fzOk(x,w)))))return 2;
+  return 3;
+}
+const fzBest=(q,names)=>names.reduce((m,v)=>v?Math.min(m,fzTier(q,v)):m,3);
+/* a query in Chinese (or another non-Latin script) cannot be judged against names that have only Latin letters */
+const FZ_NL=/[^\u0000-ɏḀ-ỿ\s\d\p{P}\p{S}]/u;
+const itTier=(q,x)=>{if(!q)return 1;const ns=[x.name,x.local,x.en,x.zh];return FZ_NL.test(q)&&!ns.some(v=>v&&FZ_NL.test(v))?1:fzBest(q,ns);};
+const FZ_W=[.25,1,3,1];
 function pickNearest(list,c,rings,q){
   list=dedupe(list);
-  const n=normQ(q),exact=x=>n&&[x.name,x.local,x.en,x.zh].some(v=>normQ(v)===n)?0:1;
-  const order=a=>a.sort((x,y)=>exact(x)-exact(y)||km(c,x)-km(c,y));
+  const t=new Map(list.map(x=>[x,itTier(q,x)])),far=x=>km(c,x)*FZ_W[t.get(x)];
+  const order=a=>a.sort((x,y)=>(t.get(x)>2)-(t.get(y)>2)||far(x)-far(y));
   for(const b of rings){const r=list.filter(x=>inSBox(x,b));
-    if(r.length){const far=order(list.filter(x=>!inSBox(x,b)&&(!exact(x)||[x.name,x.local,x.en,x.zh].some(v=>n&&normQ(v).includes(n))))).slice(0,3);return [...order(r).slice(0,10-far.length),...far];}}
-  return [...list.filter(x=>km(c,x)<=500),...list.filter(x=>km(c,x)>500)].slice(0,10);
+    if(r.length){const more=order(list.filter(x=>!inSBox(x,b)&&q&&t.get(x)<=1)).slice(0,3);return [...order(r).slice(0,10-more.length),...more];}}
+  return [...order(list.filter(x=>km(c,x)<=500)),...list.filter(x=>km(c,x)>500)].slice(0,10);
+}
+/* a misspelt name: Wikipedia's "did you mean" (English, or Chinese for Chinese characters) gives the right spelling */
+async function spellFix(q){
+  const w=/\p{Script=Han}/u.test(q)?'zh':'en';
+  const j=await cachedJson(`https://${w}.wikipedia.org/w/api.php?action=query&format=json&origin=*&list=search&srlimit=1&srinfo=suggestion&srprop=&srsearch=${encodeURIComponent(q)}`,3000);
+  const s=j&&j.query&&j.query.searchinfo&&j.query.searchinfo.suggestion;
+  return s&&fzNorm(s)!==fzNorm(q)?s:'';
 }
 /* Nominatim understands kinds of places only in English: 面包店 → bakery. These search only near the map. */
 const CAT_ZH={'餐厅':'restaurant','饭店':'restaurant','餐馆':'restaurant','饭馆':'restaurant','中餐':'chinese restaurant','中餐馆':'chinese restaurant','日料':'japanese restaurant','咖啡馆':'cafe','咖啡店':'cafe','咖啡厅':'cafe','咖啡':'cafe','面包店':'bakery','面包房':'bakery','甜品店':'pastry shop','冰淇淋':'ice cream','酒吧':'bar','快餐':'fast food','超市':'supermarket','便利店':'convenience store','药店':'pharmacy','药房':'pharmacy','医院':'hospital','银行':'bank','取款机':'atm','书店':'bookshop','酒店':'hotel','宾馆':'hotel','旅馆':'hotel','青旅':'hostel','民宿':'guest house','厕所':'toilets','洗手间':'toilets','卫生间':'toilets','公园':'park','博物馆':'museum','美术馆':'art gallery','教堂':'church','寺庙':'temple','市场':'marketplace','菜市场':'marketplace','商场':'mall','购物中心':'mall','地铁站':'subway station','火车站':'train station','车站':'station','公交站':'bus stop','汽车站':'bus station','机场':'airport','码头':'ferry terminal','加油站':'fuel','停车场':'parking','充电站':'charging station','景点':'attraction','观景台':'viewpoint','电影院':'cinema','邮局':'post office','洗衣房':'laundry','游乐园':'theme park','动物园':'zoo','海滩':'beach','沙滩':'beach'};
@@ -5795,6 +6122,13 @@ async function searchPlaces(q,live=()=>true,onPart,near){
     got.n2=await nomSearch(nq,wide,live,!!cat);emit();})();
   const [n]=await Promise.allSettled([pN,pP,pW]);
   if(n.status==='rejected'&&!all().length){if(n.reason&&n.reason.message==='stale')return {items:[],c};throw n.reason;}
+  /* nothing whose name holds the query: search again with the spelling Wikipedia suggests */
+  let fix='';
+  if(!cat&&live()&&fzNorm(q).replace(/ /g,'').length>=4&&!all().some(x=>itTier(q,x)<=1)){
+    try{fix=await spellFix(q);
+      if(fix&&live()){const r=await nomSearch(fix,wide,live);
+        if(r.length){got.n2=[...(got.n2||[]),...r];return {items:pickNearest(all(),c,rings,fix),c,fix};}}}catch(e){}
+    fix='';}
   return {items:pickNearest(all(),c,rings,q),c};
 }
 /* Mainland China: Chinese maps (and Google's China map) use GCJ-02, Baidu uses BD-09; the base map here is WGS-84 */
@@ -5950,10 +6284,11 @@ async function runSearch(near){
   if(!pv){ms.res.hidden=false;ms.items=[];ms.res.innerHTML=ownH+skel(3,'ms-sk')+resFoot(q);}
   try{
     const live=()=>seq===ms.seq&&!pv;
-    const show=({items,c},done)=>{
-      if(!live())return;items=planRank(items,q);
+    const show=({items,c,fix},done)=>{
+      if(!live())return;items=planRank(items,fix||q);
+      const fx=fix&&items.length?`<div class="ms-sec">${esc(tr(`改搜「${fix}」`,`Showing "${fix}"`))}</div>`:'';
       ms.items=items;pinsSet(items);ms.active=-1;ms.res.hidden=false;
-      const draw=()=>{ms.res.innerHTML=ownH+(items.length?list(items,c)+(done?'':skel(1,'ms-sk more'))
+      const draw=()=>{ms.res.innerHTML=ownH+fx+(items.length?list(items,c)+(done?'':skel(1,'ms-sk more'))
         :!done?skel(3,'ms-sk'):own.length?'':`<div class="ms-msg">${inMainland(c.lat,c.lng)?tr('没有找到。可以在高德或大众点评里分享这个地点，把分享的文字粘贴到这里。','Nothing found. Share the place from Amap or Dianping and paste the shared text here.'):tr('没有找到','Nothing found')}</div>`)+resFoot(q);};
       /* names in the page language fill in when they arrive (cached ones are applied before the first draw) */
       const pz=zhNames(items,live);
@@ -5965,13 +6300,15 @@ async function runSearch(near){
   }catch(e){if(seq===ms.seq&&!pv){ms.res.hidden=false;ms.items=[];const lr=lastResGet(q);
     ms.res.innerHTML=ownH+errNote(tr('搜索失败','Search failed'),'search')+(lr?`<div class="st-off old"><span>${tr(`${hmAt(lr.at)} 的结果`,`Results from ${hmAt(lr.at)}`)}</span></div>`+list(lr.items,lr.c):'')+resFoot(q);if(lr)ms.items=lr.items;}}
 }
-/* places already in the trip come first in a search: by any of their names, then by their note text */
+/* places already in the trip come first in a search: by any of their names (also misspelt), then by their note text;
+   among those that fit as well, the nearest to the map first */
 function ownMatches(q){
   const n=String(q||'').trim().toLowerCase();if(!n||!T)return [];
-  const score=p=>{const names=[p.name,p.nameLocal,p.nameEn,p.nameZh].filter(Boolean).map(x=>x.toLowerCase());
-    if(names.some(x=>x===n))return 3;if(names.some(x=>x.startsWith(n)))return 2;if(names.some(x=>x.includes(n)))return 1;
-    return n.length>1&&String(p.desc||'').toLowerCase().includes(n)?.5:0;};
-  return Object.keys(T.places).map(id=>({id,s:score(T.places[id])})).filter(x=>x.s).sort((a,b)=>b.s-a.s).slice(0,5).map(x=>x.id);
+  const score=p=>{const t=fzBest(n,[p.name,p.nameLocal,p.nameEn,p.nameZh]);
+    if(t<=1)return 3;if(n.length>1&&fzNorm(p.desc).includes(fzNorm(n)))return 2;return t===2?1:0;};
+  let c=null;try{c=boxMid(searchBox());}catch(e){}
+  const d=id=>c?km(c,T.places[id]):0;
+  return Object.keys(T.places).map(id=>({id,s:score(T.places[id])})).filter(x=>x.s).sort((a,b)=>b.s-a.s||d(a.id)-d(b.id)).slice(0,5).map(x=>x.id);
 }
 function ownHTML(ids){
   if(!ids.length)return '';
@@ -6789,11 +7126,12 @@ function tripMenu(e){
     (demo?`<button type="button" role="menuitem" data-m="keep">${tr('保存为我的行程','Save as my trip')}</button>`:'')+
     `<button type="button" role="menuitem" data-m="cur">${tr('币种','Currency')}${val(T.cur||defCur())}</button>`+
     (demo?'':`<button type="button" role="menuitem" data-m="copy">${tr('复制一份','Make a copy')}</button>`)+
+    (demo||readOnly?'':`<button type="button" role="menuitem" data-m="ai">${tr('交给 AI 修改','Edit with an AI')}</button>`)+
     (readOnly?'':`<button type="button" role="menuitem" data-m="hist">${tr('历史记录','History')}</button>`)+
     (demo||readOnly||!vecOK()||!vecWanted()||!vecPlan().length?'':`<button type="button" role="menuitem" data-m="offline">${tr('离线地图','Offline map')}${val(vecState().left.length?tr('下载','Download'):tr('已下载','Downloaded'))}</button>`)+
     dockMenuItems()+
     `<hr><button type="button" role="menuitem" data-m="blank">${tr('新建空白行程','New blank trip')}</button><button type="button" role="menuitem" data-m="import">${tr('导入行程…','Import a trip…')}</button>`,
-    m=>{if(m==='hist'){setTimeout(()=>histOpen(true),0);return;}if(m==='offline'){vecDownload();return;}if(m==='pick'){setPick(true);return;}if(m==='move'){setMove(true);return;}if(m==='link'){setLink(true);return;}if(m==='box'){setBox(true);return;}if(m==='ring'){setRing(true);return;}if(m==='meas'){setMeas(true);return;}if(m==='stay'){setStay(true);return;}if(m==='play'){setPlay(true);return;}if(m==='share'){const a=$('#tripMenu');setTimeout(()=>shareMenu(a),0);return;}if(m==='cur'){const a=$('#tripMenu');setTimeout(()=>tripCurMenu(a),0);return;}if(m==='year'||m==='yr'){const a=$('#tripMenu');setTimeout(()=>setYear(a),0);return;}if(m==='blank')newBlank();else if(m==='import')goImport();else if(m==='keep'){openTrip(keepDemo());toast(tr('已保存到我的行程','Saved to My trips'),null,null,'ok');}else if(m==='rename'){editTrip=true;renderHead();$('#tTitle').focus();$('#tTitle').select();}else if(m==='copy'){openTrip(copyTrip());toast(tr('已复制，现在编辑的是副本','Copied; you are now editing the copy'),null,null,'ok');}},true,'tmenu');
+    m=>{if(m==='hist'){setTimeout(()=>histOpen(true),0);return;}if(m==='offline'){vecDownload();return;}if(m==='pick'){setPick(true);return;}if(m==='move'){setMove(true);return;}if(m==='link'){setLink(true);return;}if(m==='box'){setBox(true);return;}if(m==='ring'){setRing(true);return;}if(m==='meas'){setMeas(true);return;}if(m==='stay'){setStay(true);return;}if(m==='play'){setPlay(true);return;}if(m==='share'){const a=$('#tripMenu');setTimeout(()=>shareMenu(a),0);return;}if(m==='cur'){const a=$('#tripMenu');setTimeout(()=>tripCurMenu(a),0);return;}if(m==='year'||m==='yr'){const a=$('#tripMenu');setTimeout(()=>setYear(a),0);return;}if(m==='blank')newBlank();else if(m==='import')goImport();else if(m==='keep'){openTrip(keepDemo());toast(tr('已保存到我的行程','Saved to My trips'),null,null,'ok');}else if(m==='rename'){editTrip=true;renderHead();$('#tTitle').focus();$('#tTitle').select();}else if(m==='ai'){aiEditCopy();return;}if(m==='copy'){openTrip(copyTrip());toast(tr('已复制，现在编辑的是副本','Copied; you are now editing the copy'),null,null,'ok');}},true,'tmenu');
   const M=menuEl;if(!M||readOnly)return;
   M.addEventListener('change',ev=>{const k=ev.target.dataset.tm;if(!k)return;const v=ev.target.value.trim();
     if(k==='title'&&!v){ev.target.value=T.title;return;}if((T[k]||'')===v)return;
@@ -6915,6 +7253,41 @@ const WALK_KMH=4.6,WALK_DETOUR=1.3,RING_STEPS=[5,10,15,20,30],RING_OPTS=[10,15,2
 function ringKm(m){return m/60*WALK_KMH/WALK_DETOUR;}
 function walkMin(d){return Math.max(1,Math.round(d*WALK_DETOUR/WALK_KMH*60));}
 function ringMin(){const v=+lsGet('itinmap.ringMin');return RING_OPTS.includes(v)?v:15;}
+const ringSteps=()=>RING_STEPS.filter(m=>m<=ringMin()).slice(-3);
+/* the real walking reach along the streets: FOSSGIS's Valhalla (valhalla1.openstreetmap.de), with the same terms as the
+   OSRM routes (at most one request a second, shared with them; OpenStreetMap credit and a fix-the-map link). Asked once
+   per centre and minutes (its own queue, spaced from the route requests by walkLast), kept (newest ISO_MAX) in IndexedDB. Until it answers, offline or when it fails, the rings are
+   circles of the straight-line estimate (a failed centre is asked again only when the rings are next opened; three failures
+   in a row stop asking until reload). Which places are inside follows whatever is drawn. */
+const ISO_API='https://valhalla1.openstreetmap.de/isochrone?json=',ISO_IDB=SKEY==='itinmap.test'?'iso-test':'iso',ISO_MAX=60;
+var isoMem=null,isoReady=null,isoFail=0,isoKey=null,isoQ=Promise.resolve(),isoOn=SKEY!=='itinmap.test';
+const isoK=(c,st)=>(+c.lat).toFixed(4)+','+(+c.lng).toFixed(4)+'|'+st.join(',');
+const ISO_SRC=()=>`${tr('步行范围','Walking reach')} <a href="https://valhalla1.openstreetmap.de/" target="_blank" rel="noopener">FOSSGIS Valhalla</a> · <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">${tr('报告地图错误','Report a map error')}</a>`;
+function isoLoad(){return isoReady||(isoReady=(async()=>{let m=null;if(ISO_IDB!=='iso-test')try{m=await IDB.get(ISO_IDB);}catch(e){}isoMem={...(m&&typeof m==='object'?m:{}),...(isoMem||{})};})());}
+function isoSave(){clearTimeout(isoSave.t);isoSave.t=setTimeout(()=>{IDB.set(ISO_IDB,isoMem).catch(()=>{});},300);}
+/* the reach for the rings now on the map: {p:{minutes:[[lat,lng],…]}} or null */
+function isoNow(){return ringC&&isoMem&&isoMem[isoK(ringC,ringSteps())]||null;}
+function isoFetch(){if(!isoOn||!ringMode||!ringC)return;const st=ringSteps(),k=isoK(ringC,st),c=ringC;if(isoKey===k)return;isoKey=k;
+  isoLoad().then(()=>{if(isoMem[k]){if(ringMode)ringDraw();return;}
+    if(navigator.onLine===false||isoFail>=3)return;
+    const run=async()=>{if(isoKey!==k||isoMem[k])return;const w=Math.max(0,1100-(Date.now()-walkLast));if(w)await new Promise(r=>setTimeout(r,w));
+      if(isoKey!==k)return;walkLast=Date.now();
+      const q={locations:[{lat:+(+c.lat).toFixed(6),lon:+(+c.lng).toFixed(6)}],costing:'pedestrian',contours:st.map(m=>({time:m})),polygons:true,generalize:20};
+      const r=await tfetch(ISO_API+encodeURIComponent(JSON.stringify(q)),8000);if(!r.ok)throw new Error(r.status);const j=await r.json();isoFail=0;
+      const pl={};(j.features||[]).forEach(f=>{const m=f.properties&&f.properties.contour,g=f.geometry;if(!m||!g)return;
+        const rg=g.type==='Polygon'?g.coordinates[0]:g.type==='MultiPolygon'?g.coordinates.map(x=>x[0]).sort((a,b)=>b.length-a.length)[0]:null;
+        if(rg&&rg.length>3)pl[m]=rg.map(([x,y])=>[+y.toFixed(5),+x.toFixed(5)]);});
+      if(!st.every(m=>pl[m]))return;
+      isoMem[k]={p:pl,t:Date.now()};const ks=Object.keys(isoMem);if(ks.length>ISO_MAX)ks.sort((a,b)=>isoMem[a].t-isoMem[b].t).slice(0,ks.length-ISO_MAX).forEach(x=>delete isoMem[x]);
+      isoSave();if(ringMode&&isoKey===k)ringDraw();};
+    const pr=isoQ.then(run,run);isoQ=pr.catch(()=>{isoFail++;});});}
+const inPoly=(pt,poly)=>{let o=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const [ya,xa]=poly[i],[yb,xb]=poly[j];
+  if((ya>pt.lat)!==(yb>pt.lat)&&pt.lng<(xb-xa)*(pt.lat-ya)/(yb-ya)+xa)o=!o;}return o;};
+/* inside the walk of m minutes (the drawn reach, else the straight-line estimate); slack widens the estimate a little */
+function ringIn(p,m=ringMin(),slack=1){const iso=isoNow();if(iso&&iso.p[m])return inPoly(p,iso.p[m]);return km(p,ringC)<=ringKm(m)*slack;}
+/* minutes to a place inside the rings: the straight-line estimate, kept between the rings it lies between */
+function ringMinOf(p){const d=km(p,ringC),m=walkMin(d),iso=isoNow();if(!iso)return m;
+  const st=ringSteps();let lo=0;for(const s of st){if(iso.p[s]&&inPoly(p,iso.p[s]))return Math.max(Math.min(m,s),Math.min(lo+1,s));lo=s;}return m;}
 const fmtHM=m=>m<60?tr(`${m} 分钟`,`${m} min`):tr(`${Math.floor(m/60)} 小时${m%60?` ${m%60} 分`:''}`,`${Math.floor(m/60)} h${m%60?` ${m%60} min`:''}`);
 function offTools(keep){if(keep!=='box'&&selMode)setBox(false);if(keep!=='ring'&&ringMode)setRing(false);if(keep!=='meas'&&measMode)setMeas(false);if(keep!=='stay'&&stayMode)setStay(false);if(keep!=='play'&&playMode)setPlay(false);}
 
@@ -6980,9 +7353,9 @@ function toolMarks(){
   const R=ringMode&&ringC?ringKm(ringMin()):0;
   for(const id in markers){const el=markers[id].getElement();if(!el)continue;const mk=el.querySelector('.mk'),p=T.places[id];
     if(mk)mk.classList.toggle('sel',msel.has(id));
-    const d=R&&id!==ringId?km(p,ringC):null,out=d!=null&&d>R;
+    const d=R&&id!==ringId?km(p,ringC):null,out=d!=null&&!ringIn(p);
     el.classList.toggle('ring-out',out);
-    let w=el.querySelector('.rw');if(d!=null&&!out){if(!w){w=document.createElement('span');w.className='rw';el.append(w);}w.textContent=walkMin(d)+tr('′','′');}else if(w)w.remove();}
+    let w=el.querySelector('.rw');if(d!=null&&!out){if(!w){w=document.createElement('span');w.className='rw';el.append(w);}w.textContent=ringMinOf(p)+tr('′','′');}else if(w)w.remove();}
   panel.querySelectorAll('.place[data-id],.bk[data-id]').forEach(x=>x.classList.toggle('msel',msel.has(x.dataset.id)));
 }
 
@@ -7121,13 +7494,14 @@ function ringHome(){
 }
 /* the places of the trip within the walk, nearest first: {id, d (km), m (minutes), days, free (not on any day)} */
 function ringPlaces(){
-  if(!ringC)return [];const R=ringKm(ringMin()),bk=backupIds();
-  return Object.keys(T.places).filter(id=>id!==ringId&&T.places[id].lat!=null).map(id=>{const d=km(T.places[id],ringC);return {id,d,m:walkMin(d),days:pdays[id]||[],free:!(pdays[id]||[]).length,bk:bk.includes(id)};})
-    .filter(x=>x.d<=R).sort((a,b)=>a.d-b.d);
+  if(!ringC)return [];const bk=backupIds();
+  return Object.keys(T.places).filter(id=>id!==ringId&&T.places[id].lat!=null&&ringIn(T.places[id])).map(id=>{const p=T.places[id],d=km(p,ringC);return {id,d,m:ringMinOf(p),days:pdays[id]||[],free:!(pdays[id]||[]).length,bk:bk.includes(id)};})
+    .sort((a,b)=>a.m-b.m||a.d-b.d);
 }
 /* the day a place found near the centre would go into: the day on screen, else the centre's own day */
 function ringDay(){if(typeof activeDay==='number')return activeDay;const ds=ringId&&pdays[ringId];return ds&&ds.length===1?ds[0]:null;}
-const ringBox=()=>{const r=ringKm(ringMin()),dl=r/111.32,dg=r/(111.32*Math.cos(ringC.lat*Math.PI/180));return {w:ringC.lng-dg,e:ringC.lng+dg,n:ringC.lat+dl,s:ringC.lat-dl};};
+const ringBox=()=>{const iso=isoNow(),pg=iso&&iso.p[ringMin()];if(pg){const la=pg.map(x=>x[0]),lo=pg.map(x=>x[1]);return {w:Math.min(...lo),e:Math.max(...lo),n:Math.max(...la),s:Math.min(...la)};}
+  const r=ringKm(ringMin()),dl=r/111.32,dg=r/(111.32*Math.cos(ringC.lat*Math.PI/180));return {w:ringC.lng-dg,e:ringC.lng+dg,n:ringC.lat+dl,s:ringC.lat-dl};};
 const RING_Q=[...QUICK,['shop',['超市','Groceries'],'<path d="M4 5h2l2.2 10.5h9.6L20 8H7.3"/><circle cx="9.5" cy="19" r="1.4"/><circle cx="16.5" cy="19" r="1.4"/>']];
 const RING_QW={shop:['超市','supermarket']};
 /* the list under the search box while the rings are on: quick finds inside the walk, then the trip's places in it */
@@ -7144,16 +7518,18 @@ function ringList(){
 function ringDraw(){
   if(!map)return;if(!ringLayer)ringLayer=L.layerGroup().addTo(map);ringLayer.clearLayers();
   if(!ringMode||!ringC){toolMarks();return;}
-  const M=ringMin(),steps=RING_STEPS.filter(m=>m<=M).slice(-3);
-  steps.forEach(m=>{const r=ringKm(m)*1000,main=m===M;
-    L.circle(ringC,{radius:r,className:'ring'+(main?' ring-main':''),interactive:false}).addTo(ringLayer);
-    const top=L.latLng(ringC.lat+r/111320,ringC.lng);
+  const M=ringMin(),steps=ringSteps(),iso=isoNow();
+  steps.forEach(m=>{const r=ringKm(m)*1000,main=m===M,cls='ring'+(main?' ring-main':'')+(iso?' ring-real':''),pg=iso&&iso.p[m];
+    if(pg)L.polygon(pg,{className:cls,interactive:false,attribution:ISO_SRC()}).addTo(ringLayer);
+    else L.circle(ringC,{radius:r,className:cls,interactive:false}).addTo(ringLayer);
+    const top=pg?L.latLng(pg.reduce((a,b)=>b[0]>a[0]?b:a)):L.latLng(ringC.lat+r/111320,ringC.lng);
     L.marker(top,{icon:L.divIcon({className:'ring-lw',html:`<span class="ring-l">${tr(`${m} 分`,`${m} min`)}</span>`,iconSize:[0,0]}),interactive:false,keyboard:false}).addTo(ringLayer);});
   if(!ringId)L.marker(ringC,{icon:L.divIcon({className:'ring-lw',html:'<i class="ring-c"></i>',iconSize:[0,0]}),interactive:false,keyboard:false}).addTo(ringLayer);
   const n=ringPlaces().length,ct=ringId&&T.places[ringId];
   $('#ringN').textContent=(ct?ct.name+' · ':'')+tr(`${n} 站`,`${n} place${n===1?'':'s'}`);
   $('#ringHint').querySelectorAll('[data-rm]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.rm===M));
   toolMarks();ringList();ringPlace();
+  if(!iso)isoFetch();if(!!iso!==!!ringDraw.attr){ringDraw.attr=!!iso;setTimeout(placeAttr,0);}
 }
 /* keep the whole ring in view, a little zoomed in if it is tiny */
 /* on a phone the list of finds sits under the search box, so the minutes go to the foot of the map, above the sheet */
@@ -7170,7 +7546,7 @@ function setRing(on,at){
   if(on){if(pickMode)setPick(false);if(moveMode)setMove(false);if(linkMode)setLink(false);offTools('ring');clearPreview();if(mob.matches)setSheet('peek');}
   ringMode=on;$('#ringBtn').setAttribute('aria-pressed',on);$('#ringHint').hidden=!on;$('#map').classList.toggle('ringing',on);
   if(on){const h=at||ringHome();ringAt(h.ll,h.id);}
-  else{ringC=null;ringId=null;ringDraw();ms.res.classList.remove('rl');if(!pv&&!ms.q.value.trim())hideRes();}
+  else{ringC=null;ringId=null;isoKey=null;ringDraw();ms.res.classList.remove('rl');if(!pv&&!ms.q.value.trim())hideRes();}
 }
 $('#ringBtn').onclick=()=>setRing(!ringMode);
 $('#ringDone').onclick=()=>setRing(false);
@@ -7186,7 +7562,7 @@ ms.res.addEventListener('click',e=>{const t=e.target.closest('.rl-tg');if(t){e.s
    to, each result says how much walking it adds to that day; searches for a kind of place (cafe, museum) put the ones
    on the way first, and well-known ones (Wikidata) a little ahead. */
 function planRank(items,q){
-  if(ringMode&&ringC){const R=ringKm(ringMin())*1.15;return items.filter(it=>km(it,ringC)<=R).sort((a,b)=>km(a,ringC)-km(b,ringC)).map(it=>({...it,lab:tr(`${walkMin(km(it,ringC))} 分`,`${walkMin(km(it,ringC))} min`)}));}
+  if(ringMode&&ringC){return items.filter(it=>ringIn(it,ringMin(),1.15)).map(it=>({...it,m:ringMinOf(it)})).sort((a,b)=>a.m-b.m||km(a,ringC)-km(b,ringC)).map(it=>({...it,lab:tr(`${it.m} 分`,`${it.m} min`)}));}
   const di=targetDay();if(di==null)return items;
   const out=items.map(it=>{const w=wayNote(it,di);return w?{...it,lab:w.txt,add:w.s.min/10}:it;});
   if(catOf(q))out.sort((a,b)=>(a.add-(a.wd?.25:0)-(a.imp||0)*.3)-(b.add-(b.wd?.25:0)-(b.imp||0)*.3));
@@ -9034,11 +9410,36 @@ function bkState(){const n=store.trips.length;if(!n)return {k:'none',t:tr('还�
   const when=days<=0?tr('今天备份','Backed up today'):days===1?tr('昨天备份','Backed up yesterday'):tr(`${days} 天前备份`,`Backed up ${days} days ago`);
   const changed=Math.max(...store.trips.map(e=>+e.updated||0))>last;
   return {k:changed?'warn':'ok',t:when,ch:changed};}
+/* desktop auto backup (Chrome, Edge: File System Access): a folder picked once; a few seconds after each change the trips
+   are written to itinera-YYYY-MM-DD.json there (one file a day, so earlier days stay). The folder is kept in IndexedDB;
+   after a restart the browser may want a tap to allow it again, which the backup card offers. */
+const ABK_OK=typeof showDirectoryPicker==='function'&&window.isSecureContext&&matchMedia('(pointer:fine)').matches,ABK_IDB='bkdir';
+let abkDir=null,abkPerm='';
+async function abkInit(){if(!ABK_OK||SKEY==='itinmap.test')return;try{abkDir=await IDB.get(ABK_IDB)||null;}catch(e){}if(!abkDir)return;
+  try{abkPerm=await abkDir.queryPermission({mode:'readwrite'});}catch(e){abkPerm='prompt';}renderSettings();abkSoon(0);}
+async function abkPick(){let d=null;try{d=await showDirectoryPicker({id:'itinera-backup',mode:'readwrite',startIn:'documents'});}catch(e){return;}
+  abkDir=d;abkPerm='granted';IDB.set(ABK_IDB,d).catch(()=>{});await abkWrite();
+  if(abkPerm==='granted')toast(tr(`以后自动备份到「${d.name}」`,`Backing up to "${d.name}" from now on`),null,null,'ok');}
+async function abkResume(){if(!abkDir)return;try{abkPerm=await abkDir.requestPermission({mode:'readwrite'});}catch(e){}if(abkPerm==='granted')await abkWrite();else renderSettings();}
+function abkStop(){abkDir=null;abkPerm='';IDB.del(ABK_IDB).catch(()=>{});renderSettings();}
+function abkSoon(ms=4000){if(!abkDir||abkPerm!=='granted')return;clearTimeout(abkSoon.t);abkSoon.t=setTimeout(abkWrite,ms);}
+async function abkWrite(){if(!abkDir||abkPerm!=='granted'||!store.trips.length)return;
+  try{const {txt,name}=backupFile(),f=await abkDir.getFileHandle(name,{create:true}),w=await f.createWritable();await w.write(txt);await w.close();
+    lsSet('itinmap.backupAt',Date.now());renderHomeNote();}
+  catch(e){if(e&&(e.name==='NotAllowedError'||e.name==='SecurityError'))abkPerm='prompt';
+    else if(e&&e.name==='NotFoundError'){abkStop();toast(tr('自动备份的文件夹找不到了','The auto-backup folder is gone'),null,null,'err');return;}
+    else toast(tr('自动备份没有写成功','Auto backup could not be written'),null,null,'err');}
+  renderSettings();}
+function abkRow(){if(!ABK_OK)return '';const nm=abkDir?esc(abkDir.name):'';
+  if(!abkDir)return `<button type="button" class="bk-auto" data-abk="pick">${ICON_FOLDER}<span>${tr('自动备份到文件夹','Auto backup to a folder')}</span></button>`;
+  if(abkPerm!=='granted')return `<button type="button" class="bk-auto on" data-abk="resume">${ICON_FOLDER}<span>${tr(`继续自动备份到「${nm}」`,`Resume auto backup to "${nm}"`)}</span></button>`;
+  return `<div class="bk-auto on">${ICON_FOLDER}<span>${tr(`自动备份到「${nm}」`,`Auto backup to "${nm}"`)}</span><button type="button" class="set-clear" data-abk="stop">${tr('停止','Stop')}</button></div>`;}
+const ICON_FOLDER='<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2.5h7a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><path d="M12 11v5M9.5 13.5L12 16l2.5-2.5"/></svg>';
 function bkCard(){const n=store.trips.length,st=bkState();
   return `<section class="set-bk bk-${st.k}" aria-labelledby="bkH">
   <div class="bk-top"><span class="bk-ic">${BK_ICON}</span><div class="bk-tx"><h3 id="bkH">${tr('备份','Backup')}${st.ch?`<span class="bk-ch">${tr('有新修改','Changed since')}</span>`:''}</h3><span class="bk-st"><i class="bk-dot" aria-hidden="true"></i>${st.t}</span></div></div>
   <div class="bk-act">${n?`<button type="button" class="btn primary" data-allbk="out">${DI.dl}<span>${tr(`备份 ${n} 个行程`,`Back up ${n} trip${n>1?'s':''}`)}</span></button>`:''}<button type="button" class="btn${n?'':' primary'}" data-allbk="in">${DI.up}<span>${tr('恢复','Restore')}</span></button></div>
-  </section>`;}
+  ${n?abkRow():''}</section>`;}
 const setItem=(icon,label,ctl)=>`<div class="set-item"><div class="set-l">${icon}<span>${label}</span></div>${ctl}</div>`;
 function settingsHTML(){
   const fav=curFav(),to=curTo(),dockReset=dockBtns().join()!==DOCK_DEF.join();
@@ -9107,6 +9508,7 @@ $('#paneSettings').addEventListener('click',e=>{
   if(b.hasAttribute('data-dock-reset')){try{localStorage.removeItem(DOCK_KEY);}catch(_){}applyDock();renderSettings();return;}
   if(b.dataset.curPick){curPicker(b.dataset.curPick);return;}
   if(b.dataset.allbk){allBackup(b.dataset.allbk);return;}
+  if(b.dataset.abk){const a=b.dataset.abk;if(a==='pick')abkPick();else if(a==='resume')abkResume();else abkStop();return;}
   if(b.hasAttribute('data-tiles-clear')){try{localStorage.removeItem(VEC_DL);}catch(_){}Promise.all([caches.delete(TILE_CACHE),caches.delete(VEC_CACHE)]).then(()=>{tilesTxt='';const c=$('#tilesCard');if(c)c.hidden=true;toast(tr('已清除离线地图','Offline map cleared'),null,null,'ok');}).catch(()=>{});return;}
 });
 $('#paneSettings').addEventListener('keydown',e=>{if((e.key==='ArrowRight'||e.key==='ArrowLeft')&&e.target.matches('.set-seg button')){const bs=[...e.target.parentNode.children],i=bs.indexOf(e.target),n=bs[(i+(e.key==='ArrowRight'?1:bs.length-1))%bs.length];e.preventDefault();n.click();}});
@@ -9114,8 +9516,8 @@ document.addEventListener('langchange',()=>renderSettings());
 
 /* ================= start ================= */
 /* for tests.html: the state that lives in let/const */
-window.__itinera={mins,tzOff,get pv(){return pv;},LAB_PT,ptPick,ptDec,ptWhen,ptPf,ptHints,isPt,legRoute,vecOK,vecKey,IDB,WALK_IDB,walkLoad,walkSave,isMeal,cnTileOn,shareName,realStops,catOf,get undoStack(){return undoStack;},get redoStack(){return redoStack;},get issOpen(){return issOpen;},get saveIssue(){return saveIssue;},get map(){initMap();return map;},get T(){return T;},set T(v){T=v;},get store(){return store;},set store(v){store=v;},get issues(){return issues;},get flags(){return flags;},get SAMPLES(){return SAMPLES;},MODE_KEYS,MODE_ICON,MODE_EMOJI,modeName,KINDS,get activeDay(){return activeDay;},isBackup:x=>isBackup(x),untouchedBlank:t=>untouchedBlank(t),defaultAddDay:(...a)=>defaultAddDay(...a),timeProblems:d=>timeProblems(d),shiftDay:(d,m)=>shiftDay(d,m),swapDays:(...a)=>swapDays(...a),insertDayAfter:(...a)=>insertDayAfter(...a),sortByTime:a=>sortByTime(a),removeDay:(...a)=>removeDay(...a),nextDay:d=>nextDay(d),fillDates:(a,b)=>fillDates(a,b),autoRange:d=>autoRange(d),tripPlaceName:t=>tripPlaceName(t),grip:(...a)=>grip(...a),optimizeOrder:(a,b)=>optimizeOrder(a,b),routeKm:(a,b)=>routeKm(a,b),packTrip:t=>packTrip(t),unpackTrip:c=>unpackTrip(c),ownMatches:q=>ownMatches(q),exportObj:t=>exportObj(t)};
-loadStore();keepStorage();walkLoad();applyI18n();renderTrips();$('#ver').textContent=VERSION;setHomeTab(store.trips.length?'gallery':'import');applyTheme();openSharedLink();
+window.__itinera={ABK_OK,get abkDir(){return abkDir;},set abkDir(v){abkDir=v;},get abkPerm(){return abkPerm;},set abkPerm(v){abkPerm=v;},get walkFail(){return walkFail;},set walkFail(v){walkFail=v;},updSame,updSim,updDay,get isoOn(){return isoOn;},set isoOn(v){isoOn=v;},isoNow,ringIn,ringMinOf,inPoly,get isoMem(){return isoMem;},set isoMem(v){isoMem=v;},updDiff,updApply,updTarget,aiEditText,get updEl(){return updEl;},storeIdle:()=>idbQ,get storeReady(){return storeReady;},get storeMode(){return storeMode;},get LS_MAX(){return LS_MAX;},set LS_MAX(v){LS_MAX=v;},TKEY,mins,tzOff,get pv(){return pv;},LAB_PT,ptPick,ptxOf,ptxPf,ptxPick,ptxOne,ptxSame,ptxRun,walkPut,walkK,ptDec,ptWhen,ptPf,ptHints,isPt,legRoute,vecOK,vecKey,IDB,WALK_IDB,walkLoad,walkSave,isMeal,cnTileOn,shareName,realStops,catOf,get undoStack(){return undoStack;},get redoStack(){return redoStack;},get issOpen(){return issOpen;},get saveIssue(){return saveIssue;},get map(){initMap();return map;},get T(){return T;},set T(v){T=v;},get store(){return store;},set store(v){store=v;},get issues(){return issues;},get flags(){return flags;},get SAMPLES(){return SAMPLES;},MODE_KEYS,MODE_ICON,MODE_EMOJI,modeName,KINDS,get activeDay(){return activeDay;},isBackup:x=>isBackup(x),untouchedBlank:t=>untouchedBlank(t),defaultAddDay:(...a)=>defaultAddDay(...a),timeProblems:d=>timeProblems(d),shiftDay:(d,m)=>shiftDay(d,m),swapDays:(...a)=>swapDays(...a),insertDayAfter:(...a)=>insertDayAfter(...a),sortByTime:a=>sortByTime(a),removeDay:(...a)=>removeDay(...a),nextDay:d=>nextDay(d),fillDates:(a,b)=>fillDates(a,b),autoRange:d=>autoRange(d),tripPlaceName:t=>tripPlaceName(t),grip:(...a)=>grip(...a),optimizeOrder:(a,b)=>optimizeOrder(a,b),routeKm:(a,b)=>routeKm(a,b),packTrip:t=>packTrip(t),unpackTrip:c=>unpackTrip(c),ownMatches:q=>ownMatches(q),exportObj:t=>exportObj(t)};
+loadStore();keepStorage();walkLoad();abkInit();applyI18n();renderTrips();$('#ver').textContent=VERSION;setHomeTab(store.trips.length?'gallery':'import');applyTheme();openSharedLink();
 /* phones: typing in the sheet opens it fully so the keyboard does not cover the field */
 $('#side').addEventListener('focusin',e=>{
   if(!mob.matches||sheet==='full')return;
