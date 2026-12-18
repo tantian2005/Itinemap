@@ -1699,7 +1699,10 @@ async function run(W){
       {const n0=posts.length;Object.defineProperty(W.navigator,'onLine',{value:false,configurable:true});
        try{await W.sendToDevice();ok(!q('.qrx-n').hidden&&q('.qrx-pin').hidden&&q('.qrx-sw').hidden&&posts.length===n0,'没网时直接显示多个码，不提示切换');doc.querySelector('#qrxClose').click();}
        finally{delete W.navigator.onLine;}}
-      down=true;await W.sendToDevice();ok(!q('.qrx-n').hidden&&q('.qrx-pin').hidden&&!q('.qrx-sw').hidden,'中转连不上时退回多个码，没有代码，可以再试数字代码');doc.querySelector('#qrxClose').click();
+      down=true;await W.sendToDevice();ok(!q('.qrx-n').hidden&&q('.qrx-pin').hidden&&!q('.qrx-sw').hidden,'中转连不上时退回多个码，没有代码，可以再试数字代码');ok(!q('.qrx-why').hidden,'连不上时说明原因');
+      {const keepST=W.setTimeout;let asked=0;W.setTimeout=(f,ms,...x)=>{if(ms>=4000)asked=Math.max(asked,ms);return keepST(f,ms,...x);};
+       try{q('.qrx-sw').click();await until(()=>!q('.qrx-why').hidden&&!q('.qrx-n').hidden&&asked);ok(asked>=15000,'点改用数字代码时多等一会儿中转',asked);}
+       finally{W.setTimeout=keepST;}}doc.querySelector('#qrxClose').click();
     }finally{W.fetch=keepFetch;W.showHome();I.T=keep;I.store=keepStore;}}
 
   group('首页加号');

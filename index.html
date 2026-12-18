@@ -1327,7 +1327,8 @@ body.pb-solo #mapwrap .ctl{visibility:hidden;opacity:0;pointer-events:none}
 .qrx-n .trk i{display:block;height:100%;width:0;background:#1F4E9E}
 .qrx-c{position:relative;width:100%}
 .qrx-wait{position:absolute;left:50%;top:50%;width:28px;height:28px;margin:-14px;border-radius:50%;border:3px solid #E6E9E3;border-top-color:#1F4E9E;animation:tspin calc(var(--dur-3)*2.4) linear infinite}
-.qrx-wait[hidden],.qrx-pin[hidden],.qrx-sw[hidden]{display:none}
+.qrx-wait[hidden],.qrx-pin[hidden],.qrx-sw[hidden],.qrx-why[hidden]{display:none}
+.qrx-card .qrx-why{margin-top:-6px;color:#9A5B00;font-weight:600}
 .qrx-sw{min-height:36px;padding:6px 14px;border:0;border-radius:var(--r-pill);background:#EEF2F8;color:#1F4E9E;font:600 var(--fs-s)/1.2 inherit;cursor:pointer}
 .qrx-sw:hover{background:#E2E9F4}
 .qrx-sw:focus-visible{outline:2px solid #1F4E9E;outline-offset:2px}
@@ -8887,8 +8888,8 @@ async function pinKeys(pin){
   const b=new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:enc.encode(PIN_SALT),iterations:300000},base,384));
   return 'itn'+b64u(b.subarray(0,15))+'.'+b64u(b.subarray(16,48));}
 const relayPin=()=>String(crypto.getRandomValues(new Uint32Array(1))[0]%(10**PIN_N)).padStart(PIN_N,'0');
-async function relaySend(bytes){
-  const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),RELAY_WAIT);
+async function relaySend(bytes,wait){
+  const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),wait||RELAY_WAIT);
   try{
     let pin,code;
     for(let i=0;;i++){pin=relayPin();code=await pinKeys(pin);
@@ -8944,30 +8945,32 @@ async function sendToDevice(){
   box.innerHTML=`<div class="qrx-card"><div class="qrx-c"><canvas width="720" height="720" role="img" aria-label="${tr('二维码','QR code')}"></canvas><span class="qrx-wait" hidden></span></div>
     <div class="qrx-n" hidden><span class="trk"><i></i></span><span class="num"></span></div>
     <div class="qrx-pin" aria-label="${tr('代码','Code')}" hidden></div>
-    <p class="qrx-p" aria-live="polite"></p>
+    <p class="qrx-p" aria-live="polite"></p><p class="qrx-why" hidden></p>
     <button type="button" class="qrx-sw" hidden></button></div>
     <div class="pv-bar"><button type="button" class="btn pv-x" id="qrxClose" aria-label="${tr('关闭','Close')}">${EXIT_X}</button></div>`;
   document.body.append(box);
   const cv=box.querySelector('canvas'),wait=box.querySelector('.qrx-wait'),nb=box.querySelector('.qrx-n'),bar=nb.querySelector('i'),num=nb.querySelector('.num'),
-    pinEl=box.querySelector('.qrx-pin'),p=box.querySelector('.qrx-p'),sw=box.querySelector('.qrx-sw');
+    pinEl=box.querySelector('.qrx-pin'),p=box.querySelector('.qrx-p'),why=box.querySelector('.qrx-why'),sw=box.querySelector('.qrx-sw');
   let gen=0,mode='',loop=null,relayP=null;
   const show=frames=>{clearInterval(qrTimer);let k=0;wait.hidden=true;cv.style.visibility='';nb.hidden=frames.length<2;
     const step=()=>{qrDraw(cv,frames[k]);if(frames.length>1){bar.style.width=((k+1)/frames.length*100)+'%';num.textContent=`${k+1} / ${frames.length}`;}k=(k+1)%frames.length;};
     step();if(frames.length>1)qrTimer=setInterval(step,1000/QR_FPS);};
   const swTo=(txt,on)=>{sw.textContent=txt;sw.hidden=!on;};
-  const toLoop=async()=>{const g=++gen;mode='loop';pinEl.hidden=true;
+  const toLoop=async fail=>{const g=++gen;mode='loop';pinEl.hidden=true;why.hidden=!fail;
+    why.textContent=fail?tr('连不上中转服务器，先用离线码','Could not reach the relay. Showing offline codes'):'';
     try{loop=loop||qrSame(await qrFrames(id,packed));}catch(e){if(g===gen){close();toast(tr('无法生成二维码','Could not make the QR code'),null,null,'err');}return;}
     if(g!==gen)return;show(loop);
     p.textContent=tr('另一台设备点 + → 扫码','On the other device: Itinera → + → Scan');
     swTo(tr('改用数字代码','Use a number code'),canRelay());};
-  const toRelay=async()=>{const g=++gen;mode='relay';clearInterval(qrTimer);cv.style.visibility='hidden';wait.hidden=false;nb.hidden=true;pinEl.hidden=true;
+  /* asked for by a tap, the relay gets longer to answer than on opening */
+  const toRelay=async asked=>{const g=++gen;mode='relay';why.hidden=true;clearInterval(qrTimer);cv.style.visibility='hidden';wait.hidden=false;nb.hidden=true;pinEl.hidden=true;
     p.textContent=tr('正在准备二维码…','Preparing the QR code…');
     swTo(tr('网络较弱 · 改用离线码','Slow connection · Use offline codes'),weakNet());
-    let r;try{r=await(relayP=relayP||relaySend(tripBytes(id,packed)).then(x=>({f:[qrMatrix(shareBase()+'#rx='+x.code)],pin:x.pin})));}
-    catch(e){relayP=null;if(g===gen)await toLoop();return;}
+    let r;try{r=await(relayP=relayP||relaySend(tripBytes(id,packed),asked?15000:0).then(x=>({f:[qrMatrix(shareBase()+'#rx='+x.code)],pin:x.pin})));}
+    catch(e){relayP=null;if(g===gen)await toLoop(true);return;}
     if(g!==gen)return;show(r.f);pinEl.textContent=r.pin;pinEl.hidden=false;
     p.textContent=tr('另一台设备点 + → 扫码或输入代码 · 12 小时内有效','On the other device: Itinera → + → Scan / Enter code · valid for 12 hours');};
-  sw.onclick=()=>{if(mode==='relay')toLoop();else toRelay();};
+  sw.onclick=()=>{if(mode==='relay')toLoop();else toRelay(true);};
   const close=()=>{gen++;clearInterval(qrTimer);box.remove();document.removeEventListener('keydown',esc,true);};
   const esc=e=>{if(e.key==='Escape'){e.stopPropagation();close();}};document.addEventListener('keydown',esc,true);
   box.addEventListener('click',e=>{if(e.target===box||e.target.closest('#qrxClose'))close();});$('#qrxClose').focus();
