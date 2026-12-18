@@ -7061,7 +7061,8 @@ const ringSteps=()=>RING_STEPS.filter(m=>m<=ringMin()).slice(-3);
 /* the real walking reach along the streets: FOSSGIS's Valhalla (valhalla1.openstreetmap.de), with the same terms as the
    OSRM routes (at most one request a second, shared with them; OpenStreetMap credit and a fix-the-map link). Asked once
    per centre and minutes (its own queue, spaced from the route requests by walkLast), kept (newest ISO_MAX) in IndexedDB. Until it answers, offline or when it fails, the rings are
-   circles of the straight-line estimate. Which places are inside follows whatever is drawn. */
+   circles of the straight-line estimate (a failed centre is asked again only when the rings are next opened; three failures
+   in a row stop asking until reload). Which places are inside follows whatever is drawn. */
 const ISO_API='https://valhalla1.openstreetmap.de/isochrone?json=',ISO_IDB=SKEY==='itinmap.test'?'iso-test':'iso',ISO_MAX=60;
 var isoMem=null,isoReady=null,isoFail=0,isoKey=null,isoQ=Promise.resolve(),isoOn=SKEY!=='itinmap.test';
 const isoK=(c,st)=>(+c.lat).toFixed(4)+','+(+c.lng).toFixed(4)+'|'+st.join(',');
@@ -7083,7 +7084,7 @@ function isoFetch(){if(!isoOn||!ringMode||!ringC)return;const st=ringSteps(),k=i
       if(!st.every(m=>pl[m]))return;
       isoMem[k]={p:pl,t:Date.now()};const ks=Object.keys(isoMem);if(ks.length>ISO_MAX)ks.sort((a,b)=>isoMem[a].t-isoMem[b].t).slice(0,ks.length-ISO_MAX).forEach(x=>delete isoMem[x]);
       isoSave();if(ringMode&&isoKey===k)ringDraw();};
-    const pr=isoQ.then(run,run);isoQ=pr.catch(()=>{isoFail++;if(isoKey===k)isoKey=null;});});}
+    const pr=isoQ.then(run,run);isoQ=pr.catch(()=>{isoFail++;});});}
 const inPoly=(pt,poly)=>{let o=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const [ya,xa]=poly[i],[yb,xb]=poly[j];
   if((ya>pt.lat)!==(yb>pt.lat)&&pt.lng<(xb-xa)*(pt.lat-ya)/(yb-ya)+xa)o=!o;}return o;};
 /* inside the walk of m minutes (the drawn reach, else the straight-line estimate); slack widens the estimate a little */
@@ -7349,7 +7350,7 @@ function setRing(on,at){
   if(on){if(pickMode)setPick(false);if(moveMode)setMove(false);if(linkMode)setLink(false);offTools('ring');clearPreview();if(mob.matches)setSheet('peek');}
   ringMode=on;$('#ringBtn').setAttribute('aria-pressed',on);$('#ringHint').hidden=!on;$('#map').classList.toggle('ringing',on);
   if(on){const h=at||ringHome();ringAt(h.ll,h.id);}
-  else{ringC=null;ringId=null;ringDraw();ms.res.classList.remove('rl');if(!pv&&!ms.q.value.trim())hideRes();}
+  else{ringC=null;ringId=null;isoKey=null;ringDraw();ms.res.classList.remove('rl');if(!pv&&!ms.q.value.trim())hideRes();}
 }
 $('#ringBtn').onclick=()=>setRing(!ringMode);
 $('#ringDone').onclick=()=>setRing(false);
