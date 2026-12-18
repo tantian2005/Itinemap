@@ -959,9 +959,14 @@ async function run(W){
     ok(/添加一天|Add a day/.test(W.diffLabel({title:'a',dateRange:'',places:{},days:[{stops:[]}]},{title:'a',dateRange:'',places:{},days:[{stops:[]},{stops:[]}]})),'看不出说明时从改动推出');
     /* saving */
     const set=W.Storage.prototype.setItem;W.Storage.prototype.setItem=function(k,v){if(k==='itinmap.test')throw new Error('quota');return set.call(this,k,v);};
-    W.commit(()=>{I.T.title='y';});W.Storage.prototype.setItem=set;
-    ok(I.saveIssue==='fail'&&!doc.querySelector('#saveBar').hidden&&doc.querySelector('#saveBar [data-sb="backup"]'),'保存失败时顶部一直有提醒和导出备份');
+    const iset=I.IDB.set;I.IDB.set=()=>Promise.reject(new Error('no idb'));
+    W.commit(()=>{I.T.title='y';});await I.storeIdle();W.Storage.prototype.setItem=set;I.IDB.set=iset;
+    ok(I.saveIssue==='fail'&&!doc.querySelector('#saveBar').hidden&&doc.querySelector('#saveBar [data-sb="backup"]'),'localStorage 和 IndexedDB 都存不进时，顶部一直有提醒和导出备份');
     W.commit(()=>{I.T.title='z';});ok(!I.saveIssue&&doc.querySelector('#saveBar').hidden,'能保存后提醒消失');
+    W.Storage.prototype.setItem=function(k,v){if(k==='itinmap.test')throw new Error('quota');return set.call(this,k,v);};
+    W.commit(()=>{I.T.title='q';});await I.storeIdle();W.Storage.prototype.setItem=set;
+    ok(!I.saveIssue&&I.storeMode==='idb','localStorage 存不进时改存 IndexedDB，不算失败');
+    W.saveStore();await I.storeIdle();eq(I.storeMode,'ls','又存得进时回到 localStorage');
     /* three states */
     ok(W.skel(3).includes('skel')&&W.errNote('x','wx').includes('data-retry="wx"')&&W.offNote(Date.now()).includes('st-off'),'加载、离线、出错三种状态');
     eq([I.catOf('restaurants'),I.catOf('Cafés'),I.catOf('景点')],['restaurant','cafe','attraction'],'快捷项的类别');
@@ -1085,6 +1090,8 @@ async function run(W){
     I.T=keep;}
 
   group('地图工具');
+  /* the add card above zooms the map with an animation; let it end so it cannot snap the view back mid-test */
+  await new Promise(r=>setTimeout(r,400));
   {const keep=I.T,keepStore=I.store,keepR=W.localStorage.getItem('itinmap.ringMin');W.localStorage.removeItem('itinmap.ringMin');
     const t=trip({h:P('酒店',48.8600,2.3400,'hotel'),a:P('A',48.8610,2.3420),b:P('B',48.8625,2.3440),c:P('C',48.8700,2.3700),d:P('D',48.8800,2.3000)},
       [{date:'',title:'',stops:[{place:'h',time:'',leg:''},{place:'a',time:'',leg:''},{place:'b',time:'',leg:''},{place:'c',time:'',leg:''},{place:'h',time:'',leg:''}]},
@@ -1482,6 +1489,33 @@ async function run(W){
     ok(!W.document.body.classList.contains('in-app'),'另一个窗口删掉了这个行程：回到首页');
     if(keepRaw==null)LS.removeItem(K);else LS.setItem(K,keepRaw);if(keepRev==null)LS.removeItem(RK);else LS.setItem(RK,keepRev);W.loadStore();
     I.T=keep;I.store=keepStore;}
+
+  group('行程太多时存进 IndexedDB');
+  {const keep=I.T,keepStore=I.store,LS=W.localStorage,K='itinmap.test',RK=K+'.rev',keepRaw=LS.getItem(K),keepRev=LS.getItem(RK),keepMax=I.LS_MAX;
+    const mk=(id,up,title)=>({id,updated:up,trip:{...trip({h:P('H',1,1)},[{date:'',title:'',stops:[{place:'h',time:'',leg:''}]}]),title}});
+    try{
+      I.store={trips:[mk('a',1,'A'),mk('b',1,'B')]};W.saveStore();eq(I.storeMode,'ls','放得下时仍在 localStorage');
+      I.LS_MAX=200;W.saveStore();await I.storeIdle();
+      eq(I.storeMode,'idb','超过上限：改存 IndexedDB');eq(LS.getItem(K),'{"idb":1}','localStorage 只留一个标记');
+      const v=await I.IDB.get(I.TKEY);eq(v&&v.store.trips.map(e=>e.trip.title),['A','B'],'行程都在 IndexedDB 里');eq(LS.getItem(RK),v.rev,'版本号仍写在 localStorage，别的窗口能收到');
+      ok(!I.saveIssue,'没有保存失败的提醒');
+      I.store={trips:[]};W.loadStore();eq(I.store.trips.length,0,'打开时先是空的');await I.storeReady;
+      eq(I.store.trips.map(e=>e.trip.title),['A','B'],'从 IndexedDB 读回全部行程');
+      W.openTrip('b');W.commit(()=>{I.T.title='B 改了';});await I.storeIdle();
+      eq((await I.IDB.get(I.TKEY)).store.trips.map(e=>e.trip.title),['A','B 改了'],'修改存进 IndexedDB');
+      {const v2=await I.IDB.get(I.TKEY);v2.store.trips[1].trip.title='B 在另一个窗口改了';v2.store.trips[1].updated=Date.now()-1;v2.rev='w1';
+        await I.IDB.set(I.TKEY,v2);LS.setItem(RK,'w1');W.syncStore();await I.storeIdle();
+        eq(I.T.title,'B 在另一个窗口改了','另一个窗口存进 IndexedDB 的修改也会同步过来');}
+      {const v3=await I.IDB.get(I.TKEY);v3.store.trips[0].trip.title='A 在另一个窗口改了';v3.store.trips[0].updated=Date.now()+20;v3.rev='w2';await I.IDB.set(I.TKEY,v3);
+        W.commit(()=>{I.T.title='B 这里又改了';});await I.storeIdle();
+        eq((await I.IDB.get(I.TKEY)).store.trips.map(e=>e.trip.title),['A 在另一个窗口改了','B 这里又改了'],'没收到通知时保存也不会盖掉另一个窗口的修改');}
+      W.showHome();
+      I.LS_MAX=keepMax;W.saveStore();await I.storeIdle();
+      eq(I.storeMode,'ls','行程变小后搬回 localStorage');ok(Array.isArray(JSON.parse(LS.getItem(K)).trips),'localStorage 里又是完整的行程');
+      eq(await I.IDB.get(I.TKEY),undefined,'IndexedDB 里的那份删掉');
+    }finally{I.LS_MAX=keepMax;await I.storeIdle();try{await I.IDB.del(I.TKEY);}catch(e){}
+      if(keepRaw==null)LS.removeItem(K);else LS.setItem(K,keepRaw);if(keepRev==null)LS.removeItem(RK);else LS.setItem(RK,keepRev);W.loadStore();
+      I.T=keep;I.store=keepStore;}}
 
   group('扫码传到另一台设备');
   {const keep=I.T,keepStore=I.store;

@@ -2919,9 +2919,28 @@ let store={trips:[]};
    sees a revision it did not write takes the trips from storage before it does anything else, so one tab never writes
    its old copy over another tab's changes. */
 const RKEY=SKEY+'.rev';let storeRev=null,syncAt=0;
+/* where the trips live: localStorage while they fit (read at once on start, ~5 MB for the whole site), IndexedDB once they
+   do not (no such limit). Then localStorage keeps only a marker {idb:1} and the revision, which still tells other tabs that
+   something changed; they read the trips from IndexedDB. Trips that shrink well below the limit move back. Without
+   IndexedDB (some browsers on file://) a full localStorage is a failed save, as before. */
+const TKEY=SKEY==='itinmap.test'?'trips-test':'trips';
+let storeMode='ls',idbRev=null,idbQ=Promise.resolve(),storeReady=Promise.resolve(),LS_MAX=4e6;
+const newRev=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const diskRev=()=>{try{return localStorage.getItem(RKEY);}catch(e){return null;}};
-function readDisk(){try{const x=JSON.parse(localStorage.getItem(SKEY)||'null');return x&&Array.isArray(x.trips)?x:null;}catch(e){return null;}}
-function loadStore(){const x=readDisk();if(x)store=x;storeRev=diskRev();syncAt=Date.now();}
+const isMark=x=>!!(x&&x.idb===1&&!Array.isArray(x.trips));
+function readLS(){try{return JSON.parse(localStorage.getItem(SKEY)||'null');}catch(e){return null;}}
+function readDisk(){const x=readLS();return x&&Array.isArray(x.trips)?x:null;}
+/* trips added in this tab before IndexedDB answered (a share link opened at start) are kept next to the loaded ones */
+function idbLoad(){return storeReady=IDB.get(TKEY).then(v=>{
+    if(!v||!v.store||!Array.isArray(v.store.trips))return false;
+    const mem=store.trips;store=v.store;idbRev=v.rev;syncAt=Date.now();
+    mem.forEach(e=>{if(!store.trips.some(x=>x.id===e.id))store.trips.push(e);});return true;}).catch(()=>false);}
+function loadStore(){const x=readLS();storeRev=diskRev();syncAt=Date.now();
+  /* no trips in localStorage at all: they may still be in IndexedDB if the marker could not be written */
+  if(isMark(x)||!x){storeMode=x?'idb':'ls';store={trips:[]};
+    idbLoad().then(ok=>{if(!ok)return;storeMode='idb';if(!document.body.classList.contains('in-app')){renderTrips();if(store.trips.length)setHomeTab('gallery');}});
+    return;}
+  storeMode='ls';if(x&&Array.isArray(x.trips))store=x;}
 /* a save that finds another tab's revision: per trip, the one changed last wins; a trip on one side only was added
    there after the last sync (keep) or deleted on the other side (drop) */
 function mergeTrips(mine,disk,since){
@@ -2929,16 +2948,35 @@ function mergeTrips(mine,disk,since){
   disk.forEach(d=>{const o=om.get(d.id);if(o)out.push((o.updated||0)>(d.updated||0)?o:d);else if((d.updated||0)>since)out.push(d);});
   mine.forEach(o=>{if(!dm.has(o.id)&&(o.updated||0)>since)out.push(o);});
   return out;}
-function saveStore(){let st=null;
-  try{const r=diskRev();if(r!==storeRev){const d=readDisk();if(d)store.trips=mergeTrips(store.trips,d.trips,syncAt);}
-    const j=JSON.stringify(store);localStorage.setItem(SKEY,j);const v=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-    localStorage.setItem(RKEY,v);storeRev=v;syncAt=Date.now();st=j.length>SAVE_FULL?'full':null;}catch(e){st='fail';}
-  if(!st)keepStorage();
-  if(st!==saveIssue){if(st!=='full')saveSnooze=false;saveIssue=st;renderSaveBar();}}
+function setSaveIssue(st){if(!st)keepStorage();if(st!==saveIssue){if(st!=='full')saveSnooze=false;saveIssue=st;renderSaveBar();}}
+function saveStore(){
+  let j;try{j=JSON.stringify(store);}catch(e){return setSaveIssue('fail');}
+  const idbOK=typeof indexedDB!=='undefined';
+  if(storeMode==='ls'){
+    try{
+      const r=diskRev();if(r!==storeRev){const d=readDisk();if(d)store.trips=mergeTrips(store.trips,d.trips,syncAt);j=JSON.stringify(store);}
+      if(j.length>LS_MAX&&idbOK)throw new Error('big');
+      localStorage.setItem(SKEY,j);const v=newRev();localStorage.setItem(RKEY,v);storeRev=v;syncAt=Date.now();
+      return setSaveIssue(j.length>SAVE_FULL?'full':null);}
+    catch(e){if(!idbOK)return setSaveIssue('fail');}}
+  saveIdb();}
+/* writes run one after another; each first takes another tab's newer copy into account, like the localStorage path */
+function saveIdb(){const first=storeMode!=='idb';storeMode='idb';
+  idbQ=idbQ.then(()=>storeReady).then(async()=>{
+    let v=null;try{v=await IDB.get(TKEY);}catch(e){}
+    if(!first&&v&&v.store&&v.rev!==idbRev)store.trips=mergeTrips(store.trips,v.store.trips,syncAt);
+    if(!first){const j=JSON.stringify(store);if(j.length<LS_MAX*.6)try{
+      localStorage.setItem(SKEY,j);const v=newRev();localStorage.setItem(RKEY,v);storeRev=v;syncAt=Date.now();storeMode='ls';idbRev=null;
+      await IDB.del(TKEY).catch(()=>{});return setSaveIssue(null);}catch(e){}}
+    const rev=newRev();await IDB.set(TKEY,{rev,store:JSON.parse(JSON.stringify(store))});idbRev=rev;
+    const mark=()=>{localStorage.setItem(SKEY,'{"idb":1}');localStorage.setItem(RKEY,rev);};
+    try{mark();}catch(e){try{localStorage.removeItem(SKEY);mark();}catch(e2){}}
+    storeRev=rev;syncAt=Date.now();setSaveIssue(null);})
+  .catch(()=>{if(first)storeMode='ls';setSaveIssue('fail');});
+  return idbQ;}
 /* take another tab's changes: the open trip is swapped in place (one undo step brings this tab's copy back), a trip
    deleted elsewhere closes */
-function syncStore(){
-  const r=diskRev();if(r===storeRev)return false;const d=readDisk();storeRev=r;syncAt=Date.now();if(!d)return false;
+function adoptStore(d){
   store=d;
   if(!document.body.classList.contains('in-app'))renderTrips();
   else if(curId&&curId!=='demo'&&!readOnly){const e=store.trips.find(x=>x.id===curId);
@@ -2946,7 +2984,13 @@ function syncStore(){
     else if(JSON.stringify(e.trip)!==JSON.stringify(T)){
       undoStack.push({s:JSON.stringify(T),l:tr('另一个窗口的修改','Changes from another window'),at:Date.now()});redoStack=[];
       T=e.trip;if(typeof activeDay==='number'&&activeDay>=T.days.length)activeDay=null;if(selected&&!T.places[selected])selected=null;
-      renderAll();toast(tr('已同步另一个窗口的修改','Synced changes from another window'));}}
+      renderAll();toast(tr('已同步另一个窗口的修改','Synced changes from another window'));}}}
+function syncStore(){
+  const r=diskRev();if(r===storeRev)return false;storeRev=r;syncAt=Date.now();
+  const x=readLS();
+  if(isMark(x)){storeMode='idb';idbQ=idbQ.then(()=>IDB.get(TKEY)).then(v=>{if(v&&v.store&&v.rev!==idbRev){idbRev=v.rev;adoptStore(v.store);}}).catch(()=>{});return true;}
+  if(!x||!Array.isArray(x.trips))return false;
+  storeMode='ls';adoptStore(x);
   return true;}
 addEventListener('storage',e=>{if(e.key===RKEY||e.key===SKEY||e.key===null)syncStore();});
 ['pointerdown','keydown','focusin'].forEach(k=>document.addEventListener(k,()=>syncStore(),true));
@@ -9114,7 +9158,7 @@ document.addEventListener('langchange',()=>renderSettings());
 
 /* ================= start ================= */
 /* for tests.html: the state that lives in let/const */
-window.__itinera={mins,tzOff,get pv(){return pv;},LAB_PT,ptPick,ptDec,ptWhen,ptPf,ptHints,isPt,legRoute,vecOK,vecKey,IDB,WALK_IDB,walkLoad,walkSave,isMeal,cnTileOn,shareName,realStops,catOf,get undoStack(){return undoStack;},get redoStack(){return redoStack;},get issOpen(){return issOpen;},get saveIssue(){return saveIssue;},get map(){initMap();return map;},get T(){return T;},set T(v){T=v;},get store(){return store;},set store(v){store=v;},get issues(){return issues;},get flags(){return flags;},get SAMPLES(){return SAMPLES;},MODE_KEYS,MODE_ICON,MODE_EMOJI,modeName,KINDS,get activeDay(){return activeDay;},isBackup:x=>isBackup(x),untouchedBlank:t=>untouchedBlank(t),defaultAddDay:(...a)=>defaultAddDay(...a),timeProblems:d=>timeProblems(d),shiftDay:(d,m)=>shiftDay(d,m),swapDays:(...a)=>swapDays(...a),insertDayAfter:(...a)=>insertDayAfter(...a),sortByTime:a=>sortByTime(a),removeDay:(...a)=>removeDay(...a),nextDay:d=>nextDay(d),fillDates:(a,b)=>fillDates(a,b),autoRange:d=>autoRange(d),tripPlaceName:t=>tripPlaceName(t),grip:(...a)=>grip(...a),optimizeOrder:(a,b)=>optimizeOrder(a,b),routeKm:(a,b)=>routeKm(a,b),packTrip:t=>packTrip(t),unpackTrip:c=>unpackTrip(c),ownMatches:q=>ownMatches(q),exportObj:t=>exportObj(t)};
+window.__itinera={storeIdle:()=>idbQ,get storeReady(){return storeReady;},get storeMode(){return storeMode;},get LS_MAX(){return LS_MAX;},set LS_MAX(v){LS_MAX=v;},TKEY,mins,tzOff,get pv(){return pv;},LAB_PT,ptPick,ptDec,ptWhen,ptPf,ptHints,isPt,legRoute,vecOK,vecKey,IDB,WALK_IDB,walkLoad,walkSave,isMeal,cnTileOn,shareName,realStops,catOf,get undoStack(){return undoStack;},get redoStack(){return redoStack;},get issOpen(){return issOpen;},get saveIssue(){return saveIssue;},get map(){initMap();return map;},get T(){return T;},set T(v){T=v;},get store(){return store;},set store(v){store=v;},get issues(){return issues;},get flags(){return flags;},get SAMPLES(){return SAMPLES;},MODE_KEYS,MODE_ICON,MODE_EMOJI,modeName,KINDS,get activeDay(){return activeDay;},isBackup:x=>isBackup(x),untouchedBlank:t=>untouchedBlank(t),defaultAddDay:(...a)=>defaultAddDay(...a),timeProblems:d=>timeProblems(d),shiftDay:(d,m)=>shiftDay(d,m),swapDays:(...a)=>swapDays(...a),insertDayAfter:(...a)=>insertDayAfter(...a),sortByTime:a=>sortByTime(a),removeDay:(...a)=>removeDay(...a),nextDay:d=>nextDay(d),fillDates:(a,b)=>fillDates(a,b),autoRange:d=>autoRange(d),tripPlaceName:t=>tripPlaceName(t),grip:(...a)=>grip(...a),optimizeOrder:(a,b)=>optimizeOrder(a,b),routeKm:(a,b)=>routeKm(a,b),packTrip:t=>packTrip(t),unpackTrip:c=>unpackTrip(c),ownMatches:q=>ownMatches(q),exportObj:t=>exportObj(t)};
 loadStore();keepStorage();walkLoad();applyI18n();renderTrips();$('#ver').textContent=VERSION;setHomeTab(store.trips.length?'gallery':'import');applyTheme();openSharedLink();
 /* phones: typing in the sheet opens it fully so the keyboard does not cover the field */
 $('#side').addEventListener('focusin',e=>{
