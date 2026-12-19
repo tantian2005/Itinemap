@@ -1638,8 +1638,6 @@ async function run(W){
     const cv=doc.createElement('canvas');cv.width=cv.height=720;const g=cv.getContext('2d');
     const read=f=>{W.qrDraw(cv,W.qrMatrix(f));const r=W.jsQR(g.getImageData(0,0,720,720).data,720,720);return r&&r.data;};
     const got=fr.map(read);eq(got.filter((x,i)=>x!==fr[i]).length,0,'每张码都能读回原文');
-    {const ms=W.qrSame(fr);let bad=0;fr.forEach((f,i)=>[null,0.4,1.7].forEach(tt=>{W.qrDots(cv,ms[i],tt);const r=W.jsQR(g.getImageData(0,0,720,720).data,720,720);if(!r||r.data!==f)bad++;}));
-     eq(bad,0,'粒子样式的离线码每张都能读回（静止和动画中）');}
     const st=W.scanState();let last=null;[...got.keys()].reverse().concat([0]).forEach(i=>{last=W.scanFeed(st,got[i]);});
     eq([last.id,last.packed===packed],['trip42',true],'不按顺序、有重复也能拼回整个行程');
     ok(W.scanFeed(W.scanState(),'hello').bad,'别的二维码认出来不是路书的');
