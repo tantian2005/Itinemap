@@ -11,7 +11,7 @@
 | 程序 | `index.html` 一个文件，约 1.1 MB、9100 行（含 8 份内嵌官方攻略）；`lib/` 里有 Leaflet、MapLibre（离线矢量图，用到时才加载）和两个二维码库 |
 | 官方攻略 | 8 份：巴黎 3 日、成都 5 日、东京 5 日、京都·大阪 5 日、伦敦 5 日、瑞士 7 日、日本 14 日、美国 14 日，中英文各一份，核对日期都是 2026-12 |
 | 用户数据 | 行程在 `localStorage` 的 `itinmap.v1`（约 5 MB 上限）；道路和公共交通线路缓存在 IndexedDB；看过的图块在 Cache API（`itinera-tiles`），离线矢量图在 `itinera-vec` |
-| 外部服务 | 底图：OpenStreetMap France、Esri（街道、卫星）、OpenFreeMap（离线矢量），中国大陆用高德图块（不用 key）；搜索：Nominatim、Photon、维基百科、Wikidata；路线：FOSSGIS OSRM（步行、驾车）、Transitous（公共交通）；天气 Open-Meteo；汇率 open.er-api.com；扫码传行程的中转 ntfy.sh |
+| 外部服务 | 底图：OpenStreetMap France、Esri（街道、卫星）、OpenFreeMap（离线矢量），中国大陆用高德图块（不用 key）；搜索：Nominatim、Photon、维基百科、Wikidata；路线：FOSSGIS OSRM（步行、驾车）、Transitous（公共交通）；天气 Open-Meteo；汇率 open.er-api.com；扫码传行程的中转 ppng.io（piping server，不存数据） |
 | 测试 | `tests.html` 约 1260 项；`tools/run_tests.mjs` 无头运行并检查手机可点范围和字号，`tools/lint.py` 查仓库规则，CI 和 `release.py` 都要求通过 |
 | 发布 | `python tools/release.py x.y.z`；标签 v0.4.4–v0.9.0 都已推送（v0.6.3 按 Tian 的决定没推） |
 | 真机 | 0.4.x 以后没有在 iPhone、iPad、安卓上完整验收过；`CHECKLIST.md` 还停在 0.5 的功能 |

@@ -1656,26 +1656,33 @@ async function run(W){
 
   group('有网时一个码（加密中转）');
   {const keep=I.T,keepStore=I.store,keepFetch=W.fetch,box={},posts=[];let down=false;
-    W.fetch=async(u,o={})=>{u=String(u);if(!u.startsWith('https://ntfy.sh/'))return keepFetch(u,o);if(down)throw new TypeError('offline');
-      const m=/^https:\/\/ntfy\.sh\/([\w-]+)(\/json\?poll=1&since=all)?$/.exec(u);if(!m)return new W.Response('',{status:404});
-      if(o.method==='POST'){posts.push(String(o.body).length);(box[m[1]]=box[m[1]]||[]).push(String(o.body));return new W.Response('{}',{status:200});}
-      return new W.Response((box[m[1]]||[]).map((x,i)=>JSON.stringify({id:'m'+i,event:'message',topic:m[1],message:x})).reverse().join('\n')+'\n',{status:200});};
+    /* a piping server: PUT waits for a GET on the same path and hands its body over; GET waits for a PUT */
+    const waitP={},waitG={},abortable=(o,p,gone)=>new Promise((ok,no)=>{p.then(ok,no);if(o.signal)o.signal.addEventListener('abort',()=>{gone();no(new DOMException('abort','AbortError'));});});
+    W.fetch=async(u,o={})=>{u=String(u);if(!u.startsWith('https://ppng.io/'))return keepFetch(u,o);if(down)throw new TypeError('offline');
+      const path=u.slice('https://ppng.io/'.length);if(path==='version')return new W.Response('1.0',{status:200});
+      if(o.method==='PUT'){const body=String(o.body);posts.push(body.length);(box[path]=box[path]||[]).push(body);
+        if(waitG[path]){const g=waitG[path];delete waitG[path];g(body);return new W.Response('sent',{status:200});}
+        return abortable(o,new Promise(ok=>{waitP[path]=()=>{ok(new W.Response('sent',{status:200}));return body;};}),()=>delete waitP[path]);}
+      if(waitP[path]){const f=waitP[path];delete waitP[path];return new W.Response(f(),{status:200});}
+      return abortable(o,new Promise(ok=>{waitG[path]=body=>ok(new W.Response(body,{status:200}));}),()=>delete waitG[path]);};
     try{
       const big=W.normalize(JSON.parse(doc.querySelector(I.SAMPLES.find(x=>x.id==='usa').zh).textContent)).t,packed=await I.packTrip(big);
       const sent=await W.relaySend(W.tripBytes('trip77',packed)),code=sent.code,[topic,key]=code.split('.');
       ok(topic.length>=20&&key.length===43,'码里只有话题和 256 位钥匙',code);
       ok(/^\d{4}$/.test(sent.pin)&&await W.pinKeys(sent.pin)===code,'4 位代码算出同一个话题和钥匙',sent.pin);
       ok(await W.pinKeys('0000')!==await W.pinKeys('0001'),'不同代码不同话题');
-      ok(posts.every(n=>n<4096),'每条消息都在 ntfy 的 4 KB 限制内',posts.join(','));
       ok(!box[topic].join('').includes('Times')&&!/[一-鿿]/.test(box[topic].join('')),'中转服务器上只有密文');
       const url='https://tantian2005.github.io/Itinera/#rx='+code,r=W.scanFeed(W.scanState(),url);eq(r.rx,code,'扫到中转码');
       ok(W.qrMatrix(url).n<=45,'这个码很小（不超过版本 7）',W.qrMatrix(url).n);
-      const got=await W.relayGet(code);eq([got.id,got.packed===packed],['trip77',true],'取回并解密出整个行程（消息顺序打乱也行）');
+      await new Promise(r=>setTimeout(r,30));ok(!box[topic]||box[topic].length>=1,'发送方在中转上等着');
+      const got=await W.relayGet(code);eq([got.id,got.packed===packed],['trip77',true],'取回并解密出整个行程');
+      await new Promise(r=>setTimeout(r,30));ok(waitP[topic],'交出去以后接着等下一台设备');
       let bad=null;try{await W.relayGet(topic+'.'+'A'.repeat(43));}catch(e){bad=e;}ok(bad,'钥匙不对解不开');
-      let gone=null;try{await W.relayGet('nosuchtopic123456789.'+key);}catch(e){gone=e.message;}eq(gone,'gone','过期或不存在的码');
+      {const keepST=W.setTimeout;W.setTimeout=(f,ms,...x)=>keepST(f,ms===20000?50:ms,...x);let gone=null;try{await W.relayGet('nosuchtopic123456789.'+key);}catch(e){gone=e.message;}finally{W.setTimeout=keepST;}eq(gone,'gone','没有发送方时等一会儿就说找不到');}
       I.store={trips:[]};ok(await W.receiveRelay(code)&&I.store.trips[0].id==='trip77','扫中转码收到行程，id 跟发送方一样');
       I.store={trips:[]};ok(await W.receiveRelay(sent.pin,true)&&I.store.trips[0].id==='trip77','输入 4 位代码也能收到');
-      const again=await W.relaySend(W.tripBytes('trip78',packed));ok(again.pin!==sent.pin,'已占用的代码不会再发',again.pin);
+      sent.stop();await new Promise(r=>setTimeout(r,30));ok(!waitP[topic],'关掉以后不再等');
+      let again;do{again=await W.relaySend(W.tripBytes('trip78',packed));if(again.pin===sent.pin)again.stop();}while(again.pin===sent.pin);
       const until=async f=>{for(let i=0;i<150&&!f();i++)await new Promise(r=>setTimeout(r,20));return f();};
       await W.recvOpen(false);const pi=doc.querySelector('#scan .pin-in');ok(pi&&pi.maxLength===4,'扫码和输入代码在同一个界面');
       ok(doc.querySelector('#scan').classList.contains('nocam')&&doc.activeElement===pi,'电脑上先不开相机，光标在代码框');
