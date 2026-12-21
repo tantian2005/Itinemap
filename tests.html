@@ -275,7 +275,7 @@ async function run(W){
     W.fetch=async u=>{asked=String(u);return {ok:true,json:async()=>FX};};
     ok(await W.transitLookup(0,0,null),'查到线路');ok(/api\.transitous\.org\/api\/v5\/plan\?fromPlace=48\.8722,2\.3366&toPlace=48\.8584,2\.2945&time=/.test(asked),'按两站坐标查',asked);
     ok(/T08:00:00Z/.test(decodeURIComponent(asked)),'按出发时间和经度换成 UTC 去查',asked);
-    eq(S.mode,'subway','交通方式改成地铁');ok(/(地铁 9 号线|Metro 9) Richelieu - Drouot → Iéna 11 (分钟|min)/.test(S.leg)&&/(步行 15 分钟|walk 15 min)/.test(S.leg),'线路和每段分钟写进交通',S.leg);
+    eq(S.mode,'subway','交通方式改成地铁');ok(/(地铁 9 号线|Metro 9) Richelieu - Drouot → Iéna 14 (分钟|min)/.test(S.leg)&&/(步行 15 分钟|walk 15 min)/.test(S.leg),'线路和每段分钟写进交通，短步行并进乘车',S.leg);
     eq(W.travelMin(D,0).min,29,'推算用查到的 29 分钟（含步行）');
     W.fetch=async()=>({ok:true,json:async()=>({itineraries:[]})});const was=S.leg;ok(!(await W.transitLookup(0,0,null)),'查不到时返回 false');eq(S.leg,was,'查不到时交通不变');
     W.fetch=async()=>{throw new Error('net');};ok(!(await W.transitLookup(0,0,null)),'网络出错不报错');
@@ -293,7 +293,9 @@ async function run(W){
       ok(/(地铁 1 号线|Metro 1) A → B 14 (分钟|min)/.test(t)&&/C → D 20 (分钟|min)/.test(t),'省掉的步行分钟算进下一段车，最后一段算进上一段车',t);
       it.legs[2]=L('WALK','14','20');it.legs[3]=L('BUS','20','30',{routeShortName:'42',from:{name:'C'},to:{name:'D'}});ok(/(步行 6 分钟|walk 6 min)/.test(W.tqText(it)),'换乘时超过 5 分钟的步行照写');
       it.legs[2]=L('WALK','14','19');it.legs[3]=L('BUS','19','30',{routeShortName:'42',from:{name:'C'},to:{name:'D'}});ok(!/步行|walk/.test(W.tqText(it)),'换乘中间正好 5 分钟的步行也不写',W.tqText(it));
-      const one={startTime:'2026-12-15T08:00:00Z',legs:[L('WALK','00','04'),L('SUBWAY','04','14',{routeShortName:'1'})]};ok(/(步行 4 分钟|walk 4 min)/.test(W.tqText(one)),'不换乘时 3 分钟以上的步行照写');}
+      const one={startTime:'2026-12-15T08:00:00Z',legs:[L('WALK','00','04'),L('SUBWAY','04','14',{routeShortName:'1'})]};{const t=W.tqText(one);ok(!/步行|walk/.test(t)&&/14 (分钟|min)$/.test(t),'只坐一趟车时 5 分钟以内的步行也不写，分钟并进乘车',t);}
+      one.legs[0]=L('WALK','00','06');ok(/(步行 6 分钟|walk 6 min)/.test(W.tqText(one)),'只坐一趟车时超过 5 分钟的步行照写');
+      one.legs=[L('WALK','00','04')];ok(/(步行 4 分钟|walk 4 min)/.test(W.tqText(one)),'整段只有步行时照写');}
     {S.leg='';delete S.mode;let n=0;W.fetch=async u=>{n++;return {ok:true,json:async()=>FX};};
       W.legCard(doc.body,0,0);doc.querySelector('.lc-menu [data-lm-k=""]').click();await new Promise(r=>setTimeout(r,30));
       eq(n,1,'点「自动」先查实际线路');eq(S.mode,'subway','查到就按实际线路');ok(/Iéna/.test(doc.querySelector('.lc-menu .lc-t').value),'查到的线路显示在卡片里');
@@ -303,7 +305,11 @@ async function run(W){
       ok(!S.mode&&!S.leg,'查不到时回退到估算');W.fetch=kf;}
     {S.leg='公交 20 A → B 27 分钟；步行 5 分钟；火车 RB35 B → C 48 分钟；步行 4 分钟';delete S.mode;const h=W.legView(D,0,0);
       ok(!/步行|walk/i.test(h)&&/RB35/.test(h)&&/公交 20/.test(h),'已有行程里换乘中间 5 分钟以内的步行不显示',h.length);
-      S.leg='火车 RB35 B → C 48 分钟；步行 4 分钟';ok(/步行 4/.test(W.legView(D,0,0)),'不换乘时步行照常显示');
+      S.leg='火车 RB35 B → C 48 分钟；步行 4 分钟';{const h=W.legView(D,0,0);ok(!/步行/.test(h)&&/RB35 B → C 52 分钟/.test(h),'只坐一趟车时短步行不显示，分钟并进乘车',h);}
+      S.leg='步行 5 分钟；火车 RE22 A → B 83 分钟';{const h=W.legView(D,0,0);ok(!/步行/.test(h)&&/88 分钟/.test(h)&&/leg-dist/.test(h),'车前正好 5 分钟的步行并进这趟车',h);}
+      S.leg='步行 8 分钟；火车 RE22 A → B 83 分钟';{const h=W.legView(D,0,0).split('leg-chip');ok(!/walking|mode=walk/.test(h.join('')),'先走一段再坐火车时，导航按公共交通打开');ok(/步行 8/.test(h[1])&&!/leg-dist/.test(h[1])&&/leg-dist/.test(h[2]),'全程距离写在乘车那一行，不写在步行上');}
+      S.leg='地铁 9 号线；步行 5 分钟';ok(/步行 5/.test(W.legView(D,0,0)),'乘车没写分钟时步行照常显示');
+      S.leg='步行 5 分钟';ok(/步行 5/.test(W.legView(D,0,0)),'整段只有步行时照常显示');
       S.leg='公交 20 A → B 27 分钟；步行 12 分钟；火车 RB35 B → C 48 分钟';ok(/步行 12/.test(W.legView(D,0,0)),'换乘中间较长的步行照常显示');}
     W.closeMenu();I.T=keep;}
 
