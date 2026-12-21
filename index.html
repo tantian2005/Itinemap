@@ -2211,6 +2211,189 @@ input.t24.tpk-on{background:var(--field);outline:1px solid var(--accent)}
 :root[data-theme="dark"] #app .tbar{--lg-dock:rgba(14,19,26,.34)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) #app .tbar{--lg-dock:rgba(14,19,26,.34)}}
 @media (max-width:820px){#app .tbar,:root[data-theme="dark"] #app .tbar{--lg-dock:var(--lg-bar)}}
+
+/* ================= on the trip (行程中) ================= */
+.live{position:absolute;inset:0;z-index:1300;pointer-events:none;font-family:var(--font-ui)}
+.live>*{pointer-events:auto}
+body.live .side,body.live .split,body.live #tbar,body.live #dockX,body.live .msearch,body.live .ctl,body.live #homeBtn,body.live .legend,body.live .laymenu,body.live .pick-hint,body.live .drag-hint,body.live .hist,body.live .ro-bar{display:none!important}
+body.live .app{display:block}
+body.live .mapwrap{position:absolute;inset:0}
+body.live .leaflet-marker-icon{pointer-events:none}
+.lv-top{position:absolute;top:max(12px,var(--sat));left:max(16px,env(safe-area-inset-left));right:max(16px,env(safe-area-inset-right));display:flex;align-items:center;justify-content:space-between;gap:var(--sp-2);pointer-events:none}
+.lv-top>*{pointer-events:auto}
+.lv-fab{appearance:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;padding:0;color:var(--ink);cursor:pointer;flex:none}
+.lv-fab .ico{width:20px;height:20px}
+.lv-day{appearance:none;height:44px;border-radius:var(--r-pill);padding:0 var(--sp-4);display:flex;align-items:center;gap:var(--sp-2);font:600 var(--fs-m)/1 var(--font-ui);color:var(--ink);cursor:pointer;max-width:56vw}
+.lv-day span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lv-day b{font:600 var(--fs-l)/1 var(--font-sign);color:var(--muted)}
+.lv-wx{height:44px;min-width:44px;box-sizing:border-box;border-radius:var(--r-pill);padding:0 var(--sp-3);display:flex;align-items:center;justify-content:center;gap:var(--sp-1);font:600 var(--fs-l)/1 var(--font-sign)}
+.lv-wx.off{font:600 var(--fs-s)/1 var(--font-ui);color:var(--muted)}
+.lv-offnote{position:absolute;top:calc(max(12px,var(--sat)) + 54px);left:50%;translate:-50% 0;width:min(420px,calc(100% - 32px));box-sizing:border-box;padding:var(--sp-2) var(--sp-3);border-radius:var(--r-l);font-size:var(--fs-xs);color:var(--muted)}
+.lv-bot{position:absolute;left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:var(--sp-3);pointer-events:none}
+.lv-bot>*{pointer-events:auto}
+.lv-bot.under{visibility:hidden}
+.lv-btns{display:flex;align-items:flex-end;justify-content:space-between;padding:0 var(--sp-1);pointer-events:none}
+.lv-btns>*{pointer-events:auto}
+.lv-round{appearance:none;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;padding:0;color:var(--accent);cursor:pointer}
+.lv-round .ico{width:24px;height:24px}
+.lv-round.denied{color:var(--muted)}
+.lv-tabs{display:flex;gap:var(--sp-1);padding:var(--sp-1);border-radius:var(--r-pill);min-height:60px;box-sizing:border-box}
+.lv-tabs button{appearance:none;flex:1;border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:var(--r-pill);font:600 var(--fs-xs)/1.2 var(--font-ui);color:var(--muted);cursor:pointer;min-height:52px}
+.lv-tabs button .ico{width:24px;height:24px}
+.lv-tabs button[aria-selected="true"]{color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent)}
+.lv-card,.lv-sheet{border-radius:var(--r-3xl);padding:var(--sp-4) var(--sp-5) var(--sp-5);display:flex;flex-direction:column;gap:var(--sp-2);max-height:calc(100dvh - 180px);box-sizing:border-box;overflow:auto;scrollbar-gutter:stable}
+@media (min-width:821px){.lv-bot{right:auto;width:440px}.lv-offnote{left:max(12px,env(safe-area-inset-left));translate:none}}
+.lv-card.min{padding:var(--sp-1)}
+.lv-grab{appearance:none;align-self:center;border:0;background:none;padding:6px 20px;margin:-10px 0 0;cursor:pointer}
+.lv-grab i{display:block;width:40px;height:5px;border-radius:3px;background:color-mix(in srgb,var(--ink) 22%,transparent)}
+.lv-k{font-size:var(--fs-s);color:var(--muted);margin:0}
+.lv-leg{display:flex;align-items:center;gap:var(--sp-2);font-size:var(--fs-s);color:var(--muted);min-width:0}
+.lv-leg .ico,.lv-next .ico{width:18px;height:18px;flex:none}
+.lv-leg span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lv-name{display:flex;align-items:center;gap:var(--sp-2);font:700 var(--fs-xl)/1.25 var(--font-ui);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lv-time{display:flex;align-items:center;gap:var(--sp-3);flex-wrap:wrap}
+.lv-time b{font:700 var(--fs-xl)/1 var(--font-sign)}
+.lv-time span{font-size:var(--fs-s);color:var(--muted)}
+.lv-time em{font:600 var(--fs-l)/1 var(--font-sign);font-style:normal;color:var(--lg-ok,#1F9D55)}
+.lv-time em.neg{color:var(--danger)}
+.lv-go{margin-left:auto;width:56px;height:56px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;flex:none}
+.lv-go .ico{width:26px;height:26px}
+.lv-prog{height:4px;border-radius:2px;background:color-mix(in srgb,var(--ink) 12%,transparent);overflow:hidden}
+.lv-prog i{display:block;height:100%;background:var(--accent)}
+.lv-acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-2);margin-top:var(--sp-1);padding-top:var(--sp-3);border-top:1px solid var(--line)}
+.lv-a{appearance:none;min-height:44px;border:0;border-radius:var(--r-pill);background:color-mix(in srgb,var(--ink) 7%,transparent);display:flex;align-items:center;justify-content:center;gap:6px;font:600 var(--fs-s)/1 var(--font-ui);color:var(--ink);cursor:pointer;padding:0 var(--sp-2)}
+.lv-a .ico{width:18px;height:18px}
+.lv-a b{font:700 var(--fs-m)/1 var(--font-sign)}
+.lv-chip{appearance:none;flex:none;min-height:44px;border:0;border-radius:var(--r-pill);background:color-mix(in srgb,var(--ink) 7%,transparent);display:inline-flex;align-items:center;gap:4px;padding:0 var(--sp-3);font:600 var(--fs-s)/1 var(--font-ui);color:var(--ink);cursor:pointer}
+.lv-chip .ico{width:16px;height:16px}
+.lv-ask{display:flex;align-items:center;gap:var(--sp-2);padding:var(--sp-2) var(--sp-3);margin:0 calc(-1 * var(--sp-2));border-radius:var(--r-xl);background:color-mix(in srgb,var(--accent) 10%,transparent)}
+.lv-ask span{flex:1;font-weight:700;display:flex;flex-direction:column}
+.lv-ask small{font-weight:400;font-size:var(--fs-xs);color:var(--muted)}
+.lv-ask .btn{min-height:44px;border-radius:var(--r-pill)}
+.lv-late{appearance:none;align-self:flex-start;min-height:44px;border:0;border-radius:var(--r-pill);padding:0 var(--sp-4);background:var(--warn-bg);color:var(--warn-ink);font:600 var(--fs-s)/1 var(--font-ui);cursor:pointer}
+.lv-next{display:flex;align-items:center;gap:var(--sp-2);font-size:var(--fs-s);color:var(--muted)}
+.lv-next span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lv-next .btn,.lv-row .btn{min-height:44px;border-radius:var(--r-pill)}
+.lv-row{display:flex;gap:var(--sp-2);flex-wrap:wrap;margin-top:var(--sp-1)}
+.lv-row .btn{flex:1}
+.lv-row .btn .ico{width:18px;height:18px}
+.lv-note{font-size:var(--fs-s);color:var(--muted);margin:0}
+.lv-dots{display:flex;gap:6px;flex-wrap:wrap}
+.lv-dots i{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font:700 var(--fs-xs)/1 var(--font-sign);font-style:normal;border:2px solid var(--line);color:var(--muted)}
+.lv-dots i.done{background:var(--line)}
+.lv-dots i.skip{border-style:dashed}
+.lv-dots i.on{border-color:var(--accent);background:var(--accent);color:var(--accent-ink)}
+.lv-bar{appearance:none;width:100%;min-height:52px;border:0;background:none;display:flex;align-items:center;gap:var(--sp-3);padding:0 var(--sp-4);font:inherit;color:var(--ink);cursor:pointer;text-align:left}
+.lv-bn{flex:1;min-width:0;font-weight:700;font-size:var(--fs-m);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lv-bar b{font:700 var(--fs-l)/1 var(--font-sign)}
+.lv-bar small{font:600 var(--fs-m)/1 var(--font-sign);color:var(--lg-ok,#1F9D55)}
+.lv-tl{display:flex;flex-direction:column;gap:2px;margin-top:var(--sp-1)}
+.lv-tlh{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-2);font-size:var(--fs-s)}
+.lv-tli{display:flex;align-items:center;gap:var(--sp-2);min-height:36px;font-size:var(--fs-s)}
+.lv-tli span{flex:1;min-width:0}
+.lv-tli small{color:var(--muted);font-size:var(--fs-xs)}
+.lv-tli .ico{width:16px;height:16px;color:var(--muted)}
+.lv-tli.warn small,.lv-tli.warn span{color:var(--warn-ink)}
+.lv-tli.done{color:var(--muted)}
+.lv-tli .linkbtn{min-height:40px;display:flex;align-items:center}
+.lv-stats{display:flex;gap:var(--sp-4);flex-wrap:wrap;align-items:baseline}
+.lv-stats span{display:flex;align-items:baseline;gap:4px;font-size:var(--fs-s);color:var(--muted)}
+.lv-stats b{font:700 var(--fs-l)/1 var(--font-sign);color:var(--ink)}
+.lv-sheet{background:var(--panel);position:absolute;left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));max-height:calc(100dvh - 110px);padding:var(--sp-3) var(--sp-4) var(--sp-4);overflow:hidden}
+@media (min-width:821px){.lv-sheet{right:auto;width:440px}}
+.lv-sh{display:flex;align-items:center;gap:var(--sp-2);flex-wrap:wrap}
+.lv-sh b{flex:1;font-size:var(--fs-m);min-width:0}
+.lv-sh small{order:3;flex-basis:100%;font-size:var(--fs-xs);color:var(--muted)}
+.lv-sh .ibtn{width:44px;height:44px}
+.lv-sc{overflow:auto;scrollbar-gutter:stable;display:flex;flex-direction:column;gap:var(--sp-2);min-height:0}
+.lv-tline{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.lv-ti{display:flex;align-items:center;gap:var(--sp-3);min-height:44px;border-bottom:1px solid var(--line)}
+.lv-tt{width:46px;flex:none;font:600 var(--fs-m)/1 var(--font-sign);color:var(--muted)}
+.lv-tn{flex:1;min-width:0;display:flex;flex-direction:column;padding:6px 0}
+.lv-tn small{font-size:var(--fs-xs);color:var(--muted)}
+.lv-ti.done .lv-tn b,.lv-ti.done .lv-tt{opacity:.5}
+.lv-ti.skip .lv-tn b{text-decoration:line-through;opacity:.5}
+.lv-ti.next{background:color-mix(in srgb,var(--accent) 8%,transparent);border-radius:var(--r-l)}
+.lv-ti.meal .lv-tn b{font-weight:400;color:var(--muted)}
+.lv-ti .ibtn{width:44px;height:44px}
+.lv-un{appearance:none;min-height:40px;border:1px dashed var(--warn);border-radius:var(--r-pill);background:none;color:var(--warn-ink);font:600 var(--fs-xs)/1 var(--font-ui);padding:0 var(--sp-3);cursor:pointer}
+.lv-now{display:flex;align-items:center;gap:var(--sp-2);color:var(--danger);font:600 var(--fs-s)/1 var(--font-sign)}
+.lv-now::after{content:'';flex:1;height:2px;background:var(--danger)}
+.lv-amt{display:flex;align-items:center;gap:var(--sp-2);border-bottom:2px solid var(--accent);padding:var(--sp-1) 0}
+.lv-amt b{font:700 var(--fs-xl)/1 var(--font-sign)}
+.lv-amt input{flex:1;min-width:0;border:0;background:none;color:var(--ink);font:700 var(--fs-xl)/1.2 var(--font-sign);outline:none}
+.lv-seg{display:flex;gap:6px;flex-wrap:wrap}
+.lv-seg button,.lv-seg select{appearance:none;min-height:40px;border:1px solid var(--line);border-radius:var(--r-pill);background:var(--panel);color:var(--ink);font:600 var(--fs-s)/1 var(--font-ui);padding:0 var(--sp-3);cursor:pointer}
+.lv-seg button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.lv-sn{width:100%;margin:0;padding:var(--sp-2);border:1px solid var(--line);border-radius:var(--r-m);font-size:var(--fs-m);box-sizing:border-box}
+.lv-save{width:100%;min-height:48px;border-radius:var(--r-pill)}
+.lv-tk{display:flex;flex-direction:column;gap:var(--sp-2);padding:var(--sp-3);border-radius:var(--r-xl);border-left:4px solid var(--c);background:color-mix(in srgb,var(--ink) 4%,var(--panel))}
+.lv-tkh{display:flex;align-items:baseline;justify-content:space-between;gap:var(--sp-2)}
+.lv-tkh small{color:var(--muted);font-size:var(--fs-xs)}
+.lv-tk .btn{min-height:44px;border-radius:var(--r-pill)}
+.lv-ref{display:flex;flex-direction:column;gap:2px}
+.lv-ref small{font-size:var(--fs-xs);color:var(--muted)}
+.lv-ref b{font:700 var(--fs-l)/1.2 var(--font-sign);letter-spacing:.06em;word-break:break-all}
+.lv-ref.big b{font-size:var(--fs-xl);letter-spacing:.1em}
+.lv-rf{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.lv-rf li{display:flex;gap:var(--sp-3);padding:var(--sp-2) 0;border-bottom:1px solid var(--line)}
+.lv-rf li.clash{background:var(--warn-bg);border-radius:var(--r-m);padding:var(--sp-2)}
+.lv-rf li.gone .lv-rn b{text-decoration:line-through;opacity:.6}
+.lv-rt{width:94px;flex:none;display:flex;align-items:center;gap:4px;font:600 var(--fs-s)/1.2 var(--font-sign)}
+.lv-rt .ico{width:14px;height:14px;color:var(--muted)}
+.lv-rn{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.lv-rn small{font-size:var(--fs-xs);color:var(--muted)}
+.lv-rn .lv-why{color:var(--warn-ink)}
+/* the traveller's last known spot: a dot with how long ago it was read */
+.lv-me{position:relative;width:22px;height:22px}
+.lv-me i{position:absolute;inset:3px;border-radius:50%;background:#2B7BF2;border:3px solid #fff;box-shadow:0 0 0 8px rgba(43,123,242,.16)}
+.lv-me span{position:absolute;right:26px;top:0;white-space:nowrap;background:color-mix(in srgb,var(--panel) 92%,transparent);border-radius:var(--r-pill);padding:3px 8px;font-size:var(--fs-xs);font-weight:600;color:var(--muted)}
+.leaflet-marker-icon.lv-done{opacity:.45}
+body.live .leaflet-marker-icon.lv-off{display:none}
+body.live[data-lvd="d1"] .rt:not(.d1),body.live[data-lvd="d2"] .rt:not(.d2),body.live[data-lvd="d3"] .rt:not(.d3),body.live[data-lvd="d4"] .rt:not(.d4),body.live[data-lvd="d5"] .rt:not(.d5),body.live[data-lvd="d6"] .rt:not(.d6),body.live[data-lvd="d7"] .rt:not(.d7){display:none}
+.leaflet-marker-icon.lv-skip{opacity:.5;filter:grayscale(1)}
+.leaflet-marker-icon.lv-next{z-index:9000!important;scale:1.3}
+/* tickets in a place's details */
+.tix-row{align-items:flex-start;flex-wrap:nowrap}
+.tix-row>.ico{margin-top:10px}
+.tix-list{display:flex;gap:var(--sp-2);overflow-x:auto;padding:10px 10px 4px 0;flex:1;min-width:0}
+.tix-th{position:relative;flex:none}
+.tix-th>button[data-tix-open]{appearance:none;width:88px;height:112px;padding:0;border:1px solid var(--line);border-radius:var(--r-m);background:#fff;overflow:hidden;display:flex;flex-direction:column;cursor:pointer;position:relative}
+.tix-th img,.tix-th canvas{width:100%;flex:1;min-height:0;object-fit:cover;object-position:top}
+.tix-th small{display:block;font-size:var(--fs-xs);padding:2px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#3D4756;background:#fff}
+.tix-pdf{position:absolute;left:4px;top:4px;font:700 var(--fs-xs)/1 var(--font-sign);color:#fff;background:#BE123C;border-radius:var(--r-xs);padding:2px 4px}
+.tix-x{appearance:none;position:absolute;top:-8px;right:-8px;width:28px;height:28px;border-radius:50%;border:2px solid var(--panel);background:var(--ink);color:var(--panel);display:grid;place-items:center;padding:0;cursor:pointer}
+.tix-x::before{content:'';position:absolute;inset:-8px}
+.tix-x .ico{width:14px;height:14px}
+.tix-miss{font-size:var(--fs-xs);color:var(--warn-ink);margin:0;align-self:center}
+.tix-add small{color:var(--muted);font-size:var(--fs-xs);margin-left:auto}
+.lv-thumbs{display:flex;gap:var(--sp-2);overflow-x:auto}
+.lv-thumbs .tix-th>button[data-tix-open]{width:120px;height:150px}
+/* full screen ticket: white, the tab bar of the page stays out of the way */
+.tixv{position:fixed;inset:0;z-index:3500;background:#fff;color:#1B2430;display:flex;flex-direction:column}
+.tixv[hidden]{display:none}
+.tv-h{display:flex;align-items:center;gap:var(--sp-3);padding:calc(var(--sat) + 8px) max(16px,env(safe-area-inset-right)) 8px max(16px,env(safe-area-inset-left))}
+.tv-h>div{flex:1;min-width:0;display:flex;flex-direction:column}
+.tv-h small{font-size:var(--fs-xs);color:#5B6672}
+.tv-h .ibtn{width:44px;height:44px;color:#1B2430;border-color:#D9DDD5}
+.tv-n{font:600 var(--fs-m)/1 var(--font-sign);color:#5B6672}
+.tv-b{flex:1;overflow:auto;scrollbar-gutter:stable;display:flex;flex-direction:column;align-items:center;gap:var(--sp-3);padding:var(--sp-2)}
+.tv-b img{max-width:100%;max-height:100%;object-fit:contain}
+.tv-b canvas{box-shadow:0 0 0 1px #D9DDD5;background:#fff}
+.tv-b object{width:100%;flex:1;min-height:60vh}
+.tixv.zoom .tv-b{align-items:flex-start}
+.tixv.zoom .tv-b img{max-width:none;max-height:none;width:200%}
+.tixv.zoom .tv-b canvas{width:200%!important;height:auto!important}
+.tv-f{display:flex;align-items:center;justify-content:center;gap:var(--sp-3);padding:8px 16px calc(8px + env(safe-area-inset-bottom));font-size:var(--fs-xs);color:#5B6672}
+.tv-f .ibtn{width:44px;height:44px;color:#1B2430;border-color:#D9DDD5}
+body.tv-on{overflow:hidden}
+body.live .toast{bottom:auto;top:calc(max(12px,var(--sat)) + 58px)}
+/* asking before a backup with tickets */
+.bkq{position:fixed;inset:0;z-index:3200;display:grid;place-items:center;background:rgba(10,15,25,.35);padding:16px}
+.bkq>div{background:var(--panel);color:var(--ink);border-radius:var(--r-2xl);padding:var(--sp-5);width:min(360px,100%);box-sizing:border-box;display:flex;flex-direction:column;gap:var(--sp-3);box-shadow:var(--shadow)}
+.bkq label{display:flex;align-items:center;gap:var(--sp-2);min-height:44px;font-size:var(--fs-s)}
+.bkq input{width:20px;height:20px}
+.bkq .lv-row .btn{min-height:44px}
 </style>
 </head>
 <body>
@@ -2224,6 +2407,7 @@ input.t24.tpk-on{background:var(--field);outline:1px solid var(--accent)}
         <span data-t="路书|Itinera"></span>
       </h1>
       <div class="htabs" role="tablist" data-tal="首页|Home"><i class="htl" aria-hidden="true"></i>
+        <button type="button" role="tab" id="tabLive" data-tab="live" aria-selected="false" hidden><svg class="ico" viewBox="0 0 24 24"><circle cx="6" cy="18" r="2"/><path d="M8 18h6.5a3.5 3.5 0 0 0 0-7h-5a3.5 3.5 0 0 1 0-7H18"/><path d="M18 4v5l3-1.6z"/></svg><span data-t="行程中|On the trip"></span></button>
         <button type="button" role="tab" id="tabGallery" data-tab="gallery" aria-controls="paneGallery" aria-selected="true"><svg class="ico" viewBox="0 0 24 24"><path d="M9 4 3.5 6v14L9 18l6 2 5.5-2V4L15 6 9 4z"/><path d="M9 4v14M15 6v14"/></svg><span data-t="行程|Trips"></span></button>
         <button type="button" role="tab" id="tabImport" data-tab="import" aria-controls="paneImport" aria-selected="false"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3.5v11M7.5 10l4.5 4.5 4.5-4.5"/><path d="M4.5 15v3.5a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V15"/></svg><span data-t="导入|Import"></span></button>
         <button type="button" role="tab" id="tabSettings" data-tab="settings" aria-controls="paneSettings" aria-selected="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.56 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34H9a1.7 1.7 0 0 0 1-1.56V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09c-.66 0-1.25.4-1.51 1z"/></svg><span data-t="设置|Settings"></span></button>
@@ -2242,7 +2426,7 @@ input.t24.tpk-on{background:var(--field);outline:1px solid var(--accent)}
       <div class="imp-dev" id="impDev" hidden></div>
       <div class="imp-box">
         <textarea id="paste" class="paste" spellcheck="false" data-tph="粘贴 AI 的回复|Paste the AI's reply" data-tal="粘贴 AI 的回复|Paste the AI's reply"></textarea>
-        <input type="file" id="file" accept=".json,.txt,.md,application/json,text/plain" hidden>
+        <input type="file" id="file" accept=".json,.txt,.md,.zip,application/json,text/plain,application/zip" hidden>
         <div id="errs" hidden></div>
         <button type="button" class="btn primary big imp-go" id="go"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg><span data-t="生成地图|Make map"></span></button>
       </div>
@@ -2252,7 +2436,7 @@ input.t24.tpk-on{background:var(--field);outline:1px solid var(--accent)}
       <div class="hnote" id="homeNote" role="status" hidden></div>
       <section class="g-sec" aria-labelledby="saved-h">
         <div class="hh"><h2 id="saved-h" data-t="我的行程|My trips"></h2><input type="search" id="tripFind" class="tfind" hidden autocomplete="off" data-tph="查找|Find" data-tal="查找行程|Find a trip"><span class="sp"></span><button type="button" class="hbtn" id="moveAll" hidden aria-haspopup="menu" data-tt="备份或恢复全部行程|Back up or restore all trips"><svg class="ico" viewBox="0 0 24 24"><path d="M7 4v13M3.5 13.5 7 17l3.5-3.5"/><path d="M17 20V7M13.5 10.5 17 7l3.5 3.5"/></svg></button><button type="button" class="hbtn" id="newBlank" aria-haspopup="menu" data-tt="新建|New"><svg class="ico" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div>
-        <input type="file" id="fileAll" accept=".json,application/json" hidden>
+        <input type="file" id="fileAll" accept=".json,.zip,application/json,application/zip" hidden>
         <ul class="trips gal" id="trips"></ul>
       </section>
       <section class="g-sec" aria-labelledby="samples-h">
@@ -2279,6 +2463,19 @@ input.t24.tpk-on{background:var(--field);outline:1px solid var(--accent)}
   <div class="mapwrap" id="mapwrap">
     <div id="map" role="application"></div>
     <button type="button" class="homefab glass" id="homeBtn" data-tt="首页|Home" data-tal="返回首页|Back to start"><svg class="ico" viewBox="0 0 24 24"><path d="M3.5 11 12 4l8.5 7"/><path d="M5.5 9.5V20h4.5v-5.5h4V20h4.5V9.5"/></svg></button>
+    <div class="live" id="live" hidden>
+      <div class="lv-top"><button type="button" class="lv-fab glass" id="lvEdit" data-tt="打开这份行程的规划|Open the plan"><svg class="ico" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button><button type="button" class="lv-day glass" id="lvDay" data-tal="今天的安排|Today's plan"></button><span class="lv-wx glass" id="lvWx" hidden></span></div>
+      <div class="lv-offnote glass" id="lvOff" hidden data-t="没网。行程和下载过的地图照常能用；导航要地图 App 自己有离线地图。|Offline. The trip and downloaded maps still work; directions need the map app's own offline maps."></div>
+      <div class="lv-bot">
+        <div class="lv-btns"><button type="button" class="lv-round glass" id="lvDock" aria-expanded="false" data-tt="底栏|Tabs"><svg class="ico" viewBox="0 0 24 24"><circle cx="6" cy="18" r="2"/><path d="M8 18h6.5a3.5 3.5 0 0 0 0-7h-5a3.5 3.5 0 0 1 0-7H18"/><path d="M18 4v5l3-1.6z"/></svg></button><button type="button" class="lv-round glass" id="lvLoc" data-tt="我的位置|My location"></button></div>
+        <section class="lv-card glass" id="lvCard" aria-live="polite"></section>
+        <nav class="lv-tabs glass" id="lvTabs" hidden data-tal="首页|Home"><button type="button" data-tab="live" aria-selected="true"><svg class="ico" viewBox="0 0 24 24"><circle cx="6" cy="18" r="2"/><path d="M8 18h6.5a3.5 3.5 0 0 0 0-7h-5a3.5 3.5 0 0 1 0-7H18"/><path d="M18 4v5l3-1.6z"/></svg><span data-t="行程中|On the trip"></span></button>
+          <button type="button" data-tab="gallery" aria-selected="false"><svg class="ico" viewBox="0 0 24 24"><path d="M9 4 3.5 6v14L9 18l6 2 5.5-2V4L15 6 9 4z"/><path d="M9 4v14M15 6v14"/></svg><span data-t="行程|Trips"></span></button>
+        <button type="button" data-tab="import" aria-selected="false"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3.5v11M7.5 10l4.5 4.5 4.5-4.5"/><path d="M4.5 15v3.5a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V15"/></svg><span data-t="导入|Import"></span></button>
+        <button type="button" data-tab="settings" aria-selected="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.56 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34H9a1.7 1.7 0 0 0 1-1.56V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09c-.66 0-1.25.4-1.51 1z"/></svg><span data-t="设置|Settings"></span></button></nav>
+      </div>
+      <section class="lv-sheet glass" id="lvSheet" hidden></section>
+    </div>
     <div class="msearch" id="msearch">
       <div class="ms-box glass"><svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="msq" type="search" autocomplete="off" spellcheck="false" enterkeyhint="search" data-tph="搜索地点，或粘贴地图链接|Search a place or paste a map link" data-tal="搜索地点|Search places"><button type="button" class="xbtn" id="msx" hidden data-tt="清除|Clear">✕</button></div>
       <div class="ms-res glass" id="msres" hidden></div>
@@ -2897,7 +3094,7 @@ function normalize(raw){
       const md=normMode(pick(s,A.mode));
       const lcv=pick(s,['legCost','fare','legPrice','交通费用','车费']),lc=amt(lcv),lcur=(str(pick(s,['legCur','fareCur','legCurrency']))||amtCur(lcv)).toUpperCase();
       const note=str(pick(s,A.snote)),cost=amt(pick(s,A.scost)),cur=(str(pick(s,A.scur))||amtCur(pick(s,A.scost))).toUpperCase(),bref=str(pick(s,A.sref));
-      return {place:pid,time:t0,end:clockIn(pick(s,A.end))||t1,leg:str(pick(s,A.leg)),...(md?{mode:md}:{}),...(note?{note}:{}),...(cost>0?{cost:String(cost)}:cost===0&&String(pick(s,A.scost)).trim()!==''?{cost:'0'}:{}),...(cost>0&&/^[A-Z]{3}$/.test(cur)?{cur}:{}),...(bref?{ref:bref}:{}),...(lc>0?{legCost:String(lc)}:{}),...(lc>0&&/^[A-Z]{3}$/.test(lcur)?{legCur:lcur}:{}),...(+s.stay>0&&+s.stay<=1440?{stay:Math.round(+s.stay)}:{}),...(s.ta?{ta:1}:{}),...(s.ea?{ea:1}:{}),...(s.pass===true||s.pass===1?{pass:1}:s.pass===false||s.pass===0?{pass:0}:{})};
+      return {place:pid,time:t0,end:clockIn(pick(s,A.end))||t1,leg:str(pick(s,A.leg)),...(md?{mode:md}:{}),...(note?{note}:{}),...(cost>0?{cost:String(cost)}:cost===0&&String(pick(s,A.scost)).trim()!==''?{cost:'0'}:{}),...(cost>0&&/^[A-Z]{3}$/.test(cur)?{cur}:{}),...(bref?{ref:bref}:{}),...(lc>0?{legCost:String(lc)}:{}),...(lc>0&&/^[A-Z]{3}$/.test(lcur)?{legCur:lcur}:{}),...(+s.stay>0&&+s.stay<=1440?{stay:Math.round(+s.stay)}:{}),...(s.ta?{ta:1}:{}),...(s.ea?{ea:1}:{}),...(s.pass===true||s.pass===1?{pass:1}:s.pass===false||s.pass===0?{pass:0}:{}),...(tixMeta(s.tix))};
     }).filter(Boolean);
     const wd=pick(d,A.weekday);
     /* meals listed apart from the stops go in by their time */
@@ -2926,6 +3123,8 @@ function normalize(raw){
   if(inferred)W.push(tr(`根据交通里的时间，补全了 ${inferred} 处到达和离开时间。`,`Filled in ${inferred} arrival and departure times from the times in the transport notes.`));
   return {t,E,W};
 }
+/* tickets a trip names: their files are on the device that added them */
+function tixMeta(v){const l=(Array.isArray(v)?v:[]).filter(x=>x&&typeof x==='object'&&/^[\w-]{1,40}$/.test(String(x.id||''))).map(x=>({id:String(x.id),name:str(x.name).slice(0,120),type:str(x.type).slice(0,60),size:Math.max(0,+x.size||0)}));return l.length?{tix:l}:{};}
 /* transit passes from an import: {name, cost, cur, days, modes}; a 72-hour card is days:3 */
 function normPasses(v){if(v&&typeof v==='object'&&!Array.isArray(v))v=[v];if(!Array.isArray(v))return [];
   return v.map(x=>{if(typeof x==='string')x={name:x};if(!x||typeof x!=='object')return null;
@@ -2946,7 +3145,7 @@ function exportCore(t){
     if(p.link)o.link=p.link;places[id]=o;
   }
   return {version:1,title:t.title,dateRange:t.dateRange,...(t.year?{year:t.year}:{}),...(t.cur?{currency:t.cur}:{}),...(t.slack!=null?{slack:t.slack}:{}),...(t.ignore&&t.ignore.length?{ignore:t.ignore}:{}),...(t.dest&&t.dest.name?{dest:t.dest}:{}),places,
-    days:t.days.map(d=>({date:d.date,weekday:d.weekday,title:d.title,notes:d.notes,stops:d.stops.map(s=>{const o=isMeal(s)?{meal:s.meal,time:s.time,...(s.here?{here:1}:{})}:{place:s.place,time:s.time};if(s.end)o.end=s.end;if(s.mode)o.mode=s.mode;o.leg=s.leg;if(s.note)o.note=s.note;if(s.cost){o.cost=s.cost;o.cur=s.cur||t.cur||'';}if(s.ref)o.ref=s.ref;if(s.legCost){o.legCost=s.legCost;o.legCur=s.legCur||s.cur||t.cur||'';}if(s.stay)o.stay=s.stay;if(s.ta)o.ta=1;if(s.ea)o.ea=1;return o;})})),
+    days:t.days.map(d=>({date:d.date,weekday:d.weekday,title:d.title,notes:d.notes,stops:d.stops.map(s=>{const o=isMeal(s)?{meal:s.meal,time:s.time,...(s.here?{here:1}:{})}:{place:s.place,time:s.time};if(s.end)o.end=s.end;if(s.mode)o.mode=s.mode;o.leg=s.leg;if(s.note)o.note=s.note;if(s.cost){o.cost=s.cost;o.cur=s.cur||t.cur||'';}if(s.ref)o.ref=s.ref;if(s.legCost){o.legCost=s.legCost;o.legCur=s.legCur||s.cur||t.cur||'';}if(s.stay)o.stay=s.stay;if(s.ta)o.ta=1;if(s.ea)o.ea=1;if(Array.isArray(s.tix)&&s.tix.length)o.tix=s.tix.map(x=>({id:x.id,name:x.name,type:x.type,size:x.size}));return o;})})),
     backups:[...t.backups],...(t.todo&&t.todo.length?{todo:t.todo.map(x=>({text:x.text,done:!!x.done}))}:{})};
 }
 
@@ -3235,10 +3434,13 @@ function afterHistory(){
 
 /* ================= home ================= */
 function showHome(tab){
+  if(liveOn())leaveLive();liveView(tab||'gallery');
   locStop();$('#app').hidden=true;$('#home').hidden=false;document.body.classList.remove('in-app');
-  closeMenu();renderTrips();applyI18n();setHomeTab(tab||'gallery');
+  closeMenu();renderTrips();applyI18n();liveTabSync();setHomeTab(tab||'gallery');
 }
 function setHomeTab(t){
+  if(t==='live'){openLive();return;}
+  liveView(t);
   $$('.htabs [data-tab]').forEach(b=>{const on=b.dataset.tab===t;b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1;});
   $('#paneImport').hidden=t!=='import';$('#paneGallery').hidden=t!=='gallery';$('#paneSettings').hidden=t!=='settings';if(t==='settings')renderSettings();tabLens();
 }
@@ -3566,6 +3768,7 @@ $('#paste').addEventListener('input',()=>{$('#errs').hidden=true;});
 $('#paste').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();$('#go').click();}});
 $('#file').onchange=e=>{const f=e.target.files[0];if(f)readFile(f);e.target.value='';};
 function readFile(f){
+  if(/\.zip$/i.test(f.name||'')||/zip/.test(f.type||'')){restoreZip(f);return;}
   if(f.size>20e6){toast(tr('文件超过 20 MB','The file is over 20 MB'),null,null,'err');return;}
   const r=new FileReader();r.onload=()=>importText(r.result,'file');r.onerror=()=>toast(tr('无法读取文件','Could not read the file'),null,null,'err');r.readAsText(f);
 }
@@ -3756,13 +3959,21 @@ $('#homeNote').addEventListener('click',e=>{const b=e.target.closest('[data-hn]'
 const BACKUP_KIND='itinera-backup';
 function backupFile(){const d=new Date(),day=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
   return {txt:JSON.stringify({kind:BACKUP_KIND,version:1,exported:d.toISOString(),trips:store.trips},null,1),name:`itinera-${day}.json`};}
-async function exportAll(){
+async function exportAll(withTix){
   if(!store.trips.length){toast(tr('还没有行程','No trips yet'));return;}
-  const {txt,name}=backupFile();
-  const file=new File([txt],name,{type:'application/json'});
+  /* trips with tickets: a zip with the files, unless unticked */
+  const tx=tixAll();if(tx.length&&withTix===undefined){backupAsk(tx);return;}
+  let file,name;
+  if(withTix){try{file=await backupZip();name=file.name;}catch(e){toast(tr('票据读不出来，只备份了行程','The tickets could not be read; only the trips were backed up'),null,null,'err');withTix=false;}}
+  if(!file){const b=backupFile();name=b.name;file=new File([b.txt],name,{type:'application/json'});}
   if(mob.matches&&navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:name});lsSet('itinmap.backupAt',Date.now());renderHomeNote();renderSettings();return;}catch(e){if(e&&e.name==='AbortError')return;}}
   download(file,name);lsSet('itinmap.backupAt',Date.now());renderHomeNote();renderSettings();toast(tr(`已备份 ${store.trips.length} 个行程`,`Backed up ${store.trips.length} trip${store.trips.length>1?'s':''}`),null,null,'ok');
 }
+function backupAsk(tx){const mb=tixMB(tx.reduce((a,x)=>a+(+x.size||0),0)),q=document.createElement('div');q.className='bkq';q.setAttribute('role','dialog');q.setAttribute('aria-modal','true');
+  q.innerHTML=`<div><b>${tr(`备份全部行程（${store.trips.length} 个）`,`Back up all trips (${store.trips.length})`)}</b><label><input type="checkbox" checked id="bkTix">${tr(`包含票据（约 ${mb}）`,`Include tickets (about ${mb})`)}</label><div class="lv-row"><button type="button" class="btn" data-b="x">${tr('取消','Cancel')}</button><button type="button" class="btn primary" data-b="go">${tr('备份','Back up')}</button></div></div>`;
+  document.body.append(q);const go=q.querySelector('[data-b="go"]');go.focus();
+  q.addEventListener('click',e=>{const b=e.target.closest('[data-b]');if(e.target===q||b&&b.dataset.b==='x'){q.remove();return;}if(b&&b.dataset.b==='go'){const w=q.querySelector('#bkTix').checked;q.remove();exportAll(w);}});
+  q.addEventListener('keydown',e=>{if(e.key==='Escape')q.remove();});}
 /* a backup file restores every trip in it; a trip that is already here keeps whichever copy was edited last */
 function restoreAll(o){
   const list=(Array.isArray(o.trips)?o.trips:[]).filter(e=>e&&e.trip&&typeof e.trip==='object'&&e.trip.places&&Array.isArray(e.trip.days));
@@ -3808,7 +4019,7 @@ $('#undo').onclick=e=>{if(Date.now()-(histMenu.at||0)<600)return;undo();};
   ['pointerup','pointerleave','pointercancel'].forEach(k=>u.addEventListener(k,()=>clearTimeout(t)));
   u.addEventListener('contextmenu',e=>{e.preventDefault();clearTimeout(t);if(!u.disabled&&Date.now()-(histMenu.at||0)>600){histMenu.at=Date.now();histToggle(true);}});}
 addEventListener('keydown',e=>{
-  if($('#app').hidden)return;
+  if($('#app').hidden||liveOn())return;
   const tag=(e.target.tagName||'').toLowerCase();
   if(tag==='input'||tag==='textarea'||tag==='select')return;
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?redo():undo();}
@@ -3836,6 +4047,7 @@ function renderAll(){
     /* only this change of view slides: an edit that draws the list again later must not play it once more */
     clearTimeout(renderAll.vt);renderAll.vt=setTimeout(()=>panel.classList.remove('view-fwd','view-back'),400);}renderAll.view=v;}
   renderMap();
+  if(liveOn())liveRender();
   document.title=`${T.title} | ${tr('路书','Itinera')}`;
 }
 /* save the title and dates, then show the title again */
@@ -5178,6 +5390,7 @@ function renderDetail(id){
       <div class="v-h"><button type="button" class="tag" data-day="${di}">${esc([dayName(d,di),wdShow(d)].filter(Boolean).join(' '))}</button><span class="v-t">${visitTime('time',s.time,di,i,tr('到达','Arrive'))}<span>–</span>${visitTime('end',s.end,di,i,tr('离开','Leave'))}</span>${stayPick(s,di,i)}${ibtn(`data-vmenu="${di}:${i}" aria-haspopup="menu"`,DI.more,tr('移到另一天或移除','Move to another day or remove'),'sm v-mbtn')}</div>
       <label class="row">${DI.note}<textarea class="qi v-note" data-vd="${di}" data-vi="${i}" rows="1" placeholder="${tr('备注','Note')}" aria-label="${tr('这一站的备注','Note for this stop')}">${esc(s.note||'')}</textarea></label>
       <div class="row v-rc"><label class="v-ref">${DI.ticket}<input class="qi" data-vf="ref" data-vd="${di}" data-vi="${i}" value="${esc(s.ref||'')}" placeholder="${tr('预订号','Booking ref')}" aria-label="${tr('预订号','Booking reference')}"></label><span class="v-cost">${DI.coin}<input class="qi" data-vf="cost" data-vd="${di}" data-vi="${i}" inputmode="decimal" value="${esc(s.cost??'')}" placeholder="${tr('费用','Cost')}" aria-label="${tr('费用','Cost')}"><select data-vf="cur" data-vd="${di}" data-vi="${i}" aria-label="${tr('币种','Currency')}">${curOpts(s.cur||stopCur(s),stopCur(s))}</select></span></div>
+      ${tixOK(p)&&!readOnly?tixRow(s,di,i):s.tix&&s.tix.length?`<div class="row tix-row">${LV_I.clip}<div class="tix-list" data-tix-di="${di}" data-tix-i="${i}"></div></div>`:''}
     </div>`).join('');
   const fl=placeFlag[id];
   const warn=fl?`<div class="note warn">${fl.map(f=>{const d=T.days[f.di],pv=T.places[d.stops[f.i-1].place],nx=T.places[d.stops[f.i+1].place];
@@ -5230,7 +5443,7 @@ function renderDetail(id){
     </div></details>
     <div class="grp"><button type="button" class="row d-del" id="delPlace">${ICON.trash}${tr('删除地点','Delete place')}</button></div>
   </div></div>`;
-  grow();
+  grow();tixFill(panel);
 }
 /* Google Maps searched by the place's Chinese, English and local name, near its position, in that language */
 const SCRIPT_HL=[[/[\u3040-\u30ff]/,'ja'],[/[\uac00-\ud7af]/,'ko'],[/[\u0e00-\u0e7f]/,'th'],[/[\u0400-\u04ff]/,'ru'],[/[\u0600-\u06ff]/,'ar'],[/[\u0590-\u05ff]/,'he'],[/[\u0370-\u03ff]/,'el'],[/[\u4e00-\u9fff]/,'zh-CN']];
@@ -5593,7 +5806,7 @@ const IDB=(()=>{let db=null;
     r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);r.onblocked=()=>rej(new Error('blocked'));}catch(e){rej(e);}}));
   const run=(mode,f)=>open().then(d=>new Promise((res,rej)=>{const t=d.transaction('kv',mode),q=f(t.objectStore('kv'));
     t.oncomplete=()=>res(q.result);t.onerror=t.onabort=()=>rej(t.error);}));
-  return {get:k=>run('readonly',s=>s.get(k)),set:(k,v)=>run('readwrite',s=>s.put(v,k)),del:k=>run('readwrite',s=>s.delete(k))};})();
+  return {get:k=>run('readonly',s=>s.get(k)),set:(k,v)=>run('readwrite',s=>s.put(v,k)),del:k=>run('readwrite',s=>s.delete(k)),keys:()=>run('readonly',s=>s.getAllKeys())};})();
 /* routes: in memory while the page is open, in IndexedDB between visits (tests.html uses its own key and starts empty);
    routes kept in localStorage by 0.8.6 and earlier move over once and leave localStorage */
 const WALK_IDB=SKEY==='itinmap.test'?'walk-test':'walk';
@@ -5847,6 +6060,7 @@ function renderMap(){
   const sig=mapSig();
   if(sig!==renderMap.sig||!Object.keys(markers).length){renderMap.sig=sig;drawRoutesAndMarkers(refocus);}
   syncHint();if(ringMode)ringDraw();else toolMarks();if(measMode)measDraw();if(stayMode)stayDraw(false);playCheck();
+  if(liveOn()&&T.days[liveDi])liveMarks(liveState(T.days[liveDi],liveNowMin()));
 }
 function mapSig(){const lb=labelsOn();
   return JSON.stringify([activeDay,selected,moveMode,lb,lang,readOnly,mob.matches,walkVer,T.days.map(d=>realStops(d).map(s=>[s.place,s.leg||'',s.mode||''])),
@@ -7146,10 +7360,11 @@ function tripMenu(e){
     (demo?'':`<button type="button" role="menuitem" data-m="copy">${tr('复制一份','Make a copy')}</button>`)+
     (demo||readOnly?'':`<button type="button" role="menuitem" data-m="ai">${tr('交给 AI 修改','Edit with an AI')}</button>`)+
     (readOnly?'':`<button type="button" role="menuitem" data-m="hist">${tr('历史记录','History')}</button>`)+
+    (demo||readOnly||T.days.some(d=>dayDate(d,T))||!T.days.length?'':`<button type="button" role="menuitem" data-m="today">${tr('今天开始这份行程','Start this trip today')}</button>`)+
     (demo||readOnly||!vecOK()||!vecWanted()||!vecPlan().length?'':`<button type="button" role="menuitem" data-m="offline">${tr('离线地图','Offline map')}${val(vecState().left.length?tr('下载','Download'):tr('已下载','Downloaded'))}</button>`)+
     dockMenuItems()+
     `<hr><button type="button" role="menuitem" data-m="blank">${tr('新建空白行程','New blank trip')}</button><button type="button" role="menuitem" data-m="import">${tr('导入行程…','Import a trip…')}</button>`,
-    m=>{if(m==='hist'){setTimeout(()=>histOpen(true),0);return;}if(m==='offline'){vecDownload();return;}if(m==='pick'){setPick(true);return;}if(m==='move'){setMove(true);return;}if(m==='link'){setLink(true);return;}if(m==='box'){setBox(true);return;}if(m==='ring'){setRing(true);return;}if(m==='meas'){setMeas(true);return;}if(m==='stay'){setStay(true);return;}if(m==='play'){setPlay(true);return;}if(m==='share'){const a=$('#tripMenu');setTimeout(()=>shareMenu(a),0);return;}if(m==='cur'){const a=$('#tripMenu');setTimeout(()=>tripCurMenu(a),0);return;}if(m==='year'||m==='yr'){const a=$('#tripMenu');setTimeout(()=>setYear(a),0);return;}if(m==='blank')newBlank();else if(m==='import')goImport();else if(m==='keep'){openTrip(keepDemo());toast(tr('已保存到我的行程','Saved to My trips'),null,null,'ok');}else if(m==='rename'){editTrip=true;renderHead();$('#tTitle').focus();$('#tTitle').select();}else if(m==='ai'){aiEditCopy();return;}if(m==='copy'){openTrip(copyTrip());toast(tr('已复制，现在编辑的是副本','Copied; you are now editing the copy'),null,null,'ok');}},true,'tmenu');
+    m=>{if(m==='today'){liveStartToday();return;}if(m==='hist'){setTimeout(()=>histOpen(true),0);return;}if(m==='offline'){vecDownload();return;}if(m==='pick'){setPick(true);return;}if(m==='move'){setMove(true);return;}if(m==='link'){setLink(true);return;}if(m==='box'){setBox(true);return;}if(m==='ring'){setRing(true);return;}if(m==='meas'){setMeas(true);return;}if(m==='stay'){setStay(true);return;}if(m==='play'){setPlay(true);return;}if(m==='share'){const a=$('#tripMenu');setTimeout(()=>shareMenu(a),0);return;}if(m==='cur'){const a=$('#tripMenu');setTimeout(()=>tripCurMenu(a),0);return;}if(m==='year'||m==='yr'){const a=$('#tripMenu');setTimeout(()=>setYear(a),0);return;}if(m==='blank')newBlank();else if(m==='import')goImport();else if(m==='keep'){openTrip(keepDemo());toast(tr('已保存到我的行程','Saved to My trips'),null,null,'ok');}else if(m==='rename'){editTrip=true;renderHead();$('#tTitle').focus();$('#tTitle').select();}else if(m==='ai'){aiEditCopy();return;}if(m==='copy'){openTrip(copyTrip());toast(tr('已复制，现在编辑的是副本','Copied; you are now editing the copy'),null,null,'ok');}},true,'tmenu');
   const M=menuEl;if(!M||readOnly)return;
   M.addEventListener('change',ev=>{const k=ev.target.dataset.tm;if(!k)return;const v=ev.target.value.trim();
     if(k==='title'&&!v){ev.target.value=T.title;return;}if((T[k]||'')===v)return;
@@ -9093,7 +9308,7 @@ function shortcutHelp(anchor){
   openMenu(anchor,`<div class="mh">${tr('快捷键','Keyboard shortcuts')}</div><dl class="keys">${rows.map(([k,v])=>`<dt><kbd>${k}</kbd></dt><dd>${v}</dd>`).join('')}</dl><button type="button" role="menuitem" data-m="x">${tr('知道了','Got it')}</button>`,()=>{});
 }
 addEventListener('keydown',e=>{
-  if($('#app').hidden||e.ctrlKey||e.metaKey||e.altKey||!T||e.defaultPrevented)return;
+  if($('#app').hidden||liveOn()||e.ctrlKey||e.metaKey||e.altKey||!T||e.defaultPrevented)return;
   const t=e.target,tag=(t.tagName||'').toLowerCase();
   if(tag==='input'||tag==='textarea'||tag==='select'||t.isContentEditable||dnd)return;
   if(t.closest&&t.closest('.leaflet-container')&&e.key.startsWith('Arrow'))return;
@@ -9300,11 +9515,11 @@ async function copyTripText(){
 /* ================= Word and Excel: a real .docx / .xlsx, zipped here (stored, no library, works offline) ================= */
 const CRC_T=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
 function crc32(b){let c=-1;for(let i=0;i<b.length;i++)c=CRC_T[(c^b[i])&255]^(c>>>8);return (c^-1)>>>0;}
-/* files: [[path, text]] → a zip Blob without compression (Word and Excel open it as is) */
+/* files: [[path, text or bytes]] → a zip Blob without compression (Word and Excel open it as is; backups with tickets) */
 function zipStore(files,type){
   const enc=new TextEncoder(),out=[],cen=[],now=new Date();let off=0;
   const tm=(now.getHours()<<11)|(now.getMinutes()<<5)|(now.getSeconds()>>1),dt=((now.getFullYear()-1980)<<9)|((now.getMonth()+1)<<5)|now.getDate();
-  for(const [name,text] of files){const n=enc.encode(name),d=enc.encode(text),crc=crc32(d);
+  for(const [name,text] of files){const n=enc.encode(name),d=typeof text==='string'?enc.encode(text):text,crc=crc32(d);
     const h=new DataView(new ArrayBuffer(30));
     [[0,0x04034b50,4],[4,20,2],[6,0x0800,2],[10,tm,2],[12,dt,2],[14,crc,4],[18,d.length,4],[22,d.length,4],[26,n.length,2]].forEach(([o,v,s])=>s===4?h.setUint32(o,v,true):h.setUint16(o,v,true));
     const c=new DataView(new ArrayBuffer(46));
@@ -9558,10 +9773,507 @@ $('#paneSettings').addEventListener('click',e=>{
 $('#paneSettings').addEventListener('keydown',e=>{if((e.key==='ArrowRight'||e.key==='ArrowLeft')&&e.target.matches('.set-seg button')){const bs=[...e.target.parentNode.children],i=bs.indexOf(e.target),n=bs[(i+(e.key==='ArrowRight'?1:bs.length-1))%bs.length];e.preventDefault();n.click();}});
 document.addEventListener('langchange',()=>renderSettings());
 
+/* ================= tickets: pictures and PDFs on this device ================= */
+/* Added while planning, to sights and to stations and airports. The files stay in IndexedDB (same database as the route
+   cache), never in the trip: s.tix=[{id,name,type,size}] only names them, so a trip sent to another phone says that its
+   tickets stayed behind. Photos are cut down to about 2000 px on the long side; PDFs stay as they are and are drawn by
+   pdf.js (lib/, loaded the first time one is shown). 10 MB at most each. */
+const TIX_P=SKEY==='itinmap.test'?'tixt:':'tix:',TIX_MAX=10*1024*1024,TIX_SIDE=2000;
+const PDF_LIB='lib/pdf-5.4.530.min.mjs',PDF_WORKER='lib/pdf.worker-5.4.530.min.mjs';
+function tixScale(w,h,max=TIX_SIDE){const L=Math.max(w,h);if(!(L>max))return null;const k=max/L;return {w:Math.round(w*k),h:Math.round(h*k)};}
+const tixOK=p=>!!p&&(p.kind==='transport'||isTixKind(p));
+const isPdf=x=>/pdf/i.test(x&&x.type||'')||/\.pdf$/i.test(x&&x.name||'');
+const tixMB=n=>(n/1048576).toFixed(n<1048576*10?1:0)+' MB';
+/* a file ready to keep: {blob,type,name} or a reason in words */
+async function tixPrep(f){
+  if(isPdf(f)){if(f.size>TIX_MAX)return {err:tr(`「${f.name}」超过 10 MB`,`"${f.name}" is over 10 MB`)};return {blob:f,type:'application/pdf',name:f.name||'ticket.pdf'};}
+  if(!/^image\//.test(f.type||'')&&!/\.(jpe?g|png|webp|heic|heif|gif)$/i.test(f.name||''))return {err:tr(`「${f.name}」不是图片或 PDF`,`"${f.name}" is not a picture or a PDF`)};
+  let img=null;try{img=await createImageBitmap(f);}catch(e){
+    try{img=await new Promise((ok,no)=>{const u=URL.createObjectURL(f),x=new Image();x.onload=()=>{URL.revokeObjectURL(u);ok(x);};x.onerror=()=>{URL.revokeObjectURL(u);no();};x.src=u;});}catch(e2){img=null;}}
+  const sc=img&&tixScale(img.width,img.height);
+  if(!sc){if(f.size>TIX_MAX)return {err:tr(`「${f.name}」超过 10 MB`,`"${f.name}" is over 10 MB`)};return {blob:f,type:f.type||'image/jpeg',name:f.name||'ticket.jpg'};}
+  const cv=document.createElement('canvas');cv.width=sc.w;cv.height=sc.h;const g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,sc.w,sc.h);g.drawImage(img,0,0,sc.w,sc.h);
+  const b=await new Promise(ok=>cv.toBlob(ok,'image/jpeg',.9));
+  if(!b||b.size>TIX_MAX)return {err:tr(`「${f.name}」超过 10 MB`,`"${f.name}" is over 10 MB`)};
+  return {blob:b,type:'image/jpeg',name:(f.name||'ticket').replace(/\.[^.]+$/,'')+'.jpg'};}
+let tixAsked=false;
+async function tixAdd(di,i,files){
+  const s=T.days[di]&&T.days[di].stops[i];if(!s||!files.length)return;const add=[],bad=[];
+  for(const f of files){const r=await tixPrep(f);if(r.err){bad.push(r.err);continue;}
+    const id=uid();try{await IDB.set(TIX_P+id,{blob:r.blob,type:r.type,name:r.name,size:r.blob.size,at:Date.now()});}catch(e){bad.push(tr('这台设备存不下票据','This device could not keep the ticket'));continue;}
+    add.push({id,name:r.name,type:r.type,size:r.blob.size});if(r.type==='application/pdf')pdfLib().catch(()=>{});}
+  /* Safari clears an unused site's storage after a week: tickets are worth asking the browser to keep it */
+  if(add.length&&!tixAsked){tixAsked=true;try{const st=navigator.storage;if(st&&st.persist)st.persisted().then(p=>p||st.persist()).catch(()=>{});}catch(e){}}
+  if(add.length){const S=T.days[di].stops[i];commit(()=>{S.tix=[...(S.tix||[]),...add];},tr(`已添加 ${add.length} 份票据`,`Added ${add.length} ticket${add.length>1?'s':''}`),true);if(selected)renderDetail(selected);}
+  if(bad.length)toast(bad.join(tr('；','; ')),null,null,'err');}
+function tixDel(di,i,id){const S=T.days[di]&&T.days[di].stops[i];if(!S||!S.tix)return;
+  /* the file stays until nothing names it any more (tixGC), so undo brings the ticket back */
+  commit(()=>{S.tix=S.tix.filter(x=>x.id!==id);if(!S.tix.length)delete S.tix;},tr('已删除票据','Ticket removed'),true);if(selected)renderDetail(selected);}
+/* in a place's details: under the booking ref and the cost */
+function tixRow(s,di,i){return `<div class="row tix-row">${LV_I.clip}<div class="tix-list" data-tix-di="${di}" data-tix-i="${i}" data-tix-edit="1"></div></div>
+  <label class="row addrow tix-add"><input type="file" accept="image/*,application/pdf,.pdf" multiple hidden data-tix-in="${di}:${i}">${DI.add}<span>${tr('添加票据','Add a ticket')}</span><small>${tr('图片或 PDF，只存在这台设备','Picture or PDF, kept on this device only')}</small></label>`;}
+const tixGet=id=>IDB.get(TIX_P+id).catch(()=>null);
+async function tixThumbs(el,s,edit){
+  /* drawn again before the files came back: only the newest drawing fills the row */
+  const gen=el._gen=(el._gen||0)+1;
+  (el._urls||[]).forEach(u=>URL.revokeObjectURL(u));el._urls=[];el.innerHTML='';
+  const list=s.tix||[],di=el.dataset.tixDi,i=el.dataset.tixI;let miss=0;
+  for(let k=0;k<list.length;k++){const m=list[k],v=await tixGet(m.id);if(!el.isConnected||el._gen!==gen)return;
+    if(!v||!v.blob){miss++;continue;}
+    const b=document.createElement('div');b.className='tix-th';
+    const open=document.createElement('button');open.type='button';open.dataset.tixOpen=`${di}:${i}:${k}`;open.setAttribute('aria-label',tr(`打开「${m.name}」`,`Open "${m.name}"`));
+    if(isPdf(v)){open.innerHTML=`<canvas></canvas><span class="tix-pdf">PDF</span>`;pdfThumb(v.blob,open.querySelector('canvas'));}
+    else{const u=URL.createObjectURL(v.blob);el._urls.push(u);open.innerHTML=`<img alt="" src="${u}">`;}
+    open.insertAdjacentHTML('beforeend',`<small>${esc(m.name)}</small>`);b.append(open);
+    if(edit)b.insertAdjacentHTML('beforeend',`<button type="button" class="tix-x" data-tix-del="${di}:${i}:${esc(m.id)}" aria-label="${tr(`删除「${esc(m.name)}」`,`Remove "${esc(m.name)}"`)}">${LV_I.x}</button>`);
+    el.append(b);}
+  if(miss)el.insertAdjacentHTML('beforeend',`<p class="tix-miss">${tr('票据没有随行程传过来','The tickets did not come with the trip')}</p>`);
+  el.hidden=!list.length;}
+/* pdf.js, from lib/, once (it needs a web address: a page opened from a file shows the PDF in the browser's own viewer) */
+let pdfMod=null;
+function pdfLib(){return pdfMod||(pdfMod=import(new URL(PDF_LIB,location.href).href).then(m=>{m.GlobalWorkerOptions.workerSrc=new URL(PDF_WORKER,location.href).href;return m;}).catch(e=>{pdfMod=null;throw e;}));}
+async function pdfOpen(blob){const m=await pdfLib();return m.getDocument({data:new Uint8Array(await blob.arrayBuffer()),isEvalSupported:false}).promise;}
+async function pdfDraw(doc,n,cv,cssW){const pg=await doc.getPage(n),v0=pg.getViewport({scale:1}),dpr=Math.min(3,window.devicePixelRatio||1),v=pg.getViewport({scale:cssW/v0.width*dpr});
+  cv.width=Math.round(v.width);cv.height=Math.round(v.height);cv.style.width=cssW+'px';cv.style.height=Math.round(v.height/dpr)+'px';
+  await pg.render({canvasContext:cv.getContext('2d'),viewport:v}).promise;}
+async function pdfThumb(blob,cv){try{const doc=await pdfOpen(blob);await pdfDraw(doc,1,cv,140);cv.parentNode&&cv.parentNode.classList.add('drawn');}catch(e){}}
+/* full screen: one ticket at a time, swipe or arrows for the next; the screen is kept awake while it is open */
+let tixWake=null;
+async function tixView(di,i,k){
+  const S=T.days[di]&&T.days[di].stops[i];if(!S||!S.tix||!S.tix.length)return;k=Math.max(0,Math.min(k,S.tix.length-1));
+  let v=$('#tixv');if(!v){v=document.createElement('div');v.id='tixv';v.className='tixv';v.setAttribute('role','dialog');v.setAttribute('aria-modal','true');document.body.append(v);
+    v.addEventListener('click',e=>{const b=e.target.closest('[data-tv]');if(!b)return;const a=b.dataset.tv;if(a==='x')tixClose();else tixView(+v.dataset.di,+v.dataset.i,+v.dataset.k+(a==='next'?1:-1));});
+    v.addEventListener('dblclick',()=>v.classList.toggle('zoom'));
+    let sx=null;v.addEventListener('touchstart',e=>{sx=e.touches.length===1&&!v.classList.contains('zoom')?e.touches[0].clientX:null;},{passive:true});
+    v.addEventListener('touchend',e=>{if(sx==null)return;const dx=e.changedTouches[0].clientX-sx;sx=null;if(Math.abs(dx)>60)tixView(+v.dataset.di,+v.dataset.i,+v.dataset.k+(dx<0?1:-1));},{passive:true});}
+  const m=S.tix[k],n=S.tix.length;v.dataset.di=di;v.dataset.i=i;v.dataset.k=k;v.classList.remove('zoom');
+  (v._urls||[]).forEach(u=>URL.revokeObjectURL(u));v._urls=[];
+  v.innerHTML=`<div class="tv-h"><div><b>${esc(stopName(S))}</b><small id="tvSub">${esc(m.name)}</small></div>${n>1?`<span class="tv-n">${k+1}/${n}</span>`:''}<button type="button" class="ibtn" data-tv="x" aria-label="${tr('关闭','Close')}">${LV_I.x}</button></div>
+    <div class="tv-b" id="tvB"></div><div class="tv-f">${n>1?`<button type="button" class="ibtn" data-tv="prev" ${k?'':'disabled'} aria-label="${tr('上一张','Previous')}"><svg class="ico" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>`:''}<span>${n>1?tr('左右滑看下一张 · ','Swipe for the next · '):''}${tr('双击放大 · 检票前把屏幕调亮','Double-tap to zoom · Turn the screen up at the gate')}</span>${n>1?`<button type="button" class="ibtn" data-tv="next" ${k<n-1?'':'disabled'} aria-label="${tr('下一张','Next')}"><svg class="ico" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>`:''}</div>`;
+  v.hidden=false;document.body.classList.add('tv-on');
+  try{if(!tixWake&&navigator.wakeLock)tixWake=await navigator.wakeLock.request('screen');}catch(e){}
+  const b=$('#tvB'),x=await tixGet(m.id);if(!b.isConnected)return;
+  if(!x||!x.blob){b.innerHTML=`<p class="tix-miss">${tr('票据没有随行程传过来','The tickets did not come with the trip')}</p>${S.ref?`<div class="lv-ref big"><small>${tr('预订号','Booking ref')}</small><b>${esc(S.ref)}</b></div>`:''}`;return;}
+  if(!isPdf(x)){const u=URL.createObjectURL(x.blob);v._urls.push(u);b.innerHTML=`<img alt="${esc(m.name)}" src="${u}">`;return;}
+  try{const doc=await pdfOpen(x.blob),W=Math.min(b.clientWidth-16,900);const sub=$('#tvSub');if(sub)sub.textContent=tr(`${m.name} · 共 ${doc.numPages} 页`,`${m.name} · ${doc.numPages} page${doc.numPages>1?'s':''}`);
+    for(let p=1;p<=doc.numPages&&p<=30;p++){const cv=document.createElement('canvas');b.append(cv);await pdfDraw(doc,p,cv,W);if(!b.isConnected)return;}}
+  catch(e){const u=URL.createObjectURL(x.blob);v._urls.push(u);
+    b.innerHTML=`<object data="${u}" type="application/pdf" aria-label="${esc(m.name)}"><a class="btn primary" href="${u}" target="_blank" rel="noopener">${tr('用系统的 PDF 查看器打开','Open in the PDF viewer')}</a></object>`;}}
+function tixClose(){const v=$('#tixv');if(!v)return;v.hidden=true;v.innerHTML='';(v._urls||[]).forEach(u=>URL.revokeObjectURL(u));v._urls=[];document.body.classList.remove('tv-on');
+  if(tixWake){try{tixWake.release();}catch(e){}tixWake=null;}}
+addEventListener('keydown',e=>{const v=$('#tixv');if(!v||v.hidden)return;if(e.key==='Escape'){tixClose();e.stopPropagation();e.preventDefault();}
+  else if(e.key==='ArrowRight'||e.key==='ArrowLeft'){tixView(+v.dataset.di,+v.dataset.i,+v.dataset.k+(e.key==='ArrowRight'?1:-1));e.stopPropagation();e.preventDefault();}},true);
+/* the details panel: add, open and remove */
+{const pn=$('#panel');
+  pn.addEventListener('change',e=>{const inp=e.target.closest('[data-tix-in]');if(!inp)return;const [di,i]=inp.dataset.tixIn.split(':').map(Number);const fs=[...inp.files];inp.value='';tixAdd(di,i,fs);});
+  pn.addEventListener('click',e=>{const o=e.target.closest('[data-tix-open]');if(o){const [di,i,k]=o.dataset.tixOpen.split(':').map(Number);tixView(di,i,k);return;}
+    const x=e.target.closest('[data-tix-del]');if(x){const [di,i,id]=x.dataset.tixDel.split(':');tixDel(+di,+i,id);}});}
+function tixFill(root){root.querySelectorAll('.tix-list[data-tix-di]').forEach(el=>{const s=T.days[+el.dataset.tixDi]&&T.days[+el.dataset.tixDi].stops[+el.dataset.tixI];if(s)tixThumbs(el,s,!readOnly&&el.dataset.tixEdit==='1');else el.hidden=true;});}
+/* every ticket named by some trip, and the files no trip names any more (kept a day for undo, then dropped) */
+function tixIds(trips){const ids=new Set();trips.forEach(e=>(e.trip&&e.trip.days||[]).forEach(d=>d.stops.forEach(s=>(s.tix||[]).forEach(x=>x&&x.id&&ids.add(String(x.id))))));return ids;}
+async function tixGC(){try{const keep=tixIds(store.trips);if(T)tixIds([{trip:T}]).forEach(x=>keep.add(x));
+  const ks=await IDB.keys();for(const k of ks){if(typeof k!=='string'||!k.startsWith(TIX_P))continue;const id=k.slice(TIX_P.length);if(keep.has(id))continue;
+    const v=await IDB.get(k);if(!v||Date.now()-(v.at||0)>864e5)await IDB.del(k);}}catch(e){}}
+
+/* ================= backups with tickets: a zip with the trips and the original files ================= */
+/* written with zipStore (stored, not compressed: photos and PDFs are compressed already); reading also takes deflate where the browser can */
+function isZip(u){return !!u&&u.length>3&&u[0]===0x50&&u[1]===0x4b&&u[2]===3&&u[3]===4;}
+async function zipRead(u){
+  const v=new DataView(u.buffer,u.byteOffset,u.byteLength);let e=-1;for(let i=u.length-22;i>=Math.max(0,u.length-65557);i--)if(v.getUint32(i,true)===0x06054b50){e=i;break;}
+  if(e<0)throw new Error('zip');const n=v.getUint16(e+10,true),dec=new TextDecoder();let p=v.getUint32(e+16,true);const out=[];
+  for(let k=0;k<n;k++){if(v.getUint32(p,true)!==0x02014b50)throw new Error('zip');
+    const meth=v.getUint16(p+10,true),cs=v.getUint32(p+20,true),nl=v.getUint16(p+28,true),xl=v.getUint16(p+30,true),cl=v.getUint16(p+32,true),lo=v.getUint32(p+42,true);
+    const name=dec.decode(u.subarray(p+46,p+46+nl));p+=46+nl+xl+cl;
+    const st=lo+30+v.getUint16(lo+26,true)+v.getUint16(lo+28,true);let data=u.subarray(st,st+cs);
+    if(meth===8){if(typeof DecompressionStream!=='function')throw new Error('deflate');data=new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());}
+    else if(meth!==0)throw new Error('zip method '+meth);
+    if(!name.endsWith('/'))out.push({name,data});}
+  return out;}
+/* what the tickets of all trips weigh, from what the trips say */
+function tixAll(){const m=new Map();store.trips.forEach(e=>(e.trip&&e.trip.days||[]).forEach(d=>d.stops.forEach(s=>(s.tix||[]).forEach(x=>{if(x&&x.id)m.set(String(x.id),x);}))));return [...m.values()];}
+async function backupZip(){const {txt,name}=backupFile(),files=[['itinera-backup.json',txt]];
+  for(const m of tixAll()){const v=await tixGet(m.id);if(v&&v.blob)files.push([`tickets/${m.id}`,new Uint8Array(await v.blob.arrayBuffer())]);}
+  return new File([zipStore(files,'application/zip')],name.replace(/\.json$/,'.zip'),{type:'application/zip'});}
+/* a zip from backupZip: the trips as a backup, then each ticket file back under its own id (one already here stays) */
+async function restoreZip(f){
+  let list;try{list=await zipRead(new Uint8Array(await f.arrayBuffer()));}catch(e){toast(tr('这个 zip 文件读不了','This zip file could not be read'),null,null,'err');return;}
+  const j=list.find(x=>/\.json$/i.test(x.name)&&!x.name.includes('/'));let o=null;try{o=j&&JSON.parse(new TextDecoder().decode(j.data));}catch(e){}
+  if(!o||o.kind!==BACKUP_KIND){toast(tr('这个 zip 不是路书的备份','This zip is not an Itinera backup'),null,null,'err');return;}
+  const meta=new Map();(o.trips||[]).forEach(e=>(e&&e.trip&&e.trip.days||[]).forEach(d=>(d.stops||[]).forEach(s=>(s.tix||[]).forEach(x=>{if(x&&x.id)meta.set(String(x.id),x);}))));
+  let n=0;for(const x of list){const m=x.name.match(/^tickets\/([\w-]+)$/);if(!m||!meta.has(m[1]))continue;const md=meta.get(m[1]);
+    try{if(!(await tixGet(m[1]))){await IDB.set(TIX_P+m[1],{blob:new Blob([x.data],{type:md.type||''}),type:md.type||'',name:md.name||m[1],size:x.data.length,at:Date.now()});n++;}}catch(e){}}
+  restoreAll(o);if(n)setTimeout(()=>toast(tr(`票据 ${n} 份也恢复了`,`${n} ticket${n>1?'s':''} restored too`),null,null,'ok'),2200);}
+/* ================= on the trip (行程中): today's plan, by the clock ================= */
+/* A trip whose dates include today gets a fourth tab. Progress follows the planned times and the phone's clock; the
+   position is read once when the page comes to the front (only where permission was already given) and the traveller
+   says "here" with a tap. Before 04:00 it is still the day before. Marks live on the stops of the trip itself:
+   s.done (arrived, HH:MM), s.left (left, HH:MM), s.skip (1); money spent on the way in T.spent. */
+const LIVE_EDGE=4*60,LIVE_LATE=10,LIVE_NEAR=150,LIVE_NEAR_MAX=300,LIVE_SNOOZE=10*60e3,LIVE_STAY=4*3600e3,LIVE_VIEW='itinmap.lastView';
+/* the trip day the clock is in, and minutes since that day's midnight (01:30 after a long day is 1530) */
+function liveClock(now=new Date()){const m=now.getHours()*60+now.getMinutes();
+  return m<LIVE_EDGE?{day:new Date(now.getFullYear(),now.getMonth(),now.getDate()-1),min:m+1440}:{day:new Date(now.getFullYear(),now.getMonth(),now.getDate()),min:m};}
+function liveDayIdx(t,now=new Date()){if(!t||!Array.isArray(t.days))return null;const k=ymd(liveClock(now).day),hits=[];
+  t.days.forEach((d,i)=>{let x=null;try{x=dayDate(d,t);}catch(e){}if(x&&ymd(x)===k)hits.push(i);});return hits.length===1?hits[0]:null;}
+const liveStart=t=>{for(const d of t.days){let x=null;try{x=dayDate(d,t);}catch(e){}if(x)return x;}return null;};
+/* the trips on the road today: the one that started last first (two trips over the same days) */
+function liveTrips(now=new Date()){
+  return store.trips.map(e=>({id:e.id,t:e.trip,di:liveDayIdx(e.trip,now)})).filter(x=>x.di!=null)
+    .sort((a,b)=>(liveStart(b.t)||0)-(liveStart(a.t)||0));}
+/* the day's real stops in order with their planned times in minutes, kept rising past midnight */
+function liveSeq(d){const out=[];let last=null;const up=v=>{if(v==null)return null;if(last!=null)while(v<last-360)v+=1440;last=v;return v;};
+  d.stops.forEach((s,i)=>{if(isMeal(s))return;const a=up(mins(s.time));let l=up(mins(s.end));if(l==null&&a!=null&&s.stay>0)l=a+s.stay;out.push({i,s,a,l});});
+  return out;}
+const liveDone=x=>!!(x&&x.s.done),liveSkip=x=>!!(x&&x.s.skip);
+/* where the day stands at minute now: start (not yet left), way (going to k), at (arrived at k), end, or none.
+   late: minutes behind the planned arrival at k; ask: whether to ask "here yet?"; untimed: the day has no times. */
+function liveState(d,now,o={}){
+  const q=liveSeq(d),n=q.length;if(!n)return {phase:'none',q};
+  const untimed=!q.some(x=>x.a!=null||x.l!=null),mv=v=>v==null?null:mins(v)!=null?(mins(v)<LIVE_EDGE?mins(v)+1440:mins(v)):null;
+  const moved=q.slice(1).some(x=>liveDone(x)||liveSkip(x));
+  const dep0=q[0].l??q[0].a;
+  if(n===1)return {phase:'end',q,k:0,untimed};
+  if(!moved&&!q[0].s.left&&!untimed&&dep0!=null&&now<dep0)return {phase:'start',q,k:1,dep:dep0,left:dep0-now,untimed};
+  let j=-1;for(let k=n-1;k>=1;k--)if(liveDone(q[k])){j=k;break;}
+  const after=k=>q.slice(k+1).some(x=>liveDone(x)||liveSkip(x));
+  if(j>0&&!after(j)){if(j===n-1)return {phase:'end',q,k:j,untimed};
+    const x=q[j];if(!x.s.left&&(untimed||x.l==null||now<x.l)){const arr=mv(x.s.done);
+      return {phase:'at',q,k:j,arr,stayLeft:x.l!=null?x.l-now:null,short:x.l!=null&&x.a!=null&&arr!=null&&x.l-arr<(x.l-x.a)/2,untimed};}}
+  for(let k=Math.max(1,j+1);k<n;k++){const x=q[k];if(liveDone(x)||liveSkip(x))continue;
+    if(!untimed&&k<n-1&&x.l!=null&&now>=x.l)continue;
+    const late=!untimed&&x.a!=null&&now-x.a>=LIVE_LATE?now-x.a:0;
+    const prev=q[k-1],from=prev.s.left?mv(prev.s.left):prev.l??prev.a;
+    const ask=!o.snoozed&&(o.near||(!untimed&&x.a!=null&&now>=x.a));
+    return {phase:'way',q,k,late,ask,eta:x.a!=null?x.a-now:null,from,prog:x.a!=null&&from!=null&&x.a>from?Math.max(0,Math.min(1,(now-from)/(x.a-from))):null,left:n-k,untimed};}
+  return {phase:'end',q,k:n-1,untimed};}
+/* stops passed by the clock that nobody confirmed */
+function liveUnsure(d,now){const q=liveSeq(d),st=liveState(d,now);if(st.phase==='start'||st.untimed)return [];
+  const upto=st.phase==='end'?q.length:st.k;return q.slice(1,upto).filter(x=>!liveDone(x)&&!liveSkip(x)&&x.l!=null&&now>=x.l).map(x=>x.i);}
+
+/* ---------- running late: the rest of the day from now ---------- */
+/* Every stop still ahead keeps its planned stay and its planned travel. Fixed times stay where they are, with a lock:
+   arrivals by a timetable written in the way there, departures by one written in the way on, and a hand-typed time at a
+   station or a booked stop. A stop that no longer fits before the next fixed time is cut to what is left (at least
+   15 minutes) or goes back to the backups; a sight reached after it closes goes back too. pick: {i:'short'|'bk'|'keep'} */
+function liveReflow(d,k,now,pick={},t=T){
+  const q=liveSeq(d),P=x=>t.places[x.s.place]||{},legs=d.stops.map((_,i)=>{try{return i<d.stops.length-1?travelMin(d,i):null;}catch(e){return null;}});
+  /* a timetable counts for trains, flights and boats; the times a guide writes beside a metro ride move with the day */
+  const sched=i=>{let f=null;try{f=legInfo(d,i);}catch(e){}if(f&&f.items.some(y=>['flight','train','hsr','boat'].includes(y.mode)))return true;
+    const j=nextReal(d,i),nx=j>=0&&t.places[d.stops[j].place];return !!nx&&nx.kind==='transport';};
+  const passive=m=>['hotel','transport'].includes(P(q[m]).kind);
+  const lockA=m=>{const x=q[m],pv=q[m-1];if(x.a==null)return false;if(pv&&legs[pv.i]&&legs[pv.i].fixed&&sched(pv.i))return true;
+      return !x.s.ta&&(P(x).kind==='transport'||!!x.s.ref&&!x.s.stay);};
+  const lockL=m=>{const x=q[m];return x.l!=null&&!!(legs[x.i]&&legs[x.i].from)&&sched(x.i);};
+  const rows=[];let cur=now,prevL=null;
+  for(let m=k;m<q.length;m++){const x=q[m],pv=q[m-1];
+    const tv=x.a!=null&&pv&&(pv.l??pv.a)!=null?Math.max(0,x.a-(pv.l??pv.a)):0;
+    /* a stop at the hotel or a station just before a fixed departure (luggage, check-in) keeps its time too */
+    const r={i:x.i,place:x.s.place,a0:x.a,l0:x.l,lock:lockA(m)||lockL(m)&&passive(m),lockL:lockL(m),kind:P(x).kind};
+    let a=m===k?cur+tv:(prevL??cur)+tv;
+    if(r.lock){r.late=a>x.a?a-x.a:0;a=x.a;}
+    r.a=x.a==null?null:Math.round(a);
+    const stay=x.l!=null&&x.a!=null?x.l-x.a:null;
+    let l=r.a!=null&&stay!=null?r.a+stay:null;if(r.lockL){l=x.l;}
+    r.l=l;rows.push(r);prevL=l??r.a??prevL;}
+  /* a fixed time missed: the last movable stop before it gives way */
+  for(let w=0;w<rows.length;w++){const r=rows[w];if(!(r.lock&&r.late>0))continue;
+    for(let v=w-1;v>=0;v--){const s=rows[v];if(s.lock||s.lockL||s.a==null||['hotel','transport'].includes(s.kind))continue;
+      const nx=rows[v+1],tv=nx.a0!=null&&s.l0!=null?Math.max(0,nx.a0-s.l0):0,room=nx.a-tv-s.a;
+      s.clash='miss';s.room=room;s.need=nx.place;s.choice=pick[s.i]||(room>=15?'short':'bk');break;}}
+  /* closed by the time it is reached */
+  rows.forEach(r=>{if(r.clash||r.lock||r.a==null||!['sight','food'].includes(r.kind))return;const h=openHours(t.places[r.place]);if(!h)return;
+    const span=h.find(([o,c])=>r.a0!=null&&r.a0>=o&&r.a0<c);if(span&&r.a>=span[1]){r.clash='closed';r.choice=pick[r.i]||'bk';}});
+  /* apply the choices: a shortened stop ends in time, a stop sent back leaves its time to the next one */
+  let carry=null;for(let w=0;w<rows.length;w++){const r=rows[w];
+    if(carry!=null&&!r.lock&&r.a!=null){const tv=r.a0!=null&&rows[w-1]&&rows[w-1].l0!=null?Math.max(0,r.a0-rows[w-1].l0):0;const a=carry+tv;const sh=a-r.a;r.a=a;if(r.l!=null&&!r.lockL)r.l+=sh;}
+    carry=null;
+    if(r.clash==='miss'&&r.choice==='short'){r.l=r.a+Math.max(0,r.room);}
+    if(r.choice==='bk'){carry=rows[w-1]?(rows[w-1].l??rows[w-1].a):now;r.gone=true;}}
+  return rows;}
+function liveReflowApply(di,rows){const d=T.days[di];
+  commit(()=>{const gone=[];rows.forEach(r=>{const s=d.stops[r.i];if(!s)return;
+      if(r.gone){gone.push(r.i);return;}if(r.lock)return;
+      if(r.a!=null&&s.time){s.time=hm(r.a);delete s.ta;}if(r.l!=null&&s.end){s.end=hm(r.l);delete s.ea;}delete s.stay;});
+    gone.sort((a,b)=>b-a).forEach(i=>{const s=d.stops[i],pv=prevReal(d,i);d.stops.splice(i,1);
+      if(pv>=0&&pv<d.stops.length){d.stops[pv].leg='';delete d.stops[pv].mode;}
+      if(!T.days.some(x=>x.stops.some(y=>y.place===s.place))&&!T.backups.includes(s.place))T.backups.push(s.place);});},
+    tr('已从现在重排今天','Rest of today rearranged'));}
+
+/* ---------- money spent on the trip: kept apart from the plan ---------- */
+/* actual = the planned cost of the stops reached (and of the rides taken) + what was written down on the way */
+function liveSpent(t,di){const o={},d=t.days[di],add=(c,v)=>{if(v>0)o[c]=(o[c]||0)+v;};if(!d)return o;const q=liveSeq(d);
+  q.forEach((x,k)=>{const s=x.s,past=liveDone(x)||k===0&&q.slice(1).some(liveDone);if(liveDone(x))add(s.cur||stopCur(s),parseFloat(s.cost));
+    if(past&&(s.left||q.slice(k+1).some(liveDone))){const w=parseFloat(s.legCost);if(w>0&&!legPass(t,di,x.i))add(s.legCur||stopCur(s),w);}});
+  (t.spent||[]).forEach(e=>{if(e.di===di)add(e.cur,+e.amt);});return o;}
+function liveSpentAt(t,di,place){const o={};(t.spent||[]).forEach(e=>{if(e.di===di&&e.place===place&&+e.amt>0)o[e.cur]=(o[e.cur]||0)+ +e.amt;});return o;}
+const SPEND_CATS=[['ticket','门票','Tickets'],['food','吃喝','Food'],['ride','交通','Transport'],['stay','住宿','Stay'],['shop','购物','Shopping'],['other','其他','Other']];
+
+/* ---------- state of the tab ---------- */
+let liveId=null,liveDi=null,liveGeo=null,liveDenied=false,liveMin=false,liveDockOpen=false,liveSheet=null,liveBack=false,liveTick=null,liveSnoozeAt={};
+function liveOn(){return document.body.classList.contains('live');}
+const liveNowMin=()=>liveClock().min,lvP2=n=>String(n).padStart(2,'0');
+const liveHM=m=>hm(m);
+function liveTabSync(){const b=$('#tabLive');if(!b)return;const on=liveTrips().length>0;b.hidden=!on;tabLens();}
+const LIVE_REC=(()=>{try{return JSON.parse(lsGet(LIVE_VIEW)||'null');}catch(e){return null;}})();
+function liveView(v){lsSet(LIVE_VIEW,JSON.stringify({v,t:Date.now()}));}
+/* opening the app: on a trip day, first time today or more than 4 hours after the last visit, the trip tab */
+function liveBoot(){liveTabSync();const L=liveTrips();if(!L.length||location.hash)return;
+  const r=LIVE_REC;
+  const same=r&&r.t&&ymd(liveClock(new Date(r.t)).day)===ymd(liveClock().day);
+  if(!r||!same||Date.now()-r.t>LIVE_STAY||r.v==='live')openLive();else if(['import','settings'].includes(r.v))setHomeTab(r.v);}
+function openLive(id,di){
+  const L=liveTrips();if(!L.length){liveTabSync();return;}
+  const pick=L.find(x=>x.id===(id||lsGet('itinmap.liveTrip')))||L[0];
+  liveId=pick.id;liveDi=di??pick.di;liveBack=false;
+  if(curId!==liveId||$('#app').hidden||readOnly)openTrip(liveId);
+  liveDockOpen=false;liveMin=false;liveSheet=null;
+  document.body.classList.add('live');liveView('live');
+  activeDay=liveDi;selected=null;renderAll();
+  requestAnimationFrame(()=>{if(map){map.invalidateSize();liveFit();}});setTimeout(()=>{if(map&&liveOn()){map.invalidateSize();liveFit();}},350);
+  if(map&&!map._lv){map._lv=1;map.on('dragstart',()=>{if(liveOn()&&!liveSheet){liveMin=true;liveDockOpen=false;liveRender();}});map.on('click',()=>{if(liveOn()&&liveDockOpen){liveDockOpen=false;liveRender();}});}
+  liveFix(false);clearInterval(liveTick);liveTick=setInterval(()=>{if(!document.hidden&&liveOn())liveRender();},30e3);}
+function leaveLive(){if(!liveOn())return;document.body.classList.remove('live');clearInterval(liveTick);liveSheetClose();
+  liveDockOpen=false;$('#live').hidden=true;if(mob.matches)setSheet('half');requestAnimationFrame(()=>{if(map)map.invalidateSize();});}
+/* the planning view of the same trip; its home button comes back here */
+function livePlan(di,i){const id=liveId;leaveLive();liveBack=true;liveView('plan');
+  if(typeof di==='number'){activeDay=di;selected=null;
+    if(i!=null&&T.days[di]&&T.days[di].stops[i]){selected=T.days[di].stops[i].place;curVisit={di,i};}}
+  renderAll();if(typeof di==='number')fitView(true);}
+function liveFit(){if(!map||!T||!T.days[liveDi])return;const d=T.days[liveDi],st=liveState(d,liveNowMin());
+  let pts=liveSeq(d).filter((x,k)=>st.phase==='start'||st.phase==='end'||k>=Math.max(0,(st.k||1)-1)).map(x=>T.places[x.s.place]).filter(p=>p&&p.lat!=null);
+  if(!pts.length)pts=realStops(d).map(s=>T.places[s.place]).filter(p=>p&&p.lat!=null);
+  const far=pts.filter(p=>p.kind!=='transport');if(far.length>=2)pts=far;if(!pts.length)return;
+  const card=$('#lvCard'),ch=card&&!card.hidden?card.getBoundingClientRect().height:200;
+  try{map.fitBounds(L.latLngBounds(pts.map(p=>[p.lat,p.lng])),{paddingTopLeft:[40,110],paddingBottomRight:[40,ch+110],maxZoom:16,animate:false});}catch(e){}}
+/* one reading of the position: only where permission was given before, unless the button asked */
+async function liveFix(ask){
+  if(!navigator.geolocation)return;
+  if(!ask){try{const p=navigator.permissions&&await navigator.permissions.query({name:'geolocation'});if(!p||p.state!=='granted')return;}catch(e){return;}}
+  navigator.geolocation.getCurrentPosition(pos=>{liveDenied=false;liveGeo={ll:[pos.coords.latitude,pos.coords.longitude],acc:Math.min(pos.coords.accuracy||0,2000),at:Date.now()};
+      if(ask&&map)centerLL(liveGeo.ll,Math.max(map.getZoom(),15));if(liveOn())liveRender();},
+    err=>{if(err.code===1){liveDenied=true;if(ask)liveSheetOpen('noloc');}else if(ask)toast(tr('暂时无法获取位置','Could not get your location right now'),null,null,'err');if(liveOn())liveRender();},
+    {enableHighAccuracy:true,maximumAge:60e3,timeout:8000});}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(liveOn())liveView('live');return;}
+  liveTabSync();if(liveOn()){liveFix(false);liveRender();}});
+const liveAgo=at=>{const m=Math.floor((Date.now()-at)/60e3);return m<1?tr('刚刚','Just now'):m<60?tr(`${m} 分钟前`,`${m} min ago`):tr(`${Math.floor(m/60)} 小时前`,`${Math.floor(m/60)} h ago`);};
+function liveNear(p){if(!liveGeo||!p||p.lat==null||Date.now()-liveGeo.at>15*60e3)return false;
+  return km({lat:liveGeo.ll[0],lng:liveGeo.ll[1]},p)*1000<=Math.min(LIVE_NEAR_MAX,Math.max(LIVE_NEAR,liveGeo.acc||0));}
+let liveDot=null;
+function liveDotDraw(){if(liveDot){liveDot.remove();liveDot=null;}if(!map||!liveGeo||!liveOn())return;
+  liveDot=L.marker(liveGeo.ll,{icon:L.divIcon({className:'mkw',html:`<div class="lv-me"><i></i><span>${esc(liveAgo(liveGeo.at))}</span></div>`,iconSize:[22,22],iconAnchor:[11,11]}),interactive:false,keyboard:false,zIndexOffset:80000}).addTo(map);}
+/* the markers of the day: stops reached fade, skipped ones are dashed, the next one stands out */
+function liveMarks(st){if(!liveOn()||!T.days[liveDi])return;const q=liveSeq(T.days[liveDi]),cls={};
+  q.forEach((x,k)=>{const c=liveSkip(x)?'lv-skip':liveDone(x)?'lv-done':st&&k===st.k&&st.phase!=='end'?'lv-next':'';if(c&&!(cls[x.s.place]==='lv-next'))cls[x.s.place]=c;});
+  const today=new Set(q.map(x=>x.s.place));document.body.dataset.lvd=dcls(liveDi);
+  Object.entries(markers).forEach(([id,m])=>{const el=m.getElement&&m.getElement();if(!el)return;el.classList.remove('lv-done','lv-skip','lv-next','lv-off');if(cls[id])el.classList.add(cls[id]);if(!today.has(id))el.classList.add('lv-off');});}
+
+/* ---------- drawing the tab ---------- */
+const LV_I={
+  route:'<svg class="ico" viewBox="0 0 24 24"><circle cx="6" cy="18" r="2"/><path d="M8 18h6.5a3.5 3.5 0 0 0 0-7h-5a3.5 3.5 0 0 1 0-7H18"/><path d="M18 4v5l3-1.6z"/></svg>',
+  pen:'<svg class="ico" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>',
+  loc:'<svg class="ico" viewBox="0 0 24 24"><path d="M12 2.5l7 18-7-4-7 4z" transform="rotate(45 12 12)"/></svg>',
+  locOff:'<svg class="ico" viewBox="0 0 24 24"><path d="M12 2.5l7 18-7-4-7 4z" transform="rotate(45 12 12)"/><path d="M4 4l16 16"/></svg>',
+  tix:'<svg class="ico" viewBox="0 0 24 24"><path d="M4 7.5V6h16v1.5a2.5 2.5 0 0 0 0 5V18H4v-5.5a2.5 2.5 0 0 0 0-5z"/><path d="M14 6v12" stroke-dasharray="2 2"/></svg>',
+  list:'<svg class="ico" viewBox="0 0 24 24"><circle cx="5" cy="6" r="1.3"/><circle cx="5" cy="12" r="1.3"/><circle cx="5" cy="18" r="1.3"/><path d="M9 6h11M9 12h11M9 18h11"/></svg>',
+  go:'<svg class="ico" viewBox="0 0 24 24"><path d="M12 2.5l7 18-7-4-7 4z" transform="rotate(45 12 12)"/></svg>',
+  clip:'<svg class="ico" viewBox="0 0 24 24"><path d="M20 11.5l-8 8a5 5 0 0 1-7-7l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7L9.7 17a1.7 1.7 0 0 1-2.4-2.4L15 7"/></svg>',
+  lock:'<svg class="ico" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
+  x:'<svg class="ico" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>'};
+const lvCur=()=>(T&&T.cur)||defCur();
+const lvMoney=(v,c)=>money({[c]:v})||(c+' 0');
+function liveLeg(d,k,q){const pv=q[k-1];if(!pv)return '';const info=legInfo(d,pv.i);if(!info||!info.items.length)return '';
+  const it=info.items[0],txt=info.items.map(x=>x.text).filter(Boolean).join(' · ');
+  return `<div class="lv-leg">${MODE_ICON[it.mode]||MODE_ICON.route}<span>${esc(txt||modeName(it.mode))}</span></div>`;}
+function liveNavHref(x){const p=x&&T.places[x.s.place];return p&&p.lat!=null?navTo(p):'';}
+const lvMin=m=>m>=60?tr(`${Math.floor(m/60)} 小时 ${m%60} 分`,`${Math.floor(m/60)} h ${m%60} min`):tr(`${m} 分`,`${m} min`);
+function liveTixNeed(d,x){const p=T.places[x.s.place];if(!p)return false;return !!(x.s.ref||(x.s.tix&&x.s.tix.length)||(isTixKind(p)&&parseFloat(x.s.cost)>0)||bookingsDue({...T,days:[d]}).some(b=>b.i===x.i));}
+function liveRender(){
+  const box=$('#live');if(!liveOn()||!T||!T.days[liveDi]){if(box)box.hidden=true;return;}
+  box.hidden=false;const d=T.days[liveDi],now=liveNowMin(),nowD=new Date();
+  const pre=liveState(d,now),tgt=pre.phase==='way'?pre.q[pre.k]:null;
+  const snz=tgt&&liveSnoozeAt[liveDi+':'+tgt.i]>Date.now();
+  const st=liveState(d,now,{near:tgt&&liveNear(T.places[tgt.s.place]),snoozed:snz});
+  /* top: the plan, the day and the clock, the weather */
+  const w=typeof wxFor==='function'?wxFor(liveDi):null,off=isOff();
+  $('#lvDay').innerHTML=`<span>${esc(dayName(d,liveDi).match(/^\d/)?tr(`第 ${liveDi+1} 天`,`Day ${liveDi+1}`):dayName(d,liveDi))}</span><b>${lvP2(nowD.getHours())}:${lvP2(nowD.getMinutes())}</b>`;
+  const wx=$('#lvWx');wx.hidden=!off&&!w;wx.classList.toggle('off',off);wx.innerHTML=off?tr('离线','Offline'):w?`<span aria-hidden="true">${wxInfo(w.code)[0]}</span><b>${w.max}°</b>`:'';
+  $('#lvOff').hidden=!off;
+  const lb=$('#lvLoc');lb.innerHTML=liveDenied?LV_I.locOff:LV_I.loc;lb.classList.toggle('denied',liveDenied);
+  $('#lvTabs').hidden=!liveDockOpen;$('#lvDock').setAttribute('aria-expanded',liveDockOpen);
+  /* the card */
+  const card=$('#lvCard');card.innerHTML=liveCardHTML(d,st,now);card.classList.toggle('min',liveMin);
+  liveDotDraw();liveMarks(st);
+  if(liveSheet&&$('#lvSheet')&&!$('#lvSheet').hidden&&liveSheet!=='spend'&&liveSheet!=='reflow')liveSheetOpen(liveSheet,true);}
+function liveCardHTML(d,st,now){
+  const q=st.q||[],x=st.k!=null?q[st.k]:null,p=x&&T.places[x.s.place],nm=x?stopName(x.s):'';
+  const acts=(more='')=>`<div class="lv-acts">${more}<button type="button" class="lv-a" data-lv="tix">${LV_I.tix}<span>${tr('门票','Tickets')}</span></button><button type="button" class="lv-a" data-lv="spend"><b aria-hidden="true">${esc(curSym(lvCur()))}</b><span>${tr('记一笔','Expense')}</span></button><button type="button" class="lv-a" data-lv="day">${LV_I.list}<span>${tr('今天','Today')}</span></button></div>`;
+  const grab=`<button type="button" class="lv-grab" data-lv="day" aria-label="${tr('今天的时间线','Today\'s timeline')}"><i></i></button>`;
+  if(liveMin){const t=x&&x.a!=null?liveHM(x.a):'';return `<button type="button" class="lv-bar" data-lv="expand"><span class="lv-bn">${esc(nm||tr('今天','Today'))}</span>${t?`<b>${t}</b>`:''}${st.eta!=null&&st.eta>0?`<small>${lvMin(st.eta)}</small>`:''}</button>`;}
+  if(st.phase==='none')return `${grab}<div class="lv-k">${tr('这天还没有地点','No places on this day yet')}</div><div class="lv-row"><button type="button" class="btn" data-lv="plan">${tr('去规划','Plan it')}</button></div>`;
+  if(st.phase==='start'){const back=q[q.length-1],home=back&&T.places[back.s.place]&&T.places[back.s.place].kind==='hotel'&&back.a!=null,ns=q.length-1-(home?1:0);
+    const need=q.filter(y=>liveTixNeed(d,y));
+    return `${grab}<div class="lv-k">${esc([tr('早上好','Good morning'),tr(`${ns} 站`,`${ns} stop${ns===1?'':'s'}`),home?tr(`${liveHM(back.a)} 回住处`,`Back ${liveHM(back.a)}`):''].filter(Boolean).join(' · '))}</div>
+      <div class="lv-name">${esc(d.title||dayName(d,liveDi))}</div>
+      <div class="lv-time"><b>${liveHM(st.dep)}</b><span>${tr('出发','Leave')}</span><em>${tr(`还有 ${lvMin(st.left)}`,`in ${lvMin(st.left)}`)}</em></div>
+      ${liveLeg(d,1,q)}
+      ${need.length?`<div class="lv-tl"><div class="lv-tlh"><b>${tr('今天要带的票','Tickets for today')}</b><button type="button" class="linkbtn" data-lv="tix">${tr('门票速览','Tickets')}</button></div>${need.slice(0,4).map(y=>{const ok=y.s.ref||(y.s.tix&&y.s.tix.length);return `<div class="lv-tli${ok?'':' warn'}"><span>${esc(stopName(y.s))}</span><small>${ok?(y.s.tix&&y.s.tix.length?tr('票据 ✓','Ticket ✓'):tr('预订号 ✓','Booking ✓')):tr('没填预订号','No booking ref')}</small></div>`;}).join('')}</div>`:''}
+      <div class="lv-row"><button type="button" class="btn" data-lv="day">${tr('今天全部','Whole day')}</button>${liveNavHref(q[1])?`<a class="btn primary" data-lv="go" href="${liveNavHref(q[1])}" target="_blank" rel="noopener">${LV_I.go}${tr(`导航去${esc(stopName(q[1].s))}`,`Directions to ${esc(stopName(q[1].s))}`)}</a>`:''}</div>`;}
+  if(st.phase==='end')return liveEndHTML(d,st)+'';
+  if(st.untimed&&st.phase==='way'){const n=q.length;
+    return `${grab}${liveLeg(d,st.k,q)}<div class="lv-name">${esc(nm)}</div>
+      <div class="lv-k">${tr(`下一站 · 还剩 ${st.left} 站`,`Next · ${st.left} to go`)}</div>
+      <div class="lv-dots" aria-hidden="true">${q.slice(1).map((y,j)=>`<i class="${liveDone(y)?'done':liveSkip(y)?'skip':j+1===st.k?'on':''}">${j+1}</i>`).join('')}</div>
+      ${st.ask?liveAskHTML(x):''}
+      <div class="lv-note">${tr('这天没写时间，按顺序走，不提示晚了，也不能重排','No times on this day: follow the order. No lateness, no rearranging.')}</div>
+      <div class="lv-row"><button type="button" class="btn" data-lv="plan">${tr('补上时间','Add times')}</button>${st.ask?'':`<button type="button" class="btn" data-lv="here">${tr('到了','Here')}</button>`}${liveNavHref(x)?`<a class="lv-go" href="${liveNavHref(x)}" target="_blank" rel="noopener" aria-label="${tr('导航','Directions')}">${LV_I.go}</a>`:''}</div>${acts()}`;}
+  if(st.phase==='at'){const nx=q[st.k+1],nxInfo=nx?legInfo(d,x.i):null,stay=st.stayLeft;
+    return `${grab}<div class="lv-k">${esc(tr(`${x.s.done} 到的`,`Arrived ${x.s.done}`))}</div><div class="lv-name">${esc(nm)}${liveTixNeed(d,x)?`<button type="button" class="lv-chip" data-lv="tix">${LV_I.tix}${tr('门票','Ticket')}</button>`:''}</div>
+      ${stay!=null?`<div class="lv-time"><span>${tr('还能待','Time left')}</span><b>${stay>0?lvMin(stay):tr('该走了','Time to go')}</b><em>→ ${liveHM(x.l)}</em></div>`:''}
+      ${st.short?`<button type="button" class="lv-late" data-lv="reflow">${tr('停留不到计划的一半 · 从现在重排','Less than half the stay left · Rearrange')}</button>`:''}
+      ${nx?`<div class="lv-next">${MODE_ICON[(nxInfo&&nxInfo.items[0]||{}).mode]||MODE_ICON.route}<span>${esc([nxInfo&&nxInfo.items.map(i=>i.text).filter(Boolean).join(' · '),stopName(nx.s)].filter(Boolean).join(' · '))}</span><button type="button" class="btn" data-lv="leave">${tr('离开','Leave')}</button></div>`:''}${acts()}`;}
+  /* on the way */
+  const late=st.late;
+  return `${grab}${st.ask?liveAskHTML(x):''}${late?`<button type="button" class="lv-late" data-lv="reflow">${tr(`晚 ${late} 分 · 从现在重排`,`${late} min late · Rearrange`)}</button>`:''}
+    ${liveLeg(d,st.k,q)}<div class="lv-name">${esc(nm)}</div>
+    <div class="lv-time">${x.a!=null?`<b>${liveHM(x.a)}</b>`:''}${st.eta!=null?`<em class="${st.eta<0?'neg':''}">${st.eta>0?lvMin(st.eta):st.eta===0?tr('现在','Now'):tr(`过了 ${lvMin(-st.eta)}`,`${lvMin(-st.eta)} ago`)}</em>`:''}${liveNavHref(x)?`<a class="lv-go" href="${liveNavHref(x)}" target="_blank" rel="noopener" aria-label="${tr('导航','Directions')}">${LV_I.go}</a>`:''}</div>
+    ${st.prog!=null?`<div class="lv-prog" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(st.prog*100)}"><i style="width:${(st.prog*100).toFixed(0)}%"></i></div>`:''}${acts()}`;}
+function liveAskHTML(x){return `<div class="lv-ask"><span>${tr('到了？','Here yet?')}${liveGeo&&liveNear(T.places[x.s.place])?`<small>${tr('刚才定位在附近','You were nearby just now')}</small>`:''}</span><button type="button" class="btn" data-lv="notyet">${tr('还没','Not yet')}</button><button type="button" class="btn primary" data-lv="here">${tr('到了','Here')}</button></div>`;}
+function liveEndHTML(d,st){
+  const q=st.q,n=q.length-1,done=q.slice(1).filter(liveDone).length,skip=q.slice(1).filter(liveSkip),miss=q.slice(1).filter(y=>!liveDone(y)&&!liveSkip(y)&&y!==q[q.length-1]);
+  const spent=liveSpent(T,liveDi),plan=costSums([d]),last=q[q.length-1];
+  const nd=T.days[liveDi+1],nq=nd?liveSeq(nd):[],fixed=nq.filter((y,k)=>k>0&&y.a!=null&&(T.places[y.s.place]||{}).kind==='transport').slice(0,2),due=nd?bookingsDue({...T,days:[nd]}):[];
+  return `<div class="lv-k">${esc(tr(`${dayName(d,liveDi).match(/^\d/)?`第 ${liveDi+1} 天`:dayName(d,liveDi)} · ${last.s.done?last.s.done+' 回到':''}${stopName(last.s)}`,`${dayName(d,liveDi)} · ${last.s.done?'back at '+last.s.done+', ':''}${stopName(last.s)}`))}</div>
+    <div class="lv-name">${nd?tr('今天走完了','Day done'):tr('旅行结束','Trip over')}</div>
+    <div class="lv-stats"><span><b>${done}/${n}</b>${tr('站','stops')}</span>${skip.length?`<span><b>${skip.length}</b>${tr('跳过','skipped')}</span>`:''}${Object.keys(spent).length?`<span><b>${esc(money(spent))}</b>${tr('花了','spent')}</span>`:''}${Object.keys(plan).length?`<span><small>${tr('计划','Plan')} ${esc(money(plan))}</small></span>`:''}</div>
+    ${[...skip,...miss].slice(0,3).map(y=>`<div class="lv-tli warn"><span>${esc(stopName(y.s))}${liveSkip(y)?'':tr('（未确认）',' (not confirmed)')}</span><button type="button" class="linkbtn" data-lv="bk" data-i="${y.i}">${tr('放回备选','To backups')}</button></div>`).join('')}
+    ${nd?`<div class="lv-tl"><div class="lv-tlh"><b>${esc(tr(`明天 · ${dayName(nd,liveDi+1).match(/^\d/)?`第 ${liveDi+2} 天`:dayName(nd,liveDi+1)}${nd.title?' '+nd.title:''}`,`Tomorrow · ${dayName(nd,liveDi+1)}${nd.title?' '+nd.title:''}`))}</b></div>
+      ${nq[0]&&nq[1]?`<div class="lv-tli"><span>${esc(tr(`${nq[0].l!=null?liveHM(nq[0].l)+' ':''}从${stopName(nq[0].s)}出发，去${stopName(nq[1].s)}`,`${nq[0].l!=null?liveHM(nq[0].l)+' ':''}leave ${stopName(nq[0].s)} for ${stopName(nq[1].s)}`))}</span></div>`:''}
+      ${fixed.map(y=>`<div class="lv-tli">${LV_I.lock}<span>${esc(`${liveHM(y.a)} ${stopName(y.s)}`)}</span></div>`).join('')}
+      ${due.slice(0,2).map(b=>`<div class="lv-tli warn"><span>${esc(tr(`${T.places[b.id].name}还没填预订号`,`${T.places[b.id].name}: no booking ref yet`))}</span></div>`).join('')}</div>`:''}
+    <div class="lv-row"><button type="button" class="btn" data-lv="spend">${tr('补记一笔','Add an expense')}</button>${nd?`<button type="button" class="btn" data-lv="tomorrow">${tr('看明天','Tomorrow')}</button>`:''}</div>`;}
+
+/* ---------- acting on the card ---------- */
+function liveMark(i,fn,msg){const d=T.days[liveDi];if(!d||!d.stops[i])return;commit(()=>fn(d.stops[i],d),msg);}
+function liveAct(a,el){
+  const d=T.days[liveDi];if(!d)return;const now=liveNowMin(),st=liveState(d,now),x=st.k!=null&&st.q?st.q[st.k]:null,nowHM=liveHM(now);
+  if(a==='expand'){liveMin=false;liveRender();return;}
+  if(a==='here'&&x){const short=x.l!=null&&x.a!=null&&x.l-now<(x.l-x.a)/2;
+    liveMark(x.i,s=>{s.done=liveGeo&&Date.now()-liveGeo.at<15*60e3&&liveNear(T.places[s.place])?(()=>{const t=new Date(liveGeo.at);return `${lvP2(t.getHours())}:${lvP2(t.getMinutes())}`;})():nowHM;delete s.skip;},tr(`已到「${stopName(x.s)}」`,`At "${stopName(x.s)}"`));
+    if(short&&x.i!==st.q[st.q.length-1].i)setTimeout(()=>toast(tr('停留不到计划的一半，可以从现在重排','Less than half the stay left. You can rearrange from now'),()=>liveSheetOpen('reflow'),tr('重排','Rearrange')),1500);
+    return;}
+  if(a==='notyet'&&x){liveSnoozeAt[liveDi+':'+x.i]=Date.now()+LIVE_SNOOZE;liveRender();return;}
+  if(a==='leave'&&x){liveMark(x.i,s=>{s.left=nowHM;},tr(`已离开「${stopName(x.s)}」`,`Left "${stopName(x.s)}"`));return;}
+  if(a==='go'&&st.phase==='start'){const s0=st.q[0];if(!s0.s.left)liveMark(s0.i,s=>{s.left=nowHM;});return;}
+  if(a==='bk'){const i=+el.dataset.i,s=d.stops[i];if(!s)return;liveReflowApply(liveDi,[{i,place:s.place,gone:true}]);return;}
+  if(a==='plan'){livePlan(liveDi);return;}
+  if(a==='tomorrow'){livePlan(liveDi+1);return;}
+  if(['tix','spend','day','reflow'].includes(a)){liveSheetOpen(a);return;}}
+/* ---------- the panels opened from the card: today, expense, tickets, rearrange, no location ---------- */
+function liveSheetClose(){liveSheet=null;const s=$('#lvSheet');if(s){s.hidden=true;s.innerHTML='';}const c=$('#lvCard');if(c)c.hidden=false;const b=$('.lv-bot');if(b)b.classList.remove('under');}
+function liveSheetOpen(k,keep){const s=$('#lvSheet');if(!s)return;const sc=keep?s.querySelector('.lv-sc'):null,top=sc?sc.scrollTop:0;
+  liveSheet=k;const d=T.days[liveDi];
+  const html=k==='day'?liveDayHTML(d):k==='spend'?liveSpendHTML(d):k==='tix'?liveTixHTML(d):k==='reflow'?liveReflowHTML(d):k==='noloc'?liveNoLocHTML():'';
+  if(!html){liveSheetClose();return;}
+  s.innerHTML=`<div class="lv-sh"><b>${{day:esc(d.title||dayName(d,liveDi)),spend:tr('记一笔','Expense'),tix:tr('今天的票','Today\'s tickets'),reflow:tr('从现在重排','Rearrange from now'),noloc:tr('定位被关掉了','Location is off')}[k]}</b>${k==='day'?`<small>${liveSumHTML(d)}</small>`:''}<button type="button" class="ibtn sm" data-lv="close" aria-label="${tr('关闭','Close')}">${LV_I.x}</button></div><div class="lv-sc">${html}</div>`;
+  s.hidden=false;$('#lvCard').hidden=k!=='noloc';$('.lv-bot').classList.toggle('under',k!=='noloc');const n=s.querySelector('.lv-sc');if(n)n.scrollTop=top;
+  if(k==='spend'){const a=s.querySelector('#lvAmt');if(a&&!keep)setTimeout(()=>a.focus(),60);}
+  if(k==='tix')liveTixThumbs(s);}
+function liveSumHTML(d){const sp=liveSpent(T,liveDi),pl=costSums([d]);if(!Object.keys(sp).length&&!Object.keys(pl).length)return '';
+  return esc(tr(`花了 ${money(sp)||'0'}${Object.keys(pl).length?' / '+money(pl):''}`,`Spent ${money(sp)||'0'}${Object.keys(pl).length?' of '+money(pl):''}`));}
+function liveDayHTML(d){const now=liveNowMin(),st=liveState(d,now),unsure=new Set(liveUnsure(d,now));let lineDone=false;
+  const rows=d.stops.map((s,i)=>{const meal=isMeal(s),x=st.q.find(y=>y.i===i),k=x?st.q.indexOf(x):-1;
+    const a=mins(s.time),cls=meal?'meal':liveSkip(x)?'skip':liveDone(x)?'done':k===st.k&&st.phase!=='end'?'next':'';
+    let line='';if(!lineDone&&st.phase!=='end'&&(k===st.k||(a!=null&&a>now&&k>=0))){lineDone=true;line=`<li class="lv-now"><span>${liveHM(now)}</span></li>`;}
+    const sub=meal?'':liveSkip(x)?tr('跳过','Skipped'):liveDone(x)?tr(`实际 ${s.done}${s.left?'–'+s.left:''}`,`Actual ${s.done}${s.left?'–'+s.left:''}`):unsure.has(i)?'':k===st.k&&st.phase==='way'&&st.eta!=null?(st.eta>0?tr(`${lvMin(st.eta)}后到`,`in ${lvMin(st.eta)}`):''):'';
+    return `${line}<li class="lv-ti ${cls}"><span class="lv-tt">${esc(s.time||s.end||'')}</span><span class="lv-tn"><b>${esc(stopName(s))}</b>${sub?`<small>${esc(sub)}</small>`:''}${s.note?`<small>${esc(s.note)}</small>`:''}</span>${!meal&&k>0?(unsure.has(i)?`<button type="button" class="lv-un" data-lv-mark="${i}">${tr('未确认','Not confirmed')}</button>`:`<button type="button" class="ibtn sm" data-lv-mark="${i}" aria-label="${tr('去过或跳过','Visited or skipped')}">${DI.more}</button>`):''}</li>`;}).join('');
+  return `<ol class="lv-tline">${rows}</ol>${d.notes?`<p class="lv-note">${esc(d.notes)}</p>`:''}<div class="lv-row"><button type="button" class="btn" data-lv="plan">${LV_I.pen}${tr('改这天的计划','Edit this day')}</button></div>`;}
+function liveMarkMenu(el){const i=+el.dataset.lvMark,d=T.days[liveDi],s=d&&d.stops[i];if(!s)return;
+  openMenu(el,`<button type="button" role="menuitem" data-m="done">${tr('去过','Visited')}</button><button type="button" role="menuitem" data-m="skip">${tr('跳过','Skipped')}</button>${s.done||s.skip?`<button type="button" role="menuitem" data-m="clear">${tr('清除标记','Clear the mark')}</button>`:''}`,
+    m=>liveMark(i,x=>{delete x.done;delete x.left;delete x.skip;if(m==='done')x.done=x.time||liveHM(liveNowMin());if(m==='skip')x.skip=1;},m==='done'?tr(`「${stopName(s)}」标成去过`,`"${stopName(s)}" visited`):m==='skip'?tr(`「${stopName(s)}」标成跳过`,`"${stopName(s)}" skipped`):tr('已清除标记','Mark cleared')),true);}
+/* expense: amount, currency (the trip's first, then the last other one used), where it counts, kind, note */
+let lvSp={};
+function liveSpendHTML(d){const now=liveNowMin(),st=liveState(d,now),x=st.k!=null&&st.q?st.q[st.k]:null;
+  const cur0=lvCur(),other=lsGet('itinmap.spendCur'),curs=[...new Set([lvSp.cur,cur0,other&&other!==cur0?other:null].filter(Boolean))];
+  if(!lvSp.cur)lvSp.cur=cur0;if(lvSp.at===undefined)lvSp.at=st.phase==='at'&&x?x.s.place:st.phase==='way'?'way':'day';if(!lvSp.cat)lvSp.cat=lvSp.at==='way'?'ride':'other';
+  const atOpts=[...(x&&st.phase!=='end'?[[x.s.place,stopName(x.s)]]:[]),['way',tr('路上','On the way')],['day',tr('只算今天','Just today')]];
+  const seg=(k,list,v)=>`<div class="lv-seg" role="group">${list.map(([id,l])=>`<button type="button" data-sp="${k}" data-v="${esc(id)}" aria-pressed="${v===id}">${esc(l)}</button>`).join('')}</div>`;
+  const pl=lvSp.at&&lvSp.at!=='way'&&lvSp.at!=='day'?d.stops.find(s=>s.place===lvSp.at):null,ex=pl?liveSpentAt(T,liveDi,pl.place):null;
+  return `<label class="lv-amt"><b>${esc(curSym(lvSp.cur))}</b><input id="lvAmt" inputmode="decimal" autocomplete="off" value="${esc(lvSp.amt||'')}" placeholder="0" aria-label="${tr('金额','Amount')}"></label>
+    <div class="lv-seg" role="group">${curs.map(c=>`<button type="button" data-sp="cur" data-v="${c}" aria-pressed="${lvSp.cur===c}">${c}</button>`).join('')}<select id="lvCurX" aria-label="${tr('其他币种','Other currency')}"><option value="">${tr('其他币种','Other')}</option>${curOpts('',cur0)}</select></div>
+    <div class="fl">${tr('算在哪','Counts for')}</div>${seg('at',atOpts,lvSp.at)}
+    <div class="fl">${tr('类别','Kind')}</div>${seg('cat',SPEND_CATS.map(c=>[c[0],tr(c[1],c[2])]),lvSp.cat)}
+    <input class="qi lv-sn" id="lvNote" value="${esc(lvSp.note||'')}" placeholder="${tr('备注，可不填','Note (optional)')}" aria-label="${tr('备注','Note')}" enterkeyhint="done">
+    ${pl&&parseFloat(pl.cost)>0?`<p class="lv-note">${esc(tr(`${stopName(pl)}这站：计划 ${money({[pl.cur||stopCur(pl)]:parseFloat(pl.cost)})}${Object.keys(ex).length?' · 已记 '+money(ex):''}`,`${stopName(pl)}: plan ${money({[pl.cur||stopCur(pl)]:parseFloat(pl.cost)})}${Object.keys(ex).length?' · noted '+money(ex):''}`))}</p>`:''}
+    <button type="button" class="btn primary big lv-save" data-lv="spsave">${esc(tr('记下','Save'))}${+lvSp.amt>0?' '+esc(money({[lvSp.cur]:+lvSp.amt})):''}</button>`;}
+function liveSpendSave(){const v=parseFloat(String(lvSp.amt||'').replace(',','.'));if(!(v>0)){const a=$('#lvAmt');if(a)a.focus();return;}
+  const e={id:uid(),di:liveDi,amt:String(Math.round(v*100)/100),cur:lvSp.cur,cat:lvSp.cat||'other',at:Date.now()};
+  if(lvSp.at&&lvSp.at!=='day'){if(lvSp.at==='way')e.way=1;else e.place=lvSp.at;}if(lvSp.note)e.note=lvSp.note.trim();
+  if(lvSp.cur!==lvCur())lsSet('itinmap.spendCur',lvSp.cur);
+  lvSp={};liveSheetClose();commit(()=>{(T.spent=T.spent||[]).push(e);},tr(`已记 ${money({[e.cur]:+e.amt})}`,`Noted ${money({[e.cur]:+e.amt})}`));}
+/* tickets of today: used ones in one line, the next one open (its ticket, or its booking ref made large), passes, tomorrow */
+function liveTixHTML(d){const now=liveNowMin(),st=liveState(d,now),q=st.q.filter(x=>liveTixNeed(d,x));
+  const used=q.filter(x=>liveDone(x)||liveSkip(x)||(st.k!=null&&st.q.indexOf(x)<st.k)),ahead=q.filter(x=>!used.includes(x));
+  const big=x=>{const has=x.s.tix&&x.s.tix.length;return `<div class="lv-tk" style="--c:${dvar(liveDi)}"><div class="lv-tkh"><b>${esc(stopName(x.s))}</b>${x.a!=null?`<small>${tr(`计划 ${liveHM(x.a)} 进`,`Planned ${liveHM(x.a)}`)}</small>`:''}</div>
+      ${has?`<div class="lv-thumbs" data-tix-di="${liveDi}" data-tix-i="${x.i}"></div><button type="button" class="btn primary" data-tix-full="${liveDi}:${x.i}">${tr('全屏出示','Show full screen')}</button>`:''}
+      ${x.s.ref?`<div class="lv-ref${has?'':' big'}"><small>${tr('预订号','Booking ref')}</small><b>${esc(x.s.ref)}</b></div>`:''}
+      ${!has&&!x.s.ref?`<div class="lv-tli warn"><span>${tr('没填预订号，也没有票据','No booking ref and no ticket')}</span><button type="button" class="linkbtn" data-lv-fill="${liveDi}:${x.i}">${tr('填上','Add')}</button></div>`:''}</div>`;};
+  const ps=passesOn(T,liveDi);
+  const nd=T.days[liveDi+1],nq=nd?liveSeq(nd).filter(x=>liveTixNeed(nd,x)||(T.places[x.s.place]||{}).kind==='transport'&&x.s.tix&&x.s.tix.length):[];
+  return `${!q.length?`<p class="lv-note">${tr('今天没有要票的站','No tickets needed today')}</p>`:''}
+    ${used.length?`<div class="lv-tli done"><span>${esc(used.map(x=>stopName(x.s)).join(tr('、',', ')))}</span><small>${tr('用过了','Used')}</small></div>`:''}
+    ${ahead.map((x,k)=>k===0?big(x):`<div class="lv-tli"><span>${esc(stopName(x.s))}</span><small>${x.s.tix&&x.s.tix.length?tr(`${x.s.tix.length} 份票据`,`${x.s.tix.length} ticket${x.s.tix.length>1?'s':''}`):x.s.ref?esc(x.s.ref):tr('没填预订号','No booking ref')}</small>${x.s.tix&&x.s.tix.length?`<button type="button" class="linkbtn" data-tix-full="${liveDi}:${x.i}">${tr('出示','Show')}</button>`:''}</div>`).join('')}
+    <div class="fl">${tr('交通票','Transit passes')}</div><div class="lv-tli"><span>${ps.length?esc(ps.map(x=>passName(x.p)+(x.n>1?tr(`（第 ${x.k+1}/${x.n} 天）`,` (day ${x.k+1}/${x.n})`):'')).join(tr('、',', '))):tr('这份行程没写交通票，坐车按每段买','No transit pass in this trip: buy each ride')}</span></div>
+    ${nd?`<div class="fl">${tr('明天','Tomorrow')}</div>${nq.length?nq.map(x=>{const has=x.s.tix&&x.s.tix.length,ok=has||x.s.ref;return `<div class="lv-tli${ok?'':' warn'}"><span>${esc(stopName(x.s))}</span><small>${has?tr(`${x.s.tix.length} 份票据 ✓`,`${x.s.tix.length} ticket${x.s.tix.length>1?'s':''} ✓`):x.s.ref?tr('预订号 ✓','Booking ✓'):tr('还没填预订号，也没有票据','No booking ref or ticket yet')}</small>${ok?'':`<button type="button" class="linkbtn" data-lv-fill="${liveDi+1}:${x.i}">${tr('填上','Add')}</button>`}</div>`;}).join(''):`<div class="lv-tli"><span>${tr('明天没有要票的站','No tickets needed tomorrow')}</span></div>`}`:''}`;}
+function liveTixThumbs(root){root.querySelectorAll('[data-tix-di]').forEach(el=>{const s=T.days[+el.dataset.tixDi]&&T.days[+el.dataset.tixDi].stops[+el.dataset.tixI];if(s)tixThumbs(el,s,false);});}
+function liveReflowHTML(d){const now=liveNowMin(),st=liveState(d,now);if(st.untimed||st.phase==='start'||st.phase==='end'||st.k==null)return `<p class="lv-note">${tr('现在没有要重排的站','Nothing to rearrange right now')}</p>`;
+  const k=st.phase==='at'?st.k+1:st.k;if(k>=st.q.length)return `<p class="lv-note">${tr('现在没有要重排的站','Nothing to rearrange right now')}</p>`;
+  const rows=liveReflow(d,k,st.phase==='at'?Math.max(now,st.q[st.k].l??now):now,lvRf.pick||{});lvRf.rows=rows;
+  const from=st.q[k-1];
+  return `<p class="lv-k">${esc(tr(`${liveHM(now)} 从${stopName(from.s)}出发`,`From ${stopName(from.s)} at ${liveHM(now)}`))}</p><ol class="lv-rf">${rows.map(r=>{const s=d.stops[r.i],nm=stopName(s);
+    const t=r.gone?tr('放回备选','To backups'):`${r.a!=null?liveHM(r.a):''}${r.l!=null&&r.l!==r.a?'–'+liveHM(r.l):''}`;
+    const moved=!r.gone&&r.a0!=null&&r.a!=null&&r.a!==r.a0;
+    return `<li class="${r.clash?'clash':''}${r.gone?' gone':''}"><span class="lv-rt">${r.lock?LV_I.lock:''}${esc(t)}</span><span class="lv-rn"><b>${esc(nm)}</b>${moved?`<small>${tr('原来','Was')} ${liveHM(r.a0)}</small>`:r.lock?`<small>${tr('不变','Fixed')}</small>`:''}
+      ${r.clash?`<small class="lv-why">${r.clash==='closed'?tr('到的时候已经关门','Closed by the time you get there'):esc(tr(`按原时长会误「${stopName({place:r.need})}」`,`The full stay misses "${stopName({place:r.need})}"`))}</small><span class="lv-seg" role="group">${r.clash==='miss'&&r.room>=15?`<button type="button" data-rf="${r.i}" data-v="short" aria-pressed="${r.choice==='short'}">${tr(`只待 ${lvMin(r.room)}`,`Stay ${lvMin(r.room)}`)}</button>`:''}<button type="button" data-rf="${r.i}" data-v="bk" aria-pressed="${r.choice==='bk'}">${tr('放回备选','To backups')}</button><button type="button" data-rf="${r.i}" data-v="keep" aria-pressed="${r.choice==='keep'}">${tr('照原样','Keep')}</button></span>`:''}</span></li>`;}).join('')}</ol>
+    <div class="lv-row"><button type="button" class="btn" data-lv="close">${tr('取消','Cancel')}</button><button type="button" class="btn primary" data-lv="rfgo">${tr('按这个重排','Rearrange')}</button></div>`;}
+let lvRf={};
+function liveNoLocHTML(){return `<p class="lv-note">${tr('进度照常按时间算，到了一站点「到了」就行。想看自己在哪，在浏览器的网站设置里允许定位。','Progress still follows the clock; tap Here at each stop. To see where you are, allow location for this site in the browser\'s settings.')}</p><div class="lv-row"><button type="button" class="btn" data-lv="howloc">${tr('怎么打开','How')}</button><button type="button" class="btn primary" data-lv="close">${tr('知道了','Got it')}</button></div>`;}
+/* the day without dates: today becomes day 1 */
+function liveStartToday(){const n=new Date(),c=liveClock(n).day,d0=T.days[0];if(!d0)return;
+  commit(()=>{d0.date=ymd(c);d0.weekday='';fillDates(T.days,0);},tr('今天开始这份行程','Trip starts today'));
+  liveTabSync();openLive(curId);}
+{const box=$('#live');
+  box.addEventListener('click',e=>{const t=e.target;
+    const rf=t.closest('[data-rf]');if(rf){lvRf.pick={...(lvRf.pick||{}),[rf.dataset.rf]:rf.dataset.v};liveSheetOpen('reflow',true);return;}
+    const sp=t.closest('[data-sp]');if(sp){const a=$('#lvAmt'),n=$('#lvNote');if(a)lvSp.amt=a.value;if(n)lvSp.note=n.value;lvSp[sp.dataset.sp]=sp.dataset.v;if(sp.dataset.sp==='at'&&!lvSp.catSet)lvSp.cat=sp.dataset.v==='way'?'ride':lvSp.cat;if(sp.dataset.sp==='cat')lvSp.catSet=1;liveSheetOpen('spend',true);return;}
+    const mk=t.closest('[data-lv-mark]');if(mk){liveMarkMenu(mk);return;}
+    const fl=t.closest('[data-lv-fill]');if(fl){const [di,i]=fl.dataset.lvFill.split(':').map(Number);livePlan(di,i);return;}
+    const fu=t.closest('[data-tix-full]');if(fu){const [di,i]=fu.dataset.tixFull.split(':').map(Number);tixView(di,i,0);return;}
+    const th=t.closest('[data-tix-open]');if(th){const [di,i,k]=th.dataset.tixOpen.split(':').map(Number);tixView(di,i,k);return;}
+    const b=t.closest('[data-lv]');if(!b)return;const a=b.dataset.lv;
+    if(a==='go'){liveAct('go');return;}
+    if(a==='close'){lvRf={};liveSheetClose();return;}
+    if(a==='spsave'){liveSpendSave();return;}
+    if(a==='rfgo'){const rows=lvRf.rows;lvRf={};liveSheetClose();if(rows)liveReflowApply(liveDi,rows);return;}
+    if(a==='howloc'){toast(tr('iPhone：设置 → Safari（或主屏幕上的路书）→ 位置；安卓：点地址栏左边的图标 → 权限 → 位置','iPhone: Settings → Safari (or Itinera on the Home Screen) → Location. Android: tap the icon left of the address → Permissions → Location'),null,null,'hold');return;}
+    if(a==='reflow')lvRf={};
+    liveAct(a,b);});
+  box.addEventListener('input',e=>{if(e.target.id==='lvAmt'){lvSp.amt=e.target.value;const b=box.querySelector('.lv-save'),v=parseFloat(String(e.target.value).replace(',','.'));if(b)b.textContent=tr('记下','Save')+(v>0?' '+money({[lvSp.cur]:v}):'');}if(e.target.id==='lvNote')lvSp.note=e.target.value;});
+  box.addEventListener('change',e=>{if(e.target.id==='lvCurX'&&e.target.value){const a=$('#lvAmt');if(a)lvSp.amt=a.value;lvSp.cur=e.target.value;liveSheetOpen('spend',true);}});
+  box.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.target.id==='lvAmt'||e.target.id==='lvNote')&&!e.isComposing){e.preventDefault();liveSpendSave();}if(e.key==='Escape'&&liveSheet){liveSheetClose();e.stopPropagation();}});
+  $('#lvEdit').onclick=()=>livePlan(liveDi);
+  $('#lvDay').onclick=e=>{const L=liveTrips();if(L.length<2){liveSheetOpen('day');return;}e.stopPropagation();
+    openMenu(e.currentTarget,L.map(x=>`<button type="button" role="menuitem" data-m="${esc(x.id)}" aria-checked="${x.id===liveId}">${esc(x.t.title)} · ${esc(tr(`第 ${x.di+1} 天`,`Day ${x.di+1}`))}</button>`).join(''),m=>{lsSet('itinmap.liveTrip',m);openLive(m);});};
+  $('#lvLoc').onclick=()=>{if(liveDenied){liveSheetOpen('noloc');return;}liveFix(true);};
+  $('#lvDock').onclick=()=>{liveDockOpen=!liveDockOpen;liveRender();};
+  $('#lvTabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;const t=b.dataset.tab;
+    if(t==='live'){liveDockOpen=false;liveRender();return;}
+    leaveLive();liveView(t);leaveTrip();setHomeTab(t);});}
+/* the home button of a plan opened from here comes back here */
+{const hb=$('#homeBtn'),old=hb.onclick;hb.onclick=e=>{if(liveBack&&liveTrips().some(x=>x.id===curId)){liveBack=false;openLive(curId);return;}liveBack=false;old(e);};}
+
 /* ================= start ================= */
 /* for tests.html: the state that lives in let/const */
 window.__itinera={ABK_OK,get abkDir(){return abkDir;},set abkDir(v){abkDir=v;},get abkPerm(){return abkPerm;},set abkPerm(v){abkPerm=v;},get walkFail(){return walkFail;},set walkFail(v){walkFail=v;},updSame,updSim,updDay,get isoOn(){return isoOn;},set isoOn(v){isoOn=v;},isoNow,ringIn,ringMinOf,inPoly,get isoMem(){return isoMem;},set isoMem(v){isoMem=v;},updDiff,updApply,updTarget,aiEditText,get updEl(){return updEl;},storeIdle:()=>idbQ,get storeReady(){return storeReady;},get storeMode(){return storeMode;},get LS_MAX(){return LS_MAX;},set LS_MAX(v){LS_MAX=v;},TKEY,mins,tzOff,get pv(){return pv;},LAB_PT,ptPick,ptxOf,ptxPf,ptxPick,ptxOne,ptxSame,ptxRun,walkPut,walkK,ptDec,ptWhen,ptPf,ptHints,isPt,legRoute,vecOK,vecKey,IDB,WALK_IDB,walkLoad,walkSave,isMeal,cnTileOn,shareName,realStops,catOf,get undoStack(){return undoStack;},get redoStack(){return redoStack;},get issOpen(){return issOpen;},get saveIssue(){return saveIssue;},get map(){initMap();return map;},get T(){return T;},set T(v){T=v;},get store(){return store;},set store(v){store=v;},get issues(){return issues;},get flags(){return flags;},get SAMPLES(){return SAMPLES;},MODE_KEYS,MODE_ICON,MODE_EMOJI,modeName,KINDS,get activeDay(){return activeDay;},isBackup:x=>isBackup(x),untouchedBlank:t=>untouchedBlank(t),defaultAddDay:(...a)=>defaultAddDay(...a),timeProblems:d=>timeProblems(d),shiftDay:(d,m)=>shiftDay(d,m),swapDays:(...a)=>swapDays(...a),insertDayAfter:(...a)=>insertDayAfter(...a),sortByTime:a=>sortByTime(a),removeDay:(...a)=>removeDay(...a),nextDay:d=>nextDay(d),fillDates:(a,b)=>fillDates(a,b),autoRange:d=>autoRange(d),tripPlaceName:t=>tripPlaceName(t),grip:(...a)=>grip(...a),optimizeOrder:(a,b)=>optimizeOrder(a,b),routeKm:(a,b)=>routeKm(a,b),packTrip:t=>packTrip(t),unpackTrip:c=>unpackTrip(c),ownMatches:q=>ownMatches(q),exportObj:t=>exportObj(t)};
-loadStore();keepStorage();walkLoad();abkInit();applyI18n();renderTrips();$('#ver').textContent=VERSION;setHomeTab(store.trips.length?'gallery':'import');applyTheme();openSharedLink();
+loadStore();keepStorage();walkLoad();abkInit();applyI18n();renderTrips();$('#ver').textContent=VERSION;setHomeTab(store.trips.length?'gallery':'import');applyTheme();openSharedLink();storeReady.then(()=>{liveBoot();setTimeout(tixGC,8000);});
 /* phones: typing in the sheet opens it fully so the keyboard does not cover the field */
 $('#side').addEventListener('focusin',e=>{
   if(!mob.matches||sheet==='full')return;
