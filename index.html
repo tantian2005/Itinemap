@@ -9758,6 +9758,7 @@ const TD_ICO={check:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><pa
 function todoBox(){
   const list=T.todo||[],bk=bookingsAll(T),auto=todoAuto();
   const n=list.length+bk.length+auto.length,done=list.filter(x=>x.done).length+bk.filter(x=>x.ok).length+auto.filter(x=>x.done).length;
+  if(!n&&!Object.keys(T.places).length)return '';
   const due=bk.filter(x=>!x.ok).length,pc=n?Math.round(done/n*100):0;
   const sum=n?`${done}/${n}`:'';
   const sec=(h,c,body)=>`<div class="td-h"><span>${h}</span>${c?`<small>${c}</small>`:''}</div>${body}`;
