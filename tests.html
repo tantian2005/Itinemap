@@ -423,6 +423,20 @@ async function run(W){
     const t=trip({h:P('酒店',1,1,'hotel'),a:{...P('卢浮宫',1,1),facts:[['门票','官网订时段票']]},b:{...P('铁塔',1,1),desc:'Book tickets online in advance'},c:P('公园',1,1)},
       [{date:'',weekday:'',title:'',notes:'',stops:[{place:'h',time:'',leg:''},{place:'a',time:'',leg:''},{place:'b',time:'',leg:'',ref:'X1'},{place:'c',time:'',leg:'',note:'要预约'},{place:'h',time:'',leg:''}]}]);
     eq(W.bookingsDue(t).map(x=>[x.id,x.why]),[['a','官网订时段票'],['c','']],'详细信息、介绍或备注里要预订、还没填预订号的站');}
+  {const t=trip({h:P('酒店',1,1,'hotel'),a:{...P('卢浮宫',1,1),facts:[['门票','官网订时段票']]},b:{...P('铁塔',1,1),desc:'Book tickets online in advance'}},
+      [{date:'',weekday:'',title:'',notes:'',stops:[{place:'h',time:'',leg:''},{place:'a',time:'',leg:''},{place:'b',time:'',leg:'',ref:'X1'}]}]);
+    eq(W.bookingsAll(t).map(x=>[x.id,x.ref]),[['a',''],['b','X1']],'要预订的站都列出，填了预订号的带上预订号');
+    const keep=I.T,keepStore=I.store;t.todo=[{text:'换汇',done:true},{text:'买交通卡',done:false}];
+    I.store={trips:[{id:'td',updated:1,trip:t}]};W.openTrip('td');
+    const q=s=>doc.querySelector('#panel '+s),fire=(el,v)=>{el.value=v;el.dispatchEvent(new Event('change',{bubbles:true}));};
+    eq([...doc.querySelectorAll('#panel .td-list .td-t')].map(x=>x.value),['买交通卡','换汇'],'清单里没做完的排在前面');
+    ok(/1\/4|2\/4/.test(q('details.td summary').textContent),'清单标题写出完成几项、一共几项（预订算在里面）');
+    fire(q('[data-bref="0:1"]'),'LV-1');eq(I.T.days[0].stops[1].ref,'LV-1','在清单里直接填预订号');
+    ok(q('[data-bref="0:1"]').closest('li').classList.contains('done'),'填了预订号的一行标成已订');
+    fire(q('[data-bref="0:1"]'),'');ok(!('ref' in I.T.days[0].stops[1]),'清空预订号就删掉');
+    fire(q('[data-tdt="1"]'),'买两张交通卡');eq(I.T.todo[1].text,'买两张交通卡','点清单文字直接改');
+    fire(q('[data-tdt="1"]'),'');eq(I.T.todo.map(x=>x.text),['换汇'],'文字删空就删掉这一项');
+    W.showHome();I.T=keep;I.store=keepStore;}
 
   group('天气');
   {eq([W.wxInfo(0)[0],W.wxInfo(2)[0],W.wxInfo(63)[0],W.wxInfo(75)[0],W.wxInfo(96)[0]],['☀️','🌤️','🌧️','🌨️','⛈️'],'天气代码对应的图标');
@@ -467,6 +481,10 @@ async function run(W){
     ok(!st[1]||tags.some(x=>/免费|Free/.test(x)),'列表里免费景点标「免费」');
     const box=W.costBox();
     ok(/门票|Tickets/.test(box)&&/class="ct-tx"/.test(box),'费用卡片里有门票合计和每天的门票');
+    {const all=W.costSums(I.T.days),bk=W.costByKind(I.T),sum={};Object.values(bk).forEach(o=>Object.entries(o).forEach(([c,v])=>sum[c]=(sum[c]||0)+v));
+      eq(Object.keys(all).map(c=>Math.round(sum[c]*100)),Object.keys(all).map(c=>Math.round(all[c]*100)),'费用分类加起来等于合计');
+      const one=W.costByKind(I.T,1),d1=W.costSums([I.T.days[1]]);eq(Math.round(Object.values(one).reduce((a,o)=>a+(o.EUR||0),0)*100),Math.round((d1.EUR||0)*100),'一天的分类加起来等于这天的合计');
+      ok(/data-curpick/.test(box)&&/%<\/em>/.test(box),'费用卡片有分类百分比和换算币种按钮');}
     W.showHome();I.T=keep;I.store=keepStore;}
 
   group('现在开着吗');
