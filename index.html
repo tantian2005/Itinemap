@@ -297,7 +297,10 @@ body.resizing,body.resizing *{cursor:col-resize!important;user-select:none!impor
 .st-time b{font-weight:600;font-size:var(--fs-m);color:var(--c)}
 .st-time small{font-weight:500;font-size:var(--fs-s);color:var(--muted)}
 .day-t h2 .auto{color:var(--muted);font-weight:600}
-.day-t h2.ed{cursor:text}
+/* the open day's header: all of it, up to the edges of the row, opens the day's card */
+.day-h .hit.ed{position:relative;isolation:isolate}
+.day-h .hit.ed::before{content:"";position:absolute;inset:-12px 0 -8px;z-index:-1}
+@media (hover:hover){.day-h .hit.ed:hover h2{color:var(--accent)}}
 .leg-list{display:flex;flex-direction:column;align-items:stretch;gap:3px;margin:4px 0 4px 10px;min-width:0}
 .leg-list .leg-chip{margin:0;display:grid;grid-template-columns:auto auto minmax(0,1fr);align-items:start;column-gap:7px;padding:5px 10px 5px 8px}
 .leg-list .leg-chip .ico{margin-top:1px}
@@ -4749,7 +4752,7 @@ function mealStopRow(d,di,s,i){
   return `<li class="stop meal" data-drag="stop" data-di="${di}" data-i="${i}"><div class="st-row">${time}<span class="st-node"><i class="meal">${DI.meal}</i></span><button type="button" class="place meal-b" data-mq="${di}:${i}"><span class="st-name"><span>${esc(nm)}</span><span class="tbd">${tr('地点待定','Place TBD')}</span></span>${s.note?`<span class="st-sub has-note"><span>${esc(s.note)}</span></span>`:''}</button>${ops}</div>${stopIss(di,i)}${hereOK(d,i)&&!hereOK(d,i+1)?legView(d,prevReal(d,i),di):''}</li>`;}
 const mealBtn=di=>ibtn(`data-meal-add="${di}" aria-haspopup="menu"`,DI.meal,tr('加一顿饭，地点待定','Add a meal, place to be decided'),'meal-add');
 function dayView(d,di){
-  return `<section class="day" style="--c:${dvar(di)}" data-sec="${di}"><div class="day-h"><button type="button" class="hit" data-day="${di}"><span class="badge"><b>${esc(d.date||'D'+(di+1))}</b><small>${esc(wdShow(d)||tr(`第${di+1}天`,`Day ${di+1}`))}</small></span><span class="day-t"><h2${activeDay===di&&!readOnly?' class="ed"':''}>${dayTitle(d)}</h2><p>${daySpan(d)}${ignPill(di)}<span class="wxw" data-wx="${di}">${wxHTML(wxFor(di))}</span>${sunHTML(daySun(d,T))}</p></span></button>${ibtn(`data-day-menu="${di}" aria-haspopup="menu"`,DI.more,tr('日程操作','Day options'))}</div>`+passRow(di)
+  return `<section class="day" style="--c:${dvar(di)}" data-sec="${di}"><div class="day-h"><button type="button" class="hit${activeDay===di&&!readOnly?' ed':''}" data-day="${di}"${activeDay===di&&!readOnly?' aria-haspopup="dialog"':''}><span class="badge"><b>${esc(d.date||'D'+(di+1))}</b><small>${esc(wdShow(d)||tr(`第${di+1}天`,`Day ${di+1}`))}</small></span><span class="day-t"><h2>${dayTitle(d)}</h2><p>${daySpan(d)}${ignPill(di)}<span class="wxw" data-wx="${di}">${wxHTML(wxFor(di))}</span>${sunHTML(daySun(d,T))}</p></span></button>${ibtn(`data-day-menu="${di}" aria-haspopup="menu"`,DI.more,tr('日程操作','Day options'))}</div>`+passRow(di)
     +(d.notes?`<div class="notes">${esc(d.notes)}</div>`:'')
     +`<ol class="stops" data-list="${di}" data-empty="${tr('把地点拖到这里','Drop places here')}">${d.stops.map((s,i)=>stopRow(d,di,s,i)).join('')}</ol><div class="day-add">${DI.add}${addStopBox(di,true)}${mealBtn(di)}</div></section>`;
 }
@@ -4852,17 +4855,17 @@ async function transitLookup(di,i,btn,quiet){
   if(typeof map!=='undefined'&&map&&map.attributionControl)map.attributionControl.addAttribution(TQ_SRC);
   return true;}
 /* a card for the day itself: date, weekday, title, notes */
-function dayCard(a,di){
+function dayCard(a,di,focus='title'){
   const D=T.days[di];if(!D)return;if(readOnly){ROTOAST();return;}
   openMenu(a,`<div class="tq-card dc-card">
     <div class="dc-date"><input data-dc="date" value="${esc(D.date||'')}" placeholder="${tr('日期','Date')}" aria-label="${tr('日期','Date')}"><input data-dc="weekday" value="${esc(D.weekday||'')}" placeholder="${tr('星期','Day')}" aria-label="${tr('星期','Weekday')}"></div>
     <input class="qi dc-title" data-dc="title" value="${esc(D.title||'')}" placeholder="${esc(autoTitle(D))}" aria-label="${tr('标题','Title')}" enterkeyhint="done">
     <textarea class="qi dc-notes" data-dc="notes" rows="2" placeholder="${tr('备注','Notes')}" aria-label="${tr('备注','Notes')}">${esc(D.notes||'')}</textarea></div>
     <button type="button" data-m="done" class="tq-done">${tr('完成','Done')}</button>`,()=>{},true);
-  if(!menuEl)return;const M=menuEl;M.setAttribute('role','dialog');M.classList.add('tq-menu','dc-menu');
+  if(!menuEl)return;const M=menuEl;M.setAttribute('role','dialog');M.classList.add('tq-menu','dc-menu');M._day=di;
   const ta=M.querySelector('textarea'),grow=()=>{ta.style.height='auto';ta.style.height=ta.scrollHeight+2+'px';};grow();M.addEventListener('input',ev=>{if(ev.target===ta)grow();});
   refit(M);
-  const f=M.querySelector('.dc-title');if(f&&!COARSE)f.focus();
+  const f=M.querySelector(`[data-dc=${focus}]`);if(f&&!COARSE)f.focus();
   M.addEventListener('change',ev=>{const el=ev.target,k=el.dataset.dc;if(!k)return;const v=el.value.trim();if((D[k]||'')===v)return;let n=0;
     commit(()=>{D[k]=v;if(k==='date'||k==='weekday')n=fillDates(T.days,di);},null);
     if(n)toast(tr(`已按顺序填好后面 ${n} 天的日期`,`Filled in the dates of the next ${n} day${n>1?'s':''}`),undo);
@@ -5370,7 +5373,8 @@ panel.addEventListener('click',e=>{
     const txt=tr('请按下面几点修改刚才的行程 JSON，只输出修改后的完整 JSON：','Please fix the itinerary JSON you just made as follows, and output only the complete corrected JSON:')+'\n'+list.map((x,i)=>`${i+1}. ${x.ai||x.msg}`).join('\n');
     copyText(txt).then(ok=>toast(ok?tr('已复制，发给 AI 后导入新的 JSON','Copied. Send it to the AI, then import the new JSON'):tr('无法复制','Could not copy')));return;}
   if(b.dataset.day!=null){const di=+b.dataset.day;
-    if(e.target.closest('.day-t h2.ed')){e.stopPropagation();dayCard(b,di);return;}
+    /* the open day's header edits the day wherever it is tapped; opening the day again would only redraw the list and lose the place in it */
+    if(b.matches('.hit')&&activeDay===di){if(!readOnly){e.stopPropagation();if(menuEl&&menuEl._day===di){closeMenu();return;}dayCard(b,di,e.target.closest('.badge')?'date':'title');}return;}
     setDay(di);return;}
   if(b.dataset.addPass!=null){e.stopPropagation();addPass(+b.dataset.addPass);return;}
   if(b.dataset.passTg!=null){e.stopPropagation();const [a,j]=b.dataset.passTg.split(':').map(Number);togglePass(a,j);return;}
@@ -7519,6 +7523,8 @@ function download(blob,name){const a=document.createElement('a');a.href=URL.crea
 let downIn=null;addEventListener('pointerdown',e=>{downIn=e.target;},true);
 const startedIn=el=>!!(el&&downIn&&el.contains(downIn));
 addEventListener('click',e=>{if(menuEl&&!menuEl.contains(e.target)&&!startedIn(menuEl))closeMenu();});
+/* pressing outside a card saves its open field, which can redraw what was pressed; no click follows then, so close here */
+addEventListener('mouseup',e=>{if(menuEl&&downIn&&!downIn.isConnected&&!menuEl.contains(e.target)&&!startedIn(menuEl))closeMenu();});
 addEventListener('keydown',e=>{if(e.key==='Escape')closeMenu();});
 $('#redo').onclick=redo;
 /* the toolbar sits under the map on wide screens and at the top of the bottom sheet on phones */

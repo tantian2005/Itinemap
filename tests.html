@@ -783,8 +783,13 @@ async function run(W){
         m.querySelector('[data-lm-k=""]').click();ok(!('mode' in I.T.days[0].stops[0]),'改回自动识别');}
       W.closeMenu();}
     {const h=()=>doc.querySelector('#panel [data-sec="0"] .day-t h2');W.setDay(null);h().click();ok(!doc.querySelector('.menu.dc-menu'),'全部视图里点标题先切到这一天');
-      W.setDay(0);ok(h().classList.contains('ed'),'选中这一天后标题可以点');h().click();const m=doc.querySelector('.menu.dc-menu');ok(!!m,'点标题打开标题卡片');
-      if(m){const p=m.querySelector('[data-dc=title]').placeholder;ok(p&&!/[<>]/.test(p),'自动标题的提示是纯文字');}W.closeMenu();W.setDay(null);}
+      W.setDay(0);ok(h().closest('.hit').classList.contains('ed'),'选中这一天后标题栏可以点');h().click();const m=doc.querySelector('.menu.dc-menu');ok(!!m,'点标题打开标题卡片');
+      if(m){const p=m.querySelector('[data-dc=title]').placeholder;ok(p&&!/[<>]/.test(p),'自动标题的提示是纯文字');}W.closeMenu();
+      /* anywhere on the open day's header: the card, and the list stays as it is */
+      for(const [q,n] of [['.badge','日期块'],['.day-t p','信息行'],['.hit','空白处']]){const sec=doc.querySelector('#panel [data-sec="0"]');doc.querySelector('#panel').classList.remove('swap');
+        sec.querySelector(q).click();ok(!!doc.querySelector('.menu.dc-menu'),`点${n}也打开标题卡片`);
+        ok(sec.isConnected&&!doc.querySelector('#panel').classList.contains('swap'),`点${n}列表不重绘`);W.closeMenu();}
+      W.setDay(null);}
     W.dayCard(doc.querySelector('#panel [data-day-menu="0"]'),0);{const m=doc.querySelector('.menu.dc-menu');ok(!!m,'标题、日期和备注的卡片');
       if(m){const f=m.querySelector('[data-dc=title]');f.value='新标题';f.dispatchEvent(new Event('change',{bubbles:true}));eq(I.T.days[0].title,'新标题','改标题');
         const n=m.querySelector('[data-dc=notes]');n.value='带护照';n.dispatchEvent(new Event('change',{bubbles:true}));eq(I.T.days[0].notes,'带护照','改备注');}W.closeMenu();}
