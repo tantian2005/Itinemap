@@ -2302,7 +2302,6 @@ body.live .leaflet-marker-icon{pointer-events:none}
 .lv-leg .ico,.lv-next .ico{width:18px;height:18px;flex:none}
 .lv-leg span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lv-name{display:flex;align-items:center;gap:var(--sp-2);font:700 var(--fs-xl)/1.25 var(--font-ui);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.lv-name>span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .lv-time{display:flex;align-items:center;gap:var(--sp-3);flex-wrap:wrap}
 .lv-time b{font:700 var(--fs-xl)/1 var(--font-sign)}
 .lv-time span{font-size:var(--fs-s);color:var(--muted)}
@@ -2318,8 +2317,6 @@ body.live .leaflet-marker-icon{pointer-events:none}
 .lv-a{appearance:none;min-height:44px;border:0;border-radius:var(--r-pill);background:color-mix(in srgb,var(--ink) 7%,transparent);display:flex;align-items:center;justify-content:center;gap:6px;font:600 var(--fs-s)/1 var(--font-ui);color:var(--ink);cursor:pointer;padding:0 var(--sp-2)}
 .lv-a .ico{width:18px;height:18px}
 .lv-a b{font:700 var(--fs-m)/1 var(--font-sign)}
-.lv-chip{appearance:none;flex:none;min-height:44px;border:0;border-radius:var(--r-pill);background:color-mix(in srgb,var(--ink) 7%,transparent);display:inline-flex;align-items:center;gap:4px;padding:0 var(--sp-3);font:600 var(--fs-s)/1 var(--font-ui);color:var(--ink);cursor:pointer}
-.lv-chip .ico{width:16px;height:16px}
 .lv-ask{display:flex;align-items:center;gap:var(--sp-2);padding:var(--sp-2) var(--sp-3);margin:0 calc(-1 * var(--sp-2));border-radius:var(--r-xl);background:color-mix(in srgb,var(--accent) 10%,transparent)}
 .lv-ask b{flex:1;font-size:var(--fs-m)}
 .lv-ask .btn{min-height:44px;border-radius:var(--r-pill)}
@@ -2498,6 +2495,9 @@ body.live[data-lvd="d1"] .rt:not(.d1),body.live[data-lvd="d2"] .rt:not(.d2),body
 .tv-f .ibtn{width:44px;height:44px;color:#1B2430;border-color:#D9DDD5}
 body.tv-on{overflow:hidden}
 body.live .toast{bottom:auto;top:calc(max(12px,var(--sat)) + 58px)}
+/* wide: over the middle of the map, clear of the column and (from 821 px) of the tabs above it */
+body.live.lvwide .toast{left:calc((100vw + clamp(340px,34vw,420px) + 24px) / 2);top:max(14px,var(--sat))}
+@media (min-width:821px){body.live.lvwide .toast{top:calc(max(12px,var(--sat)) + 60px)}}
 /* asking before a backup with tickets */
 .bkq{position:fixed;inset:0;z-index:3200;display:grid;place-items:center;background:rgba(10,15,25,.35);padding:16px}
 .bkq>div{background:var(--panel);color:var(--ink);border-radius:var(--r-2xl);padding:var(--sp-5);width:min(360px,100%);box-sizing:border-box;display:flex;flex-direction:column;gap:var(--sp-3);box-shadow:var(--shadow)}
@@ -10323,7 +10323,7 @@ function openLive(id,di){
   requestAnimationFrame(()=>{if(map){map.invalidateSize();liveFit();}});setTimeout(()=>{if(map&&liveOn()){map.invalidateSize();liveFit();}},350);
   if(map&&!map._lv){map._lv=1;map.on('dragstart',()=>{if(liveOn()&&!liveSheet&&!lvWide.matches){liveMin=true;liveDockOpen=false;liveRender();}});map.on('click',()=>{if(liveOn()&&liveDockOpen){liveDockOpen=false;liveRender();}});}
   liveFix(false);clearInterval(liveTick);liveTick=setInterval(()=>{if(!document.hidden&&liveOn())liveRender();},30e3);}
-function leaveLive(){if(!liveOn())return;document.body.classList.remove('live');clearInterval(liveTick);liveSheetClose();
+function leaveLive(){if(!liveOn())return;document.body.classList.remove('live','lvwide');clearInterval(liveTick);liveSheetClose();
   liveDockOpen=false;$('#live').hidden=true;if(mob.matches)setSheet('half');requestAnimationFrame(()=>{if(map)map.invalidateSize();});}
 /* the planning view of the same trip; its home button comes back here */
 function livePlan(di,i){const id=liveId;leaveLive();liveBack=true;liveView('plan');
@@ -10398,7 +10398,7 @@ const lvHas=x=>!!(x.s.tix&&x.s.tix.length),lvOK=x=>lvHas(x)||!!x.s.ref;
 function liveRender(){
   const box=$('#live');if(!liveOn()||!T||!T.days[liveDi]){if(box)box.hidden=true;return;}
   box.hidden=false;const wide=lvWide.matches,d=T.days[liveDi],now=liveNowMin(),nowD=new Date();
-  box.classList.toggle('wide',wide);
+  box.classList.toggle('wide',wide);document.body.classList.toggle('lvwide',wide);
   const pre=liveState(d,now),tgt=pre.phase==='way'?pre.q[pre.k]:null;
   const snz=tgt&&liveSnoozeAt[liveDi+':'+tgt.i]>Date.now();
   const st=liveState(d,now,{near:tgt&&liveNear(T.places[tgt.s.place]),snoozed:snz});
@@ -10444,7 +10444,7 @@ function liveCardHTML(d,st,now){
       <div class="lv-dots" aria-hidden="true">${q.slice(1).map((y,j)=>`<i class="${liveDone(y)?'done':liveSkip(y)?'skip':j+1===st.k?'on':''}">${j+1}</i>`).join('')}</div>${liveActsHTML(d)}`;
   if(st.phase==='at'){const nx=q[st.k+1],nxInfo=nx?legInfo(d,x.i):null,stay=st.stayLeft;
     const nxL=nxInfo?legShown(nxInfo):[],nxIt=nxL.find(y=>y.mode!=='walk')||nxL[0];
-    return `${grab}<div class="lv-k">${esc(tr(`${x.s.done} 到`,`Arrived ${x.s.done}`))}</div><div class="lv-name"><span>${esc(nm)}</span>${liveTixNeed(d,x)&&liveTixAny(d)?`<button type="button" class="lv-chip" data-lv="tix">${LV_I.tix}${tr('门票','Ticket')}</button>`:''}</div>
+    return `${grab}<div class="lv-k">${esc(tr(`${x.s.done} 到`,`Arrived ${x.s.done}`))}</div><div class="lv-name">${esc(nm)}</div>
       ${stay!=null?`<div class="lv-time">${stay>0?`<span>${tr('还能待','Time left')}</span><b>${lvMin(stay)}</b><em class="mute">${liveHM(x.l)}</em>`:`<b class="warn">${tr('该走了','Time to go')}</b>`}${st.short?`<button type="button" class="lv-late" data-lv="reflow">${tr('重排','Rearrange')}</button>`:''}</div>`:''}
       ${nx?`<div class="lv-next">${MODE_ICON[(nxIt||{}).mode]||MODE_ICON.route}<span>${esc([nxL.map(y=>lvLegText(y.text)).filter(Boolean).join(' · '),stopName(nx.s)].filter(Boolean).join(' → '))}</span><button type="button" class="btn" data-lv="leave">${tr('离开','Leave')}</button></div>`:''}${liveActsHTML(d)}`;}
   /* on the way: one thing at a time. Asking "here yet?" comes first; lateness only once that is answered */
@@ -10510,7 +10510,7 @@ function liveSumHTML(d){if(hidden('cost'))return '';const sp=liveSpent(T,liveDi)
 function liveDayHTML(d){const now=liveNowMin(),st=liveState(d,now),unsure=new Set(liveUnsure(d,now));let lineDone=false;
   const rows=d.stops.map((s,i)=>{const meal=isMeal(s),x=st.q.find(y=>y.i===i),k=x?st.q.indexOf(x):-1;
     const a=mins(s.time),cls=meal?'meal':liveSkip(x)?'skip':liveDone(x)?'done':k===st.k&&st.phase!=='end'?'next':unsure.has(i)?'unsure':'';
-    let line='';if(!lineDone&&st.phase!=='end'&&(k===st.k||(a!=null&&a>now&&k>=0))){lineDone=true;line=`<li class="lv-now" aria-label="${tr('现在','Now')}"><span>${liveHM(now)}</span></li>`;}
+    let line='';if(!lineDone&&st.phase!=='end'&&(k===(st.phase==='at'?st.k+1:st.k)||(a!=null&&a>now&&k>(st.phase==='at'?st.k:-1)))){lineDone=true;line=`<li class="lv-now" aria-label="${tr('现在','Now')}"><span>${liveHM(now)}</span></li>`;}
     const sub=meal?'':liveSkip(x)?'':liveDone(x)?(s.done===s.time&&!s.left?'':s.done+(s.left?'–'+s.left:'')):k===st.k&&st.phase==='way'&&st.eta!=null&&st.eta>0?tr(`${lvMin(st.eta)}后`,`in ${lvMin(st.eta)}`):'';
     const nm=stopName(s);
     const dot=meal||k<=0?`<i class="lv-dot" aria-hidden="true"></i>`:`<button type="button" class="lv-st" data-lv-mark="${i}" aria-label="${esc(cls==='done'?tr(`${nm}：去过`,`${nm}: visited`):cls==='skip'?tr(`${nm}：跳过`,`${nm}: skipped`):cls==='unsure'?tr(`把「${nm}」标成去过`,`Mark "${nm}" visited`):tr(`${nm}：标记`,`${nm}: mark`))}">${cls==='done'?LV_I.ok:''}</button>`;
