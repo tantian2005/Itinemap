@@ -347,6 +347,10 @@ async function run(W){
     I.T=trip({h:P('酒店',1,1,'hotel'),a:P('A',1.01,1.01),b:P('B',1.02,1.02)},[{date:'',weekday:'',title:'',notes:'',stops:[{place:'h',time:'09:00'},{place:'b',time:'14:00'},{place:'a',time:'10:00'},{place:'h',time:'19:00'}]}]);
     W.derive();W.computeIssues();const x=I.issues.find(x=>x.fix&&/时间|time/i.test(x.fix.label));ok(!!x,'时间顺序问题带一键修复',I.issues.map(x=>x.msg).join(' | '));
     if(x){x.fix.run();W.computeIssues();eq([I.T.days[0].stops.map(s=>s.place),I.issues.length],[['h','a','b','h'],0],'修复后顺序对了，没有问题');}}
+  {I.T=trip({h:P('酒店',1,1,'hotel'),a:P('A',1.01,1.01),b:P('B',1.02,1.02),c:P('C',1.03,1.03)},[{date:'',weekday:'',title:'',notes:'',stops:[{place:'h',time:'19:00'},{place:'c',time:'15:00'},{place:'b',time:'12:00'},{place:'a',time:'10:00'}]}]);
+    W.derive();W.computeIssues();const n=I.issues.filter(x=>/:order$/.test(x.k||'')).length,box=W.warnBox(null);
+    ok(n>=2&&W.issCount(null)===I.issues.length-n+1,'同一天几站时间顺序不对只算一处',I.issues.map(x=>x.k).join(' '));
+    eq((box.match(/<li>/g)||[]).length,W.issCount(null),'检查结果里合成一条');}
 
   group('离开日后面又加了一天');
   {I.T=trip({h:P('酒店',1,1,'hotel'),a:P('A',1.01,1.01),s:P('机场',1.05,1.05,'transport')},[[{place:'h'},{place:'a'},{place:'h'},{place:'s'}],[{place:'h'},{place:'a'},{place:'h'}]].map(stops=>({date:'',weekday:'',title:'',notes:'',stops})));
