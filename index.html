@@ -4270,7 +4270,7 @@ const amapNav=(p,q,m)=>`https://uri.amap.com/navigation?from=${p.lng},${p.lat},$
 function legGo(d,i,info){
   const s=d.stops[i],nx=d.stops[nextReal(d,i)],p=nx&&T.places[s.place],q=nx&&T.places[nx.place];
   if(!p||!q||info.dk<.05||info.items.some(x=>x.mode==='flight'))return '';
-  const m=(info.items[0]||{}).mode||'route',g=m==='walk'||(m==='route'&&info.dk<1.5)?'walking':m==='bike'?'bicycling':m==='car'?'driving':'transit';
+  const m=(info.items.find(x=>x.mode!=='walk')||info.items[0]||{}).mode||'route',g=m==='walk'||(m==='route'&&info.dk<1.5)?'walking':m==='bike'?'bicycling':m==='car'?'driving':'transit';
   let u;
   if(inMainland(p.lat,p.lng)&&inMainland(q.lat,q.lng))
     u=amapNav(p,q,{walking:'walk',bicycling:'ride',driving:'car',transit:'bus'}[g]);
@@ -4298,6 +4298,16 @@ function seqNum(d,id){if(!numbered(T.places[id]))return '';const ids=[];d.stops.
 const nodeNum=(d,s)=>seqNum(d,s.place);
 /* the way on from stop i to the next place, as chips */
 const SHORT_WALK=/^(?:步行|走路|walk(?:ing)?)\s*约?\s*(\d+)\s*(?:分钟|分|mins?|minutes)$/i;
+/* the parts of a leg to show: walks of 5 min or less beside a ride are left out and their minutes go into the next ride, or the last one.
+   A single ride with no minutes of its own keeps its walk. from = the index of each part in info.items */
+const RIDE_MIN=/(\d+)(\s*(?:分钟|mins?))$/i;
+function legShown(info){
+  const L=info.items.map((x,k)=>({...x,from:k})),ride=x=>x.mode!=='walk',rides=L.filter(ride).length;if(!rides)return L;
+  return L.filter((x,k)=>{const w=ride(x)?null:String(x.text).match(SHORT_WALK);if(!w||+w[1]>5)return true;
+    const to=L.slice(k+1).find(ride)||L.slice(0,k).reverse().find(ride),clock=RANGE.test(to.text);
+    if(!clock&&!/(小时|h|hours?)\s*\d+\s*\S+$/i.test(to.text)&&RIDE_MIN.test(to.text)){to.text=to.text.replace(RIDE_MIN,(m,n,u)=>+n+ +w[1]+u);return false;}
+    return !clock&&rides<2;});
+}
 function legView(d,i,di=T.days.indexOf(d)){
   const s=d.stops[i],nx=d.stops[nextReal(d,i)];
   let leg='';
@@ -4310,10 +4320,10 @@ function legView(d,i,di=T.days.indexOf(d)){
     const fee=lp?` <em class="leg-fee in-pass" title="${esc(tr(`含在${passName(lp.p)}里`,`On the ${passName(lp.p)}`))}">${DI.ticket}${fv?`<s>${fv}</s>`:''}</em>`:fv?` <em class="leg-fee">${fv}</em>`:'';
     /* the fare sits on the last chip; a ride on a pass shows its ticket on the last vehicle of the pass, not on the walk after it */
     let at=info.items.length-1;if(lp){const ok=passModes(lp.p);for(let k=info.items.length-1;k>=0;k--)if(ok.includes(info.items[k].mode)){at=k;break;}}
-    /* a leg that changes vehicles hides its short walks (5 min or less); they still count in the time */
-    const shown=info.items.filter(x=>x.mode!=='walk').length>1?info.items.filter(x=>!(x.mode==='walk'&&+(String(x.text).match(SHORT_WALK)||[])[1]<=5)):info.items;
-    if(shown.length<info.items.length&&!shown.includes(info.items[at]))at=shown.length-1;else at=shown.indexOf(info.items[at]);
-    const chips2=shown.map((it,k)=>`<span class="leg-chip${!k&&dist?' has-d':''}"${lm}>${MODE_ICON[it.mode]}${!k?dist:''}<span class="lp">${it.text?legPartHTML(it.text):`<span>${[modeName(it.mode),dk>=.05?fmtKm(dk):'',est].filter(Boolean).join(' · ')}</span>`}</span>${k===at?fee:''}</span>`).join('');
+    const shown=legShown(info),near=shown.findIndex(x=>x.from===at);at=near<0?shown.length-1:near;
+    /* the distance is the whole leg's: it sits on the first ride, not on a walk before it */
+    const dAt=Math.max(0,shown.findIndex(x=>x.mode!=='walk'));
+    const chips2=shown.map((it,k)=>`<span class="leg-chip${k===dAt&&dist?' has-d':''}"${lm}>${MODE_ICON[it.mode]}${k===dAt?dist:''}<span class="lp">${it.text?legPartHTML(it.text):`<span>${[modeName(it.mode),dk>=.05?fmtKm(dk):'',est].filter(Boolean).join(' · ')}</span>`}</span>${k===at?fee:''}</span>`).join('');
     leg=`<div class="st-leg${long?' long':''}"><span></span><span class="st-rail"></span>${chips2?`<div class="leg-list">${chips2}</div>`:'<span></span>'}${legGo(d,i,info)}</div>`;
   }
   return leg;
@@ -4824,12 +4834,12 @@ function tzOff(p,at=new Date()){
 function tqWhen(D,S,p){const w=dayWeekday(D),hm0=mins(S.end)??mins(S.time)??9*60,n=new Date();let k=1;if(w!=null)while((n.getDay()+k)%7!==w)k++;
   const x=new Date(Date.UTC(n.getUTCFullYear(),n.getUTCMonth(),n.getUTCDate()+k,0,0)),off=tzOff(p,new Date(x.getTime()+hm0*6e4));x.setUTCMinutes(hm0-off);return x.toISOString().replace(/\.\d+Z$/,'Z');}
 /* the parts of an itinerary as leg text: the wait before a ride counts in that ride; short walks are left out
-   (under 3 min, or up to 5 min when the trip changes vehicles) and their minutes go into the next ride, or the last one */
-function tqText(it){const L=it.legs||[],out=[],rides=L.filter(l=>(TQ_MODE[l.mode]||'route')!=='walk').length,short=rides>1?5:2;let prev=Date.parse(it.startTime),last=null;
+   (up to 5 min) and their minutes go into the next ride, or the last one */
+function tqText(it){const L=it.legs||[],out=[],rides=L.filter(l=>(TQ_MODE[l.mode]||'route')!=='walk').length;let prev=Date.parse(it.startTime),last=null;
   const fmt=x=>x.walk?tr(`步行 ${x.mn} 分钟`,`walk ${x.mn} min`):`${x.line}${x.fr&&x.to?` ${x.fr} → ${x.to}`:''} ${tr(`${x.mn} 分钟`,`${x.mn} min`)}`;
   for(const l of L){const m=TQ_MODE[l.mode]||'route',end=Date.parse(l.endTime);
     if(m==='walk'){const mn=Math.max(1,Math.round((end-Date.parse(l.startTime))/60000));
-      if(mn>short||!rides){out.push({walk:1,mn});prev=end;}
+      if(mn>5||!rides){out.push({walk:1,mn});prev=end;}
       else if(last&&!L.slice(L.indexOf(l)+1).some(x=>(TQ_MODE[x.mode]||'route')!=='walk')){last.mn+=Math.max(0,Math.round((end-prev)/60000));prev=end;}
       continue;}
     const mn=Math.max(1,Math.round((end-prev)/60000));prev=end;
@@ -8939,7 +8949,7 @@ async function makePoster(){
       const leg=i=>{const info=legInfo(d,i);if(!info)return;const s=d.stops[i];prevLong=info.long;
         const lp=legPass(T,di,i),fv=parseFloat(s.legCost)>0?money({[s.legCur||stopCur(s)]:parseFloat(s.legCost)}):'',est=legEst(d,i,info);
         const extra=[info.dk>=.05?fmtKm(info.dk):'',est,lp?tr('交通票','On the pass'):fv].filter(Boolean);
-        const items=info.items.length?info.items:[{text:'',mode:'route'}];
+        const items=info.items.length?legShown(info):[{text:'',mode:'route'}];
         items.forEach((it,k)=>{
           let txt=(it.text||modeName(it.mode)).replace(new RegExp(RANGE.source),(m0,a,b2)=>`${normTime(a)}–${normTime(b2)}`);
           if(k===items.length-1&&extra.length)txt=[txt,...extra].filter(Boolean).join(' · ');
@@ -10259,7 +10269,7 @@ const LV_I={
 const lvCur=()=>(T&&T.cur)||defCur();
 const lvMoney=(v,c)=>money({[c]:v})||(c+' 0');
 function liveLeg(d,k,q){const pv=q[k-1];if(!pv)return '';const info=legInfo(d,pv.i);if(!info||!info.items.length)return '';
-  const it=info.items[0],txt=info.items.map(x=>x.text).filter(Boolean).join(' · ');
+  const L=legShown(info),it=L[0],txt=L.map(x=>x.text).filter(Boolean).join(' · ');
   return `<div class="lv-leg">${MODE_ICON[it.mode]||MODE_ICON.route}<span>${esc(txt||modeName(it.mode))}</span></div>`;}
 function liveNavHref(x){const p=x&&T.places[x.s.place];return p&&p.lat!=null?navTo(p):'';}
 const lvMin=m=>m>=60?tr(`${Math.floor(m/60)} 小时 ${m%60} 分`,`${Math.floor(m/60)} h ${m%60} min`):tr(`${m} 分`,`${m} min`);
