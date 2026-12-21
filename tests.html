@@ -816,6 +816,10 @@ async function run(W){
         const n=m.querySelector('[data-dc=notes]');n.value='带护照';n.dispatchEvent(new Event('change',{bubbles:true}));eq(I.T.days[0].notes,'带护照','改备注');}
     {const m2=doc.querySelector('.menu.dc-menu');if(m2){m2.querySelector('.dc-cal').click();const g=m2.querySelector('.cal[data-cal=day]');ok(!g.hidden&&g.querySelector('[data-cal-d]'),'当天卡片里能打开日历');
       const b=g.querySelector('[data-cal-d$="15"]');b.click();ok(/\.15$/.test(I.T.days[0].date)&&!!I.T.days[0].weekday&&g.hidden,'在日历上选了日期，星期自动填，日历收起');}}W.closeMenu();}
+    {W.tripMenu({stopPropagation(){},currentTarget:doc.querySelector('#tripMenu')});const m=doc.querySelector('.menu .tm-cal');ok(!!m,'行程菜单里有选出发日期的日历');
+      if(m){m.click();const b=doc.querySelector('.cal[data-cal=trip] [data-cal-d$="20"]');b.click();const k=+b.dataset.calD,d0=new Date(Math.floor(k/1e4),Math.floor(k/100)%100,k%100),n=I.T.days.length;
+        eq([I.T.year,I.T.days[0].date,W.dayDate(I.T.days[n-1],I.T).getTime()],[d0.getFullYear(),`${d0.getMonth()+1}.20`,new Date(d0.getFullYear(),d0.getMonth(),20+n-1).getTime()],'选出发日期后每一天按顺序改日期');}
+      W.closeMenu();}
     W.dayMenu(doc.querySelector('#panel [data-day-menu="0"]'),0);{const m=doc.querySelector('.menu');ok(m&&m.querySelector('[data-m=opt]').disabled,'不到 4 站不能优化顺序');ok(m&&m.querySelector('[data-m=up]').disabled,'第一天不能和前一天对调');
       m.querySelector('[data-m=down]').click();eq(I.T.days[1].title,'新标题','和后一天对调');W.undo();eq(I.T.days[0].title,'新标题','能撤销');}
     W.shiftDay(I.T.days[0],15);eq(I.T.days[0].stops[0].time,'09:15','整天推后');

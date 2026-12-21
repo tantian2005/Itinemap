@@ -2278,7 +2278,11 @@ input.t24.tpk-on{background:var(--field);outline:1px solid var(--accent)}
 .dc-menu{width:min(340px,calc(100vw - 16px))}
 .dc-date{display:flex;gap:6px}.dc-date input{flex:1;min-width:0}.dc-date input+input{flex:.7}
 .dc-date .dc-cal{all:unset;box-sizing:border-box;flex:none;width:40px;display:grid;place-items:center;border-radius:var(--r-m);cursor:pointer;color:var(--accent);background:color-mix(in srgb,var(--ink) 5%,transparent)}
-.dc-cal .ico{width:18px;height:18px}
+.dc-cal .ico,.menu .tm-cal .ico{width:18px;height:18px}
+.menu .tm-cal{all:unset;box-sizing:border-box;flex:none;width:32px;height:32px;display:grid;place-items:center;border-radius:var(--r-m);cursor:pointer;color:var(--accent)}
+.menu .tm-cal[aria-expanded="true"]{background:color-mix(in srgb,var(--accent) 14%,transparent)}
+.menu .tm-cal:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.tm-head .cal{margin-top:8px;border:0;padding:0;background:none}
 .dc-date .dc-cal[aria-expanded="true"]{background:color-mix(in srgb,var(--accent) 14%,transparent)}
 .dc-date .dc-cal:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .dc-card .cal{margin-top:6px;border:0;padding:4px 0 0;background:none}
@@ -3959,10 +3963,10 @@ const dSpan=(a,b)=>Math.round((new Date(b.getFullYear(),b.getMonth(),b.getDate()
 function calTitle(y,m){return lang==='en'?new Date(y,m,1).toLocaleDateString('en-GB',{month:'long',year:'numeric'}):`${y}年${m+1}月`;}
 function calHTML(c){
   const y=c.view.getFullYear(),m=c.view.getMonth(),lead=(new Date(y,m,1).getDay()+6)%7,n=new Date(y,m+1,0).getDate(),now=new Date(),tk=dk(now);
-  const s=c.s,e=c.e||(c.range&&c.s&&c.n>1?dAdd(c.s,c.n-1):null),sk=dk(s),ek=dk(e)||sk,mk=c.min?dk(c.min):0;
+  const s=c.s,e=c.e||((c.range||c.span)&&c.s&&c.n>1?dAdd(c.s,c.n-1):null),sk=dk(s),ek=dk(e)||sk,mk=c.min?dk(c.min):0;
   const wd=[1,2,3,4,5,6,0].map(i=>`<span>${lang==='en'?WD_EN[i].slice(0,2):WD_ZH[i]}</span>`).join('');
   let g='';for(let i=0;i<lead;i++)g+='<i></i>';
-  for(let d=1;d<=n;d++){const x=new Date(y,m,d),k=dk(x),cls=[k===tk?'tdy':'',sk&&k===sk?'s':'',sk&&k===ek?'e':'',sk&&k>sk&&k<ek?'in':'',!c.e&&c.range&&sk&&k>sk&&k<=ek?'pv':''].filter(Boolean).join(' ');
+  for(let d=1;d<=n;d++){const x=new Date(y,m,d),k=dk(x),cls=[k===tk?'tdy':'',sk&&k===sk?'s':'',sk&&k===ek?'e':'',sk&&k>sk&&k<ek?'in':'',!c.e&&(c.range||c.span)&&sk&&k>sk&&k<=ek?'pv':''].filter(Boolean).join(' ');
     g+=`<button type="button" data-cal-d="${k}" class="${cls}" ${mk&&k<mk?'disabled':''} aria-pressed="${!!sk&&k>=sk&&k<=ek}" aria-label="${esc(x.toLocaleDateString(lang==='en'?'en-GB':'zh-CN',{month:'long',day:'numeric',weekday:'long'}))}">${d}</button>`;}
   return `<div class="cal-h"><button type="button" class="cal-nav" data-cal-m="-1" aria-label="${tr('上个月','Previous month')}"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><b aria-live="polite">${esc(calTitle(y,m))}</b><button type="button" class="cal-nav" data-cal-m="1" aria-label="${tr('下个月','Next month')}"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div><div class="cal-w" aria-hidden="true">${wd}</div><div class="cal-g">${g}</div>`;
 }
@@ -7564,7 +7568,7 @@ function tripMenu(e){
   /* the head is the trip itself: title and dates edit right here, the year is a pill beside them */
   const head=readOnly?`<div class="tm-head"><b>${esc(T.title||tr('未命名行程','Untitled trip'))}</b><span>${esc([y?yearLabel(y,T):'',T.dateRange||autoRange(T.days),nd].filter(Boolean).join(' · '))}</span></div>`
     :`<div class="tm-head tm-ed"><input class="tm-title" data-tm="title" value="${esc(T.title)}" placeholder="${tr('行程标题','Trip title')}" aria-label="${tr('行程标题','Trip title')}" autocomplete="off" enterkeyhint="done">
-      <div class="tm-row"><button type="button" class="tm-yr${y?'':' add'}" data-m="yr" aria-label="${y?tr(`年份 ${yearLabel(y,T)}`,`Year ${yearLabel(y,T)}`):tr('填写年份','Set the year')}">${y?yearLabel(y,T):tr('＋年份','+ Year')}</button><input class="tm-range" data-tm="dateRange" value="${esc(T.dateRange)}" placeholder="${esc(autoRange(T.days)||tr('日期，如 11.19–11.22','Dates, e.g. 11.19–11.22'))}" aria-label="${tr('日期范围','Dates')}" autocomplete="off" enterkeyhint="done"><span>${esc(nd)}</span></div></div>`;
+      <div class="tm-row"><button type="button" class="tm-yr${y?'':' add'}" data-m="yr" aria-label="${y?tr(`年份 ${yearLabel(y,T)}`,`Year ${yearLabel(y,T)}`):tr('填写年份','Set the year')}">${y?yearLabel(y,T):tr('＋年份','+ Year')}</button><input class="tm-range" data-tm="dateRange" value="${esc(T.dateRange)}" placeholder="${esc(autoRange(T.days)||tr('日期，如 11.19–11.22','Dates, e.g. 11.19–11.22'))}" aria-label="${tr('日期范围','Dates')}" autocomplete="off" enterkeyhint="done"><span>${esc(nd)}</span><button type="button" class="tm-cal" aria-expanded="false" aria-label="${tr('在日历上选出发日期','Pick the start date')}" title="${tr('在日历上选出发日期','Pick the start date')}">${CAL_ICO}</button></div><div class="cal" data-cal="trip" hidden></div></div>`;
   openMenu(e.currentTarget,head+'<hr>'+
     (demo?`<button type="button" role="menuitem" data-m="keep">${tr('保存为我的行程','Save as my trip')}</button>`:'')+
     `<button type="button" role="menuitem" data-m="cur">${tr('币种','Currency')}${val(T.cur||defCur())}</button>`+
@@ -7580,6 +7584,14 @@ function tripMenu(e){
   M.addEventListener('change',ev=>{const k=ev.target.dataset.tm;if(!k)return;const v=ev.target.value.trim();
     if(k==='title'&&!v){ev.target.value=T.title;return;}if((T[k]||'')===v){ev.target.removeAttribute('aria-invalid');return;}if(k==='dateRange'&&dateRefuse(ev.target,T))return;
     commit(()=>{T[k]=v;},k==='title'?tr('已改标题','Title changed'):tr('已改日期','Dates changed'));});
+  {const cb=M.querySelector('.tm-cal'),box=M.querySelector('.cal[data-cal=trip]');
+    cb.addEventListener('click',ev=>{ev.stopPropagation();const open=box.hidden;box.hidden=!open;cb.setAttribute('aria-expanded',open);
+      if(open){const x=dayDate(T.days[0],T)||new Date();
+        CALS.trip={c:{view:new Date(x.getFullYear(),x.getMonth(),1),s:dayDate(T.days[0],T),span:true,n:T.days.length},done(c){const a=c.s;
+          commit(()=>{T.year=a.getFullYear();T.dateRange='';T.days.forEach((d,i)=>{const x=dAdd(a,i),w=x.getDay();d.date=`${x.getMonth()+1}.${x.getDate()}`;d.weekday=tr('周'+WD_ZH[w],WD_EN[w].slice(0,3));});},tr(`改成 ${rangeLabel(a,dAdd(a,T.days.length-1))}`,`Now ${rangeLabel(a,dAdd(a,T.days.length-1))}`));
+          closeMenu();}};
+        box.innerHTML=calHTML(CALS.trip.c);}
+      refit(M);});}
   M.addEventListener('keydown',ev=>{if(ev.target.dataset.tm==null)return;ev.stopPropagation();if(ev.key==='Enter'&&!ev.isComposing){ev.preventDefault();ev.target.blur();}});
 }
 /* every stop with a time becomes an event in local time (it follows the traveller), every dated day an all-day event */
