@@ -1334,6 +1334,7 @@ body.pb-solo #mapwrap .ctl{visibility:hidden;opacity:0;pointer-events:none}
 .menu .tm-ed input{all:unset;box-sizing:border-box;width:100%;border-radius:var(--r-m);padding:5px 6px;cursor:text;transition:background-color var(--dur-1)}
 .menu .tm-ed input:hover{background:color-mix(in srgb,var(--ink) 5%,transparent)}
 .menu .tm-ed input:focus{background:color-mix(in srgb,var(--ink) 6%,transparent);box-shadow:inset 0 0 0 1.5px var(--accent)}
+.menu .tm-ed input[aria-invalid],.menu .dc-date input[aria-invalid]{color:var(--danger);box-shadow:none;outline:1.5px solid var(--danger);outline-offset:-1.5px}
 .menu .tm-ed input::placeholder{color:var(--muted);opacity:.7}
 .menu .tm-ed .tm-title{font-size:var(--fs-m);font-weight:700;color:var(--ink)}
 .menu .tm-row{display:flex;align-items:center;gap:4px}
@@ -4336,11 +4337,40 @@ function stopRow(d,di,s,i){
 }
 /* ---------- dates: a day's real date and weekday, closed days of a place ---------- */
 const WD_ZH='日一二三四五六',WD_EN=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const monthDays=(y,m)=>m>=1&&m<=12?new Date(y||2024,m,0).getDate():0;
+/* what is wrong with a typed date or range: '' when fine, else the part that cannot be (12.41, 2.30, an end before its start).
+   Words stay free (待定, 五一假期); only what is written as numbers must be a real date */
+function dateBad(v,t){
+  const MN='(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\\.?',mn=x=>'janfebmaraprmayjunjulaugsepoctnovdec'.indexOf(x.toLowerCase())/3+1,Y0=tripYear(t);
+  let s=String(v||'').replace(/(\d)(?:st|nd|rd|th)\b/gi,'$1')
+    .replace(new RegExp('(\\d{1,2})\\s*[-–—~]\\s*(\\d{1,2})\\s+'+MN,'gi'),(_,a,b,m)=>`${mn(m)}.${a}–${b}`)
+    .replace(new RegExp('(?<!\\d)(\\d{1,2})\\s+'+MN,'gi'),(_,a,m)=>`${mn(m)}.${a}`)
+    .replace(new RegExp('\\b'+MN+'\\s*(\\d{1,2})(?!\\d)','gi'),(_,m,a)=>`${mn(m)}.${a}`);
+  const at=[];let bad='';
+  const add=(raw,y,m,d)=>{const F=at[0],yy=y||(F&&F.y?F.y+(m<F.m?1:0):Y0);if(d<1||d>monthDays(yy,m))bad=bad||raw.trim();at.push({y:yy,own:!!y,m,d});return ' ';};
+  /* one pass, left to right: year-month-day, year-month, month-day, each with an optional short end in the same month (12.21–25) */
+  s=s.replace(/(?<!\d)(?:(\d{4})\s*[-./年]\s*)?(\d{1,2})\s*[-./月]\s*(\d{1,2})(?!\d)\s*日?(?:\s*[-–—~至到]\s*(\d{1,2})(?!\d|\s*[-./月]\s*\d)\s*日?)?/g,(raw,y,m,d,e)=>{
+    add(e?raw.replace(/\s*[-–—~至到]\s*\d{1,2}\s*日?\s*$/,''):raw,+y||0,+m,+d);if(e)add(raw,+y||0,+m,+e);return ' ';});
+  if(bad)return bad;
+  s=s.replace(/(?<!\d)(?:19|20|21)\d{2}(?!\d)\s*(?:[-./年]\s*(?:0?[1-9]|1[0-2])(?!\d)\s*月?|年)?/g,' ').replace(/(?<!\d)(?:0?[1-9]|1[0-2])\s*月/g,' ')
+    .replace(/(?:第\s*|\bday\s*)\d+|\d+\s*(?:天|日|晚|夜|周|days?\b|nights?\b|weeks?\b)/gi,' ');
+  if(/\d/.test(s))return String(v).trim();
+  /* a range runs forwards; without years it may cross New Year, but not take most of a year */
+  const a=at[0],b=at[at.length-1];
+  if(at.length>1){const ya=a.y||2024,yb=b.own?b.y:b.y||(b.m<a.m?2025:2024),n=(Date.UTC(yb,b.m-1,b.d)-Date.UTC(ya,a.m-1,a.d))/864e5;if(n<0||(!b.own&&n>183))return String(v).trim();}
+  return '';
+}
+/* a date field that cannot be right: it stays red with what was typed, and the trip keeps its old date */
+function dateRefuse(el,t){
+  const x=dateBad(el.value,t);if(!x){el.removeAttribute('aria-invalid');return false;}
+  el.setAttribute('aria-invalid','true');toast(tr(`日期不对：${x}`,`Not a valid date: ${x}`),null,null,'err');return true;
+}
+document.addEventListener('input',e=>{const el=e.target;if(el.getAttribute&&el.getAttribute('aria-invalid')&&!dateBad(el.value,T))el.removeAttribute('aria-invalid');});
 /* 2026-04-10 as it is; 4.10, 4/10 or 4月10日 in the year that keeps it no more than two months in the past */
 function dayDate(d,t){
   const s=String(d&&d.date||'');let m=s.match(/(\d{4})\s*[-./年]\s*(\d{1,2})\s*[-./月]\s*(\d{1,2})/);
-  if(m){const x=new Date(+m[1],+m[2]-1,+m[3]);return isNaN(x)?null:x;}
-  m=s.match(/(\d{1,2})\s*[./月-]\s*(\d{1,2})/);if(!m||+m[1]>12||+m[2]>31)return null;
+  if(m)return +m[3]>=1&&+m[3]<=monthDays(+m[1],+m[2])?new Date(+m[1],+m[2]-1,+m[3]):null;
+  m=s.match(/(\d{1,2})\s*[./月-]\s*(\d{1,2})/);if(!m||+m[2]<1||+m[2]>monthDays(0,+m[1]))return null;
   /* the trip's own year: 12.31 then 1.1 rolls over into the next year */
   t=t&&t.days?t:T;const Y=t&&t.days&&t.days.includes(d)?tripYear(t):null;
   if(Y){const m0=firstMonth(t);return new Date(Y+(m0&&+m[1]<m0?1:0),+m[1]-1,+m[2]);}
@@ -4866,7 +4896,7 @@ function dayCard(a,di,focus='title'){
   const ta=M.querySelector('textarea'),grow=()=>{ta.style.height='auto';ta.style.height=ta.scrollHeight+2+'px';};grow();M.addEventListener('input',ev=>{if(ev.target===ta)grow();});
   refit(M);
   const f=M.querySelector(`[data-dc=${focus}]`);if(f&&!COARSE)f.focus();
-  M.addEventListener('change',ev=>{const el=ev.target,k=el.dataset.dc;if(!k)return;const v=el.value.trim();if((D[k]||'')===v)return;let n=0;
+  M.addEventListener('change',ev=>{const el=ev.target,k=el.dataset.dc;if(!k)return;const v=el.value.trim();if((D[k]||'')===v){el.removeAttribute('aria-invalid');return;}if(k==='date'&&dateRefuse(el,T))return;let n=0;
     commit(()=>{D[k]=v;if(k==='date'||k==='weekday')n=fillDates(T.days,di);},null);
     if(n)toast(tr(`已按顺序填好后面 ${n} 天的日期`,`Filled in the dates of the next ${n} day${n>1?'s':''}`),undo);
     const w=M.querySelector('[data-dc=weekday]');if(w&&k==='date')w.value=D.weekday||'';});
@@ -7232,6 +7262,9 @@ const MENU_ICO={
   year:'<rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>',
   copy:'<rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M15 9V6.5A2.5 2.5 0 0 0 12.5 4h-6A2.5 2.5 0 0 0 4 6.5v6A2.5 2.5 0 0 0 6.5 15H9"/>',
   dup:'<rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M15 9V6.5A2.5 2.5 0 0 0 12.5 4h-6A2.5 2.5 0 0 0 4 6.5v6A2.5 2.5 0 0 0 6.5 15H9"/>',
+  ai:'<path d="M10.5 4.5l1.7 4.8 4.8 1.7-4.8 1.7-1.7 4.8-1.7-4.8L4 11l4.8-1.7z"/><path d="M18 15.5v5M15.5 18h5"/>',
+  today:'<rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4M10.5 12.5l3.5 2.3-3.5 2.3z"/>',
+  offline:'<path d="M20 11V4l-5 2-6-2-5 2v14l5-2 3 1"/><path d="M9 4v14M15 6v5.5M17.5 13.5v7M14.5 17.5l3 3 3-3"/>',
   blank:'<path d="M12 5v14M5 12h14"/>',import:'<path d="M12 15V4M7 9l5-5 5 5M5 20h14"/>',
   leave:'<path d="M15 5l-7 7 7 7"/>',del:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
   no:'<path d="M7 7l10 10M17 7L7 17"/>',
@@ -7444,7 +7477,7 @@ function tripMenu(e){
     m=>{if(m==='today'){liveStartToday();return;}if(m==='hist'){setTimeout(()=>histOpen(true),0);return;}if(m==='offline'){vecDownload();return;}if(m==='pick'){setPick(true);return;}if(m==='move'){setMove(true);return;}if(m==='link'){setLink(true);return;}if(m==='box'){setBox(true);return;}if(m==='ring'){setRing(true);return;}if(m==='meas'){setMeas(true);return;}if(m==='stay'){setStay(true);return;}if(m==='play'){setPlay(true);return;}if(m==='share'){const a=$('#tripMenu');setTimeout(()=>shareMenu(a),0);return;}if(m==='cur'){const a=$('#tripMenu');setTimeout(()=>tripCurMenu(a),0);return;}if(m==='year'||m==='yr'){const a=$('#tripMenu');setTimeout(()=>setYear(a),0);return;}if(m==='blank')newBlank();else if(m==='import')goImport();else if(m==='keep'){openTrip(keepDemo());toast(tr('已保存到我的行程','Saved to My trips'),null,null,'ok');}else if(m==='rename'){editTrip=true;renderHead();$('#tTitle').focus();$('#tTitle').select();}else if(m==='ai'){aiEditCopy();return;}if(m==='copy'){openTrip(copyTrip());toast(tr('已复制，现在编辑的是副本','Copied; you are now editing the copy'),null,null,'ok');}},true,'tmenu');
   const M=menuEl;if(!M||readOnly)return;
   M.addEventListener('change',ev=>{const k=ev.target.dataset.tm;if(!k)return;const v=ev.target.value.trim();
-    if(k==='title'&&!v){ev.target.value=T.title;return;}if((T[k]||'')===v)return;
+    if(k==='title'&&!v){ev.target.value=T.title;return;}if((T[k]||'')===v){ev.target.removeAttribute('aria-invalid');return;}if(k==='dateRange'&&dateRefuse(ev.target,T))return;
     commit(()=>{T[k]=v;},k==='title'?tr('已改标题','Title changed'):tr('已改日期','Dates changed'));});
   M.addEventListener('keydown',ev=>{if(ev.target.dataset.tm==null)return;ev.stopPropagation();if(ev.key==='Enter'&&!ev.isComposing){ev.preventDefault();ev.target.blur();}});
 }
@@ -10467,7 +10500,7 @@ function liveStartToday(){const n=new Date(),c=liveClock(n).day,d0=T.days[0];if(
 
 /* ================= start ================= */
 /* for tests.html: the state that lives in let/const */
-window.__itinera={ABK_OK,get abkDir(){return abkDir;},set abkDir(v){abkDir=v;},get abkPerm(){return abkPerm;},set abkPerm(v){abkPerm=v;},get walkFail(){return walkFail;},set walkFail(v){walkFail=v;},updSame,updSim,updDay,get isoOn(){return isoOn;},set isoOn(v){isoOn=v;},isoNow,ringIn,ringMinOf,inPoly,get isoMem(){return isoMem;},set isoMem(v){isoMem=v;},updDiff,updApply,updTarget,aiEditText,get updEl(){return updEl;},storeIdle:()=>idbQ,get storeReady(){return storeReady;},get storeMode(){return storeMode;},get LS_MAX(){return LS_MAX;},set LS_MAX(v){LS_MAX=v;},TKEY,mins,tzOff,sunUTC,daySun,sunHTML,setShow,hidden,TZN,tznSet,get pv(){return pv;},LAB_PT,ptPick,ptxOf,ptxPf,ptxPick,ptxOne,ptxSame,ptxRun,walkPut,walkK,ptDec,ptWhen,ptPf,ptHints,isPt,legRoute,vecOK,vecKey,IDB,WALK_IDB,walkLoad,walkSave,isMeal,cnTileOn,shareName,realStops,catOf,get undoStack(){return undoStack;},get redoStack(){return redoStack;},get issOpen(){return issOpen;},get saveIssue(){return saveIssue;},get map(){initMap();return map;},get T(){return T;},set T(v){T=v;},get store(){return store;},set store(v){store=v;},get issues(){return issues;},get flags(){return flags;},get SAMPLES(){return SAMPLES;},MODE_KEYS,MODE_ICON,MODE_EMOJI,modeName,KINDS,get activeDay(){return activeDay;},isBackup:x=>isBackup(x),untouchedBlank:t=>untouchedBlank(t),defaultAddDay:(...a)=>defaultAddDay(...a),timeProblems:d=>timeProblems(d),shiftDay:(d,m)=>shiftDay(d,m),swapDays:(...a)=>swapDays(...a),insertDayAfter:(...a)=>insertDayAfter(...a),sortByTime:a=>sortByTime(a),removeDay:(...a)=>removeDay(...a),nextDay:d=>nextDay(d),fillDates:(a,b)=>fillDates(a,b),autoRange:d=>autoRange(d),tripPlaceName:t=>tripPlaceName(t),grip:(...a)=>grip(...a),optimizeOrder:(a,b)=>optimizeOrder(a,b),routeKm:(a,b)=>routeKm(a,b),packTrip:t=>packTrip(t),unpackTrip:c=>unpackTrip(c),ownMatches:q=>ownMatches(q),exportObj:t=>exportObj(t)};
+window.__itinera={dateBad,ABK_OK,get abkDir(){return abkDir;},set abkDir(v){abkDir=v;},get abkPerm(){return abkPerm;},set abkPerm(v){abkPerm=v;},get walkFail(){return walkFail;},set walkFail(v){walkFail=v;},updSame,updSim,updDay,get isoOn(){return isoOn;},set isoOn(v){isoOn=v;},isoNow,ringIn,ringMinOf,inPoly,get isoMem(){return isoMem;},set isoMem(v){isoMem=v;},updDiff,updApply,updTarget,aiEditText,get updEl(){return updEl;},storeIdle:()=>idbQ,get storeReady(){return storeReady;},get storeMode(){return storeMode;},get LS_MAX(){return LS_MAX;},set LS_MAX(v){LS_MAX=v;},TKEY,mins,tzOff,sunUTC,daySun,sunHTML,setShow,hidden,TZN,tznSet,get pv(){return pv;},LAB_PT,ptPick,ptxOf,ptxPf,ptxPick,ptxOne,ptxSame,ptxRun,walkPut,walkK,ptDec,ptWhen,ptPf,ptHints,isPt,legRoute,vecOK,vecKey,IDB,WALK_IDB,walkLoad,walkSave,isMeal,cnTileOn,shareName,realStops,catOf,get undoStack(){return undoStack;},get redoStack(){return redoStack;},get issOpen(){return issOpen;},get saveIssue(){return saveIssue;},get map(){initMap();return map;},get T(){return T;},set T(v){T=v;},get store(){return store;},set store(v){store=v;},get issues(){return issues;},get flags(){return flags;},get SAMPLES(){return SAMPLES;},MODE_KEYS,MODE_ICON,MODE_EMOJI,modeName,KINDS,get activeDay(){return activeDay;},isBackup:x=>isBackup(x),untouchedBlank:t=>untouchedBlank(t),defaultAddDay:(...a)=>defaultAddDay(...a),timeProblems:d=>timeProblems(d),shiftDay:(d,m)=>shiftDay(d,m),swapDays:(...a)=>swapDays(...a),insertDayAfter:(...a)=>insertDayAfter(...a),sortByTime:a=>sortByTime(a),removeDay:(...a)=>removeDay(...a),nextDay:d=>nextDay(d),fillDates:(a,b)=>fillDates(a,b),autoRange:d=>autoRange(d),tripPlaceName:t=>tripPlaceName(t),grip:(...a)=>grip(...a),optimizeOrder:(a,b)=>optimizeOrder(a,b),routeKm:(a,b)=>routeKm(a,b),packTrip:t=>packTrip(t),unpackTrip:c=>unpackTrip(c),ownMatches:q=>ownMatches(q),exportObj:t=>exportObj(t)};
 loadStore();keepStorage();walkLoad();abkInit();applyI18n();renderTrips();$('#ver').textContent=VERSION;setHomeTab(store.trips.length?'gallery':'import');applyTheme();openSharedLink();storeReady.then(()=>{liveBoot();setTimeout(tixGC,8000);});
 /* phones: typing in the sheet opens it fully so the keyboard does not cover the field */
 $('#side').addEventListener('focusin',e=>{
