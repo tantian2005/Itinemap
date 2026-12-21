@@ -2313,6 +2313,9 @@ body.live .leaflet-marker-icon{pointer-events:none}
 .lv-go .ico{width:26px;height:26px}
 .lv-prog{height:4px;border-radius:2px;background:color-mix(in srgb,var(--ink) 12%,transparent);overflow:hidden}
 .lv-prog i{display:block;height:100%;background:var(--accent)}
+.lv-acts.tabs{grid-template-columns:44px repeat(var(--n,3),minmax(0,1fr))}
+.lv-tabsbtn.lv-a{padding:0;color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent)}
+.lv-tabsbtn .ico{width:22px;height:22px}
 .lv-acts{display:grid;grid-template-columns:repeat(var(--n,3),minmax(0,1fr));gap:var(--sp-2);margin-top:var(--sp-1);padding-top:var(--sp-3);border-top:1px solid var(--line)}
 .lv-a{appearance:none;min-height:44px;border:0;border-radius:var(--r-pill);background:color-mix(in srgb,var(--ink) 7%,transparent);display:flex;align-items:center;justify-content:center;gap:6px;font:600 var(--fs-s)/1 var(--font-ui);color:var(--ink);cursor:pointer;padding:0 var(--sp-2)}
 .lv-a .ico{width:18px;height:18px}
@@ -10417,9 +10420,11 @@ function liveRender(){
   const wx=$('#lvWx');wx.hidden=!off&&!w;wx.classList.toggle('off',off);wx.innerHTML=off?tr('离线','Offline'):w?`<span aria-hidden="true">${wxInfo(w.code)[0]}</span><b>${w.max}°</b>`:'';
   if(off)wx.title=tr('离线：行程和下载过的地图照常能用','Offline: the trip and downloaded maps still work');else wx.removeAttribute('title');
   const lb=$('#lvLoc');lb.innerHTML=liveDenied?LV_I.locOff:LV_I.loc;lb.classList.toggle('denied',liveDenied);
-  $('#lvTabs').hidden=false;$('.lv-bot').classList.toggle('min',liveMin&&!wide);
+  $('.lv-bot').classList.toggle('min',liveMin&&!wide);
   /* the card, and on wide screens the day under it */
   const card=$('#lvCard');card.innerHTML=liveCardHTML(d,st,now);card.classList.toggle('min',liveMin&&!wide);
+  /* phones: the tabs folded into the card's row of buttons, where the card has one */
+  $('#lvTabs').hidden=!wide&&!liveMin&&!!card.querySelector('[data-lv="tabs"]');
   const td=$('#lvToday');
   if(wide){const sc=td.scrollTop;td.innerHTML=`<div class="lv-tdh"><b>${tr('今天','Today')}</b>${liveSumHTML(d)?`<small>${liveSumHTML(d)}</small>`:''}</div>${liveDayHTML(d)}`;td.scrollTop=sc;td.hidden=false;}
   else{td.hidden=true;td.innerHTML='';}
@@ -10427,11 +10432,14 @@ function liveRender(){
   if(liveSheet&&$('#lvSheet')&&!$('#lvSheet').hidden&&!['spend','reflow'].includes(liveSheet))liveSheetOpen(liveSheet,true);}
 /* the row of buttons under the card: tickets only on a day that has some, the expense unless costs are hidden,
    and today's list where it is not on screen already */
+/* tapping 行程中 in the tab bar folds the bar into a round button at the start of this row (kept); the button unfolds it */
+let liveTabsIn=lsGet('itinmap.lvTabs')==='in';
 function liveActsHTML(d){const b=[];
   if(liveTixAny(d))b.push(`<button type="button" class="lv-a" data-lv="tix">${LV_I.tix}<span>${tr('门票','Tickets')}</span></button>`);
   if(!hidden('cost'))b.push(`<button type="button" class="lv-a" data-lv="spend"><b aria-hidden="true">${esc(curSym(lvCur()))}</b><span>${tr('记一笔','Expense')}</span></button>`);
   if(!lvWide.matches)b.push(`<button type="button" class="lv-a" data-lv="day">${LV_I.list}<span>${tr('今天','Today')}</span></button>`);
-  return b.length?`<div class="lv-acts" style="--n:${b.length}">${b.join('')}</div>`:'';}
+  const tb=liveTabsIn&&!lvWide.matches?`<button type="button" class="lv-a lv-tabsbtn" data-lv="tabs" aria-label="${tr('显示底栏','Show the tabs')}">${LV_I.route}</button>`:'';
+  return b.length?`<div class="lv-acts${tb?' tabs':''}" style="--n:${b.length}">${tb}${b.join('')}</div>`:'';}
 const lvGo=(x,label)=>{const h=liveNavHref(x);return h?`<a class="lv-go" href="${h}" target="_blank" rel="noopener" aria-label="${label||tr('导航','Directions')}">${LV_I.go}</a>`:'';};
 function liveCardHTML(d,st,now){
   const q=st.q||[],x=st.k!=null?q[st.k]:null,nm=x?stopName(x.s):'',wide=lvWide.matches;
@@ -10482,6 +10490,7 @@ function liveMark(i,fn,msg){const d=T.days[liveDi];if(!d||!d.stops[i])return;com
 function liveAct(a,el){
   const d=T.days[liveDi];if(!d)return;const now=liveNowMin(),st=liveState(d,now),x=st.k!=null&&st.q?st.q[st.k]:null,nowHM=liveHM(now);
   if(a==='expand'){liveMin=false;liveRender();return;}
+  if(a==='tabs'){liveTabsIn=false;lsSet('itinmap.lvTabs','out');liveRender();const t=$('#lvTabs [data-tab="live"]');if(t)t.focus({preventScroll:true});return;}
   if(a==='here'&&x){const short=x.l!=null&&x.a!=null&&x.l-now<(x.l-x.a)/2;
     liveMark(x.i,s=>{s.done=liveGeo&&Date.now()-liveGeo.at<15*60e3&&liveNear(T.places[s.place])?(()=>{const t=new Date(liveGeo.at);return `${lvP2(t.getHours())}:${lvP2(t.getMinutes())}`;})():nowHM;delete s.skip;},tr(`到了「${stopName(x.s)}」`,`At "${stopName(x.s)}"`));
     if(short&&x.i!==st.q[st.q.length-1].i)setTimeout(()=>toast(tr('时间不够了','Running short on time'),()=>liveSheetOpen('reflow'),tr('重排','Rearrange')),1500);
@@ -10628,7 +10637,7 @@ function liveStartToday(){const n=new Date(),c=liveClock(n).day,d0=T.days[0];if(
     openMenu(e.currentTarget,L.map(x=>`<button type="button" role="menuitem" data-m="${esc(x.id)}" aria-checked="${x.id===liveId}">${esc(x.t.title)} · ${esc(tr(`第 ${x.di+1} 天`,`Day ${x.di+1}`))}</button>`).join(''),m=>{lsSet('itinmap.liveTrip',m);openLive(m);});};
   $('#lvLoc').onclick=()=>{if(liveDenied){liveSheetOpen('noloc');return;}liveFix(true);};
   $('#lvTabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;const t=b.dataset.tab;
-    if(t==='live'){if(liveMin){liveMin=false;liveRender();}return;}
+    if(t==='live'){if(liveMin)liveMin=false;else if(!lvWide.matches){liveTabsIn=true;lsSet('itinmap.lvTabs','in');}liveRender();return;}
     leaveLive();liveView(t);leaveTrip();setHomeTab(t);});}
 /* the home button of a plan opened from here comes back here */
 {const hb=$('#homeBtn'),old=hb.onclick;hb.onclick=e=>{if(liveBack&&liveTrips().some(x=>x.id===curId)){liveBack=false;openLive(curId);return;}liveBack=false;old(e);};}
