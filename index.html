@@ -2214,18 +2214,21 @@ li.stop.loc>.st-row,.bkw.loc{animation:locBg 1.6s var(--ease-out);border-radius:
 @media (max-width:820px){.onb{margin:10px 14px 2px}.onb-in,.onb-row input{font-size:var(--fs-m)}}
 @media (pointer:coarse){.onb-x{width:40px;height:40px;margin:-5px -5px -5px 0}.onb-go{height:44px}.onb-row input{height:44px}}
 /* /phase7b */
-.menu.tpk{position:fixed;z-index:3200;min-width:0;width:min(312px,calc(100vw - 16px));padding:12px;display:flex;flex-direction:column;gap:10px}
-.tpk-v{font:600 var(--fs-xl)/1 var(--font-sign);font-variant-numeric:tabular-nums;text-align:center;color:var(--ink);letter-spacing:.02em}
-.tpk-v i{font-style:normal;opacity:.45;margin:0 2px}
-.tpk-v.nil{color:var(--muted);opacity:.6}
-.tpk-g{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
-.tpk .tpk-g button{text-align:center;font:600 var(--fs-m)/1 var(--font-sign);font-variant-numeric:tabular-nums;color:var(--ink);background:color-mix(in srgb,var(--ink) 5%,transparent);border:0;border-radius:var(--r-s);height:38px;cursor:pointer}
+.menu.tpk{position:fixed;z-index:3200;min-width:0;width:min(264px,calc(100vw - 16px));padding:8px;display:flex;flex-direction:column;gap:4px}
+.tpk-f{display:grid;grid-template-columns:1fr auto 1fr;align-items:center}
+.tpk .tpk-f button{box-sizing:border-box;width:auto;min-width:40px;height:40px;padding:0 8px;display:flex;align-items:center;justify-content:center;border-radius:var(--r-s);font:inherit;font-size:var(--fs-s);color:var(--muted);cursor:pointer}
+.tpk .tpk-f [data-x="clear"]{justify-self:start}
+.tpk .tpk-f [data-x="ok"]{justify-self:end;color:var(--accent)}
+.tpk .tpk-f .ico{width:18px;height:18px;stroke-width:2.2}
+.tpk-v{display:flex;align-items:center;gap:2px;font:600 var(--fs-l)/1 var(--font-sign);font-variant-numeric:tabular-nums;color:var(--muted)}
+.tpk .tpk-v button{font:inherit;color:var(--ink)}
+.tpk .tpk-v button[aria-pressed="true"]{color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent)}
+.tpk .tpk-v button:disabled{color:var(--muted);opacity:.6;cursor:default}
+/* hours (6 × 4) and minutes (4 × 3) take turns in one box of the same height, so nothing moves between the two taps */
+.tpk-g{display:grid;grid-template-columns:repeat(6,1fr);grid-auto-rows:1fr;gap:4px;height:156px}
+.tpk-m{grid-template-columns:repeat(4,1fr)}
+.tpk .tpk-g button{box-sizing:border-box;width:auto;padding:0;display:flex;align-items:center;justify-content:center;font:600 var(--fs-m)/1 var(--font-sign);font-variant-numeric:tabular-nums;color:var(--ink);background:color-mix(in srgb,var(--ink) 5%,transparent);border-radius:var(--r-s);cursor:pointer}
 .tpk .tpk-g button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
-.tpk .tpk-g button:disabled{opacity:.35;cursor:default}
-.tpk-m{padding-top:8px;border-top:1px solid var(--lg-hair,var(--line))}
-.tpk-f{display:flex;justify-content:space-between;gap:8px}
-.tpk .tpk-f button{text-align:center;font:inherit;font-size:var(--fs-s);border:0;border-radius:var(--r-m);padding:8px 14px;background:color-mix(in srgb,var(--ink) 6%,transparent);color:var(--ink);cursor:pointer;white-space:nowrap;flex:none}
-.tpk .tpk-f .tq-done{flex:1}
 input.t24.tpk-on{background:var(--field);outline:1px solid var(--accent)}
 .lc-menu{width:min(360px,calc(100vw - 16px))}
 .lc-modes{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
@@ -7386,17 +7389,19 @@ function tpkOpen(el){
   const v=parseTimeInput(el.value),m0=mins(v);let h=m0==null?null:Math.floor(m0/60),mi=m0==null?null:m0%60;
   const P=document.createElement('div');P.className='menu tpk';P.setAttribute('role','dialog');P.setAttribute('aria-label',el.getAttribute('aria-label')||tr('时间','Time'));P._el=el;P._v=v||'';
   const two=n=>String(n).padStart(2,'0'),val=()=>h==null?'':`${two(h)}:${two(mi??0)}`;
-  const draw=()=>{P.innerHTML=`<div class="tpk-v${h==null?' nil':''}">${h==null?'--':two(h)}<i>:</i>${h==null||mi==null?'--':two(mi)}</div>`
-    +`<div class="tpk-g tpk-h" role="group" aria-label="${tr('时','Hour')}">${Array.from({length:24},(_,k)=>`<button type="button" data-h="${k}" aria-pressed="${k===h}">${two(k)}</button>`).join('')}</div>`
-    +`<div class="tpk-g tpk-m" role="group" aria-label="${tr('分','Minute')}">${Array.from({length:12},(_,k)=>k*5).map(k=>`<button type="button" data-mi="${k}" aria-pressed="${k===mi}" ${h==null?'disabled':''}>:${two(k)}</button>`).join('')}</div>`
-    +`<div class="tpk-f"><button type="button" data-x="clear">${tr('清除','Clear')}</button><button type="button" data-x="ok" class="tq-done">${tr('完成','Done')}</button></div>`;};
+  let part='h';
+  const seg=(k,l,n)=>`<button type="button" data-part="${k}" aria-label="${l}" aria-pressed="${part===k}" ${k==='m'&&h==null?'disabled':''}>${h==null||n==null?'--':two(n)}</button>`;
+  const draw=()=>{P.innerHTML=`<div class="tpk-f"><button type="button" data-x="clear">${tr('清除','Clear')}</button><div class="tpk-v">${seg('h',tr('时','Hour'),h)}<span>:</span>${seg('m',tr('分','Minute'),mi)}</div><button type="button" data-x="ok" aria-label="${tr('完成','Done')}">${EXIT_OK}</button></div>`
+    +(part==='h'?`<div class="tpk-g" role="group" aria-label="${tr('时','Hour')}">${Array.from({length:24},(_,k)=>`<button type="button" data-h="${k}" aria-pressed="${k===h}">${two(k)}</button>`).join('')}</div>`
+      :`<div class="tpk-g tpk-m" role="group" aria-label="${tr('分','Minute')}">${Array.from({length:12},(_,k)=>k*5).map(k=>`<button type="button" data-mi="${k}" aria-pressed="${k===mi}">:${two(k)}</button>`).join('')}</div>`);};
   draw();document.body.append(P);tpkEl=P;el.classList.add('tpk-on');
   const r=el.getBoundingClientRect(),sa=safeInsets(),H=P.offsetHeight,W=P.offsetWidth,lo=sa.t+8,hi=innerHeight-sa.b-8;
   const up=r.bottom+6+H>hi&&r.top-8-H>=lo;
   P.style.top=Math.max(lo,up?r.top-H-6:Math.min(r.bottom+6,hi-H))+'px';P.style.left=Math.max(8,Math.min(innerWidth-W-8,r.left+r.width/2-W/2))+'px';
   P.addEventListener('click',e=>{e.stopPropagation();const b=e.target.closest('button');if(!b)return;
-    if(b.dataset.h!=null){h=+b.dataset.h;if(mi==null)mi=0;P._v=val();draw();return;}
-    if(b.dataset.mi!=null){mi=+b.dataset.mi;P._v=val();tpkClose(true);return;}
+    if(b.dataset.h!=null){h=+b.dataset.h;if(mi==null)mi=0;P._v=val();part='m';draw();return;}
+    if(b.dataset.part){part=b.dataset.part;draw();return;}
+    if(b.dataset.mi!=null){if(e.detail>1)return;/* the second half of a double tap on an hour */mi=+b.dataset.mi;P._v=val();tpkClose(true);return;}
     if(b.dataset.x==='clear'){P._v='';tpkClose(true);return;}
     if(b.dataset.x==='ok')tpkClose(true);});
 }
