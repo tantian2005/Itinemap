@@ -148,7 +148,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .paste{display:block;width:100%;min-height:190px;margin:14px 0 12px;resize:vertical;padding:12px;border-radius:var(--r-m);border:1px solid var(--line);background:var(--field);color:var(--ink);font:var(--fs-s)/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 .paste:focus{outline:none;border-color:var(--accent)}
 .fine{margin:12px 0 0;color:var(--muted);font-size:var(--fs-xs)}
-.errs{border:1px solid color-mix(in srgb,var(--danger) 45%,var(--line));background:color-mix(in srgb,var(--danger) 7%,var(--panel));border-radius:var(--r-m);padding:12px 14px;margin:0 0 12px}
+.errs{scroll-margin-bottom:110px;border:1px solid color-mix(in srgb,var(--danger) 45%,var(--line));background:color-mix(in srgb,var(--danger) 7%,var(--panel));border-radius:var(--r-m);padding:12px 14px;margin:0 0 12px}
 .errs h3{margin:0 0 6px;font-size:var(--fs-s);color:var(--danger)}
 .errs ul{margin:0 0 10px;padding-left:18px;max-height:220px;overflow:auto}
 .errs li{margin:2px 0}
@@ -880,11 +880,19 @@ li.stop.fresh .st-node i{animation:ring .9s ease-out 2}
 .cs-bar i{display:block;flex:none;height:100%;background:var(--c);border-radius:2px;min-width:3px}
 .cs-bar.big{height:10px;margin:0 0 10px}
 .cs-k,.cs-d{list-style:none;margin:0 0 10px;padding:0;display:flex;flex-direction:column;gap:2px;font-size:var(--fs-s);font-variant-numeric:tabular-nums}
-.cs-k li{display:flex;align-items:center;gap:8px;padding:3px 0}
+.cs-k>li{display:flex;flex-direction:column}
+.cs-kb{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:8px;padding:5px 6px;margin:0 -6px;border-radius:var(--r-s);cursor:pointer;transition:background var(--dur-1)}
+.cs-kb:hover,.cs-k>li.on>.cs-kb{background:color-mix(in srgb,var(--c) 10%,transparent)}
+.cs-kb:focus-visible{outline:2px solid var(--accent);outline-offset:0}
+.cs-it{list-style:none;margin:2px 0 6px 16px;padding:0 0 0 10px;border-left:2px solid color-mix(in srgb,var(--c) 40%,transparent);display:flex;flex-direction:column;gap:2px;animation:fadeUp var(--dur-2) var(--ease-out)}
+.cs-it li{display:flex;align-items:baseline;gap:8px;font-size:var(--fs-xs)}
+.cs-it .linkbtn{flex:1;min-width:0;text-align:left;font-size:var(--fs-xs);font-weight:500;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cs-it .linkbtn small{color:var(--muted);margin-right:6px;font-size:var(--fs-xs)}
+.cs-it span{color:var(--muted);white-space:nowrap}
 .cs-dot{width:8px;height:8px;border-radius:50%;background:var(--c);flex:none}
-.cs-k span{flex:1;color:var(--muted)}
-.cs-k em{font-style:normal;font-size:var(--fs-xs);color:var(--muted);min-width:3em;text-align:right}
-.cs-k b,.cs-d b{font-weight:600;text-align:right;min-width:4.5em}
+.cs-kb>span{flex:1;color:var(--muted)}
+.cs-kb em{font-style:normal;font-size:var(--fs-xs);color:var(--muted);min-width:3em;text-align:right}
+.cs-kb b,.cs-d b{font-weight:600;text-align:right;min-width:4.5em}
 .cs-d{border-top:1px solid var(--line);padding-top:8px;gap:8px}
 .cs-d li{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:4px 10px}
 .cs-d .linkbtn{justify-self:start;font-weight:500;color:var(--ink)}
@@ -1989,6 +1997,7 @@ body.ro #panel input,body.ro #panel textarea,body.ro #panel select,body.ro #pane
   .v-cost select{min-height:40px}
   .cs-cur{height:40px}
   .td-ref,.td-go{height:40px}
+  .cs-kb{min-height:40px}
   .td-go{line-height:40px}
   .td-cb{width:40px;margin:0 -6px}
   .td-cb input[type=checkbox]{position:relative}
@@ -9772,7 +9781,7 @@ panel.addEventListener('click',e=>{
   if(b.dataset.book){const [di,i]=b.dataset.book.split(':').map(Number),st=T.days[di]&&T.days[di].stops[i];if(!st)return;openPlace(st.place,true,{di,i});
     const f=panel.querySelector('.visit.cur [data-vf=ref]');if(f&&!mob.matches)f.focus();return;}
   if(b.dataset.tdauto){todoOpen=true;if(b.dataset.tdauto==='offline')vecDownload();else exportAll().then(()=>{if(!$('#app').hidden)renderAll();});return;}
-  if(b.dataset.tdel){const k=+b.dataset.tdel;commit(()=>{T.todo.splice(k,1);if(!T.todo.length)delete T.todo;});}
+  if(b.dataset.tdel){const k=+b.dataset.tdel,x=T.todo&&T.todo[k];if(x)commit(()=>{T.todo.splice(k,1);if(!T.todo.length)delete T.todo;},tr(`已删除「${x.text}」`,`Removed “${x.text}”`));}
 });
 /* rows that change place after a tick glide there instead of jumping (FLIP) */
 function flipRows(fn){const sel='.td li[data-k]',r={};panel.querySelectorAll(sel).forEach(el=>{r[el.dataset.k]=el.getBoundingClientRect().top;});fn();
@@ -9799,7 +9808,14 @@ function costByKind(t,only){const o={},add=(k,c,v)=>{((o[k]=o[k]||{})[c]=(o[k][c
   (Array.isArray(d.passes)?d.passes:[]).forEach(p=>{const v=parseFloat(p.cost);if(v>0)add('transport',passCur(p),v);});
   d.stops.forEach((s,i)=>{const v=parseFloat(s.cost),p=isMeal(s)?{kind:'food'}:t.places[s.place];if(v>0)add(!p?'other':p.kind==='backup'?'sight':KINDS.includes(p.kind)?p.kind:'other',s.cur||stopCur(s),v);
   const w=parseFloat(s.legCost);if(w>0&&!legPass(t,di,i))add('transport',s.legCur||stopCur(s),w);});});return o;}
-let costOpen=false;
+let costOpen=false,costK=null;
+/* what makes up one kind's total: each stop, ride or pass with its amount, in trip order */
+function costItems(t,kind){const out=[];t.days.forEach((d,di)=>{
+  if(kind==='transport')(Array.isArray(d.passes)?d.passes:[]).forEach(p=>{const v=parseFloat(p.cost);if(v>0)out.push({di,name:passName(p),sums:{[passCur(p)]:v}});});
+  d.stops.forEach((s,i)=>{const v=parseFloat(s.cost),p=isMeal(s)?{kind:'food'}:t.places[s.place],k=!p?'other':p.kind==='backup'?'sight':KINDS.includes(p.kind)?p.kind:'other';
+    if(v>0&&k===kind)out.push({di,i,place:isMeal(s)?null:s.place,name:stopName(s),sums:{[s.cur||stopCur(s)]:v}});
+    const w=parseFloat(s.legCost);if(kind==='transport'&&w>0&&!legPass(t,di,i)){const j=nextReal(d,i);out.push({di,i,name:`${stopName(s)} → ${j>=0?stopName(d.stops[j]):''}`,sums:{[s.legCur||stopCur(s)]:w}});}});});
+  return out;}
 /* the cost card: one total, a bar split by kind, and each day as a bar of the same kinds */
 const COST_K=[['hotel','var(--d1)'],['transport','var(--d4)'],['sight','var(--d3)'],['food','var(--d2)'],['other','var(--d7)']];
 const costKName=k=>k==='sight'?tr('门票','Tickets'):k==='other'?tr('其他','Other'):kindName(k);
@@ -9815,7 +9831,9 @@ function costBox(){
   const tot=cv&&moneyTo(all,to),head=tot?`≈ ${tot}`:money(all);
   const bar=(o,max,lab)=>u?`<span class="cs-bar" role="img" aria-label="${esc(lab)}">${ks.map(([k,c])=>{const w=max>0?costVal(o[k]||{},u)/max*100:0;return w>0?`<i style="--c:${c};width:${w.toFixed(2)}%"></i>`:'';}).join('')}</span>`:'';
   const kinds=ks.map(([k,c])=>{const v=costVal(bk[k],u),p=pc(v);
-    return `<li style="--c:${c}"><i class="cs-dot"></i><span>${esc(costKName(k))}</span>${u?`<em>${p>0&&p<1?'<1':Math.round(p)}%</em>`:''}<b>${amt(bk[k])}</b></li>`;}).join('');
+    const open=costK===k,it=open?costItems(T,k):[];
+    return `<li style="--c:${c}" class="${open?'on':''}"><button type="button" class="cs-kb" data-costk="${k}" aria-expanded="${open}"><i class="cs-dot"></i><span>${esc(costKName(k))}</span>${u?`<em>${p>0&&p<1?'<1':Math.round(p)}%</em>`:''}<b>${amt(bk[k])}</b></button>`
+      +(open?`<ul class="cs-it">${it.map(x=>`<li><button type="button" class="linkbtn" ${x.place?`data-costp="${x.di}:${x.i}"`:`data-day="${x.di}"`}><small>${esc(dayName(T.days[x.di],x.di))}</small>${esc(x.name)}</button><span>${amt(x.sums)}</span></li>`).join('')}</ul>`:'')+`</li>`;}).join('');
   const per=T.days.map((d,di)=>({di,c:costSums([d]),k:costByKind(T,di)})).filter(x=>Object.keys(x.c).some(k=>x.c[k]>0));
   const max=Math.max(0,...per.map(x=>costVal(x.c,u)));
   const tx=sums=>{const k=Object.keys(sums);if(!k.length)return '';const m=cv&&needFx(sums,to)?moneyTo(sums,to):null;return `<span class="ct-tx" title="${tr('门票','Tickets')}">${DI.ticket}${esc(m?'≈ '+m:money(sums))}</span>`;};
@@ -9828,7 +9846,10 @@ function costBox(){
     +(u&&ks.length>1?bar(bk,tv,ks.map(([k])=>`${costKName(k)} ${Math.round(pc(costVal(bk[k],u)))}%`).join('，')).replace('cs-bar','cs-bar big'):'')
     +`<ul class="cs-k">${kinds}</ul>${per.length>1||per.length&&per[0].di>0?`<ul class="cs-d">${days}</ul>`:''}${src}</details>`;
 }
-document.getElementById('panel').addEventListener('click',e=>{const b=e.target.closest('[data-curpick]');if(!b||!panel.contains(b))return;costOpen=true;curPicker('to');});
+document.getElementById('panel').addEventListener('click',e=>{const b=e.target.closest('[data-curpick],[data-costk],[data-costp]');if(!b||!panel.contains(b))return;costOpen=true;
+  if(b.dataset.costk){costK=costK===b.dataset.costk?null:b.dataset.costk;renderAll();return;}
+  if(b.dataset.costp){const [di,i]=b.dataset.costp.split(':').map(Number),st=T.days[di]&&T.days[di].stops[i];if(st)openPlace(st.place,true,{di,i});return;}
+  curPicker('to');});
 document.getElementById('panel').addEventListener('toggle',e=>{const c=e.target;if(!c.classList||!c.classList.contains('cost'))return;costOpen=c.open;if(c.open){c.classList.add('cs-anim');setTimeout(()=>c.classList.remove('cs-anim'),600);}},true);
 addEventListener('offline',()=>{if(!$('#app').hidden)toast(tr('已离线：行程照常可看可改，底图、搜索和天气要等联网','Offline: the trip still works; the map tiles, search and weather wait for a connection'),null,null,'off');});
 

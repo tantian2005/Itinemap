@@ -504,6 +504,8 @@ async function run(W){
       eq(Object.keys(all).map(c=>Math.round(sum[c]*100)),Object.keys(all).map(c=>Math.round(all[c]*100)),'费用分类加起来等于合计');
       const one=W.costByKind(I.T,1),d1=W.costSums([I.T.days[1]]);eq(Math.round(Object.values(one).reduce((a,o)=>a+(o.EUR||0),0)*100),Math.round((d1.EUR||0)*100),'一天的分类加起来等于这天的合计');
       ok(/data-curpick/.test(box)&&/%<\/em>/.test(box),'费用卡片有分类百分比和换算币种按钮');}
+    {const bk=W.costByKind(I.T);Object.keys(bk).forEach(k=>{const it=W.costItems(I.T,k),sum={};it.forEach(x=>Object.entries(x.sums).forEach(([c,v])=>sum[c]=(sum[c]||0)+v));
+      eq(Object.keys(bk[k]).map(c=>Math.round((sum[c]||0)*100)),Object.keys(bk[k]).map(c=>Math.round(bk[k][c]*100)),`「${k}」的明细加起来等于这一类的合计`);});}
     W.showHome();I.T=keep;I.store=keepStore;}
 
   group('现在开着吗');
