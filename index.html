@@ -780,6 +780,8 @@ html:not(:has(body.in-app)){scrollbar-gutter:stable}
 .gal>.trip,.gal>.sample{animation:fadeUp .38s var(--ease-out) both;animation-delay:calc(var(--i,0)*45ms)}
 #panel.swap>*{animation:fadeUp .26s var(--ease-out) both}
 #panel.swap>*:nth-child(2){animation-delay:40ms}#panel.swap>*:nth-child(n+3){animation-delay:80ms}
+#panel.swap[data-swap=f]>*{animation-name:viewFwd;animation-duration:var(--dur-3)}
+#panel.swap[data-swap=b]>*{animation-name:viewBack;animation-duration:var(--dur-3)}
 #map.intro .mk{animation:popIn .5s var(--ease-out) both}
 .ms-res:not([hidden]){animation:fadeUp .18s ease-out}
 li.stop.fresh>.st-row{animation:flashBg 1.4s ease-out;border-radius:var(--r-m)}
@@ -823,6 +825,13 @@ li.stop.fresh .st-node i{animation:ring .9s ease-out 2}
 .cards>.todo:not([open])>summary b{overflow:hidden;text-overflow:ellipsis}
 .todo>summary{cursor:pointer;padding:10px 0;font-size:var(--fs-s);list-style:none;display:flex;align-items:center;gap:8px}
 .todo>summary::-webkit-details-marker{display:none}
+:root{interpolate-size:allow-keywords}
+.todo::details-content,.warnbox::details-content{height:0;opacity:0;overflow:clip;transition:height var(--dur-2) var(--ease-out),opacity var(--dur-2) var(--ease-out),content-visibility var(--dur-2) allow-discrete}
+.todo[open]::details-content,.warnbox[open]::details-content{height:auto;opacity:1}
+.cost.cs-anim .cs-bar i{animation:csGrow var(--dur-3) var(--ease-out) both;transform-origin:left}
+.cost.cs-anim .cs-d li:nth-child(n+2) .cs-bar i{animation-delay:40ms}
+@keyframes csGrow{from{transform:scaleX(0)}}
+.cal:not([hidden]){animation:fadeUp var(--dur-2) var(--ease-out)}
 .todo>summary::before{content:"";width:7px;height:7px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(-45deg);transition:transform .15s;flex:none}
 .todo[open]>summary::before{transform:rotate(45deg)}
 .td-h{display:flex;align-items:center;gap:8px;font-size:var(--fs-xs);font-weight:600;color:var(--muted);margin:10px 0 2px}
@@ -4261,8 +4270,8 @@ document.addEventListener('wheel',e=>{if(e.ctrlKey||Math.abs(e.deltaX)>Math.abs(
   const max=b.scrollWidth-b.clientWidth,to=Math.max(0,Math.min(max,b.scrollLeft+e.deltaY*(e.deltaMode===1?16:1)));if(to===b.scrollLeft)return;e.preventDefault();b.scrollLeft=to;},{passive:false});
 $('#chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;const v=b.dataset.v;
   if(v==='add'){commit(()=>{T.days.push(nextDay(T.days[T.days.length-1]));});const k=T.days.length-1;setDay(k);toast(tr(`已添加${dayName(T.days[k],k)}`,`Added ${dayName(T.days[k],k)}`),undo);return;}setDay(v==='all'?null:v==='b'?'b':+v);});
-function swapIn(){panel.classList.remove('swap');void panel.offsetWidth;panel.classList.add('swap');clearTimeout(swapIn.t);swapIn.t=setTimeout(()=>panel.classList.remove('swap'),500);}
-function setDay(v){if(linkMode){if(typeof v==='number'){linkDay=v;const ls=$('#linkDay');if(ls)ls.value=v;}else{setLink(false);}}activeDay=v;selected=null;if(mob.matches&&sheet==='full')setSheet('half');renderAll();$('#panel').scrollTop=0;swapIn();fitView(true);}
+function swapIn(dir){panel.dataset.swap=dir>0?'f':dir<0?'b':'';panel.classList.remove('swap');void panel.offsetWidth;panel.classList.add('swap');clearTimeout(swapIn.t);swapIn.t=setTimeout(()=>panel.classList.remove('swap'),500);}
+function setDay(v){const was=activeDay,dir=typeof v==='number'&&typeof was==='number'?Math.sign(v-was):0;if(linkMode){if(typeof v==='number'){linkDay=v;const ls=$('#linkDay');if(ls)ls.value=v;}else{setLink(false);}}activeDay=v;selected=null;if(mob.matches&&sheet==='full')setSheet('half');renderAll();$('#panel').scrollTop=0;swapIn(dir);fitView(true);}
 
 const isLong=(a,b,leg)=>!!(a&&b&&(km(a,b)>LONG_KM||FLIGHT_RE.test(leg||'')));
 function dayKm(d){let s=0;const S=realStops(d);for(let i=1;i<S.length;i++){const a=T.places[S[i-1].place],b=T.places[S[i].place];if(a&&b)s+=km(a,b);}return s>=1?Math.round(s):0;}
@@ -9745,10 +9754,10 @@ function todoBox(){
   const sec=(h,c,body)=>`<div class="td-h"><span>${h}</span>${c?`<small>${c}</small>`:''}</div>${body}`;
   const autoRows=auto.map(x=>`<li class="td-a${x.done?' done':''}"><span class="td-ic">${TD_ICO[x.k]}</span><span class="td-m"><b>${esc(x.t)}</b>${x.s?`<small>${esc(x.s)}</small>`:''}</span>${x.done&&x.k==='offline'?`<span class="td-ok">${TD_ICO.check}</span>`:`<button type="button" class="td-go" data-tdauto="${x.k}">${esc(x.act)}</button>`}</li>`).join('');
   const bkRows=[...bk.filter(x=>!x.ok),...bk.filter(x=>x.ok)].map(x=>{const nm=T.places[x.id].name;
-    return `<li class="${x.ok?'done':''}"><label class="td-cb"><input type="checkbox" data-bk="${x.di}:${x.i}" ${x.ok?'checked':''} aria-label="${esc(tr(`${nm} 已订`,`${nm} booked`))}"></label><span class="td-m"><button type="button" class="linkbtn" data-book="${x.di}:${x.i}">${esc(nm)}</button><small>${esc([dayName(T.days[x.di],x.di),x.why].filter(Boolean).join(' · '))}</small></span>`
+    return `<li class="${x.ok?'done':''}" data-k="b${x.di}:${x.i}"><label class="td-cb"><input type="checkbox" data-bk="${x.di}:${x.i}" ${x.ok?'checked':''} aria-label="${esc(tr(`${nm} 已订`,`${nm} booked`))}"></label><span class="td-m"><button type="button" class="linkbtn" data-book="${x.di}:${x.i}">${esc(nm)}</button><small>${esc([dayName(T.days[x.di],x.di),x.why].filter(Boolean).join(' · '))}</small></span>`
       +`<input class="td-ref" data-bref="${x.di}:${x.i}" value="${esc(x.ref)}" placeholder="${x.ok?tr('预订号选填','Ref, optional'):tr('预订号','Booking ref')}" aria-label="${esc(tr(`${nm} 的预订号`,`Booking ref for ${nm}`))}" enterkeyhint="done" autocomplete="off" spellcheck="false"></li>`;}).join('');
   const order=list.map((x,k)=>k).sort((a,b)=>!!list[a].done-!!list[b].done||a-b);
-  const own=order.map(k=>{const x=list[k];return `<li class="${x.done?'done':''}"><label class="td-cb"><input type="checkbox" data-td="${k}" ${x.done?'checked':''} aria-label="${esc(x.text)}"></label><input class="td-t" data-tdt="${k}" value="${esc(x.text)}" aria-label="${tr('清单项','To-do item')}" enterkeyhint="done"><button type="button" class="xbtn" data-tdel="${k}" aria-label="${tr('删除这一项','Remove this item')}">✕</button></li>`;}).join('');
+  const own=order.map(k=>{const x=list[k];return `<li class="${x.done?'done':''}" data-k="t${k}"><label class="td-cb"><input type="checkbox" data-td="${k}" ${x.done?'checked':''} aria-label="${esc(x.text)}"></label><input class="td-t" data-tdt="${k}" value="${esc(x.text)}" aria-label="${tr('清单项','To-do item')}" enterkeyhint="done"><button type="button" class="xbtn" data-tdel="${k}" aria-label="${tr('删除这一项','Remove this item')}">✕</button></li>`;}).join('');
   return `<details class="todo td" ${todoOpen?'open':''}><summary><svg class="ico sm-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 7l2 2 3.5-3.5M4.5 15.5l2 2 3.5-3.5M13 8h7M13 16.5h7"/></svg><b>${tr('行前清单','Before you go')}${sum?`<span class="td-n"> · ${sum}</span>`:''}</b></summary>`
     +(n?`<div class="td-prog" role="progressbar" aria-valuemin="0" aria-valuemax="${n}" aria-valuenow="${done}" aria-label="${tr('完成','Done')}"><i style="width:${pc}%"></i></div>`:'')
     +(auto.length?`<ul class="td-due td-auto">${autoRows}</ul>`:'')
@@ -9765,12 +9774,17 @@ panel.addEventListener('click',e=>{
   if(b.dataset.tdauto){todoOpen=true;if(b.dataset.tdauto==='offline')vecDownload();else exportAll().then(()=>{if(!$('#app').hidden)renderAll();});return;}
   if(b.dataset.tdel){const k=+b.dataset.tdel;commit(()=>{T.todo.splice(k,1);if(!T.todo.length)delete T.todo;});}
 });
+/* rows that change place after a tick glide there instead of jumping (FLIP) */
+function flipRows(fn){const sel='.td li[data-k]',r={};panel.querySelectorAll(sel).forEach(el=>{r[el.dataset.k]=el.getBoundingClientRect().top;});fn();
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  panel.querySelectorAll(sel).forEach(el=>{const t=r[el.dataset.k];if(t==null)return;const d=t-el.getBoundingClientRect().top;
+    if(Math.abs(d)>1)el.animate([{transform:`translateY(${d}px)`},{transform:'none'}],{duration:240,easing:'cubic-bezier(.2,.8,.2,1)'});});}
 panel.addEventListener('change',e=>{const el=e.target;
-  if(el.dataset.td!=null){const x=T.todo&&T.todo[+el.dataset.td];if(x)commit(()=>{x.done=el.checked;});return;}
+  if(el.dataset.td!=null){const x=T.todo&&T.todo[+el.dataset.td];if(x)flipRows(()=>commit(()=>{x.done=el.checked;}));return;}
   if(el.dataset.tdt!=null){const k=+el.dataset.tdt,x=T.todo&&T.todo[k],v=el.value.trim();if(!x||v===x.text)return;
     commit(()=>{if(v)x.text=v;else{T.todo.splice(k,1);if(!T.todo.length)delete T.todo;}});return;}
   if(el.dataset.bk){const [di,i]=el.dataset.bk.split(':').map(Number),st=T.days[di]&&T.days[di].stops[i];if(!st)return;
-    commit(()=>{if(el.checked)st.booked=1;else{delete st.booked;delete st.ref;}},el.checked?tr('已订','Booked'):tr('改回待订','Back to book'));return;}
+    flipRows(()=>commit(()=>{if(el.checked)st.booked=1;else{delete st.booked;delete st.ref;}},el.checked?tr('已订','Booked'):tr('改回待订','Back to book')));return;}
   if(el.dataset.bref){const [di,i]=el.dataset.bref.split(':').map(Number),st=T.days[di]&&T.days[di].stops[i],v=el.value.trim();if(!st||v===(st.ref||''))return;
     commit(()=>{if(v)st.ref=v;else{delete st.ref;delete st.booked;}},v?tr('已填预订号','Booking ref added'):null);}
 });
@@ -9815,7 +9829,7 @@ function costBox(){
     +`<ul class="cs-k">${kinds}</ul>${per.length>1||per.length&&per[0].di>0?`<ul class="cs-d">${days}</ul>`:''}${src}</details>`;
 }
 document.getElementById('panel').addEventListener('click',e=>{const b=e.target.closest('[data-curpick]');if(!b||!panel.contains(b))return;costOpen=true;curPicker('to');});
-document.getElementById('panel').addEventListener('toggle',e=>{if(e.target.classList&&e.target.classList.contains('cost'))costOpen=e.target.open;},true);
+document.getElementById('panel').addEventListener('toggle',e=>{const c=e.target;if(!c.classList||!c.classList.contains('cost'))return;costOpen=c.open;if(c.open){c.classList.add('cs-anim');setTimeout(()=>c.classList.remove('cs-anim'),600);}},true);
 addEventListener('offline',()=>{if(!$('#app').hidden)toast(tr('已离线：行程照常可看可改，底图、搜索和天气要等联网','Offline: the trip still works; the map tiles, search and weather wait for a connection'),null,null,'off');});
 
 /* ================= the trip as plain text, for a chat message or a note ================= */
