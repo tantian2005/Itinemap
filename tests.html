@@ -657,7 +657,7 @@ async function run(W){
 
   group('设置');
   {const keepF=W.localStorage.getItem('itinmap.curFav'),keepT=W.localStorage.getItem('itinmap.theme');
-    eq([...doc.querySelectorAll('.htabs [data-tab]')].map(b=>b.dataset.tab),['gallery','import','settings'],'首页标签：行程、导入、设置');
+    eq([...doc.querySelectorAll('.htabs [data-tab]')].map(b=>b.dataset.tab),['live','gallery','import','settings'],'首页标签：行程中（只在行程日出现）、行程、导入、设置');
     W.setHomeTab('settings');const el=doc.querySelector('#paneSettings');ok(!el.hidden&&el.querySelector('.set-seg'),'设置页打开');
     el.querySelector('[data-sk=theme][data-sv=dark]').click();eq(W.localStorage.getItem('itinmap.theme'),'dark','外观改成深色并记住');eq(doc.documentElement.getAttribute('data-theme'),'dark','页面跟着变');
     el.querySelector('[data-sk=theme][data-sv=auto]').click();
@@ -1939,6 +1939,60 @@ async function run(W){
       const c=await I.ptxRun(p,q,S);ok(c&&[BS,LU,VI].every(z=>c.some(x=>x[0]===z[0]&&x[1]===z[1])),'整段查不到就一段一段查，经过写下的每个车站',JSON.stringify(c));
       ok(calls.some(u=>/geocode\?text=Luzern&type=STOP/.test(u))&&/time=\d{4}-\d\d-\d\dT0[56]%3A27%3A00Z/.test(calls[0]),'按 07:27 查，车站用 Transitous 的站名搜索',calls.slice(0,3).join(' | '));}
     finally{W.fetch=kf;const st=W.walkStore();Object.keys(st).forEach(x=>{if(!k0.includes(x))delete st[x];});if(o==null)W.localStorage.removeItem(I.LAB_PT);else W.localStorage.setItem(I.LAB_PT,o);}}
+  group('行程中：按时间走、到了、重排、记一笔');
+  {const keep=I.T,keepStore=I.store;
+    const ymd=x=>`${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`;
+    const at=(h,m,dd=0)=>{const n=new Date();return new Date(n.getFullYear(),n.getMonth(),n.getDate()+dd,h,m);};
+    {const c=W.liveClock(at(1,30));eq([ymd(c.day),c.min],[ymd(at(12,0,-1)),1530],'凌晨 1:30 还算前一天，分钟数接着往上数');
+     const c2=W.liveClock(at(8,0));eq([ymd(c2.day),c2.min],[ymd(at(12,0)),480],'早上 8:00 是今天');}
+    const pl={h:P('住处',48.87,2.33,'hotel'),a:P('A',48.86,2.34),b:P('B',48.85,2.35),air:P('机场',49.0,2.55,'transport')};
+    const mk=()=>trip(JSON.parse(JSON.stringify(pl)),[
+      {date:ymd(at(12,0,-1)),title:'',stops:[{place:'h',time:'',leg:''}]},
+      {date:ymd(at(12,0)),title:'',stops:[{place:'h',time:'',end:'08:40',leg:''},{place:'a',time:'09:00',end:'10:00',leg:'步行'},{place:'b',time:'11:00',end:'12:00',leg:''},{place:'h',time:'18:00',leg:''}]},
+      {date:ymd(at(12,0,1)),title:'',stops:[{place:'h',time:'',leg:''}]}]);
+    const t=mk();I.T=t;
+    eq(W.liveDayIdx(t,at(10,0)),1,'日期是今天的那一天');eq(W.liveDayIdx(t,at(2,0,1)),1,'第二天凌晨 2 点还是这一天');eq(W.liveDayIdx(trip({},[{date:'',stops:[]}]),at(10,0)),null,'没写日期的行程不在行程中');
+    const D=t.days[1],S=(h,m)=>{const x=W.liveState(D,h*60+m);delete x.q;return x;};
+    {const x=S(8,20);eq([x.phase,x.left],['start',20],'出发前是「今天开始」，还有 20 分钟');}
+    {const x=S(8,50);eq([x.phase,x.k,x.ask,x.late],['way',1,false,0],'出发后在路上，去第一站，还不问到了没');}
+    {const x=S(9,5);eq([x.phase,x.ask,x.late],['way',true,0],'过了计划到达时间才问「到了？」，晚 5 分钟不算晚');}
+    {const x=S(9,15);eq([x.late],[15],'晚 10 分钟起显示晚了几分钟');}
+    {const x=W.liveState(D,9*60+5,{snoozed:true});eq(x.ask,false,'点了「还没」，10 分钟内不再问');}
+    {const x=W.liveState(D,8*60+55,{near:true});eq(x.ask,true,'定位在附近时提前问');}
+    D.stops[1].done='09:10';
+    {const x=S(9,20);eq([x.phase,x.k,x.stayLeft,x.short],['at',1,40,false],'点了「到了」就在站点：离开时间不推，还能待 40 分钟');}
+    {const x=S(9,40);D.stops[1].done='09:40';const y=S(9,41);eq(y.short,true,'停留不到计划的一半时提示重排');D.stops[1].done='09:10';}
+    {const x=S(10,5);eq([x.phase,x.k],['way',2],'过了离开时间，卡片按时间去下一站');}
+    D.stops[1].left='09:50';{const x=S(9,55);eq([x.phase,x.k],['way',2],'点了「离开」就在去下一站的路上');}
+    {eq(W.liveUnsure(D,12*60+30),[2],'去过的站不算未确认');delete D.stops[1].done;delete D.stops[1].left;eq(W.liveUnsure(D,12*60+30),[1,2],'过了离开时间还没确认的站标「未确认」，不自动跳过');}
+    D.stops[2].skip=1;D.stops[1].done='09:00';D.stops[3].done='17:50';{const x=S(18,10);eq(x.phase,'end','回到住处，今天结束');}
+    {const u=trip(pl,[{date:'',stops:[{place:'h',time:'',leg:''},{place:'a',time:'',leg:''},{place:'b',time:'',leg:''}]}]);const x=W.liveState(u.days[0],600);eq([x.phase,x.untimed,x.k,x.late,x.ask],['way',true,1,0,false],'这天没写时间：按顺序走，不算晚，不按时间问');}
+    /* rearranging: a stop that no longer fits before a fixed departure is cut short, the hotel before it and the bus keep their times */
+    const r=mk(),R=r.days[1];I.T=r;R.stops=[{place:'h',time:'',end:'09:00',leg:''},{place:'a',time:'09:30',end:'11:30',leg:'步行'},{place:'b',time:'12:00',end:'13:00',leg:'步行'},{place:'h',time:'13:20',end:'13:40',leg:'13:40–14:40 机场大巴'},{place:'air',time:'14:40',leg:''}];
+    {const rows=W.liveReflow(R,2,12*60+20,{},r);const b=rows.find(x=>x.place==='b'),h=rows.find(x=>x.place==='h'),air=rows.find(x=>x.place==='air');
+      eq([b.a,b.clash,b.choice,b.room],[12*60+50,'miss','bk',10],'晚了 50 分钟：B 放不下，剩 10 分钟不够待，默认放回备选');
+      eq([h.lock,h.a,air.lock,air.a],[true,13*60+20,true,14*60+40],'取行李的住处和大巴的时间不动，带锁');}
+    {const rows=W.liveReflow(R,2,11*60+40,{},r),b=rows.find(x=>x.place==='b');eq([b.a,b.choice,b.room,b.l],[12*60+10,'short',50,13*60],'晚 10 分钟：B 只待 50 分钟');}
+    {const rows=W.liveReflow(R,2,11*60+40,{2:'bk'},r);ok(rows.find(x=>x.place==='b').gone,'可以改成放回备选');
+      I.T=r;W.liveReflowApply(1,rows);ok(!r.days[1].stops.some(x=>x.place==='b')&&r.backups.includes('b'),'确认后这一站放进备选');W.undo();ok(r===I.T?r.days[1].stops.some(x=>x.place==='b'):I.T.days[1].stops.some(x=>x.place==='b'),'一步撤销');}
+    /* money: planned cost of the stops reached, plus what was written down */
+    {const m=mk();I.T=m;m.days[1].stops[1].cost='16';m.days[1].stops[1].cur='EUR';m.days[1].stops[2].cost='10';m.days[1].stops[2].cur='EUR';m.days[1].stops[1].done='09:00';m.spent=[{id:'e',di:1,amt:'6.5',cur:'EUR',cat:'food',place:'a'}];
+      eq(W.liveSpent(m,1),{EUR:22.5},'实际 = 去过的站的计划费用 + 记的一笔');eq(W.liveSpentAt(m,1,'a'),{EUR:6.5},'按站算记过的钱');}
+    /* the tab shows up on trip days only */
+    I.store={trips:[{id:'lv1',updated:Date.now(),trip:mk()}]};W.liveTabSync();ok(!doc.querySelector('#tabLive').hidden,'日期含今天的行程：首页多一栏「行程中」');
+    I.store={trips:[{id:'lv2',updated:Date.now(),trip:trip(pl,[{date:'2001-01-01',stops:[]}])}]};W.liveTabSync();ok(doc.querySelector('#tabLive').hidden,'没有行程日时没有这一栏');
+    I.store=keepStore;W.liveTabSync();I.T=keep;}
+
+  group('票据和带票据的备份');
+  {eq(W.tixScale(4000,3000),{w:2000,h:1500},'照片缩到长边 2000 像素');eq(W.tixScale(1170,2532),{w:924,h:2000},'竖的截图也按长边算');eq(W.tixScale(1200,900),null,'本来就小的不再压');
+    const pl={a:P('A',1,1)},t=trip(pl,[{date:'',stops:[{place:'a',time:'',leg:'',tix:[{id:'t1',name:'billet.pdf',type:'application/pdf',size:617}]}]}]);
+    const o=I.exportObj(t);eq(o.days[0].stops[0].tix,[{id:'t1',name:'billet.pdf',type:'application/pdf',size:617}],'导出的行程写着有哪些票据（文件不在里面）');
+    eq(W.normalize(o).t.days[0].stops[0].tix,[{id:'t1',name:'billet.pdf',type:'application/pdf',size:617}],'导入后还认得这些票据');
+    eq(W.normalize({places:pl,days:[{stops:[{place:'a',tix:[{id:'../x'},{id:'ok'}]}]}]}).t.days[0].stops[0].tix.map(x=>x.id),['ok'],'奇怪的票据编号不收');
+    const bin=new Uint8Array([0,255,80,75,3,4,9,10]),z=new Uint8Array(await W.zipStore([['itinera-backup.json','{"a":1}'],['tickets/t1',bin]],'application/zip').arrayBuffer());
+    const back=await W.zipRead(z);eq(back.map(x=>[x.name,[...x.data]]),[['itinera-backup.json',[...new TextEncoder().encode('{"a":1}')]],['tickets/t1',[...bin]]],'zip 写进去的文件原样读回来（含二进制）');
+    ok(W.isZip(z)&&!W.isZip(new TextEncoder().encode('{}')),'认得 zip 文件');}
+
   group('设计规范：机器能查的部分');
   {const keep=I.T,app=doc.querySelector('#app'),hid=app.hidden;
     const sm=I.SAMPLES[0];I.T=W.normalize(JSON.parse(doc.querySelector(sm.zh).textContent)).t;app.hidden=false;W.derive();W.renderAll();

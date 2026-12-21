@@ -145,6 +145,7 @@ Publish the repository root on any static host. This project uses GitHub Pages f
 - Exchange rates: [ExchangeRate-API](https://www.exchangerate-api.com) (open.er-api.com, for converting cost totals)
 - Map library: [Leaflet](https://leafletjs.com) 1.9.4 (BSD-2, in `lib/`)
 - QR codes: made with [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) 2.0.4 (MIT) and read with [jsQR](https://github.com/cozmo/jsQR) 1.4.0 (Apache-2.0), both in `lib/` and loaded only when used
+- PDF tickets: [pdf.js](https://mozilla.github.io/pdf.js/) 5.4.530, legacy build (Apache-2.0), in `lib/`, loaded the first time a PDF is shown
 - Walking and driving routes: OSRM foot and car routing run by [FOSSGIS](https://routing.openstreetmap.de/about.html) (OpenStreetMap data, at most one request a second)
 - Walking reach (Nearby): isochrones from [Valhalla](https://valhalla1.openstreetmap.de/) run by FOSSGIS (same terms)
 - Font: Barlow Condensed (SIL OFL 1.1, in `fonts/`; licence in `fonts/OFL.txt`)
