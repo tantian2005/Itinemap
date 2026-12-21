@@ -777,12 +777,12 @@ html:not(:has(body.in-app)){scrollbar-gutter:stable}
 @keyframes flashBg{0%{background:color-mix(in srgb,var(--accent) 20%,transparent)}100%{background:transparent}}
 @keyframes ring{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--c,var(--accent)) 55%,transparent)}100%{box-shadow:0 0 0 12px transparent}}
 .hpane:not([hidden]){animation:fadeUp .28s var(--ease-out)}
-.gal>.trip,.gal>.sample{animation:fadeUp .38s var(--ease-out) both;animation-delay:calc(var(--i,0)*45ms)}
+.gal>.trip,.gal>.sample{animation:fadeUp var(--dur-3) var(--ease-out) both;animation-delay:calc(min(var(--i,0),8)*30ms)}
 #panel.swap>*{animation:fadeUp .26s var(--ease-out) both}
 #panel.swap>*:nth-child(2){animation-delay:40ms}#panel.swap>*:nth-child(n+3){animation-delay:80ms}
 #panel.swap[data-swap=f]>*{animation-name:viewFwd;animation-duration:var(--dur-3)}
 #panel.swap[data-swap=b]>*{animation-name:viewBack;animation-duration:var(--dur-3)}
-#map.intro .mk{animation:popIn .5s var(--ease-out) both}
+#map.intro .mk{animation:popIn .36s var(--ease-out) both}
 .ms-res:not([hidden]){animation:fadeUp .18s ease-out}
 li.stop.fresh>.st-row{animation:flashBg 1.4s ease-out;border-radius:var(--r-m)}
 li.stop.fresh .st-node i{animation:ring .9s ease-out 2}
