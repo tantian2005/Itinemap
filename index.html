@@ -2284,7 +2284,7 @@ body.live .leaflet-marker-icon{pointer-events:none}
 .lv-bot{position:absolute;left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:var(--sp-3);pointer-events:none}
 .lv-bot>*{pointer-events:auto}
 .lv-bot.under{visibility:hidden}
-.lv-btns{display:flex;align-items:flex-end;justify-content:space-between;padding:0 var(--sp-1);pointer-events:none}
+.lv-btns{display:flex;align-items:flex-end;justify-content:flex-end;padding:0 var(--sp-1);pointer-events:none}
 .lv-btns>*{pointer-events:auto}
 .lv-round{appearance:none;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;padding:0;color:var(--accent);cursor:pointer}
 .lv-round .ico{width:24px;height:24px}
@@ -2433,6 +2433,16 @@ body.live[data-lvd="d1"] .rt:not(.d1),body.live[data-lvd="d2"] .rt:not(.d2),body
 .lv-tdh{display:flex;align-items:baseline;justify-content:space-between;gap:var(--sp-2);padding:var(--sp-1) 0 var(--sp-2)}
 .lv-tdh b{font-size:var(--fs-m)}
 .lv-tdh small{font-size:var(--fs-xs);color:var(--muted)}
+/* phones: the tabs stay at the foot, where the home screen has them; dragging the map folds the card into one line
+   and the tabs into a round button beside it */
+.live:not(.wide) .lv-tabs{margin:0 10px}
+.lv-bot.min{flex-direction:row;flex-wrap:wrap;align-items:flex-end;column-gap:var(--sp-2)}
+.lv-bot.min>.lv-btns{flex-basis:100%}
+.lv-bot.min>.lv-tabs{order:1;margin:0;flex:none;min-height:0}
+.lv-bot.min>.lv-card{order:2;flex:1;min-width:0}
+.lv-bot.min .lv-tabs button:not([aria-selected="true"]){display:none}
+.lv-bot.min .lv-tabs button{flex:none;width:52px;min-height:52px}
+.lv-bot.min .lv-tabs button span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 /* phones: the column is only a wrapper */
 .lv-col{display:contents}
 .lv-day small{display:none}
@@ -2450,8 +2460,7 @@ body.live[data-lvd="d1"] .rt:not(.d1),body.live[data-lvd="d2"] .rt:not(.d2),body
 .live.wide .lv-col .lv-fab.glass{background:color-mix(in srgb,var(--ink) 7%,transparent)}
 .live.wide .lv-bot{position:static;display:block;pointer-events:auto}
 .live.wide .lv-card{background:none;box-shadow:none;border:0;-webkit-backdrop-filter:none;backdrop-filter:none;border-radius:0;max-height:none;overflow:visible;padding:var(--sp-3) var(--sp-5) var(--sp-4);border-bottom:1px solid var(--line)}
-.live.wide .lv-btns #lvDock{display:none}
-.live.wide #lvLoc{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(40px,env(safe-area-inset-bottom))}
+.live.wide .live.wide #lvLoc{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(40px,env(safe-area-inset-bottom))}
 .live.wide .lv-tabs{position:fixed;top:max(12px,var(--sat));left:calc(max(12px,env(safe-area-inset-left)) + clamp(340px,34vw,420px) + 12px);right:12px;margin:0 auto;width:max-content;min-height:0;padding:4px}
 .live.wide .lv-tabs button{flex-direction:row;gap:6px;min-height:40px;padding:0 var(--sp-4);font-size:var(--fs-s);white-space:nowrap}
 .live.wide .lv-tabs button .ico{width:18px;height:18px}
@@ -2577,7 +2586,7 @@ body.live.lvwide .toast{left:calc((100vw + clamp(340px,34vw,420px) + 24px) / 2);
       <div class="lv-col">
       <div class="lv-top"><button type="button" class="lv-fab glass" id="lvEdit" data-tt="打开这份行程的规划|Open the plan"><svg class="ico" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button><button type="button" class="lv-day glass" id="lvDay" data-tal="今天的安排|Today's plan"></button><span class="lv-wx glass" id="lvWx" hidden></span></div>
       <div class="lv-bot">
-        <div class="lv-btns"><button type="button" class="lv-round glass" id="lvDock" aria-expanded="false" data-tt="底栏|Tabs"><svg class="ico" viewBox="0 0 24 24"><circle cx="6" cy="18" r="2"/><path d="M8 18h6.5a3.5 3.5 0 0 0 0-7h-5a3.5 3.5 0 0 1 0-7H18"/><path d="M18 4v5l3-1.6z"/></svg></button><button type="button" class="lv-round glass" id="lvLoc" data-tt="我的位置|My location"></button></div>
+        <div class="lv-btns"><button type="button" class="lv-round glass" id="lvLoc" data-tt="我的位置|My location"></button></div>
         <section class="lv-card glass" id="lvCard" aria-live="polite"></section>
         <nav class="lv-tabs glass" id="lvTabs" hidden data-tal="首页|Home"><button type="button" data-tab="live" aria-selected="true"><svg class="ico" viewBox="0 0 24 24"><circle cx="6" cy="18" r="2"/><path d="M8 18h6.5a3.5 3.5 0 0 0 0-7h-5a3.5 3.5 0 0 1 0-7H18"/><path d="M18 4v5l3-1.6z"/></svg><span data-t="行程中|On the trip"></span></button>
           <button type="button" data-tab="gallery" aria-selected="false"><svg class="ico" viewBox="0 0 24 24"><path d="M9 4 3.5 6v14L9 18l6 2 5.5-2V4L15 6 9 4z"/><path d="M9 4v14M15 6v14"/></svg><span data-t="行程|Trips"></span></button>
@@ -10300,7 +10309,7 @@ function liveSpentAt(t,di,place){const o={};((t.days[di]||{}).spent||[]).forEach
 const SPEND_CATS=[['ticket','门票','Tickets'],['food','吃喝','Food'],['ride','交通','Transport'],['stay','住宿','Stay'],['shop','购物','Shopping'],['other','其他','Other']];
 
 /* ---------- state of the tab ---------- */
-let liveId=null,liveDi=null,liveGeo=null,liveDenied=false,liveMin=false,liveDockOpen=false,liveSheet=null,liveBack=false,liveTick=null,liveSnoozeAt={};
+let liveId=null,liveDi=null,liveGeo=null,liveDenied=false,liveMin=false,liveSheet=null,liveBack=false,liveTick=null,liveSnoozeAt={};
 function liveOn(){return document.body.classList.contains('live');}
 const liveNowMin=()=>liveClock().min,lvP2=n=>String(n).padStart(2,'0');
 const liveHM=m=>hm(m);
@@ -10317,14 +10326,14 @@ function openLive(id,di){
   const pick=L.find(x=>x.id===(id||lsGet('itinmap.liveTrip')))||L[0];
   liveId=pick.id;liveDi=di??pick.di;liveBack=false;
   if(curId!==liveId||$('#app').hidden||readOnly)openTrip(liveId);
-  liveDockOpen=false;liveMin=false;liveSheet=null;
+  liveMin=false;liveSheet=null;
   document.body.classList.add('live');liveView('live');
   activeDay=liveDi;selected=null;renderAll();
   requestAnimationFrame(()=>{if(map){map.invalidateSize();liveFit();}});setTimeout(()=>{if(map&&liveOn()){map.invalidateSize();liveFit();}},350);
-  if(map&&!map._lv){map._lv=1;map.on('dragstart',()=>{if(liveOn()&&!liveSheet&&!lvWide.matches){liveMin=true;liveDockOpen=false;liveRender();}});map.on('click',()=>{if(liveOn()&&liveDockOpen){liveDockOpen=false;liveRender();}});}
+  if(map&&!map._lv){map._lv=1;map.on('dragstart',()=>{if(liveOn()&&!liveSheet&&!lvWide.matches&&!liveMin){liveMin=true;liveRender();}});}
   liveFix(false);clearInterval(liveTick);liveTick=setInterval(()=>{if(!document.hidden&&liveOn())liveRender();},30e3);}
 function leaveLive(){if(!liveOn())return;document.body.classList.remove('live','lvwide');clearInterval(liveTick);liveSheetClose();
-  liveDockOpen=false;$('#live').hidden=true;if(mob.matches)setSheet('half');requestAnimationFrame(()=>{if(map)map.invalidateSize();});}
+  $('#live').hidden=true;if(mob.matches)setSheet('half');requestAnimationFrame(()=>{if(map)map.invalidateSize();});}
 /* the planning view of the same trip; its home button comes back here */
 function livePlan(di,i){const id=liveId;leaveLive();liveBack=true;liveView('plan');
   if(typeof di==='number'){activeDay=di;selected=null;
@@ -10339,7 +10348,7 @@ function liveFit(){if(!map||!T||!T.days[liveDi])return;const d=T.days[liveDi],st
   if(lvWide.matches){const c=$('.lv-col'),r=c?c.getBoundingClientRect():null,m=map.getContainer().getBoundingClientRect();tl=[(r?r.right-m.left:420)+40,80];br=[160,80];}
   else{const card=$('#lvCard'),ch=card&&!card.hidden?card.getBoundingClientRect().height:200;br=[40,ch+110];}
   try{map.fitBounds(L.latLngBounds(pts.map(p=>[p.lat,p.lng])),{paddingTopLeft:tl,paddingBottomRight:br,maxZoom:16,animate:false});}catch(e){}}
-lvWide.addEventListener('change',()=>{if(!liveOn())return;liveMin=false;liveDockOpen=false;if(liveSheet==='day')liveSheetClose();liveRender();
+lvWide.addEventListener('change',()=>{if(!liveOn())return;liveMin=false;if(liveSheet==='day')liveSheetClose();liveRender();
   if(liveSheet)liveSheetOpen(liveSheet,true);requestAnimationFrame(()=>{if(map){map.invalidateSize();liveFit();}});});
 /* one reading of the position: only where permission was given before, unless the button asked */
 async function liveFix(ask){
@@ -10408,7 +10417,7 @@ function liveRender(){
   const wx=$('#lvWx');wx.hidden=!off&&!w;wx.classList.toggle('off',off);wx.innerHTML=off?tr('离线','Offline'):w?`<span aria-hidden="true">${wxInfo(w.code)[0]}</span><b>${w.max}°</b>`:'';
   if(off)wx.title=tr('离线：行程和下载过的地图照常能用','Offline: the trip and downloaded maps still work');else wx.removeAttribute('title');
   const lb=$('#lvLoc');lb.innerHTML=liveDenied?LV_I.locOff:LV_I.loc;lb.classList.toggle('denied',liveDenied);
-  $('#lvTabs').hidden=!(wide||liveDockOpen);$('#lvDock').setAttribute('aria-expanded',liveDockOpen);
+  $('#lvTabs').hidden=false;$('.lv-bot').classList.toggle('min',liveMin&&!wide);
   /* the card, and on wide screens the day under it */
   const card=$('#lvCard');card.innerHTML=liveCardHTML(d,st,now);card.classList.toggle('min',liveMin&&!wide);
   const td=$('#lvToday');
@@ -10618,9 +10627,8 @@ function liveStartToday(){const n=new Date(),c=liveClock(n).day,d0=T.days[0];if(
   $('#lvDay').onclick=e=>{const L=liveTrips();if(L.length<2){liveSheetOpen('day');return;}e.stopPropagation();
     openMenu(e.currentTarget,L.map(x=>`<button type="button" role="menuitem" data-m="${esc(x.id)}" aria-checked="${x.id===liveId}">${esc(x.t.title)} · ${esc(tr(`第 ${x.di+1} 天`,`Day ${x.di+1}`))}</button>`).join(''),m=>{lsSet('itinmap.liveTrip',m);openLive(m);});};
   $('#lvLoc').onclick=()=>{if(liveDenied){liveSheetOpen('noloc');return;}liveFix(true);};
-  $('#lvDock').onclick=()=>{liveDockOpen=!liveDockOpen;liveRender();};
   $('#lvTabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;const t=b.dataset.tab;
-    if(t==='live'){liveDockOpen=false;liveRender();return;}
+    if(t==='live'){if(liveMin){liveMin=false;liveRender();}return;}
     leaveLive();liveView(t);leaveTrip();setHomeTab(t);});}
 /* the home button of a plan opened from here comes back here */
 {const hb=$('#homeBtn'),old=hb.onclick;hb.onclick=e=>{if(liveBack&&liveTrips().some(x=>x.id===curId)){liveBack=false;openLive(curId);return;}liveBack=false;old(e);};}
