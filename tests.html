@@ -441,6 +441,12 @@ async function run(W){
     fire(q('[data-bref="0:1"]'),'LV-1');eq(I.T.days[0].stops[1].ref,'LV-1','在清单里直接填预订号');
     ok(q('[data-bref="0:1"]').closest('li').classList.contains('done'),'填了预订号的一行标成已订');
     fire(q('[data-bref="0:1"]'),'');ok(!('ref' in I.T.days[0].stops[1]),'清空预订号就删掉');
+    {const c=q('[data-bk="0:1"]');c.checked=true;c.dispatchEvent(new Event('change',{bubbles:true}));}
+    eq([I.T.days[0].stops[1].booked,W.bookingsDue(I.T).length],[1,0],'不填预订号也能直接勾成已订');
+    eq(W.exportObj(I.T).days[0].stops[1].booked,true,'已订导出时带上');
+    eq(W.normalize(W.exportObj(I.T)).t.days[0].stops[1].booked,1,'已订导入时读回');
+    {const c=q('[data-bk="0:1"]');c.checked=false;c.dispatchEvent(new Event('change',{bubbles:true}));}
+    ok(!('booked' in I.T.days[0].stops[1])&&W.bookingsDue(I.T).length===1,'取消勾选就回到待订');
     fire(q('[data-tdt="1"]'),'买两张交通卡');eq(I.T.todo[1].text,'买两张交通卡','点清单文字直接改');
     fire(q('[data-tdt="1"]'),'');eq(I.T.todo.map(x=>x.text),['换汇'],'文字删空就删掉这一项');
     W.showHome();I.T=keep;I.store=keepStore;}
