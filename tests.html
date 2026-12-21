@@ -95,6 +95,7 @@ async function run(W){
   {const t=trip({h:P('H',1,1,'hotel'),a:P('A',1,1),k:P('K',1,1,'transport'),f:P('F',1,1,'food')},[{date:'',weekday:'',title:'',notes:'',stops:['h','a','k','f','a','h'].map(p=>({place:p,time:'',leg:''}))}]);
     I.T=t;const d=t.days[0];eq(['a','f','h','k'].map(id=>W.seqNum(d,id)),['1','2','',''],'只给景点和餐厅编号，重复的地点用第一次的号');}
   eq(['930','21','9.30','09:05'].map(W.parseTimeInput),['09:30','21:00','09:30','09:05'],'时间输入');
+  eq([['99','08:00'],['25:70',''],['-5','09:00'],['930','08:00'],['早上','08:00'],['','08:00']].map(x=>W.typedTime(...x)),['08:00','','09:00','09:30','早上',''],'填的数字不是时间：保留原来的；文字和清空照旧');
 
   group('交通方式');
   const cm=(x,o)=>W.chooseMode(x,Object.assign({single:true,forced:'',dk:1,min:null},o));
@@ -1976,8 +1977,25 @@ async function run(W){
     {const rows=W.liveReflow(R,2,11*60+40,{2:'bk'},r);ok(rows.find(x=>x.place==='b').gone,'可以改成放回备选');
       I.T=r;W.liveReflowApply(1,rows);ok(!r.days[1].stops.some(x=>x.place==='b')&&r.backups.includes('b'),'确认后这一站放进备选');W.undo();ok(r===I.T?r.days[1].stops.some(x=>x.place==='b'):I.T.days[1].stops.some(x=>x.place==='b'),'一步撤销');}
     /* money: planned cost of the stops reached, plus what was written down */
-    {const m=mk();I.T=m;m.days[1].stops[1].cost='16';m.days[1].stops[1].cur='EUR';m.days[1].stops[2].cost='10';m.days[1].stops[2].cur='EUR';m.days[1].stops[1].done='09:00';m.spent=[{id:'e',di:1,amt:'6.5',cur:'EUR',cat:'food',place:'a'}];
+    {const m=mk();I.T=m;m.days[1].stops[1].cost='16';m.days[1].stops[1].cur='EUR';m.days[1].stops[2].cost='10';m.days[1].stops[2].cur='EUR';m.days[1].stops[1].done='09:00';m.days[1].spent=[{id:'e',amt:'6.5',cur:'EUR',cat:'food',place:'a'}];
       eq(W.liveSpent(m,1),{EUR:22.5},'实际 = 去过的站的计划费用 + 记的一笔');eq(W.liveSpentAt(m,1,'a'),{EUR:6.5},'按站算记过的钱');}
+    /* marks and expenses belong to the day they were made on */
+    {const m=mk();I.T=m;m.days[1].stops[1].done='09:00';m.days[1].stops[1].left='10:00';m.days[1].stops[2].skip=1;m.days[1].spent=[{id:'e',amt:'5',cur:'EUR'}];
+      const marks=d=>d.stops.map(s=>[s.done,s.left,s.skip].filter(Boolean).length).reduce((a,b)=>a+b,0),cp=()=>JSON.parse(JSON.stringify(m.days));
+      {const d=cp();I.insertDayAfter(d,0);eq([W.liveSpent({...m,days:d},1),W.liveSpent({...m,days:d},2)],[{},{EUR:5}],'前面插入一天，记的钱还在原来那天');}
+      {const d=cp();I.removeDay(d,0);eq(W.liveSpent({...m,days:d},0),{EUR:5},'删掉前面一天，记的钱还在原来那天');}
+      {const d=cp();W.copyDayInto(d[1],d[2]);eq([marks(d[1]),marks(d[2]),!!d[2].spent],[3,0,false],'复制一天不带去过、离开、跳过和记的钱');}
+      {const d=cp();I.swapDays(d,1,2);eq([marks(d[1]),marks(d[2]),!!d[1].spent,!!d[2].spent],[0,0,true,false],'两天对换：标记清掉，记的钱留在原来的日期');}
+      W.moveStop({di:1,i:2},2,1);eq([m.days[2].stops[1].place,m.days[2].stops[1].skip||0],['b',0],'跳过的站移到明天，不再是跳过');W.undo();}
+    {const m=mk();I.T=m;m.days[1].stops[1].done='09:00';m.days[1].stops[1].tix=[{id:'t1',name:'a.pdf',type:'application/pdf',size:1}];m.days[1].stops[2].tix=[{id:'t2',name:'b.pdf',type:'application/pdf',size:1}];m.days[1].spent=[{id:'e',amt:'5',cur:'EUR'}];
+      const raw=I.exportObj(m);raw.days[1].title='x';delete raw.days[1].stops[1].tix;delete raw.days[1].stops[2].tix;raw.days[2].stops.push(raw.days[1].stops.splice(2,1)[0]);
+      const r=I.updApply(m,W.normalize(raw).t,new Set([1,2]),false),st=(k,p)=>r.days[k].stops.find(x=>x.place===p);
+      eq([st(1,'a').done,st(1,'a').tix.map(x=>x.id),r.days[1].spent.length],['09:00',['t1'],1],'AI 更新这一天：到了的时间、票据和记的钱都还在');
+      eq(st(2,'b').tix.map(x=>x.id),['t2'],'AI 把一站挪到别的天，票据跟着走');}
+    {const m=mk();I.T=m;eq([W.amt('1,200'),W.amt('6,5'),W.amt('12.50')],[1200,6.5,12.5],'金额：千位逗号和小数逗号分得清');
+      ok(/amt\(lvSp\.amt\)/.test(String(W.liveSpendSave)),'记一笔用同一个读金额的函数');}
+    {const bad=[];const walk=rs=>{for(const r of rs){if(r.cssRules)walk([...r.cssRules]);if(r.style&&r.selectorText&&(r.style.scale||r.style.translate||r.style.rotate))r.selectorText.split(',').forEach(x=>{if(/\.leaflet-marker-icon[^\s>+~]*$/.test(x.trim()))bad.push(x.trim());});}};
+      [...doc.styleSheets].filter(sh=>sh.ownerNode&&sh.ownerNode.tagName==='STYLE').forEach(sh=>walk([...sh.cssRules]));eq(bad,[],'地图标记本身不用 scale、translate、rotate（会把 Leaflet 给的位置一起放大），放在里面的图标上');}
     /* the tab shows up on trip days only */
     I.store={trips:[{id:'lv1',updated:Date.now(),trip:mk()}]};W.liveTabSync();ok(!doc.querySelector('#tabLive').hidden,'日期含今天的行程：首页多一栏「行程中」');
     I.store={trips:[{id:'lv2',updated:Date.now(),trip:trip(pl,[{date:'2001-01-01',stops:[]}])}]};W.liveTabSync();ok(doc.querySelector('#tabLive').hidden,'没有行程日时没有这一栏');

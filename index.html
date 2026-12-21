@@ -2341,6 +2341,7 @@ body.live .leaflet-marker-icon{pointer-events:none}
 .lv-tli .ico{width:16px;height:16px;color:var(--muted)}
 .lv-tli.warn small,.lv-tli.warn span{color:var(--warn-ink)}
 .lv-tli.done{color:var(--muted)}
+.lv-tli .ibtn{width:44px;height:44px;flex:none}
 .lv-tli .linkbtn{min-height:40px;display:flex;align-items:center}
 .lv-stats{display:flex;gap:var(--sp-4);flex-wrap:wrap;align-items:baseline}
 .lv-stats span{display:flex;align-items:baseline;gap:4px;font-size:var(--fs-s);color:var(--muted)}
@@ -2398,7 +2399,9 @@ body.live .leaflet-marker-icon{pointer-events:none}
 body.live .leaflet-marker-icon.lv-off{display:none}
 body.live[data-lvd="d1"] .rt:not(.d1),body.live[data-lvd="d2"] .rt:not(.d2),body.live[data-lvd="d3"] .rt:not(.d3),body.live[data-lvd="d4"] .rt:not(.d4),body.live[data-lvd="d5"] .rt:not(.d5),body.live[data-lvd="d6"] .rt:not(.d6),body.live[data-lvd="d7"] .rt:not(.d7){display:none}
 .leaflet-marker-icon.lv-skip{opacity:.5;filter:grayscale(1)}
-.leaflet-marker-icon.lv-next{z-index:9000!important;scale:1.3}
+/* the icon inside is enlarged, not the marker: `scale` on the marker would also stretch the offset Leaflet gives it */
+.leaflet-marker-icon.lv-next{z-index:9000!important}
+.leaflet-marker-icon.lv-next>*{scale:1.3}
 /* tickets in a place's details */
 .tix-row{align-items:flex-start;flex-wrap:nowrap}
 .tix-row>.ico{margin-top:10px}
@@ -3767,6 +3770,13 @@ function updApply(old,nw,pick,info){
     const b=nw.days[i];if(!b)continue;
     const d=JSON.parse(JSON.stringify(b));d.stops.forEach(s=>{if(!isMeal(s))s.place=use(s.place);});days.push(d);}
   out.days=days.length?days:out.days;
+  /* what an AI's reply does not carry: the marks and expenses of a day (its stops matched by place), and tickets,
+     which follow their place to whichever day it is on now */
+  out.days.forEach((d,i)=>{const od=old.days[i];if(!pick.has(i)||!od)return;if(od.spent)d.spent=JSON.parse(JSON.stringify(od.spent));
+    const left=od.stops.filter(s=>!isMeal(s));d.stops.forEach(s=>{if(isMeal(s))return;const k=left.findIndex(x=>x.place===s.place);if(k<0)return;const [o]=left.splice(k,1);
+      ['done','left','skip'].forEach(m=>{if(o[m]!==undefined)s[m]=o[m];});});});
+  {const have=tixIds([{trip:out}]);old.days.forEach((od,i)=>od.stops.forEach(o=>{const miss=(o.tix||[]).filter(x=>!have.has(String(x.id)));if(!miss.length)return;
+    const to=[out.days[i],...out.days].filter(Boolean).flatMap(d=>d.stops).find(s=>!isMeal(s)&&s.place===o.place);if(to)to.tix=[...(to.tix||[]),...miss.map(x=>({...x}))];}));}
   if(info){['title','dateRange','year','cur','slack','todo','dest'].forEach(k=>{if(nw[k]!==undefined&&nw[k]!=='')out[k]=JSON.parse(JSON.stringify(nw[k]));else if(k!=='title')delete out[k];});
     out.backups=(nw.backups||[]).map(use);}
   return out;}
@@ -3952,7 +3962,7 @@ $('#panel').addEventListener('click',e=>{const b=e.target.closest('[data-onb]');
   else if(a==='guide')onbGuide(b);},true);
 function goImport(){showHome('import');scrollTo(0,0);const p=$('#paste');if(!mob.matches)p.focus({preventScroll:true});}
 /* a copy of the trip on screen, to try another plan without touching the original */
-function copyTrip(){const t=JSON.parse(JSON.stringify(T));t.title=tr(`${T.title}（副本）`,`${T.title} (copy)`);const id=uid();store.trips.push({id,updated:Date.now(),trip:t});saveStore();return id;}
+function copyTrip(){const t=JSON.parse(JSON.stringify(T));t.days.forEach(d=>{delete d.spent;d.stops.forEach(unmark);});t.title=tr(`${T.title}（副本）`,`${T.title} (copy)`);const id=uid();store.trips.push({id,updated:Date.now(),trip:t});saveStore();return id;}
 function keepDemo(){const id=uid();store.trips.push({id,updated:Date.now(),trip:JSON.parse(JSON.stringify(T))});saveStore();return id;}
 /* a blank trip left exactly as it was created: nothing to keep, so leaving drops it instead of cluttering My trips */
 function untouchedBlank(t){return !!t&&!Object.keys(t.places||{}).length&&(t.days||[]).length===1&&!t.days[0].stops.length&&!t.days[0].title&&!t.days[0].notes&&!t.days[0].date&&!t.dateRange&&['新行程','New trip'].includes(t.title)&&!(t.backups||[]).length;}
@@ -4919,6 +4929,8 @@ $('#panel').addEventListener('keydown',e=>{const c=e.target.closest&&e.target.cl
 /* phones get the system time wheel; desktops get a text field that understands 930, 9:30, 9.30 or 21 */
 /* every time field is 24-hour text: the system time picker follows the phone's 12-hour setting, so touch screens get our own picker (tpkOpen) */
 const COARSE=matchMedia('(pointer:coarse)').matches,T24=`class="t24" type="text" inputmode="numeric" placeholder="--:--" autocomplete="off" spellcheck="false"${COARSE?' readonly':''}`;
+/* a typed time: words such as 早上 are kept, but figures that are no time (99, 25:70, -5) give way to what was there */
+function typedTime(v,was){const t=parseTimeInput(v);return t&&mins(t)==null&&/^[\d\s:：.,，+-]+$/.test(t)?was||'':t;}
 function parseTimeInput(v){
   v=String(v||'').trim();if(!v)return '';
   const m=v.match(/^(\d{1,2})(?:\s*[:：.时点hH]\s*(\d{1,2})?\s*分?)?$/)||v.match(/^(\d{1,2})(\d{2})$/);
@@ -5288,9 +5300,12 @@ function removeDay(days,di){
   return run.length;
 }
 /* a copy of a day's plan (title, notes, stops) into another day, which keeps its own date */
-function copyDayInto(from,to){to.title=from.title;to.notes=from.notes;to.stops=JSON.parse(JSON.stringify(from.stops));}
-function swapDays(days,a,b){const keep=['date','weekday','passes'],x=days[a],y=days[b];
-  for(const k of new Set([...Object.keys(x),...Object.keys(y)])){if(keep.includes(k))continue;const v=x[k];if(k in y)x[k]=y[k];else delete x[k];if(v!==undefined)y[k]=v;else delete y[k];}}
+/* the marks of the day it was travelled on (arrived, left, skipped) do not belong to a stop on another day */
+function unmark(s){delete s.done;delete s.left;delete s.skip;return s;}
+function copyDayInto(from,to){to.title=from.title;to.notes=from.notes;to.stops=JSON.parse(JSON.stringify(from.stops)).map(unmark);}
+function swapDays(days,a,b){const keep=['date','weekday','passes','spent'],x=days[a],y=days[b];
+  for(const k of new Set([...Object.keys(x),...Object.keys(y)])){if(keep.includes(k))continue;const v=x[k];if(k in y)x[k]=y[k];else delete x[k];if(v!==undefined)y[k]=v;else delete y[k];}
+  [x,y].forEach(d=>(d.stops||[]).forEach(unmark));}
 function listSection(title,ids,cls){
   return `<section class="sect"><h2>${title}</h2>${ids.map(id=>{const p=T.places[id];
     return `<div class="bkw" data-drag="place" data-place="${esc(id)}"><button type="button" class="bk" data-id="${esc(id)}"><i class="ring ${cls}">${cls==='backup'?tr('备','B'):'·'}</i><b>${esc(p.name)}</b><span>${esc(p.desc||kindName(p.kind))}</span></button>${T.days.length?grip(p.name):''}</div>`;}).join('')}</section>`;
@@ -5406,7 +5421,7 @@ panel.addEventListener('change',e=>{
   /* place panel */
   if(!selected||!T.places[selected])return;
   const p=T.places[selected];
-  if(el.dataset.vk){const st=T.days[+el.dataset.vd]&&T.days[+el.dataset.vd].stops[+el.dataset.vi],k=el.dataset.vk,v=parseTimeInput(el.value);if(!st)return;
+  if(el.dataset.vk){const st=T.days[+el.dataset.vd]&&T.days[+el.dataset.vd].stops[+el.dataset.vi],k=el.dataset.vk;if(!st)return;const v=typedTime(el.value,st[k]);
     el.value=v;
     if((st[k]||'')!==v)commit(()=>{st[k]=v;manualTime(st,k);},null,true);return;}
   if(el.dataset.vf){const st=T.days[+el.dataset.vd]&&T.days[+el.dataset.vd].stops[+el.dataset.vi],k=el.dataset.vf;if(!st)return;
@@ -5430,7 +5445,7 @@ function moveVisit(di,i,v){
   const D=T.days[di],st=D&&D.stops[i];if(!st||!v)return;
   if(v==='rm'){curVisit=null;commit(()=>{D.stops.splice(i,1);},tr(`已从 ${dayName(D,di)} 移除`,`Removed from ${dayName(D,di)}`));return;}
   const j=+v,E=T.days[j];if(!E)return;
-  commit(()=>{D.stops.splice(i,1);const c={...st,leg:''};delete c.mode;curVisit={di:j,i:insertStop(E,c)};},tr(`已移到 ${dayName(E,j)}`,`Moved to ${dayName(E,j)}`));
+  commit(()=>{D.stops.splice(i,1);const c=unmark({...st,leg:''});delete c.mode;curVisit={di:j,i:insertStop(E,c)};},tr(`已移到 ${dayName(E,j)}`,`Moved to ${dayName(E,j)}`));
 }
 function addSelectedTo(v){
   if(!selected||v==null||v==='')return;
@@ -7038,7 +7053,7 @@ function dndEnd(drop){
   const t=drop&&d.target;
   if(t&&t.j<0){const D=T.days[t.di],s=d.src;let ok=false;
     if(D){const nm=s.place!=null?T.places[s.place].name:stopName(T.days[s.di].stops[s.i]);ok=true;
-      commit(()=>{const st=s.place!=null?{place:s.place,time:'',leg:''}:T.days[s.di].stops.splice(s.i,1)[0];if(s.place==null){st.leg='';delete st.mode;delete st.ta;delete st.ea;st.time='';st.end='';}insertStop(D,st);},
+      commit(()=>{const st=s.place!=null?{place:s.place,time:'',leg:''}:T.days[s.di].stops.splice(s.i,1)[0];if(s.place==null){if(T.days[s.di]!==D)unmark(st);st.leg='';delete st.mode;delete st.ta;delete st.ea;st.time='';st.end='';}insertStop(D,st);},
         tr(`已把「${nm}」移到 ${dayName(D,t.di)}`,`Moved "${nm}" to ${dayName(D,t.di)}`));}
     done();d.item.classList.remove('dnd-lift');d.item.style.transform='';
     const c=document.querySelector(`#chips .chip[data-v="${t.di}"]`);if(c&&ok){c.classList.add('drop-done');setTimeout(()=>c.classList.remove('drop-done'),700);}
@@ -7065,7 +7080,7 @@ function moveStop(s,di,j,here){
     commit(()=>{D.stops.splice(j,0,{place:s.place,time:'',leg:''});},tr(`已把「${nm}」加入 ${dayName(D,di)}`,`Added "${nm}" to ${dayName(D,di)}`));return true;}
   const m0=T.days[s.di].stops[s.i];if(s.di===di&&s.i===j&&(!isMeal(m0)||here==null||!!m0.here===!!here))return false;
   const nm=stopName(m0);
-  commit(()=>{const [st]=T.days[s.di].stops.splice(s.i,1);D.stops.splice(j,0,st);if(isMeal(st)){if(here)st.here=1;else if(here!=null)delete st.here;mealFit(D,j);}},s.di!==di?tr(`已把「${nm}」移到 ${dayName(D,di)}`,`Moved "${nm}" to ${dayName(D,di)}`):tr(`已移动「${nm}」`,`Moved "${nm}"`));
+  commit(()=>{const [st]=T.days[s.di].stops.splice(s.i,1);if(s.di!==di)unmark(st);D.stops.splice(j,0,st);if(isMeal(st)){if(here)st.here=1;else if(here!=null)delete st.here;mealFit(D,j);}},s.di!==di?tr(`已把「${nm}」移到 ${dayName(D,di)}`,`Moved "${nm}" to ${dayName(D,di)}`):tr(`已移动「${nm}」`,`Moved "${nm}"`));
   return true;
 }
 /* keyboard: arrow keys on a handle move the stop up or down */
@@ -7286,7 +7301,7 @@ function passEdit(anchor,a,j){
     else if(k==='cur')commit(()=>{S.cur=el.value;},null);
     else if(k==='days'){const v=el.value,num=+v.slice(1),isH=v[0]==='h';commit(()=>{delete S.days;delete S.hours;if(isH)S.hours=num;else{delete S.start;if(num>1)S.days=num;}},null);
       const nm=M.querySelector('.ps-name');if(nm)nm.placeholder=passName(isH?{hours:num}:{days:num});const sf=M.querySelector('.ps-start');if(sf){sf.hidden=!isH;if(!isH)sf.querySelector('input').value='';}}
-    else if(k==='start'){const v=parseTimeInput(el.value);el.value=v||'';commit(()=>{if(v)S.start=v;else delete S.start;},null);}
+    else if(k==='start'){const v=typedTime(el.value,S.start);el.value=v||'';commit(()=>{if(v)S.start=v;else delete S.start;},null);}
     else if(k==='mode'){const on=[...M.querySelectorAll('[data-p=mode]:checked')].map(x=>x.value);if(!on.length){el.checked=true;return;}
       commit(()=>{if(on.length===PASS_DEF.length&&PASS_DEF.every(x=>on.includes(x)))delete S.modes;else S.modes=on;},null);}
     const r=M.querySelector('.ps-rides');if(r)r.textContent=rides();};
@@ -7330,7 +7345,7 @@ function mealCard(anchor,di,k){
     M.querySelectorAll('input.t24').forEach(y=>{const w=S[y.dataset.q];y.value=mins(w)!=null?w:'';});});
   M.addEventListener('change',ev=>{const el=ev.target,f=el.dataset.q;if(!f)return;const S=T.days[di]&&T.days[di].stops[k];if(!isMeal(S))return;
     if(f==='note'){const v=el.value.trim();commit(()=>{if(v)S.note=v;else delete S.note;},null);return;}
-    const t=parseTimeInput(el.value);el.value=t||'';let j=k;commit(()=>{if(t)S[f]=t;else delete S[f];manualTime(S,f);if(f==='time')j=mealResort(T.days[di],k);},null);if(j!==k)k=j;});
+    const t=typedTime(el.value,S[f]);el.value=t||'';let j=k;commit(()=>{if(t)S[f]=t;else delete S[f];manualTime(S,f);if(f==='time')j=mealResort(T.days[di],k);},null);if(j!==k)k=j;});
   M.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.dataset.q==='note'){ev.preventDefault();ev.target.blur();closeMenu();}});
 }
 function timeQuick(anchor,di,i){
@@ -7344,7 +7359,7 @@ function timeQuick(anchor,di,i){
   const f=M.querySelector('input');if(f&&!mob.matches)f.focus();
   M.addEventListener('change',ev=>{const el=ev.target,k=el.dataset.q;if(!k)return;const S=T.days[di]&&T.days[di].stops[i];if(!S)return;
     if(k==='stay'){const m=+el.value;commit(()=>{if(m>0){S.stay=m;S.ea=1;}else{delete S.stay;delete S.ea;}},null);}
-    else{const t=parseTimeInput(el.value);el.value=t||'';commit(()=>{if(t)S[k]=t;else delete S[k];manualTime(S,k);},null);}
+    else{const t=typedTime(el.value,S[k]);el.value=t||'';commit(()=>{if(t)S[k]=t;else delete S[k];manualTime(S,k);},null);}
     const sv=M.querySelector('select[data-q=stay]');if(sv){const w=stayOf(S);if(w&&![...sv.options].some(o=>+o.value===w))sv.add(new Option(fmtStay(w),w));sv.value=w?String(w):'';}
     M.querySelectorAll('input[data-q]').forEach(x=>{const w=S[x.dataset.q];if(x!==el)x.value=mins(w)!=null?w:'';});});
 }
@@ -7719,7 +7734,7 @@ function selMoveTo(v){
     st.slice().reverse().forEach(x=>{const di=v==='new'&&x.di>=j?x.di+1:x.di;if(di===j){stay.add(T.days[di].stops[x.i].place);return;}
       const D=T.days[di],[s]=D.stops.splice(x.i,1),pj=prevReal(D,x.i);if(pj>=0){D.stops[pj].leg='';delete D.stops[pj].mode;}
       if(!mv.has(s.place))mv.set(s.place,s);});
-    for(const id of order){if(stay.has(id))continue;const s=mv.get(id),c=s?{...s,leg:''}:{place:id,time:'',leg:''};
+    for(const id of order){if(stay.has(id))continue;const s=mv.get(id),c=s?unmark({...s,leg:''}):{place:id,time:'',leg:''};
       delete c.mode;delete c.ta;delete c.ea;c.time='';delete c.end;insertBest(E,c);}
   },v==='new'?tr(`已把 ${n} 站排成新的一天`,`Made a new day of ${n} places`)+(shift?tr(`，后面 ${shift} 天顺延`,`; ${shift} later days moved on`):''):tr(`已把 ${n} 站排进${dayName(T.days[j],j)}`,`Moved ${n} to ${dayName(T.days[j],j)}`));
   setBox(false);if(v==='new'&&typeof activeDay==='number')setDay(j);
@@ -9939,7 +9954,7 @@ document.addEventListener('langchange',()=>renderSettings());
    tickets stayed behind. Photos are cut down to about 2000 px on the long side; PDFs stay as they are and are drawn by
    pdf.js (lib/, loaded the first time one is shown). 10 MB at most each. */
 const TIX_P=SKEY==='itinmap.test'?'tixt:':'tix:',TIX_MAX=10*1024*1024,TIX_SIDE=2000;
-const PDF_LIB='lib/pdf-5.4.530.min.mjs',PDF_WORKER='lib/pdf.worker-5.4.530.min.mjs';
+const PDF_LIB='lib/pdf-5.4.530.min.mjs',PDF_WORKER='lib/pdf.worker-5.4.530.min.mjs',PDF_DATA='lib/pdf-5.4.530/';
 function tixScale(w,h,max=TIX_SIDE){const L=Math.max(w,h);if(!(L>max))return null;const k=max/L;return {w:Math.round(w*k),h:Math.round(h*k)};}
 const tixOK=p=>!!p&&(p.kind==='transport'||isTixKind(p));
 const isPdf=x=>/pdf/i.test(x&&x.type||'')||/\.pdf$/i.test(x&&x.name||'');
@@ -9992,7 +10007,9 @@ async function tixThumbs(el,s,edit){
 /* pdf.js, from lib/, once (it needs a web address: a page opened from a file shows the PDF in the browser's own viewer) */
 let pdfMod=null;
 function pdfLib(){return pdfMod||(pdfMod=import(new URL(PDF_LIB,location.href).href).then(m=>{m.GlobalWorkerOptions.workerSrc=new URL(PDF_WORKER,location.href).href;return m;}).catch(e=>{pdfMod=null;throw e;}));}
-async function pdfOpen(blob){const m=await pdfLib();return m.getDocument({data:new Uint8Array(await blob.arrayBuffer()),isEvalSupported:false}).promise;}
+async function pdfOpen(blob){const m=await pdfLib();return m.getDocument({data:new Uint8Array(await blob.arrayBuffer()),isEvalSupported:false,
+  /* character maps for Chinese, Japanese and Korean text whose font is not in the file, and the JPEG 2000 decoder */
+  cMapUrl:new URL(PDF_DATA+'cmaps/',location.href).href,cMapPacked:true,wasmUrl:new URL(PDF_DATA+'wasm/',location.href).href}).promise;}
 async function pdfDraw(doc,n,cv,cssW){const pg=await doc.getPage(n),v0=pg.getViewport({scale:1}),dpr=Math.min(3,window.devicePixelRatio||1),v=pg.getViewport({scale:cssW/v0.width*dpr});
   cv.width=Math.round(v.width);cv.height=Math.round(v.height);cv.style.width=cssW+'px';cv.style.height=Math.round(v.height/dpr)+'px';
   await pg.render({canvasContext:cv.getContext('2d'),viewport:v}).promise;}
@@ -10067,7 +10084,8 @@ async function restoreZip(f){
 /* A trip whose dates include today gets a fourth tab. Progress follows the planned times and the phone's clock; the
    position is read once when the page comes to the front (only where permission was already given) and the traveller
    says "here" with a tap. Before 04:00 it is still the day before. Marks live on the stops of the trip itself:
-   s.done (arrived, HH:MM), s.left (left, HH:MM), s.skip (1); money spent on the way in T.spent. */
+   s.done (arrived, HH:MM), s.left (left, HH:MM), s.skip (1); money spent on the way in d.spent of its day,
+   so that days added, removed or reordered keep their own. Marks go when a stop moves to another day (unmark). */
 const LIVE_EDGE=4*60,LIVE_LATE=10,LIVE_NEAR=150,LIVE_NEAR_MAX=300,LIVE_SNOOZE=10*60e3,LIVE_STAY=4*3600e3,LIVE_VIEW='itinmap.lastView';
 /* the trip day the clock is in, and minutes since that day's midnight (01:30 after a long day is 1530) */
 function liveClock(now=new Date()){const m=now.getHours()*60+now.getMinutes();
@@ -10163,8 +10181,8 @@ function liveReflowApply(di,rows){const d=T.days[di];
 function liveSpent(t,di){const o={},d=t.days[di],add=(c,v)=>{if(v>0)o[c]=(o[c]||0)+v;};if(!d)return o;const q=liveSeq(d);
   q.forEach((x,k)=>{const s=x.s,past=liveDone(x)||k===0&&q.slice(1).some(liveDone);if(liveDone(x))add(s.cur||stopCur(s),parseFloat(s.cost));
     if(past&&(s.left||q.slice(k+1).some(liveDone))){const w=parseFloat(s.legCost);if(w>0&&!legPass(t,di,x.i))add(s.legCur||stopCur(s),w);}});
-  (t.spent||[]).forEach(e=>{if(e.di===di)add(e.cur,+e.amt);});return o;}
-function liveSpentAt(t,di,place){const o={};(t.spent||[]).forEach(e=>{if(e.di===di&&e.place===place&&+e.amt>0)o[e.cur]=(o[e.cur]||0)+ +e.amt;});return o;}
+  (d.spent||[]).forEach(e=>add(e.cur,+e.amt));return o;}
+function liveSpentAt(t,di,place){const o={};((t.days[di]||{}).spent||[]).forEach(e=>{if(e.place===place&&+e.amt>0)o[e.cur]=(o[e.cur]||0)+ +e.amt;});return o;}
 const SPEND_CATS=[['ticket','门票','Tickets'],['food','吃喝','Food'],['ride','交通','Transport'],['stay','住宿','Stay'],['shop','购物','Shopping'],['other','其他','Other']];
 
 /* ---------- state of the tab ---------- */
@@ -10253,7 +10271,7 @@ function liveRender(){
   const snz=tgt&&liveSnoozeAt[liveDi+':'+tgt.i]>Date.now();
   const st=liveState(d,now,{near:tgt&&liveNear(T.places[tgt.s.place]),snoozed:snz});
   /* top: the plan, the day and the clock, the weather */
-  const w=typeof wxFor==='function'?wxFor(liveDi):null,off=isOff();
+  const w=hidden('wx')?null:wxFor(liveDi),off=isOff();
   $('#lvDay').innerHTML=`<span>${esc(dayName(d,liveDi).match(/^\d/)?tr(`第 ${liveDi+1} 天`,`Day ${liveDi+1}`):dayName(d,liveDi))}</span><b>${lvP2(nowD.getHours())}:${lvP2(nowD.getMinutes())}</b>`;
   const wx=$('#lvWx');wx.hidden=!off&&!w;wx.classList.toggle('off',off);wx.innerHTML=off?tr('离线','Offline'):w?`<span aria-hidden="true">${wxInfo(w.code)[0]}</span><b>${w.max}°</b>`:'';
   $('#lvOff').hidden=!off;
@@ -10299,7 +10317,7 @@ function liveCardHTML(d,st,now){
 function liveAskHTML(x){return `<div class="lv-ask"><span>${tr('到了？','Here yet?')}${liveGeo&&liveNear(T.places[x.s.place])?`<small>${tr('刚才定位在附近','You were nearby just now')}</small>`:''}</span><button type="button" class="btn" data-lv="notyet">${tr('还没','Not yet')}</button><button type="button" class="btn primary" data-lv="here">${tr('到了','Here')}</button></div>`;}
 function liveEndHTML(d,st){
   const q=st.q,n=q.length-1,done=q.slice(1).filter(liveDone).length,skip=q.slice(1).filter(liveSkip),miss=q.slice(1).filter(y=>!liveDone(y)&&!liveSkip(y)&&y!==q[q.length-1]);
-  const spent=liveSpent(T,liveDi),plan=costSums([d]),last=q[q.length-1];
+  const noCost=hidden('cost'),spent=noCost?{}:liveSpent(T,liveDi),plan=noCost?{}:costSums([d]),last=q[q.length-1];
   const nd=T.days[liveDi+1],nq=nd?liveSeq(nd):[],fixed=nq.filter((y,k)=>k>0&&y.a!=null&&(T.places[y.s.place]||{}).kind==='transport').slice(0,2),due=nd?bookingsDue({...T,days:[nd]}):[];
   return `<div class="lv-k">${esc(tr(`${dayName(d,liveDi).match(/^\d/)?`第 ${liveDi+1} 天`:dayName(d,liveDi)} · ${last.s.done?last.s.done+' 回到':''}${stopName(last.s)}`,`${dayName(d,liveDi)} · ${last.s.done?'back at '+last.s.done+', ':''}${stopName(last.s)}`))}</div>
     <div class="lv-name">${nd?tr('今天走完了','Day done'):tr('旅行结束','Trip over')}</div>
@@ -10330,6 +10348,8 @@ function liveAct(a,el){
 /* ---------- the panels opened from the card: today, expense, tickets, rearrange, no location ---------- */
 function liveSheetClose(){liveSheet=null;const s=$('#lvSheet');if(s){s.hidden=true;s.innerHTML='';}const c=$('#lvCard');if(c)c.hidden=false;const b=$('.lv-bot');if(b)b.classList.remove('under');}
 function liveSheetOpen(k,keep){const s=$('#lvSheet');if(!s)return;const sc=keep?s.querySelector('.lv-sc'):null,top=sc?sc.scrollTop:0;
+  /* opened anew, the form starts from where the traveller is now, not from what was typed at an earlier stop */
+  if(k==='spend'&&!keep)lvSp={};
   liveSheet=k;const d=T.days[liveDi];
   const html=k==='day'?liveDayHTML(d):k==='spend'?liveSpendHTML(d):k==='tix'?liveTixHTML(d):k==='reflow'?liveReflowHTML(d):k==='noloc'?liveNoLocHTML():'';
   if(!html){liveSheetClose();return;}
@@ -10337,7 +10357,7 @@ function liveSheetOpen(k,keep){const s=$('#lvSheet');if(!s)return;const sc=keep?
   s.hidden=false;$('#lvCard').hidden=k!=='noloc';$('.lv-bot').classList.toggle('under',k!=='noloc');const n=s.querySelector('.lv-sc');if(n)n.scrollTop=top;
   if(k==='spend'){const a=s.querySelector('#lvAmt');if(a&&!keep)setTimeout(()=>a.focus(),60);}
   if(k==='tix')liveTixThumbs(s);}
-function liveSumHTML(d){const sp=liveSpent(T,liveDi),pl=costSums([d]);if(!Object.keys(sp).length&&!Object.keys(pl).length)return '';
+function liveSumHTML(d){if(hidden('cost'))return '';const sp=liveSpent(T,liveDi),pl=costSums([d]);if(!Object.keys(sp).length&&!Object.keys(pl).length)return '';
   return esc(tr(`花了 ${money(sp)||'0'}${Object.keys(pl).length?' / '+money(pl):''}`,`Spent ${money(sp)||'0'}${Object.keys(pl).length?' of '+money(pl):''}`));}
 function liveDayHTML(d){const now=liveNowMin(),st=liveState(d,now),unsure=new Set(liveUnsure(d,now));let lineDone=false;
   const rows=d.stops.map((s,i)=>{const meal=isMeal(s),x=st.q.find(y=>y.i===i),k=x?st.q.indexOf(x):-1;
@@ -10345,7 +10365,13 @@ function liveDayHTML(d){const now=liveNowMin(),st=liveState(d,now),unsure=new Se
     let line='';if(!lineDone&&st.phase!=='end'&&(k===st.k||(a!=null&&a>now&&k>=0))){lineDone=true;line=`<li class="lv-now"><span>${liveHM(now)}</span></li>`;}
     const sub=meal?'':liveSkip(x)?tr('跳过','Skipped'):liveDone(x)?tr(`实际 ${s.done}${s.left?'–'+s.left:''}`,`Actual ${s.done}${s.left?'–'+s.left:''}`):unsure.has(i)?'':k===st.k&&st.phase==='way'&&st.eta!=null?(st.eta>0?tr(`${lvMin(st.eta)}后到`,`in ${lvMin(st.eta)}`):''):'';
     return `${line}<li class="lv-ti ${cls}"><span class="lv-tt">${esc(s.time||s.end||'')}</span><span class="lv-tn"><b>${esc(stopName(s))}</b>${sub?`<small>${esc(sub)}</small>`:''}${s.note?`<small>${esc(s.note)}</small>`:''}</span>${!meal&&k>0?(unsure.has(i)?`<button type="button" class="lv-un" data-lv-mark="${i}">${tr('未确认','Not confirmed')}</button>`:`<button type="button" class="ibtn sm" data-lv-mark="${i}" aria-label="${tr('去过或跳过','Visited or skipped')}">${DI.more}</button>`):''}</li>`;}).join('');
-  return `<ol class="lv-tline">${rows}</ol>${d.notes?`<p class="lv-note">${esc(d.notes)}</p>`:''}<div class="lv-row"><button type="button" class="btn" data-lv="plan">${LV_I.pen}${tr('改这天的计划','Edit this day')}</button></div>`;}
+  return `<ol class="lv-tline">${rows}</ol>${liveSpentHTML(d)}${d.notes?`<p class="lv-note">${esc(d.notes)}</p>`:''}<div class="lv-row"><button type="button" class="btn" data-lv="plan">${LV_I.pen}${tr('改这天的计划','Edit this day')}</button></div>`;}
+/* what was written down today, each with its place and a way to take it out again */
+function liveSpentHTML(d){const l=d.spent||[];if(!l.length||hidden('cost'))return '';
+  return `<div class="fl">${tr('记过的钱','Noted expenses')}</div>${l.map(e=>{const c=SPEND_CATS.find(x=>x[0]===e.cat),p=e.place&&T.places[e.place],w=e.way?tr('路上','On the way'):p?p.name:'';
+    return `<div class="lv-tli"><span>${esc([e.note||(c?tr(c[1],c[2]):''),w].filter(Boolean).join(' · '))}</span><b>${esc(money({[e.cur]:+e.amt}))}</b><button type="button" class="ibtn sm" data-lv-unspend="${esc(e.id)}" aria-label="${tr('删除这笔','Remove this expense')}">${LV_I.x}</button></div>`;}).join('')}`;}
+function liveUnspend(id){const d=T.days[liveDi],e=d&&(d.spent||[]).find(x=>x.id===id);if(!e)return;
+  commit(()=>{d.spent=d.spent.filter(x=>x.id!==id);if(!d.spent.length)delete d.spent;},tr(`已删除 ${money({[e.cur]:+e.amt})}`,`Removed ${money({[e.cur]:+e.amt})}`));}
 function liveMarkMenu(el){const i=+el.dataset.lvMark,d=T.days[liveDi],s=d&&d.stops[i];if(!s)return;
   openMenu(el,`<button type="button" role="menuitem" data-m="done">${tr('去过','Visited')}</button><button type="button" role="menuitem" data-m="skip">${tr('跳过','Skipped')}</button>${s.done||s.skip?`<button type="button" role="menuitem" data-m="clear">${tr('清除标记','Clear the mark')}</button>`:''}`,
     m=>liveMark(i,x=>{delete x.done;delete x.left;delete x.skip;if(m==='done')x.done=x.time||liveHM(liveNowMin());if(m==='skip')x.skip=1;},m==='done'?tr(`「${stopName(s)}」标成去过`,`"${stopName(s)}" visited`):m==='skip'?tr(`「${stopName(s)}」标成跳过`,`"${stopName(s)}" skipped`):tr('已清除标记','Mark cleared')),true);}
@@ -10363,12 +10389,12 @@ function liveSpendHTML(d){const now=liveNowMin(),st=liveState(d,now),x=st.k!=nul
     <div class="fl">${tr('类别','Kind')}</div>${seg('cat',SPEND_CATS.map(c=>[c[0],tr(c[1],c[2])]),lvSp.cat)}
     <input class="qi lv-sn" id="lvNote" value="${esc(lvSp.note||'')}" placeholder="${tr('备注，可不填','Note (optional)')}" aria-label="${tr('备注','Note')}" enterkeyhint="done">
     ${pl&&parseFloat(pl.cost)>0?`<p class="lv-note">${esc(tr(`${stopName(pl)}这站：计划 ${money({[pl.cur||stopCur(pl)]:parseFloat(pl.cost)})}${Object.keys(ex).length?' · 已记 '+money(ex):''}`,`${stopName(pl)}: plan ${money({[pl.cur||stopCur(pl)]:parseFloat(pl.cost)})}${Object.keys(ex).length?' · noted '+money(ex):''}`))}</p>`:''}
-    <button type="button" class="btn primary big lv-save" data-lv="spsave">${esc(tr('记下','Save'))}${+lvSp.amt>0?' '+esc(money({[lvSp.cur]:+lvSp.amt})):''}</button>`;}
-function liveSpendSave(){const v=parseFloat(String(lvSp.amt||'').replace(',','.'));if(!(v>0)){const a=$('#lvAmt');if(a)a.focus();return;}
-  const e={id:uid(),di:liveDi,amt:String(Math.round(v*100)/100),cur:lvSp.cur,cat:lvSp.cat||'other',at:Date.now()};
+    <button type="button" class="btn primary big lv-save" data-lv="spsave">${esc(tr('记下','Save'))}${amt(lvSp.amt)>0?' '+esc(money({[lvSp.cur]:amt(lvSp.amt)})):''}</button>`;}
+function liveSpendSave(){const v=amt(lvSp.amt),D=T.days[liveDi];if(!(v>0)){const a=$('#lvAmt');if(a)a.focus();return;}
+  const e={id:uid(),amt:String(Math.round(v*100)/100),cur:lvSp.cur,cat:lvSp.cat||'other',at:Date.now()};
   if(lvSp.at&&lvSp.at!=='day'){if(lvSp.at==='way')e.way=1;else e.place=lvSp.at;}if(lvSp.note)e.note=lvSp.note.trim();
   if(lvSp.cur!==lvCur())lsSet('itinmap.spendCur',lvSp.cur);
-  lvSp={};liveSheetClose();commit(()=>{(T.spent=T.spent||[]).push(e);},tr(`已记 ${money({[e.cur]:+e.amt})}`,`Noted ${money({[e.cur]:+e.amt})}`));}
+  lvSp={};liveSheetClose();commit(()=>{(D.spent=D.spent||[]).push(e);},tr(`已记 ${money({[e.cur]:+e.amt})}`,`Noted ${money({[e.cur]:+e.amt})}`));}
 /* tickets of today: used ones in one line, the next one open (its ticket, or its booking ref made large), passes, tomorrow */
 function liveTixHTML(d){const now=liveNowMin(),st=liveState(d,now),q=st.q.filter(x=>liveTixNeed(d,x));
   const used=q.filter(x=>liveDone(x)||liveSkip(x)||(st.k!=null&&st.q.indexOf(x)<st.k)),ahead=q.filter(x=>!used.includes(x));
@@ -10405,6 +10431,7 @@ function liveStartToday(){const n=new Date(),c=liveClock(n).day,d0=T.days[0];if(
     const rf=t.closest('[data-rf]');if(rf){lvRf.pick={...(lvRf.pick||{}),[rf.dataset.rf]:rf.dataset.v};liveSheetOpen('reflow',true);return;}
     const sp=t.closest('[data-sp]');if(sp){const a=$('#lvAmt'),n=$('#lvNote');if(a)lvSp.amt=a.value;if(n)lvSp.note=n.value;lvSp[sp.dataset.sp]=sp.dataset.v;if(sp.dataset.sp==='at'&&!lvSp.catSet)lvSp.cat=sp.dataset.v==='way'?'ride':lvSp.cat;if(sp.dataset.sp==='cat')lvSp.catSet=1;liveSheetOpen('spend',true);return;}
     const mk=t.closest('[data-lv-mark]');if(mk){liveMarkMenu(mk);return;}
+    const us=t.closest('[data-lv-unspend]');if(us){liveUnspend(us.dataset.lvUnspend);return;}
     const fl=t.closest('[data-lv-fill]');if(fl){const [di,i]=fl.dataset.lvFill.split(':').map(Number);livePlan(di,i);return;}
     const fu=t.closest('[data-tix-full]');if(fu){const [di,i]=fu.dataset.tixFull.split(':').map(Number);tixView(di,i,0);return;}
     const th=t.closest('[data-tix-open]');if(th){const [di,i,k]=th.dataset.tixOpen.split(':').map(Number);tixView(di,i,k);return;}
@@ -10412,11 +10439,13 @@ function liveStartToday(){const n=new Date(),c=liveClock(n).day,d0=T.days[0];if(
     if(a==='go'){liveAct('go');return;}
     if(a==='close'){lvRf={};liveSheetClose();return;}
     if(a==='spsave'){liveSpendSave();return;}
-    if(a==='rfgo'){const rows=lvRf.rows;lvRf={};liveSheetClose();if(rows)liveReflowApply(liveDi,rows);return;}
+    if(a==='rfgo'){const rows=lvRf.rows;lvRf={};liveSheetClose();if(!rows)return;
+      if(!rows.some(r=>r.gone||!r.lock&&(r.a!==r.a0||r.l!==r.l0))){toast(tr('后面的时间不用改','The times ahead stay as they are'),null,null,'ok');return;}
+      liveReflowApply(liveDi,rows);return;}
     if(a==='howloc'){toast(tr('iPhone：设置 → Safari（或主屏幕上的路书）→ 位置；安卓：点地址栏左边的图标 → 权限 → 位置','iPhone: Settings → Safari (or Itinera on the Home Screen) → Location. Android: tap the icon left of the address → Permissions → Location'),null,null,'hold');return;}
     if(a==='reflow')lvRf={};
     liveAct(a,b);});
-  box.addEventListener('input',e=>{if(e.target.id==='lvAmt'){lvSp.amt=e.target.value;const b=box.querySelector('.lv-save'),v=parseFloat(String(e.target.value).replace(',','.'));if(b)b.textContent=tr('记下','Save')+(v>0?' '+money({[lvSp.cur]:v}):'');}if(e.target.id==='lvNote')lvSp.note=e.target.value;});
+  box.addEventListener('input',e=>{if(e.target.id==='lvAmt'){lvSp.amt=e.target.value;const b=box.querySelector('.lv-save'),v=amt(e.target.value);if(b)b.textContent=tr('记下','Save')+(v>0?' '+money({[lvSp.cur]:v}):'');}if(e.target.id==='lvNote')lvSp.note=e.target.value;});
   box.addEventListener('change',e=>{if(e.target.id==='lvCurX'&&e.target.value){const a=$('#lvAmt');if(a)lvSp.amt=a.value;lvSp.cur=e.target.value;liveSheetOpen('spend',true);}});
   box.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.target.id==='lvAmt'||e.target.id==='lvNote')&&!e.isComposing){e.preventDefault();liveSpendSave();}if(e.key==='Escape'&&liveSheet){liveSheetClose();e.stopPropagation();}});
   $('#lvEdit').onclick=()=>livePlan(liveDi);
