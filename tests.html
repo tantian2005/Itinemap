@@ -1102,6 +1102,7 @@ async function run(W){
     eq(W.posterGroups([I.T.places.ist,I.T.places.hag,I.T.places.ots]).length,2,'相距 100 km 以上的地点分成两组');
     const one=W.posterPlan([1]);ok(one.dayMaps[1]&&Object.values(I.T.places).filter(p=>p.name!=='慕尼黑机场'&&p.name!=='伊斯坦布尔酒店'&&p.name!=='圣索菲亚').every(p=>inside(p,one.over)),'只分享一天：小地图框住这一天全部的站');
     {const cv=doc.createElement('canvas'),c=cv.getContext('2d');let e=null;try{Object.values(I.MODE_ICON).forEach(s=>W.drawIco(c,s,0,0,24,'#000'));}catch(x){e=x;}ok(!e,'交通图标能画到图片上',e&&e.message);}
+    {const cv=doc.createElement('canvas');cv.width=cv.height=24;const c=cv.getContext('2d');W.drawIco(c,I.MODE_ICON.walk,0,0,24,'#000');ok(c.getImageData(14,4,1,1).data[3]>200,'图标里填实的部分（头、车灯）在图片上也是实心的');}
     I.T=keep;}
 
   group('地图工具');
