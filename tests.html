@@ -797,7 +797,8 @@ async function run(W){
       const x=m&&m.querySelector('input[data-q=end]');if(x){x.value='1745';x.dispatchEvent(new Event('change',{bubbles:true}));eq(I.T.days[0].stops[0].end,'17:45','输入 1745 得 17:45');}W.closeMenu();}
     {const inp=doc.createElement('input');inp.className='t24';inp.value='07:30';doc.body.append(inp);let got='';inp.addEventListener('change',()=>{got=inp.value;});
       W.tpkOpen(inp);const P_=doc.querySelector('.tpk');ok(P_&&P_.querySelectorAll('[data-h]').length===24,'选择器有 0–23 时');
-      if(P_){P_.querySelector('[data-h="19"]').click();doc.querySelector('.tpk [data-mi="45"]').click();eq(got,'19:45','先点时再点分');ok(!doc.querySelector('.tpk'),'点分后关上');}
+      if(P_){const h0=P_.offsetHeight;ok(h0>0&&h0<=230,'选择器不高过 230px（'+h0+'）');P_.querySelector('[data-h="19"]').click();ok(!P_.querySelector('[data-h]')&&P_.querySelectorAll('[data-mi]').length===12,'点时后换成分');eq(P_.offsetHeight,h0,'换成分后高度不变');doc.querySelector('.tpk [data-mi="45"]').click();eq(got,'19:45','先点时再点分');ok(!doc.querySelector('.tpk'),'点分后关上');}
+      W.tpkOpen(inp);doc.querySelector('.tpk [data-part=m]').click();doc.querySelector('.tpk [data-mi="30"]').click();eq(got,'19:30','只改分');
       W.tpkOpen(inp);doc.querySelector('.tpk [data-x=clear]').click();eq(got,'','清除');inp.remove();}
     /* drawing the list again after coming back from a place plays no slide */
     W.openPlace('a',true);W.closePlace();await new Promise(r=>setTimeout(r,500));ok(!doc.querySelector('#panel').className.includes('view-'),'返回的动画播完就去掉，修改时不再重播');
