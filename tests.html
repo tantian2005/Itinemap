@@ -2017,6 +2017,17 @@ async function run(W){
       ok(/amt\(lvSp\.amt\)/.test(String(W.liveSpendSave)),'记一笔用同一个读金额的函数');}
     {const bad=[];const walk=rs=>{for(const r of rs){if(r.cssRules)walk([...r.cssRules]);if(r.style&&r.selectorText&&(r.style.scale||r.style.translate||r.style.rotate))r.selectorText.split(',').forEach(x=>{if(/\.leaflet-marker-icon[^\s>+~]*$/.test(x.trim()))bad.push(x.trim());});}};
       [...doc.styleSheets].filter(sh=>sh.ownerNode&&sh.ownerNode.tagName==='STYLE').forEach(sh=>walk([...sh.cssRules]));eq(bad,[],'地图标记本身不用 scale、translate、rotate（会把 Leaflet 给的位置一起放大），放在里面的图标上');}
+    /* the card says one thing at a time, and shows only what the day has */
+    {const m=mk();I.T=m;const d=m.days[1];
+      ok(!/data-lv="tix"/.test(W.liveActsHTML(d)),'今天没有要票的站，也没有交通票：不出「门票」按钮');
+      d.stops[1].ref='X1';ok(/data-lv="tix"/.test(W.liveActsHTML(d)),'有预订号的站：出「门票」按钮');delete d.stops[1].ref;
+      const h1=W.liveCardHTML(d,W.liveState(d,9*60+20),9*60+20);ok(/data-lv="here"/.test(h1)&&!/data-lv="reflow"/.test(h1),'先问到了没有，这时不同时提示晚了');
+      const h2=W.liveCardHTML(d,W.liveState(d,9*60+20,{snoozed:true}),9*60+20);ok(/data-lv="reflow"/.test(h2)&&/晚 20 分|20 min late/.test(h2),'点了「还没」以后才提示晚了，并能重排');
+      d.stops[0].leg='08:40–09:00 地铁 1 号线';const h3=W.liveCardHTML(d,W.liveState(d,8*60),8*60);ok(/地铁 1 号线/.test(h3)&&!/08:40–09:00/.test(h3),'卡片上的交通不重复写时间段');}
+    {const f=W.localStorage.getItem('itinmap.curFav');W.localStorage.setItem('itinmap.curFav','["TRY","USD"]');const m=mk();I.T=m;
+      const h=W.liveSpendHTML(m.days[1]);ok(['TRY','USD','EUR'].every(c=>h.includes(`data-v="${c}"`)),'记一笔直接列出当地币种和设置里的常用币种');ok(/data-lv="curpick"/.test(h),'其他币种用同一个币种选择器');
+      if(f==null)W.localStorage.removeItem('itinmap.curFav');else W.localStorage.setItem('itinmap.curFav',f);}
+    {const m=mk();I.T=m;const h=W.liveTixHTML(m.days[1]);ok(!/交通票|Transit passes|明天|Tomorrow/.test(h),'门票面板：没有交通票、明天没有票时不写这两栏');}
     /* the tab shows up on trip days only */
     I.store={trips:[{id:'lv1',updated:Date.now(),trip:mk()}]};W.liveTabSync();ok(!doc.querySelector('#tabLive').hidden,'日期含今天的行程：首页多一栏「行程中」');
     I.store={trips:[{id:'lv2',updated:Date.now(),trip:trip(pl,[{date:'2001-01-01',stops:[]}])}]};W.liveTabSync();ok(doc.querySelector('#tabLive').hidden,'没有行程日时没有这一栏');
