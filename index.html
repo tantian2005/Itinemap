@@ -3997,7 +3997,7 @@ function onbHTML(){
       +(()=>{const c=onbCal||(onbCal={view:new Date(),s:null,e:null,n:Math.max(1,T.days.length),range:true,min:new Date(),max:30,open:false});
         const lab=c.s?rangeLabel(c.s,c.e||dAdd(c.s,c.n-1)):tr('日期','Dates');
         return `<div class="onb-row"><button type="button" class="onb-date${c.s?' set':''}" id="onbDate" aria-expanded="${c.open}" aria-controls="onbCal">${CAL_ICO}<span>${esc(lab)}</span></button>`
-        +`<div class="onb-n" role="group" aria-label="${tr('天数','Days')}"><button type="button" data-onb-n="-1" aria-label="${tr('少一天','One day fewer')}" ${c.n<=1?'disabled':''}>−</button><output id="onbDays" aria-live="polite">${tr(`${c.n} 天`,`${c.n} d`)}</output><button type="button" data-onb-n="1" aria-label="${tr('多一天','One day more')}" ${c.n>=30?'disabled':''}>+</button></div>`
+        +`<div class="onb-n" role="group" aria-label="${tr('天数','Days')}"><button type="button" data-onb-n="-1" aria-label="${tr('少一天','One day fewer')}" ${c.n<=1?'disabled':''}>−</button><output id="onbDays" aria-live="polite">${tr(`${c.n} 天`,`${c.n} day${c.n>1?'s':''}`)}</output><button type="button" data-onb-n="1" aria-label="${tr('多一天','One day more')}" ${c.n>=30?'disabled':''}>+</button></div>`
         +`<button type="submit" class="onb-go" aria-label="${tr('下一步','Next')}" title="${tr('下一步','Next')}"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg></button></div>`
         +`<div class="cal" id="onbCal" data-cal="onb" ${c.open?'':'hidden'}>${c.open?calHTML(c):''}</div>`;})()
       +`</form>`;}
@@ -4042,7 +4042,7 @@ $('#panel').addEventListener('click',e=>{const b=e.target.closest('[data-onb]');
 /* the first step's dates: the calendar and the day count update in place, so the destination being typed stays */
 function onbPaint(){const c=onbCal,f=$('#onbForm');if(!c||!f)return;
   const b=f.querySelector('#onbDate');b.classList.toggle('set',!!c.s);b.setAttribute('aria-expanded',c.open);b.querySelector('span').textContent=c.s?rangeLabel(c.s,c.e||dAdd(c.s,c.n-1)):tr('日期','Dates');
-  f.querySelector('#onbDays').textContent=tr(`${c.n} 天`,`${c.n} d`);f.querySelector('[data-onb-n="-1"]').disabled=c.n<=1;f.querySelector('[data-onb-n="1"]').disabled=c.n>=30;
+  f.querySelector('#onbDays').textContent=tr(`${c.n} 天`,`${c.n} day${c.n>1?'s':''}`);f.querySelector('[data-onb-n="-1"]').disabled=c.n<=1;f.querySelector('[data-onb-n="1"]').disabled=c.n>=30;
   const k=f.querySelector('#onbCal');k.hidden=!c.open;if(c.open&&!k.contains(document.activeElement))k.innerHTML=calHTML(c);}
 $('#panel').addEventListener('click',e=>{const b=e.target.closest('#onbDate,[data-onb-n]');if(!b||!onbCal)return;e.preventDefault();const c=onbCal;
   if(b.id==='onbDate'){c.open=!c.open;if(c.open&&c.s)c.view=new Date(c.s.getFullYear(),c.s.getMonth(),1);}
