@@ -2316,6 +2316,8 @@ body.live .leaflet-marker-icon{pointer-events:none}
 .lv-acts.tabs{grid-template-columns:44px repeat(var(--n,3),minmax(0,1fr))}
 .lv-tabsbtn.lv-a{padding:0;color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent)}
 .lv-tabsbtn .ico{width:22px;height:22px}
+.lv-ghost{position:fixed;z-index:1400;pointer-events:none;overflow:hidden;box-sizing:border-box}
+.lv-ghost>.lv-tabs{background:none;box-shadow:none;border:0;margin:0;transform-origin:left center;white-space:nowrap}
 .lv-acts{display:grid;grid-template-columns:repeat(var(--n,3),minmax(0,1fr));gap:var(--sp-2);margin-top:var(--sp-1);padding-top:var(--sp-3);border-top:1px solid var(--line)}
 .lv-a{appearance:none;min-height:44px;border:0;border-radius:var(--r-pill);background:color-mix(in srgb,var(--ink) 7%,transparent);display:flex;align-items:center;justify-content:center;gap:6px;font:600 var(--fs-s)/1 var(--font-ui);color:var(--ink);cursor:pointer;padding:0 var(--sp-2)}
 .lv-a .ico{width:18px;height:18px}
@@ -10434,6 +10436,37 @@ function liveRender(){
    and today's list where it is not on screen already */
 /* tapping 行程中 in the tab bar folds the bar into a round button at the start of this row (kept); the button unfolds it */
 let liveTabsIn=lsGet('itinmap.lvTabs')==='in';
+/* folding and unfolding the tab bar: a glass shape flies between the bar and the round button, the card slides
+   into the freed space, and the bar's buttons come back one after another; short, with a small spring */
+const LV_SPRING='cubic-bezier(.3,1.3,.5,1)';
+function liveTabsFold(fold){
+  const bar=$('#lvTabs'),still=matchMedia('(prefers-reduced-motion:reduce)').matches||!bar.animate;
+  const set=()=>{liveTabsIn=fold;lsSet('itinmap.lvTabs',fold?'in':'out');liveRender();};
+  const focus=()=>{const t=!fold&&$('#lvTabs [data-tab="live"]');if(t)t.focus({preventScroll:true});};
+  if(still||lvWide.matches||liveMin){set();focus();return;}
+  const moving=[$('#lvCard'),$('.lv-btns')],before=moving.map(e=>e.getBoundingClientRect().top);
+  const from=fold?bar.getBoundingClientRect():null,fromB=fold?null:$('#lvCard [data-lv="tabs"]');
+  const r0=from||(fromB&&fromB.getBoundingClientRect()),cs0=getComputedStyle(fold?bar:fromB||bar),rad0=cs0.borderRadius,bg0=cs0.backgroundColor;
+  const acts=new Map([...$$('#lvCard .lv-a[data-lv]')].map(b=>[b.dataset.lv,b.getBoundingClientRect().left]));
+  const inner=fold?bar.innerHTML:'';
+  set();
+  const to=fold?$('#lvCard [data-lv="tabs"]'):bar;if(!r0||!to||to.hidden){focus();return;}
+  const r1=to.getBoundingClientRect(),cs1=getComputedStyle(to),rad1=cs1.borderRadius,bg1=cs1.backgroundColor;
+  /* the card's other buttons make room for the round one, or close the gap it leaves */
+  $$('#lvCard .lv-a[data-lv]').forEach(b=>{const x=acts.get(b.dataset.lv);if(x==null)return;const dx=x-b.getBoundingClientRect().left;if(Math.abs(dx)>1)b.animate([{translate:`${dx}px 0`},{translate:'0 0'}],{duration:280,easing:LV_SPRING});});
+  /* the card and the location button glide to their new place instead of jumping */
+  moving.forEach((e,k)=>{const dy=before[k]-e.getBoundingClientRect().top;if(Math.abs(dy)>1)e.animate([{translate:`0 ${dy}px`},{translate:'0 0'}],{duration:320,easing:LV_SPRING});});
+  const g=document.createElement('div');g.className='lv-ghost glass';g.setAttribute('aria-hidden','true');
+  if(inner)g.innerHTML=`<div class="lv-tabs" style="width:${r0.width}px;height:${r0.height}px">${inner}</div>`;document.body.appendChild(g);
+  const box=(r,rad,bg)=>({left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px',borderRadius:rad,backgroundColor:bg});
+  const dur=fold?300:340;
+  const a=g.animate([box(r0,rad0,bg0),box(r1,rad1,bg1)],{duration:dur,easing:LV_SPRING,fill:'forwards'});
+  if(inner)g.firstChild.animate([{opacity:1,scale:1},{opacity:0,scale:.6}],{duration:140,easing:'ease-in',fill:'forwards'});
+  to.style.visibility='hidden';
+  a.finished.then(()=>{g.remove();to.style.visibility='';focus();
+    if(fold)to.animate([{scale:.7},{scale:1}],{duration:220,easing:LV_SPRING});
+    else[...to.children].forEach((b,k)=>b.animate([{opacity:0,translate:'0 8px',scale:.85},{opacity:1,translate:'0 0',scale:1}],{duration:240,delay:k*35,easing:LV_SPRING,fill:'backwards'}));
+  },()=>{g.remove();to.style.visibility='';});}
 function liveActsHTML(d){const b=[];
   if(liveTixAny(d))b.push(`<button type="button" class="lv-a" data-lv="tix">${LV_I.tix}<span>${tr('门票','Tickets')}</span></button>`);
   if(!hidden('cost'))b.push(`<button type="button" class="lv-a" data-lv="spend"><b aria-hidden="true">${esc(curSym(lvCur()))}</b><span>${tr('记一笔','Expense')}</span></button>`);
@@ -10490,7 +10523,7 @@ function liveMark(i,fn,msg){const d=T.days[liveDi];if(!d||!d.stops[i])return;com
 function liveAct(a,el){
   const d=T.days[liveDi];if(!d)return;const now=liveNowMin(),st=liveState(d,now),x=st.k!=null&&st.q?st.q[st.k]:null,nowHM=liveHM(now);
   if(a==='expand'){liveMin=false;liveRender();return;}
-  if(a==='tabs'){liveTabsIn=false;lsSet('itinmap.lvTabs','out');liveRender();const t=$('#lvTabs [data-tab="live"]');if(t)t.focus({preventScroll:true});return;}
+  if(a==='tabs'){liveTabsFold(false);const t=$('#lvTabs [data-tab="live"]');if(t)t.focus({preventScroll:true});return;}
   if(a==='here'&&x){const short=x.l!=null&&x.a!=null&&x.l-now<(x.l-x.a)/2;
     liveMark(x.i,s=>{s.done=liveGeo&&Date.now()-liveGeo.at<15*60e3&&liveNear(T.places[s.place])?(()=>{const t=new Date(liveGeo.at);return `${lvP2(t.getHours())}:${lvP2(t.getMinutes())}`;})():nowHM;delete s.skip;},tr(`到了「${stopName(x.s)}」`,`At "${stopName(x.s)}"`));
     if(short&&x.i!==st.q[st.q.length-1].i)setTimeout(()=>toast(tr('时间不够了','Running short on time'),()=>liveSheetOpen('reflow'),tr('重排','Rearrange')),1500);
@@ -10637,7 +10670,7 @@ function liveStartToday(){const n=new Date(),c=liveClock(n).day,d0=T.days[0];if(
     openMenu(e.currentTarget,L.map(x=>`<button type="button" role="menuitem" data-m="${esc(x.id)}" aria-checked="${x.id===liveId}">${esc(x.t.title)} · ${esc(tr(`第 ${x.di+1} 天`,`Day ${x.di+1}`))}</button>`).join(''),m=>{lsSet('itinmap.liveTrip',m);openLive(m);});};
   $('#lvLoc').onclick=()=>{if(liveDenied){liveSheetOpen('noloc');return;}liveFix(true);};
   $('#lvTabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;const t=b.dataset.tab;
-    if(t==='live'){if(liveMin)liveMin=false;else if(!lvWide.matches){liveTabsIn=true;lsSet('itinmap.lvTabs','in');}liveRender();return;}
+    if(t==='live'){if(liveMin)liveMin=false;else if(!lvWide.matches){liveTabsFold(true);return;}liveRender();return;}
     leaveLive();liveView(t);leaveTrip();setHomeTab(t);});}
 /* the home button of a plan opened from here comes back here */
 {const hb=$('#homeBtn'),old=hb.onclick;hb.onclick=e=>{if(liveBack&&liveTrips().some(x=>x.id===curId)){liveBack=false;openLive(curId);return;}liveBack=false;old(e);};}
