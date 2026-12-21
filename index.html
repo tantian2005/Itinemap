@@ -805,6 +805,8 @@ li.stop.fresh .st-node i{animation:ring .9s ease-out 2}
 @media (min-width:1600px){.app{grid-template-columns:var(--sw,460px) 1fr}.split{left:calc(var(--sw,460px) - 4px)}}
 .wxw:empty{display:none}
 .wx{white-space:nowrap;font-variant-numeric:tabular-nums}
+.wi{width:1.3em;height:1.3em;vertical-align:-.3em;margin-right:.2em;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.wi .w-c{stroke:var(--muted)}.wi .w-f{stroke:var(--muted);opacity:.65}.wi .w-s,.wi .w-b{stroke:#E39E0C}.wi .w-r,.wi .w-n{stroke:var(--d4)}.wi .w-n{stroke-width:1.5}
 .todo{margin:12px 18px 4px max(18px,env(safe-area-inset-left));border:1px solid var(--line);padding:0 12px}
 /* weather, to-do and costs sit side by side as slim pills while closed; an open one takes the whole row */
 .cards{display:flex;flex-wrap:wrap;gap:6px;margin:10px 18px 2px max(18px,env(safe-area-inset-left))}
@@ -851,7 +853,7 @@ li.stop.fresh .st-node i{animation:ring .9s ease-out 2}
 .wx-d{flex:none;width:52px;display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 2px;border-radius:var(--r-s);background:var(--panel);border:1px solid var(--line);font-variant-numeric:tabular-nums}
 .wx-d small{font-size:var(--fs-xs);color:var(--muted);line-height:1.25}
 .wx-d.we small:nth-child(2){color:var(--d2)}
-.wx-d .ic{font-size:var(--fs-l);line-height:1.3}
+.wx-d .ic{display:flex;padding:3px 0 2px}.wx-d .wi{width:26px;height:26px}
 .wx-d b{font-size:var(--fs-s)}
 .wx-d .pp,.wx-m .pp{color:var(--d4)}
 .wx-months{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:2px;margin:0 0 6px;font-variant-numeric:tabular-nums}
@@ -9110,20 +9112,37 @@ addEventListener('keydown',e=>{
 /* Open-Meteo (free, no key, CC BY 4.0); one request per area, kept for an hour, nothing when offline */
 const WX=(()=>{try{return JSON.parse(localStorage.getItem('itinmap.wx')||'{}')||{};}catch(e){return {};}})(),WX_TTL=36e5,TESTMODE=/[?&]test(&|$)/.test(location.search);
 const ymd=x=>`${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`;
-function wxInfo(code){
+/* weather icons: drawn here in the app's line style (24 grid, round caps), sun amber, cloud grey, rain and snow blue; emoji look different on every system */
+const WXC='M7.2 18.5h9.6a4.2 4.2 0 0 0 .5-8.37A5.8 5.8 0 0 0 6.3 10.4a4.1 4.1 0 0 0 .9 8.1z',
+  wxP=(c,d)=>`<path class="w-${c}" d="${d}"/>`,wxUp=`<path class="w-c" transform="translate(0 -3.5)" d="${WXC}"/>`,
+  wxSm=(x,y)=>wxP('s',`M${x-3.4} ${y+1.6}A3.5 3.5 0 1 1 ${x+3.1} ${y-1.6}M${x} ${y-6.2}v1.4M${x-5.2} ${y-1}h1.4M${x-3.8} ${y-4.8}l1 1M${x+3.8} ${y-4.8}l-1 1`),
+  wxSmC=y=>wxP('c',`M9.2 ${y}h8.2a3.6 3.6 0 0 0 .4-7.17A5 5 0 0 0 8.4 ${y-7}a3.5 3.5 0 0 0 .8 7z`),
+  WXI={
+    sun:`<circle class="w-s" cx="12" cy="12" r="4"/>`+wxP('s','M12 3v1.8M12 19.2V21M3 12h1.8M19.2 12H21M5.6 5.6l1.3 1.3M17.1 17.1l1.3 1.3M5.6 18.4l1.3-1.3M17.1 6.9l1.3-1.3'),
+    part:wxSm(8.6,9)+wxSmC(20),
+    cloud:wxP('c',WXC),
+    fog:wxUp+wxP('f','M5 18.5h9M8 21.5h11'),
+    drizzle:wxUp+wxP('r','M8.5 18.6v.1M12 20.6v.1M15.5 18.6v.1M10.2 22v.1M13.8 22v.1'),
+    rain:wxUp+wxP('r','M9 18l-1.2 3M12.6 18l-1.2 3M16.2 18l-1.2 3'),
+    shower:wxSm(7.9,8)+wxSmC(17)+wxP('r','M11 19.5l-1 2.5M14.5 19.5l-1 2.5'),
+    snow:wxUp+wxP('n','M8.5 16.8v4.4M6.6 17.9l3.8 2.2M6.6 20.1l3.8-2.2M15.5 16.8v4.4M13.6 17.9l3.8 2.2M13.6 20.1l3.8-2.2'),
+    storm:wxUp+wxP('b','M12.8 16.2l-2.6 3.4h3.4l-2.4 3.6')};
+function wxIcon(k){return WXI[k]?`<svg class="wi" data-w="${k}" viewBox="0 0 24 24" aria-hidden="true">${WXI[k]}</svg>`:'';}
+function wxKind(code){
   const c=+code;
-  if(c===0)return ['☀️',tr('晴','Clear')];
-  if(c<=2)return ['🌤️',tr('晴间多云','Partly cloudy')];
-  if(c===3)return ['☁️',tr('阴','Overcast')];
-  if(c===45||c===48)return ['🌫️',tr('雾','Fog')];
-  if(c>=51&&c<=57)return ['🌦️',tr('毛毛雨','Drizzle')];
-  if(c>=61&&c<=67)return ['🌧️',tr('雨','Rain')];
-  if(c>=71&&c<=77)return ['🌨️',tr('雪','Snow')];
-  if(c>=80&&c<=82)return ['🌦️',tr('阵雨','Showers')];
-  if(c===85||c===86)return ['🌨️',tr('阵雪','Snow showers')];
-  if(c>=95)return ['⛈️',tr('雷雨','Thunderstorm')];
+  if(c===0)return ['sun',tr('晴','Clear')];
+  if(c<=2)return ['part',tr('晴间多云','Partly cloudy')];
+  if(c===3)return ['cloud',tr('阴','Overcast')];
+  if(c===45||c===48)return ['fog',tr('雾','Fog')];
+  if(c>=51&&c<=57)return ['drizzle',tr('毛毛雨','Drizzle')];
+  if(c>=61&&c<=67)return ['rain',tr('雨','Rain')];
+  if(c>=71&&c<=77)return ['snow',tr('雪','Snow')];
+  if(c>=80&&c<=82)return ['shower',tr('阵雨','Showers')];
+  if(c===85||c===86)return ['snow',tr('阵雪','Snow showers')];
+  if(c>=95)return ['storm',tr('雷雨','Thunderstorm')];
   return ['',''];
 }
+function wxInfo(code){const [k,n]=wxKind(code);return [wxIcon(k),n];}
 /* where a day is spent: the middle of its sights and food, else of all its places */
 function dayCenter(d,places){
   let ps=d.stops.map(s=>places[s.place]).filter(Boolean);const core=ps.filter(p=>p.kind!=='transport');if(core.length)ps=core;
@@ -9170,14 +9189,14 @@ function wxCardInner(c){
   const days=[];if(fc)for(let k=0;k<16;k++){const x=new Date(now.getFullYear(),now.getMonth(),now.getDate()+k),w=fc[ymd(x)];if(w)days.push({x,w});}
   /* a trip with dates already has its season: no best-months hint then */
   const best=cl&&!T.days.some(d=>dayDate(d))?bestMonths(cl):[];
-  const sum=[tr('天气','Weather'),days.length?`${wxInfo(days[0].w.code)[0]} ${days[0].w.max}°/${days[0].w.min}°`:'',best.length?tr(`最适合 ${monthRanges(best)}`,`Best ${monthRanges(best)}`):''].filter(Boolean).join(' · ');
+  const sum=[esc(tr('天气','Weather')),days.length?`${wxInfo(days[0].w.code)[0]}${days[0].w.max}°/${days[0].w.min}°`:'',best.length?esc(tr(`最适合 ${monthRanges(best)}`,`Best ${monthRanges(best)}`)):''].filter(Boolean).join(' · ');
   const strip=days.length?`<div class="td-h">${tr('未来 16 天（行程中心附近）','Next 16 days, around the trip')}</div><div class="wx-days">${days.map(({x,w},k)=>`<div class="wx-d${x.getDay()%6===0?' we':''}" title="${esc(wxInfo(w.code)[1])}"><small>${k===0?tr('今天','Today'):`${x.getMonth()+1}.${x.getDate()}`}</small><small>${tr('周'+WD_ZH[x.getDay()],WD_EN[x.getDay()].slice(0,3))}</small><span class="ic">${wxInfo(w.code)[0]}</span><b>${w.max}°</b><small>${w.min}°</small><small class="pp">${w.pp!=null&&w.pp>=20?w.pp+'%':''}</small></div>`).join('')}</div>`:'';
   const mx=cl?Math.max(...cl.filter(Boolean).map(x=>x.hi)):0,mn=cl?Math.min(...cl.filter(Boolean).map(x=>x.lo)):0,span=Math.max(1,mx-mn);
   const cur=now.getMonth();
   const clim=cl?`<div class="td-h">${tr('各月气候（近三年平均：最高、最低气温，下雨天数）','Climate by month (last three years: high, low, rainy days)')}</div><div class="wx-months">${cl.map((x,i)=>x?`<div class="wx-m${best.includes(i)?' best':''}${i===cur?' now':''}" title="${esc(tr(`${i+1} 月：最高 ${x.hi}°，最低 ${x.lo}°，约 ${x.rain} 天下雨`,`${monthName(i)}: high ${x.hi}°, low ${x.lo}°, about ${x.rain} rainy days`))}"><span class="bar"><i style="bottom:${((x.lo-mn)/span*100).toFixed(1)}%;height:${Math.max(4,(x.hi-x.lo)/span*100).toFixed(1)}%"></i></span><b>${x.hi}°</b><small>${x.lo}°</small><small class="pp">${x.rain}${tr('天','d')}</small><small class="mn">${lang==='en'?monthName(i):i+1}</small></div>`:'<div class="wx-m"></div>').join('')}</div>${best.length?`<div class="wx-best">${tr(`最适合出行：${monthRanges(best)}（白天最高 18–26° 左右、下雨少）`,`Best time to go: ${monthRanges(best)} (highs around 18–26°, little rain)`)}</div>`:''}`:'';
   const fat=WX[c.key]&&WX[c.key].at,stale=fc&&(isOff()||wxState==='err')?offNote(fat):'';
   const note=fc&&!T.days.some(d=>dayDate(d))?`<div class="td-h">${tr('这份行程没有日期，每天的天气按今天出发显示','No dates in this trip, so each day shows the weather as if it started today')}</div>`:'';
-  return `<summary><svg class="ico sm-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.2 10.6 3.8 3.8 0 0 0 7 18z"/></svg><b>${esc(sum)}</b></summary>${stale}${strip}${note}${clim}${!strip&&!clim?(isOff()?offNote(0):wxState==='err'?errNote(tr('天气没取到','Could not get the weather'),'wx'):skel(2,'wx-sk')):''}`;
+  return `<summary><svg class="ico sm-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.2 10.6 3.8 3.8 0 0 0 7 18z"/></svg><b>${sum}</b></summary>${stale}${strip}${note}${clim}${!strip&&!clim?(isOff()?offNote(0):wxState==='err'?errNote(tr('天气没取到','Could not get the weather'),'wx'):skel(2,'wx-sk')):''}`;
 }
 document.getElementById('panel').addEventListener('toggle',e=>{if(e.target.classList&&e.target.classList.contains('wxcard'))wxCardOpen=e.target.open;},true);
 function saveWx(){try{const ks=Object.keys(WX).sort((a,b)=>WX[b].at-WX[a].at);ks.slice(12).forEach(k=>delete WX[k]);localStorage.setItem('itinmap.wx',JSON.stringify(WX));}catch(e){}}
@@ -9197,7 +9216,7 @@ async function fetchClimate(c){
 function wxHTML(w){
   if(!w)return '';const [ic,nm]=wxInfo(w.code);
   const pp=w.pp!=null&&w.pp>=20?` · ${w.pp}%`:'';
-  return `<span class="wx${w.assumed?' assumed':''}" title="${esc((w.assumed?tr(`按今天出发：${w.date.slice(5).replace('-','.')}，`,`If you set off today: ${w.date.slice(5)}, `):'')+nm+tr('，最高 ',', high ')+w.max+'°'+tr('，最低 ',', low ')+w.min+'°'+(w.pp!=null?tr(`，降水概率 ${w.pp}%`,`, ${w.pp}% chance of rain`):''))}">${ic} ${w.max}°/${w.min}°${pp}</span>`;
+  return `<span class="wx${w.assumed?' assumed':''}" title="${esc((w.assumed?tr(`按今天出发：${w.date.slice(5).replace('-','.')}，`,`If you set off today: ${w.date.slice(5)}, `):'')+nm+tr('，最高 ',', high ')+w.max+'°'+tr('，最低 ',', low ')+w.min+'°'+(w.pp!=null?tr(`，降水概率 ${w.pp}%`,`, ${w.pp}% chance of rain`):''))}">${ic}${w.max}°/${w.min}°${pp}</span>`;
 }
 let wxNow=null;
 const wxFor=di=>{const it=(wxNow||[]).find(x=>x.di===di);if(!it)return null;const e=WX[it.key],w=e&&e.data[it.date];return w?{...w,assumed:it.assumed,date:it.date}:null;};

@@ -425,7 +425,9 @@ async function run(W){
     eq(W.bookingsDue(t).map(x=>[x.id,x.why]),[['a','官网订时段票'],['c','']],'详细信息、介绍或备注里要预订、还没填预订号的站');}
 
   group('天气');
-  {eq([W.wxInfo(0)[0],W.wxInfo(2)[0],W.wxInfo(63)[0],W.wxInfo(75)[0],W.wxInfo(96)[0]],['☀️','🌤️','🌧️','🌨️','⛈️'],'天气代码对应的图标');
+  {eq([0,2,3,45,53,63,75,81,86,96].map(c=>W.wxKind(c)[0]),['sun','part','cloud','fog','drizzle','rain','snow','shower','snow','storm'],'天气代码对应的图标');
+    ok(['sun','part','cloud','fog','drizzle','rain','snow','shower','storm'].every(k=>W.wxIcon(k).startsWith('<svg class="wi" data-w="'+k+'"'))&&W.wxIcon('')==='','每种天气都有自绘的矢量图标');
+    ok(W.wxInfo(63)[0].includes('data-w="rain"')&&!/[\u2600-\u26FF]|\uD83C[\uDF00-\uDFFF]/.test(W.wxHTML({code:95,max:20,min:12})),'天气不再用 emoji');
     const now=new Date(2026,11,7,10),D=(date,stops)=>({date,weekday:'',title:'',notes:'',stops});
     const t=trip({h:P('酒店',48.87,2.34,'hotel'),a:P('卢浮宫',48.86,2.33),s:P('机场',49.0,2.55,'transport')},[D('2026-12-06',[{place:'s'},{place:'h'}]),D('2026-12-07',[{place:'h'},{place:'a'},{place:'h'}]),D('2026-12-22',[{place:'h'}]),D('2026-12-23',[{place:'h'}]),D('',[{place:'h'}])]);
     const w=W.wxDays(t,now);eq(w.map(x=>[x.di,x.date]),[[0,'2026-12-06'],[1,'2026-12-07'],[2,'2026-12-22']],'只查昨天到 15 天后有日期的那几天');
