@@ -490,6 +490,30 @@ async function run(W){
         t.days[0].date='5.1';ok(!/最适合|Best /.test(sum()),'定了日期的行程不提示最适合的月份',sum());t.days[0].date='';}
       finally{I.T=keep;if(had==null)W.localStorage.removeItem(k);else W.localStorage.setItem(k,had);}}}
 
+  group('日出日落和行程里显示什么');
+  {const D=(date,stops)=>({date,weekday:'',title:'',notes:'',stops}),near=(a,b)=>Math.abs(I.mins(a)-I.mins(b))<=3;
+    const sun=(lat,lng,date)=>{const t={...trip({a:P('A',lat,lng)},[D(date,[{place:'a'}])]),year:2026};return I.daySun(t.days[0],t);};
+    {const s=sun(48.86,2.34,'6.21');ok(s&&near(s.rise,'05:47')&&near(s.set,'21:58'),'巴黎夏至：日出 05:47，日落 21:58（夏令时）',JSON.stringify(s));}
+    {const s=sun(35.68,139.7,'12.21');ok(s&&near(s.rise,'06:47')&&near(s.set,'16:32'),'东京冬至：日出 06:47，日落 16:32',JSON.stringify(s));}
+    {const s=sun(28.61,77.21,'3.20');ok(s&&near(s.rise,'06:24')&&near(s.set,'18:32'),'新德里按 UTC+5:30 算',JSON.stringify(s));}
+    {const s=sun(-33.87,151.21,'1.1');ok(s&&near(s.rise,'05:47')&&near(s.set,'20:10'),'悉尼一月是夏令时',JSON.stringify(s));}
+    eq([sun(69.65,18.96,'12.21'),sun(69.65,18.96,'6.21')],[{polar:'night'},{polar:'day'}],'特罗姆瑟：冬天极夜，夏天极昼');
+    eq(sun(48.86,2.34,''),null,'没有日期的一天不显示');
+    ok(/05:4\d–21:5\d/.test(I.sunHTML(sun(48.86,2.34,'6.21')))&&/极夜|Polar night/.test(I.sunHTML({polar:'night'})),'日出–日落写成一段');
+    {const keep=I.TZN['29,77'];try{I.TZN['29,77']='Asia/Kathmandu';eq(W.tzOff({lat:28.61,lng:77.21},new Date('2026-03-20T12:00:00Z')),345,'天气服务报过的时区优先');}finally{if(keep==null)delete I.TZN['29,77'];else I.TZN['29,77']=keep;}}
+    {const keep=I.T,keepStore=I.store,hk=W.localStorage.getItem('itinmap.hide');
+      const t=W.normalize(JSON.parse(doc.querySelector(I.SAMPLES.find(x=>x.id==='paris').zh).textContent)).t;t.year=2026;t.days.forEach((d,i)=>d.date=`6.${20+i}`);
+      t.days[0].stops[1].cost='17';t.todo=[{text:'护照',done:false}];
+      try{I.store={trips:[{id:'sx',updated:1,trip:t}]};W.openTrip('sx');
+        const has=sel=>!!doc.querySelector('#panel '+sel),vis=sel=>{const e=doc.querySelector('#panel '+sel);return !!e&&W.getComputedStyle(e).display!=='none';};
+        ok(vis('.day-t .sun')&&has('.cards .cost')&&has('.cards .todo:not(.cost):not(.wxcard)')&&vis('.day-t .dcost'),'默认都显示：日出日落、费用、行前清单');
+        I.setShow('cost',false);I.setShow('todo',false);I.setShow('sun',false);I.setShow('wx',false);
+        ok(!has('.cards')&&!vis('.day-t .sun')&&!vis('.day-t .dcost')&&!vis('.stop .tix')&&!vis('.wxw'),'都关掉：卡片、日出日落、金额都不见了');
+        ok(['wx','sun','cost','todo'].every(k=>doc.documentElement.classList.contains('hide-'+k)&&I.hidden(k)),'设置记住了');
+        ['wx','sun','cost','todo'].forEach(k=>I.setShow(k,true));
+        ok(W.localStorage.getItem('itinmap.hide')==null&&has('.cards .cost')&&vis('.day-t .sun'),'再打开就回来了');}
+      finally{W.showHome();I.T=keep;I.store=keepStore;if(hk==null)W.localStorage.removeItem('itinmap.hide');else W.localStorage.setItem('itinmap.hide',hk);}}}
+
   group('行程年份');
   {const D=date=>({date,weekday:'',title:'',notes:'',stops:[]});
     const t=trip({},['12.31','1.1','1.6'].map(D));
@@ -1843,7 +1867,7 @@ async function run(W){
     {const w=I.ptWhen({lat:48.86,lng:2.34},new Date('2026-12-17T08:00:00Z'));eq(w,'2027-01-05T09:00:00Z','查一周后的周二上午十点（避开年底节假日），巴黎冬天是 UTC+1');
       eq(I.ptWhen({lat:35.68,lng:139.7},new Date('2027-02-03T08:00:00Z')),'2027-02-09T01:00:00Z','按经度换成当地上午十点');
       eq([[48.86,2.34,'2027-01-05'],[48.86,2.34,'2027-07-05'],[51.5,-0.12,'2027-07-05'],[35.68,139.7,'2027-01-05'],[40.71,-74,'2027-01-05'],[40.71,-74,'2027-07-05'],[30.66,104.06,'2027-01-05'],[41.01,28.98,'2027-01-05'],[-33.9,151.2,'2027-01-05']].map(([lat,lng,d])=>I.tzOff({lat,lng},new Date(d+'T12:00:00Z'))),
-        [60,120,60,540,-300,-240,480,180,600],'各地时差：巴黎冬夏、伦敦夏令时、东京、纽约冬夏、成都、伊斯坦布尔，其他按经度');}
+        [60,120,60,540,-300,-240,480,180,660],'各地时差：巴黎冬夏、伦敦夏令时、东京、纽约冬夏、成都、伊斯坦布尔、悉尼夏令时');}
     const o=W.localStorage.getItem(I.LAB_PT),info={dk:2,items:[{text:'',mode:'subway'}],long:false};
     try{W.localStorage.setItem(I.LAB_PT,'0');ok(!I.legRoute(p,q,info).walk,'实验室没打开：地铁仍是弧线');
       W.localStorage.setItem(I.LAB_PT,'1');{const r=I.legRoute(p,q,info);ok(r.walk&&r.pf==='pt-subway','打开后地铁一段去查真实线路',JSON.stringify(r));}

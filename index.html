@@ -804,6 +804,9 @@ li.stop.fresh .st-node i{animation:ring .9s ease-out 2}
 .side:has(.detail) .side-head{border-bottom-color:transparent}
 @media (min-width:1600px){.app{grid-template-columns:var(--sw,460px) 1fr}.split{left:calc(var(--sw,460px) - 4px)}}
 .wxw:empty{display:none}
+.hide-wx .wxw,.hide-sun .day-t p .sun,.hide-cost .leg-fee,.hide-cost .tix,.hide-cost .day-t p .dcost{display:none}
+.day-t p .sun{display:inline-flex;align-items:center;gap:3px;font-variant-numeric:tabular-nums}
+.day-t p .sun .ico{width:15px;height:15px;flex:none}
 .wx{white-space:nowrap;font-variant-numeric:tabular-nums}
 .todo{margin:12px 18px 4px max(18px,env(safe-area-inset-left));border:1px solid var(--line);padding:0 12px}
 /* weather, to-do and costs sit side by side as slim pills while closed; an open one takes the whole row */
@@ -3730,6 +3733,11 @@ $('#newBlank').onclick=e=>{e.stopPropagation();
   openMenu(e.currentTarget,`<button type="button" role="menuitem" class="mi" data-m="blank">${DI.add}${tr('新建行程','New trip')}</button><button type="button" role="menuitem" class="mi" data-m="recv">${recvLabel()}</button><hr>${allBackupItems()}`,
     m=>{if(m==='blank')newBlank();else if(m==='recv')recvOpen();else allBackup(m);},'end');};
 const lsGet=k=>{try{return localStorage.getItem(k);}catch(e){return null;}},lsSet=(k,v)=>{try{localStorage.setItem(k,String(v));}catch(e){}};
+/* what a trip shows besides its stops (设置 → 行程里显示): weather, sunrise and sunset, money, the before-you-go list. Per device. */
+const SHOW_KEY='itinmap.hide',SHOW_ALL=['wx','sun','cost','todo'];
+const hidden=k=>{try{return (JSON.parse(lsGet(SHOW_KEY)||'[]')||[]).includes(k);}catch(e){return false;}};
+function applyShow(){SHOW_ALL.forEach(k=>document.documentElement.classList.toggle('hide-'+k,hidden(k)));}
+applyShow();
 /* The trips live only in this browser. Remind to back up when there are changes and no backup for two weeks, and on
    iPhone and iPad (not installed), that the browser may clear sites not opened for seven days. */
 function renderHomeNote(){
@@ -3864,7 +3872,7 @@ function renderHead(){
   if(editTrip&&h.querySelector('.trip-ed'))return;
   h.innerHTML=editTrip
     ?`<div class="trip-ed"><input class="qi eyebrow" id="tRange" value="${esc(T.dateRange)}" placeholder="${tr('日期范围，例如 11.19–11.22','Dates, for example 11.19–11.22')}" aria-label="${tr('日期范围','Dates')}"><div class="trip-ed-row"><input class="qi h1" id="tTitle" value="${esc(T.title)}" placeholder="${tr('标题','Title')}" aria-label="${tr('标题','Title')}">${ibtn('id="tripOk"',ICON.done,tr('完成','Done'),'pri')}</div></div>`
-    :`<div class="eyebrow">${curId&&curId!=='demo'?(y=>`<button type="button" class="e-yr${y?'':' add'}" id="tYear" aria-haspopup="menu" aria-label="${y?tr(`年份 ${yearLabel(y,T)}，点按修改`,`Year ${yearLabel(y,T)}, tap to change`):tr('填写年份','Set the year')}">${y?yearLabel(y,T):tr('＋年份','+ Year')}</button>`)(tripYear(T)):''}${esc([T.dateRange||autoRange(T.days)||tr(`${T.days.length} 天`,`${T.days.length} day${T.days.length===1?"":"s"}`),costHead(costSums(T.days))].filter(Boolean).join(' · '))}</div><div class="ttl-row"><button type="button" class="ttl" id="tripMenu" aria-haspopup="menu"><h1>${esc(T.title)}</h1>${ICON.down}</button>${issPill()}${tripPlayBtn()}</div>`;
+    :`<div class="eyebrow">${curId&&curId!=='demo'?(y=>`<button type="button" class="e-yr${y?'':' add'}" id="tYear" aria-haspopup="menu" aria-label="${y?tr(`年份 ${yearLabel(y,T)}，点按修改`,`Year ${yearLabel(y,T)}, tap to change`):tr('填写年份','Set the year')}">${y?yearLabel(y,T):tr('＋年份','+ Year')}</button>`)(tripYear(T)):''}${esc([T.dateRange||autoRange(T.days)||tr(`${T.days.length} 天`,`${T.days.length} day${T.days.length===1?"":"s"}`),hidden('cost')?'':costHead(costSums(T.days))].filter(Boolean).join(' · '))}</div><div class="ttl-row"><button type="button" class="ttl" id="tripMenu" aria-haspopup="menu"><h1>${esc(T.title)}</h1>${ICON.down}</button>${issPill()}${tripPlayBtn()}</div>`;
   if(editTrip){
     const ti=$('#tTitle'),ra=$('#tRange');
     [ti,ra].forEach(el=>el.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();endTripEdit(true);toFirstPlace();}else if(e.key==='Escape'){e.preventDefault();endTripEdit(false);}});
@@ -4296,8 +4304,8 @@ function daySpan(d){
   if(ts.length>1)parts.push(`${ts[0]}–${ts[ts.length-1]}`);else if(ts.length)parts.push(ts[0]);
   {const n=realStops(d).length;parts.push(tr(`${n} 站`,`${n} stop${n===1?'':'s'}`));}
   const k=dayKm(d);if(k)parts.push(`${k} km`);
-  const c=money(costSums([d]));if(c)parts.push(c);
-  return parts.map(x=>`<span>${esc(x)}</span>`).join('');
+  const c=money(costSums([d]));
+  return parts.map(x=>`<span>${esc(x)}</span>`).join('')+(c?`<span class="dcost">${esc(c)}</span>`:'');
 }
 /* a day without a title is named after where it starts and ends */
 function autoTitle(d){
@@ -4476,7 +4484,7 @@ function mealStopRow(d,di,s,i){
   return `<li class="stop meal" data-drag="stop" data-di="${di}" data-i="${i}"><div class="st-row">${time}<span class="st-node"><i class="meal">${DI.meal}</i></span><button type="button" class="place meal-b" data-mq="${di}:${i}"><span class="st-name"><span>${esc(nm)}</span><span class="tbd">${tr('地点待定','Place TBD')}</span></span>${s.note?`<span class="st-sub has-note"><span>${esc(s.note)}</span></span>`:''}</button>${ops}</div>${stopIss(di,i)}${hereOK(d,i)&&!hereOK(d,i+1)?legView(d,prevReal(d,i),di):''}</li>`;}
 const mealBtn=di=>ibtn(`data-meal-add="${di}" aria-haspopup="menu"`,DI.meal,tr('加一顿饭，地点待定','Add a meal, place to be decided'),'meal-add');
 function dayView(d,di){
-  return `<section class="day" style="--c:${dvar(di)}" data-sec="${di}"><div class="day-h"><button type="button" class="hit" data-day="${di}"><span class="badge"><b>${esc(d.date||'D'+(di+1))}</b><small>${esc(wdShow(d)||tr(`第${di+1}天`,`Day ${di+1}`))}</small></span><span class="day-t"><h2${activeDay===di&&!readOnly?' class="ed"':''}>${dayTitle(d)}</h2><p>${daySpan(d)}${ignPill(di)}<span class="wxw" data-wx="${di}">${wxHTML(wxFor(di))}</span></p></span></button>${ibtn(`data-day-menu="${di}" aria-haspopup="menu"`,DI.more,tr('日程操作','Day options'))}</div>`+passRow(di)
+  return `<section class="day" style="--c:${dvar(di)}" data-sec="${di}"><div class="day-h"><button type="button" class="hit" data-day="${di}"><span class="badge"><b>${esc(d.date||'D'+(di+1))}</b><small>${esc(wdShow(d)||tr(`第${di+1}天`,`Day ${di+1}`))}</small></span><span class="day-t"><h2${activeDay===di&&!readOnly?' class="ed"':''}>${dayTitle(d)}</h2><p>${daySpan(d)}${ignPill(di)}<span class="wxw" data-wx="${di}">${wxHTML(wxFor(di))}</span>${sunHTML(daySun(d,T))}</p></span></button>${ibtn(`data-day-menu="${di}" aria-haspopup="menu"`,DI.more,tr('日程操作','Day options'))}</div>`+passRow(di)
     +(d.notes?`<div class="notes">${esc(d.notes)}</div>`:'')
     +`<ol class="stops" data-list="${di}" data-empty="${tr('把地点拖到这里','Drop places here')}">${d.stops.map((s,i)=>stopRow(d,di,s,i)).join('')}</ol><div class="day-add">${DI.add}${addStopBox(di,true)}${mealBtn(di)}</div></section>`;
 }
@@ -4532,11 +4540,18 @@ const TQ_MODE={WALK:'walk',BUS:'bus',COACH:'bus',TRAM:'tram',CABLE_CAR:'cable',F
 const TZ_BOX=[[-10.7,49.8,1.8,61,'Europe/London'],[-9.6,36.9,-6.2,42.2,'Europe/Lisbon'],[-18.2,27.5,-13.3,29.5,'Atlantic/Canary'],
   [25.6,35.8,44.9,42.2,'Europe/Istanbul'],[19.3,34.7,28.3,41.8,'Europe/Athens'],[24,41.2,32,70.5,'Europe/Helsinki'],[-9.4,35.5,24,71.5,'Europe/Paris'],
   [-13.2,27.6,-1,36,'Africa/Casablanca'],[24.7,22,36.9,31.7,'Africa/Cairo'],[51,22.6,56.4,26.1,'Asia/Dubai'],
+  [70,6,89,30.5,'Asia/Kolkata'],[99.6,0.8,119.5,6.4,'Asia/Kuala_Lumpur'],[116.8,4.5,127,21,'Asia/Manila'],
   [124.5,33,131,38.7,'Asia/Seoul'],[128.5,24,142,41.6,'Asia/Tokyo'],[139,41,146,45.6,'Asia/Tokyo'],[97,5,108.5,23.4,'Asia/Bangkok'],
   [73,18,135,54,'Asia/Shanghai'],[-161,18,-154,23,'Pacific/Honolulu'],[-85,24,-66,48,'America/New_York'],[-102,25,-85,49.5,'America/Chicago'],
-  [-114,31,-102,49.5,'America/Denver'],[-125,32,-114,49.5,'America/Los_Angeles']];
+  [-114,31,-102,49.5,'America/Denver'],[-125,32,-114,49.5,'America/Los_Angeles'],[-106,14.5,-87.5,26,'America/Mexico_City'],
+  [138,-29,154,-9,'Australia/Brisbane'],[140.9,-39.5,154,-28,'Australia/Sydney'],[129,-38.2,140.9,-26,'Australia/Adelaide'],[166,-47.5,179,-34,'Pacific/Auckland']];
+/* the zone Open-Meteo named for a place (weather, climate), by whole degree, so anywhere it has answered is exact */
+const TZN=(()=>{try{return JSON.parse(localStorage.getItem('itinmap.tzn')||'{}')||{};}catch(e){return {};}})();
+const tznKey=p=>`${Math.round(p.lat)},${Math.round(p.lng)}`;
+function tznSet(p,z){if(!z||typeof z!=='string'||!/\//.test(z)||TZN[tznKey(p)]===z)return;try{new Intl.DateTimeFormat('en-US',{timeZone:z});}catch(e){return;}
+  TZN[tznKey(p)]=z;try{localStorage.setItem('itinmap.tzn',JSON.stringify(TZN));}catch(e){}}
 function tzOff(p,at=new Date()){
-  const z=TZ_BOX.find(b=>p.lng>=b[0]&&p.lat>=b[1]&&p.lng<=b[2]&&p.lat<=b[3]);
+  const n=TZN[tznKey(p)],z=n?[0,0,0,0,n]:TZ_BOX.find(b=>p.lng>=b[0]&&p.lat>=b[1]&&p.lng<=b[2]&&p.lat<=b[3]);
   if(z)try{const s=new Intl.DateTimeFormat('en-US',{timeZone:z[4],timeZoneName:'longOffset'}).formatToParts(at).find(x=>x.type==='timeZoneName').value,
     m=s.match(/^GMT(?:([+-])(\d{1,2})(?::(\d{2}))?)?$/);if(m)return m[1]?(m[1]==='-'?-1:1)*(+m[2]*60+ +(m[3]||0)):0;}catch(e){}
   return Math.round(p.lng/15)*60;}
@@ -5034,7 +5049,7 @@ function renderList(){
   else{
     h.push(onbHTML());
     if(issOpen)h.push(warnBox(activeDay==null?null:activeDay));
-    if(activeDay==null&&T.days.length){const c=wxCard()+todoBox()+costBox();if(c)h.push(`<div class="cards">${c}</div>`);}
+    if(activeDay==null&&T.days.length){const c=(hidden('wx')?'':wxCard())+(hidden('todo')?'':todoBox())+(hidden('cost')?'':costBox());if(c)h.push(`<div class="cards">${c}</div>`);}
     (activeDay==null?T.days.map((_,i)=>i):[activeDay]).forEach(di=>{const d=T.days[di];if(d)h.push(dayView(d,di));});
     if(activeDay==null){
       const b=backupIds(),f=freeIds();
@@ -9106,6 +9121,30 @@ addEventListener('keydown',e=>{
   else if(e.key==='?'){e.preventDefault();shortcutHelp($('#tbar'));}
 });
 
+/* ================= sunrise and sunset: worked out here, offline, in the local time of where the day is spent ================= */
+/* the sunrise equation (within a minute or two; refraction and the sun's disc included): [rise, set] as UTC ms,
+   or 'day' / 'night' when the sun stays up or down all day (inside the polar circles) */
+function sunUTC(x,lat,lng){
+  const r=Math.PI/180,sn=v=>Math.sin(v*r),j=Date.UTC(x.getFullYear(),x.getMonth(),x.getDate(),12)/864e5+2440587.5-2451545-lng/360;
+  const M=((357.5291+0.98560028*j)%360+360)%360,L=(M+1.9148*sn(M)+0.02*sn(2*M)+0.0003*sn(3*M)+282.9372)%360;
+  const jt=j+0.0053*sn(M)-0.0069*sn(2*L),sd=sn(L)*sn(23.4397),cw=(sn(-0.833)-sn(lat)*sd)/(Math.cos(lat*r)*Math.sqrt(1-sd*sd));
+  if(cw>1)return 'night';if(cw<-1)return 'day';
+  const w=Math.acos(cw)/r/360,ms=v=>Math.round((v+10957.5)*864e5);return [ms(jt-w),ms(jt+w)];
+}
+/* a dated day's sunrise and sunset where it is spent, as local clock times */
+function daySun(d,t){
+  const x=dayDate(d,t),c=x&&dayCenter(d,t.places);if(!c)return null;const u=sunUTC(x,c.lat,c.lng);if(!Array.isArray(u))return {polar:u};
+  const hm=v=>{const z=new Date(v+tzOff(c,new Date(v))*6e4);return `${String(z.getUTCHours()).padStart(2,'0')}:${String(z.getUTCMinutes()).padStart(2,'0')}`;};
+  return {rise:hm(u[0]),set:hm(u[1])};
+}
+const ICON_SUN='<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 16a4.5 4.5 0 0 1 9 0M3 19.5h18M12 5.5v2.5M5.3 9.3l1.6 1.6M18.7 9.3l-1.6 1.6M2.5 16h2M19.5 16h2"/></svg>';
+function sunHTML(s){
+  if(!s)return '';
+  if(s.polar){const l=s.polar==='day'?tr('极昼','Midnight sun'):tr('极夜','Polar night');return `<span class="sun" title="${l}">${ICON_SUN}${l}</span>`;}
+  const l=tr(`日出 ${s.rise}，日落 ${s.set}`,`Sunrise ${s.rise}, sunset ${s.set}`);
+  return `<span class="sun" title="${l}" aria-label="${l}">${ICON_SUN}${s.rise}–${s.set}</span>`;
+}
+
 /* ================= weather: a day with a date in the next 16 days shows the forecast where it is spent ================= */
 /* Open-Meteo (free, no key, CC BY 4.0); one request per area, kept for an hour, nothing when offline */
 const WX=(()=>{try{return JSON.parse(localStorage.getItem('itinmap.wx')||'{}')||{};}catch(e){return {};}})(),WX_TTL=36e5,TESTMODE=/[?&]test(&|$)/.test(location.search);
@@ -9185,14 +9224,14 @@ let wxState='';
 async function fetchForecast(c){
   const k=`${c.lat.toFixed(1)},${c.lng.toFixed(1)}`;if(WX[k]&&Date.now()-WX[k].at<WX_TTL)return true;
   try{const j=await (await tfetch(`https://api.open-meteo.com/v1/forecast?latitude=${c.lat.toFixed(3)}&longitude=${c.lng.toFixed(3)}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&past_days=1&forecast_days=16`)).json();
-    const D=j&&j.daily;if(!D||!D.time)return;const data={};
+    if(j)tznSet(c,j.timezone);const D=j&&j.daily;if(!D||!D.time)return;const data={};
     D.time.forEach((t,i)=>{if(D.temperature_2m_max[i]==null)return;data[t]={code:D.weather_code[i],max:Math.round(D.temperature_2m_max[i]),min:Math.round(D.temperature_2m_min[i]),pp:D.precipitation_probability_max?D.precipitation_probability_max[i]:null};});
     WX[k]={at:Date.now(),data};saveWx();return true;}catch(e){return false;}
 }
 async function fetchClimate(c){
   if(climateOf(c.key))return;const y=new Date().getFullYear();
   try{const j=await (await tfetch(`https://archive-api.open-meteo.com/v1/archive?latitude=${c.lat.toFixed(2)}&longitude=${c.lng.toFixed(2)}&start_date=${y-3}-01-01&end_date=${y-1}-12-31&daily=temperature_2m_max,temperature_2m_min,precipitation_sum&timezone=auto`,15000)).json();
-    const D=j&&j.daily;if(!D||!D.time)return;const cl=climateFrom(D);CLIM[c.key]=cl;try{localStorage.setItem('itinmap.clim.'+c.key,JSON.stringify(cl));}catch(e){}}catch(e){}
+    if(j)tznSet(c,j.timezone);const D=j&&j.daily;if(!D||!D.time)return;const cl=climateFrom(D);CLIM[c.key]=cl;try{localStorage.setItem('itinmap.clim.'+c.key,JSON.stringify(cl));}catch(e){}}catch(e){}
 }
 function wxHTML(w){
   if(!w)return '';const [ic,nm]=wxInfo(w.code);
@@ -9202,7 +9241,7 @@ function wxHTML(w){
 let wxNow=null;
 const wxFor=di=>{const it=(wxNow||[]).find(x=>x.di===di);if(!it)return null;const e=WX[it.key],w=e&&e.data[it.date];return w?{...w,assumed:it.assumed,date:it.date}:null;};
 async function loadWeather(){
-  if(!T||TESTMODE)return;
+  if(!T||TESTMODE||hidden('wx'))return;
   const list=wxDays(T),id=curId,tc=tripCenter(T);wxNow=list;
   if(isOff()){wxState='';drawWeather();return;}
   const cs=new Map(list.map(x=>[x.key,x.c]));if(tc&&!cs.has(tc.key))cs.set(tc.key,tc);
@@ -9484,6 +9523,13 @@ function bkCard(){const n=store.trips.length,st=bkState();
   <div class="bk-top"><span class="bk-ic">${BK_ICON}</span><div class="bk-tx"><h3 id="bkH">${tr('备份','Backup')}${st.ch?`<span class="bk-ch">${tr('有新修改','Changed since')}</span>`:''}</h3><span class="bk-st"><i class="bk-dot" aria-hidden="true"></i>${st.t}</span></div></div>
   <div class="bk-act">${n?`<button type="button" class="btn primary" data-allbk="out">${DI.dl}<span>${tr(`备份 ${n} 个行程`,`Back up ${n} trip${n>1?'s':''}`)}</span></button>`:''}<button type="button" class="btn${n?'':' primary'}" data-allbk="in">${DI.up}<span>${tr('恢复','Restore')}</span></button></div>
   ${n?abkRow():''}</section>`;}
+const SHOW_LBL={wx:['天气','Weather'],sun:['日出日落','Sunrise'],cost:['金额','Money'],todo:['行前清单','To-do']};
+const SHOW_ICON={wx:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.2 10.6 3.8 3.8 0 0 0 7 18z"/></svg>',get sun(){return ICON_SUN;},
+  cost:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M14.8 9.2c-.5-.9-1.6-1.4-2.8-1.4-1.6 0-2.8.8-2.8 2.1 0 2.9 5.8 1.5 5.8 4.3 0 1.3-1.3 2.1-3 2.1-1.3 0-2.4-.5-2.9-1.5M12 6v1.8M12 16.3v1.8"/></svg>',
+  todo:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 7l2 2 3.5-3.5M4.5 15.5l2 2 3.5-3.5M13 8h7M13 16.5h7"/></svg>'};
+function setShow(k,on){let h=[];try{h=JSON.parse(lsGet(SHOW_KEY)||'[]')||[];}catch(e){}h=h.filter(x=>x!==k&&SHOW_ALL.includes(x));if(!on)h.push(k);
+  if(h.length)lsSet(SHOW_KEY,JSON.stringify(h));else try{localStorage.removeItem(SHOW_KEY);}catch(e){}
+  applyShow();if(T&&!$('#app').hidden){renderAll();if(k==='wx'&&on)loadWeather();}}
 const setItem=(icon,label,ctl)=>`<div class="set-item"><div class="set-l">${icon}<span>${label}</span></div>${ctl}</div>`;
 function settingsHTML(){
   const fav=curFav(),to=curTo(),dockReset=dockBtns().join()!==DOCK_DEF.join();
@@ -9493,6 +9539,10 @@ function settingsHTML(){
   <div class="set-card">
   ${setItem(SET_ICON.theme,tr('外观','Appearance'),setSeg('theme',theme,[['auto',tr('跟随系统','System')],['light',tr('浅色','Light')],['dark',tr('深色','Dark')]]))}
   ${setItem(SET_ICON.lang,tr('语言','Language'),setSeg('lang',lang,[['zh','中文'],['en','English']]))}
+  </div>
+  <h3 class="set-h">${tr('行程里显示','Show in trips')}</h3>
+  <div class="set-card set-dockc">
+  <div class="set-dock" role="group" aria-label="${tr('行程里显示','Show in trips')}">${SHOW_ALL.map(k=>`<button type="button" data-show="${k}" aria-pressed="${!hidden(k)}">${SHOW_ICON[k]}<span>${esc(tr(...SHOW_LBL[k]))}</span></button>`).join('')}</div>
   </div>
   <h3 class="set-h">${tr('地图','Map')}</h3>
   <div class="set-card">
@@ -9516,7 +9566,7 @@ function settingsHTML(){
   </div>
 `;
 }
-function renderSettings(){const el=$('#paneSettings');if(!el||el.hidden)return;const f=document.activeElement,key=f&&el.contains(f)&&f.dataset&&(f.dataset.sv?`[data-sk="${f.dataset.sk}"][data-sv="${f.dataset.sv}"]`:f.dataset.curPick?`[data-cur-pick="${f.dataset.curPick}"]`:f.dataset.dock?`[data-dock="${f.dataset.dock}"]`:f.dataset.allbk?`[data-allbk="${f.dataset.allbk}"]`:null);
+function renderSettings(){const el=$('#paneSettings');if(!el||el.hidden)return;const f=document.activeElement,key=f&&el.contains(f)&&f.dataset&&(f.dataset.sv?`[data-sk="${f.dataset.sk}"][data-sv="${f.dataset.sv}"]`:f.dataset.curPick?`[data-cur-pick="${f.dataset.curPick}"]`:f.dataset.dock?`[data-dock="${f.dataset.dock}"]`:f.dataset.show?`[data-show="${f.dataset.show}"]`:f.dataset.allbk?`[data-allbk="${f.dataset.allbk}"]`:null);
   const y=scrollY,t=document.createElement('div');t.innerHTML=settingsHTML();morph(el,t);if(scrollY!==y)scrollTo(0,y);
   const n=key&&el.querySelector(key);if(n&&n!==document.activeElement)n.focus({preventScroll:true});tilesInfo();}
 /* a settings tap used to rebuild the whole pane, which on some browsers (iOS Safari) threw the page back to the top:
@@ -9548,6 +9598,7 @@ $('#paneSettings').addEventListener('click',e=>{
     else if(k==='pt'&&(v==='on')!==labPt()){lsSet(LAB_PT,v==='on'?'1':'0');walkVer++;if(T&&map)renderMap();}
     else if(k==='base'&&v!==baseMode){baseMode=v;tileSrc=0;try{localStorage.setItem('itinmap.base',v);}catch(_){}setTiles();}
     renderSettings();return;}
+  if(b.dataset.show){setShow(b.dataset.show,hidden(b.dataset.show));renderSettings();return;}
   if(b.dataset.dock){const k=b.dataset.dock,o=dockBtns();lsSet(DOCK_KEY,JSON.stringify(DOCK_ALL.filter(x=>x===k?!o.includes(k):o.includes(x))));applyDock();renderSettings();return;}
   if(b.hasAttribute('data-dock-reset')){try{localStorage.removeItem(DOCK_KEY);}catch(_){}applyDock();renderSettings();return;}
   if(b.dataset.curPick){curPicker(b.dataset.curPick);return;}
@@ -9560,7 +9611,7 @@ document.addEventListener('langchange',()=>renderSettings());
 
 /* ================= start ================= */
 /* for tests.html: the state that lives in let/const */
-window.__itinera={ABK_OK,get abkDir(){return abkDir;},set abkDir(v){abkDir=v;},get abkPerm(){return abkPerm;},set abkPerm(v){abkPerm=v;},get walkFail(){return walkFail;},set walkFail(v){walkFail=v;},updSame,updSim,updDay,get isoOn(){return isoOn;},set isoOn(v){isoOn=v;},isoNow,ringIn,ringMinOf,inPoly,get isoMem(){return isoMem;},set isoMem(v){isoMem=v;},updDiff,updApply,updTarget,aiEditText,get updEl(){return updEl;},storeIdle:()=>idbQ,get storeReady(){return storeReady;},get storeMode(){return storeMode;},get LS_MAX(){return LS_MAX;},set LS_MAX(v){LS_MAX=v;},TKEY,mins,tzOff,get pv(){return pv;},LAB_PT,ptPick,ptxOf,ptxPf,ptxPick,ptxOne,ptxSame,ptxRun,walkPut,walkK,ptDec,ptWhen,ptPf,ptHints,isPt,legRoute,vecOK,vecKey,IDB,WALK_IDB,walkLoad,walkSave,isMeal,cnTileOn,shareName,realStops,catOf,get undoStack(){return undoStack;},get redoStack(){return redoStack;},get issOpen(){return issOpen;},get saveIssue(){return saveIssue;},get map(){initMap();return map;},get T(){return T;},set T(v){T=v;},get store(){return store;},set store(v){store=v;},get issues(){return issues;},get flags(){return flags;},get SAMPLES(){return SAMPLES;},MODE_KEYS,MODE_ICON,MODE_EMOJI,modeName,KINDS,get activeDay(){return activeDay;},isBackup:x=>isBackup(x),untouchedBlank:t=>untouchedBlank(t),defaultAddDay:(...a)=>defaultAddDay(...a),timeProblems:d=>timeProblems(d),shiftDay:(d,m)=>shiftDay(d,m),swapDays:(...a)=>swapDays(...a),insertDayAfter:(...a)=>insertDayAfter(...a),sortByTime:a=>sortByTime(a),removeDay:(...a)=>removeDay(...a),nextDay:d=>nextDay(d),fillDates:(a,b)=>fillDates(a,b),autoRange:d=>autoRange(d),tripPlaceName:t=>tripPlaceName(t),grip:(...a)=>grip(...a),optimizeOrder:(a,b)=>optimizeOrder(a,b),routeKm:(a,b)=>routeKm(a,b),packTrip:t=>packTrip(t),unpackTrip:c=>unpackTrip(c),ownMatches:q=>ownMatches(q),exportObj:t=>exportObj(t)};
+window.__itinera={ABK_OK,get abkDir(){return abkDir;},set abkDir(v){abkDir=v;},get abkPerm(){return abkPerm;},set abkPerm(v){abkPerm=v;},get walkFail(){return walkFail;},set walkFail(v){walkFail=v;},updSame,updSim,updDay,get isoOn(){return isoOn;},set isoOn(v){isoOn=v;},isoNow,ringIn,ringMinOf,inPoly,get isoMem(){return isoMem;},set isoMem(v){isoMem=v;},updDiff,updApply,updTarget,aiEditText,get updEl(){return updEl;},storeIdle:()=>idbQ,get storeReady(){return storeReady;},get storeMode(){return storeMode;},get LS_MAX(){return LS_MAX;},set LS_MAX(v){LS_MAX=v;},TKEY,mins,tzOff,sunUTC,daySun,sunHTML,setShow,hidden,TZN,tznSet,get pv(){return pv;},LAB_PT,ptPick,ptxOf,ptxPf,ptxPick,ptxOne,ptxSame,ptxRun,walkPut,walkK,ptDec,ptWhen,ptPf,ptHints,isPt,legRoute,vecOK,vecKey,IDB,WALK_IDB,walkLoad,walkSave,isMeal,cnTileOn,shareName,realStops,catOf,get undoStack(){return undoStack;},get redoStack(){return redoStack;},get issOpen(){return issOpen;},get saveIssue(){return saveIssue;},get map(){initMap();return map;},get T(){return T;},set T(v){T=v;},get store(){return store;},set store(v){store=v;},get issues(){return issues;},get flags(){return flags;},get SAMPLES(){return SAMPLES;},MODE_KEYS,MODE_ICON,MODE_EMOJI,modeName,KINDS,get activeDay(){return activeDay;},isBackup:x=>isBackup(x),untouchedBlank:t=>untouchedBlank(t),defaultAddDay:(...a)=>defaultAddDay(...a),timeProblems:d=>timeProblems(d),shiftDay:(d,m)=>shiftDay(d,m),swapDays:(...a)=>swapDays(...a),insertDayAfter:(...a)=>insertDayAfter(...a),sortByTime:a=>sortByTime(a),removeDay:(...a)=>removeDay(...a),nextDay:d=>nextDay(d),fillDates:(a,b)=>fillDates(a,b),autoRange:d=>autoRange(d),tripPlaceName:t=>tripPlaceName(t),grip:(...a)=>grip(...a),optimizeOrder:(a,b)=>optimizeOrder(a,b),routeKm:(a,b)=>routeKm(a,b),packTrip:t=>packTrip(t),unpackTrip:c=>unpackTrip(c),ownMatches:q=>ownMatches(q),exportObj:t=>exportObj(t)};
 loadStore();keepStorage();walkLoad();abkInit();applyI18n();renderTrips();$('#ver').textContent=VERSION;setHomeTab(store.trips.length?'gallery':'import');applyTheme();openSharedLink();
 /* phones: typing in the sheet opens it fully so the keyboard does not cover the field */
 $('#side').addEventListener('focusin',e=>{
