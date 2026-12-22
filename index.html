@@ -148,7 +148,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .paste{display:block;width:100%;min-height:190px;margin:14px 0 12px;resize:vertical;padding:12px;border-radius:var(--r-m);border:1px solid var(--line);background:var(--field);color:var(--ink);font:var(--fs-s)/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 .paste:focus{outline:none;border-color:var(--accent)}
 .fine{margin:12px 0 0;color:var(--muted);font-size:var(--fs-xs)}
-.errs{border:1px solid color-mix(in srgb,var(--danger) 45%,var(--line));background:color-mix(in srgb,var(--danger) 7%,var(--panel));border-radius:var(--r-m);padding:12px 14px;margin:0 0 12px}
+.errs{scroll-margin-bottom:110px;border:1px solid color-mix(in srgb,var(--danger) 45%,var(--line));background:color-mix(in srgb,var(--danger) 7%,var(--panel));border-radius:var(--r-m);padding:12px 14px;margin:0 0 12px}
 .errs h3{margin:0 0 6px;font-size:var(--fs-s);color:var(--danger)}
 .errs ul{margin:0 0 10px;padding-left:18px;max-height:220px;overflow:auto}
 .errs li{margin:2px 0}
@@ -777,10 +777,12 @@ html:not(:has(body.in-app)){scrollbar-gutter:stable}
 @keyframes flashBg{0%{background:color-mix(in srgb,var(--accent) 20%,transparent)}100%{background:transparent}}
 @keyframes ring{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--c,var(--accent)) 55%,transparent)}100%{box-shadow:0 0 0 12px transparent}}
 .hpane:not([hidden]){animation:fadeUp .28s var(--ease-out)}
-.gal>.trip,.gal>.sample{animation:fadeUp .38s var(--ease-out) both;animation-delay:calc(var(--i,0)*45ms)}
+.gal>.trip,.gal>.sample{animation:fadeUp var(--dur-3) var(--ease-out) both;animation-delay:calc(min(var(--i,0),8)*30ms)}
 #panel.swap>*{animation:fadeUp .26s var(--ease-out) both}
 #panel.swap>*:nth-child(2){animation-delay:40ms}#panel.swap>*:nth-child(n+3){animation-delay:80ms}
-#map.intro .mk{animation:popIn .5s var(--ease-out) both}
+#panel.swap[data-swap=f]>*{animation-name:viewFwd;animation-duration:var(--dur-3)}
+#panel.swap[data-swap=b]>*{animation-name:viewBack;animation-duration:var(--dur-3)}
+#map.intro .mk{animation:popIn .36s var(--ease-out) both}
 .ms-res:not([hidden]){animation:fadeUp .18s ease-out}
 li.stop.fresh>.st-row{animation:flashBg 1.4s ease-out;border-radius:var(--r-m)}
 li.stop.fresh .st-node i{animation:ring .9s ease-out 2}
@@ -823,6 +825,13 @@ li.stop.fresh .st-node i{animation:ring .9s ease-out 2}
 .cards>.todo:not([open])>summary b{overflow:hidden;text-overflow:ellipsis}
 .todo>summary{cursor:pointer;padding:10px 0;font-size:var(--fs-s);list-style:none;display:flex;align-items:center;gap:8px}
 .todo>summary::-webkit-details-marker{display:none}
+:root{interpolate-size:allow-keywords}
+.todo::details-content,.warnbox::details-content{height:0;opacity:0;overflow:clip;transition:height var(--dur-2) var(--ease-out),opacity var(--dur-2) var(--ease-out),content-visibility var(--dur-2) allow-discrete}
+.todo[open]::details-content,.warnbox[open]::details-content{height:auto;opacity:1}
+.cost.cs-anim .cs-bar i{animation:csGrow var(--dur-3) var(--ease-out) both;transform-origin:left}
+.cost.cs-anim .cs-d li:nth-child(n+2) .cs-bar i{animation-delay:40ms}
+@keyframes csGrow{from{transform:scaleX(0)}}
+.cal:not([hidden]){animation:fadeUp var(--dur-2) var(--ease-out)}
 .todo>summary::before{content:"";width:7px;height:7px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(-45deg);transition:transform .15s;flex:none}
 .todo[open]>summary::before{transform:rotate(45deg)}
 .td-h{display:flex;align-items:center;gap:8px;font-size:var(--fs-xs);font-weight:600;color:var(--muted);margin:10px 0 2px}
@@ -871,11 +880,19 @@ li.stop.fresh .st-node i{animation:ring .9s ease-out 2}
 .cs-bar i{display:block;flex:none;height:100%;background:var(--c);border-radius:2px;min-width:3px}
 .cs-bar.big{height:10px;margin:0 0 10px}
 .cs-k,.cs-d{list-style:none;margin:0 0 10px;padding:0;display:flex;flex-direction:column;gap:2px;font-size:var(--fs-s);font-variant-numeric:tabular-nums}
-.cs-k li{display:flex;align-items:center;gap:8px;padding:3px 0}
+.cs-k>li{display:flex;flex-direction:column}
+.cs-kb{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:8px;padding:5px 6px;margin:0 -6px;border-radius:var(--r-s);cursor:pointer;transition:background var(--dur-1)}
+.cs-kb:hover,.cs-k>li.on>.cs-kb{background:color-mix(in srgb,var(--c) 10%,transparent)}
+.cs-kb:focus-visible{outline:2px solid var(--accent);outline-offset:0}
+.cs-it{list-style:none;margin:2px 0 6px 16px;padding:0 0 0 10px;border-left:2px solid color-mix(in srgb,var(--c) 40%,transparent);display:flex;flex-direction:column;gap:2px;animation:fadeUp var(--dur-2) var(--ease-out)}
+.cs-it li{display:flex;align-items:baseline;gap:8px;font-size:var(--fs-xs)}
+.cs-it .linkbtn{flex:1;min-width:0;text-align:left;font-size:var(--fs-xs);font-weight:500;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cs-it .linkbtn small{color:var(--muted);margin-right:6px;font-size:var(--fs-xs)}
+.cs-it span{color:var(--muted);white-space:nowrap}
 .cs-dot{width:8px;height:8px;border-radius:50%;background:var(--c);flex:none}
-.cs-k span{flex:1;color:var(--muted)}
-.cs-k em{font-style:normal;font-size:var(--fs-xs);color:var(--muted);min-width:3em;text-align:right}
-.cs-k b,.cs-d b{font-weight:600;text-align:right;min-width:4.5em}
+.cs-kb>span{flex:1;color:var(--muted)}
+.cs-kb em{font-style:normal;font-size:var(--fs-xs);color:var(--muted);min-width:3em;text-align:right}
+.cs-kb b,.cs-d b{font-weight:600;text-align:right;min-width:4.5em}
 .cs-d{border-top:1px solid var(--line);padding-top:8px;gap:8px}
 .cs-d li{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:4px 10px}
 .cs-d .linkbtn{justify-self:start;font-weight:500;color:var(--ink)}
@@ -1293,6 +1310,11 @@ body.pb-solo #mapwrap .ctl{visibility:hidden;opacity:0;pointer-events:none}
 .st-ow{font-style:normal;font-weight:400;font-size:var(--fs-xs);color:var(--muted);margin-left:4px}
 .st-tab tbody th small{color:var(--muted);font-size:var(--fs-xs);overflow:hidden;text-overflow:ellipsis}
 .st-tab .st-sum th,.st-tab .st-sum td{font-weight:600}
+/* sliding sideways through the stays keeps each row's day in view */
+.st-tab tr>th:first-child{position:sticky;left:0;z-index:1;background:var(--panel)}
+.st-tab tr>th:first-child::after{content:'';position:absolute;top:0;bottom:0;right:0;width:1px;background:var(--lg-hair)}
+@media (max-width:820px){.st-tab tbody th{max-width:112px}}
+.ms-res.rl .rl-rows:has(.st-tab){overscroll-behavior-x:contain}
 .st-tab td.lo{color:var(--accent)}
 /* which way the phone faces */
 .me-dot{position:relative}
@@ -1521,6 +1543,7 @@ li.stop.past:hover,li.stop.past:focus-within{opacity:1}
 .visit .v-more{margin:0;gap:10px}
 .visit .v-more .qi{background:transparent;font-size:var(--fs-m);padding:6px}
 .v-ref{flex:1;min-width:0;display:flex;align-items:center;gap:10px}
+.v-bk{width:20px;align-self:center}
 .visit .v-cost .qi{width:72px}
 .visit .v-cost select{border:0;background:transparent;font-size:var(--fs-s);color:var(--muted);padding:4px 2px}
 .visit .row{border-top-color:color-mix(in srgb,var(--c) 14%,transparent)}
@@ -1606,11 +1629,11 @@ body.dnd-on .stops:empty::after{display:block}
 /* trip cards (weather, to-do, costs): an icon by each title, round checks */
 .todo summary .sm-ic{width:17px;height:17px;color:var(--accent);flex:none}
 .todo>summary::before{order:9;margin-left:auto;margin-right:4px}
-.td-list input[type=checkbox]{appearance:none;-webkit-appearance:none;margin:0;width:20px;height:20px;border-radius:50%;border:1.6px solid color-mix(in srgb,var(--ink) 30%,transparent);display:grid;place-items:center;cursor:pointer;transition:background .15s,border-color .15s}
-.td-list input[type=checkbox]::after{content:'';width:5px;height:9px;border:solid var(--accent-ink);border-width:0 2px 2px 0;rotate:45deg;translate:0 -1px;scale:0;transition:scale .2s var(--lg-spring)}
-.td-list input[type=checkbox]:checked{background:var(--accent);border-color:var(--accent)}
-.td-list input[type=checkbox]:checked::after{scale:1}
-.td-list input[type=checkbox]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.td-cb input[type=checkbox]{appearance:none;-webkit-appearance:none;margin:0;width:20px;height:20px;border-radius:50%;border:1.6px solid color-mix(in srgb,var(--ink) 30%,transparent);display:grid;place-items:center;cursor:pointer;transition:background .15s,border-color .15s}
+.td-cb input[type=checkbox]::after{content:'';width:5px;height:9px;border:solid var(--accent-ink);border-width:0 2px 2px 0;rotate:45deg;translate:0 -1px;scale:0;transition:scale .2s var(--lg-spring)}
+.td-cb input[type=checkbox]:checked{background:var(--accent);border-color:var(--accent)}
+.td-cb input[type=checkbox]:checked::after{scale:1}
+.td-cb input[type=checkbox]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .td-list .xbtn{opacity:.45}
 .td-list li:hover .xbtn{opacity:1}
 /* the check results: a soft amber card, an icon, pill buttons */
@@ -1980,8 +2003,11 @@ body.ro #panel input,body.ro #panel textarea,body.ro #panel select,body.ro #pane
   .v-cost select{min-height:40px}
   .cs-cur{height:40px}
   .td-ref,.td-go{height:40px}
+  .cs-kb{min-height:40px}
   .td-go{line-height:40px}
   .td-cb{width:40px;margin:0 -6px}
+  .td-cb input[type=checkbox]{position:relative}
+  .td-cb input[type=checkbox]::before{content:'';position:absolute;inset:-11px}
   /* small square buttons and year pills: same look, a 44px hit area */
   .hbtn,.c-yr,.e-yr,.menu button.tm-yr{position:relative}
   .hbtn::before{content:"";position:absolute;inset:-5px}
@@ -2198,9 +2224,34 @@ li.stop.loc>.st-row,.bkw.loc{animation:locBg 1.6s var(--ease-out);border-radius:
 .onb-in:focus,.onb-row input:focus{outline:2px solid color-mix(in srgb,var(--accent) 55%,transparent);outline-offset:-1px;border-color:transparent}
 .onb-row{display:flex;gap:8px;align-items:flex-end}
 .onb-row label{display:flex;flex-direction:column;gap:3px;font-size:var(--fs-xs);font-weight:600;color:var(--muted);min-width:0}
-.onb-d{flex:1 1 auto}
-.onb-n{flex:0 0 76px}
-.onb-row input{width:100%;height:40px;padding-top:0;padding-bottom:0}
+.onb-date{all:unset;box-sizing:border-box;flex:1 1 auto;min-width:0;height:40px;display:flex;align-items:center;gap:8px;padding:0 12px;border-radius:var(--r-m);border:1px solid var(--line);background:var(--panel);color:var(--muted);font-size:var(--fs-s);cursor:pointer}
+.onb-date span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.onb-date .ico{width:18px;height:18px;flex:none;color:var(--accent)}
+.onb-date.set{color:var(--ink);font-weight:600}
+.onb-date[aria-expanded="true"]{border-color:var(--accent)}
+.onb-date:focus-visible,.onb-n button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.onb-n{flex:none;display:flex;align-items:center;height:40px;border-radius:var(--r-m);border:1px solid var(--line);background:var(--panel)}
+.onb-n button{all:unset;box-sizing:border-box;width:32px;height:100%;display:grid;place-items:center;font-size:var(--fs-l);line-height:1;color:var(--accent);cursor:pointer}
+.onb-n button:disabled{color:var(--line);cursor:default}
+.onb-n output{min-width:3.2em;text-align:center;font-size:var(--fs-s);font-weight:600;font-variant-numeric:tabular-nums}
+.cal{border-radius:var(--r-l);background:var(--panel);border:1px solid var(--line);padding:8px 8px 10px}
+.cal-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}
+.cal-h b{font-size:var(--fs-s)}
+.cal .cal-nav{all:unset;box-sizing:border-box;width:36px;height:36px;display:grid;place-items:center;border-radius:50%;cursor:pointer;color:var(--muted)}
+.cal .cal-nav:hover{background:color-mix(in srgb,var(--ink) 7%,transparent)}
+.cal-nav .ico{width:18px;height:18px}
+.cal-w,.cal-g{display:grid;grid-template-columns:repeat(7,1fr)}
+.cal-w span{text-align:center;font-size:var(--fs-xs);color:var(--muted);padding:2px 0 4px}
+.cal .cal-g button{all:unset;box-sizing:border-box;height:38px;display:grid;place-items:center;font-size:var(--fs-s);font-variant-numeric:tabular-nums;cursor:pointer;position:relative;border-radius:var(--r-pill)}
+.cal .cal-g button:hover:not(:disabled){background:color-mix(in srgb,var(--ink) 7%,transparent)}
+.cal .cal-g button:disabled{color:color-mix(in srgb,var(--ink) 28%,transparent);cursor:default}
+.cal .cal-g button.tdy{color:var(--accent);font-weight:700}
+.cal .cal-g button.in,.cal .cal-g button.pv{border-radius:0;background:color-mix(in srgb,var(--accent) 14%,transparent)}
+.cal .cal-g button.pv{background:color-mix(in srgb,var(--accent) 7%,transparent)}
+.cal .cal-g button.s,.cal .cal-g button.e{background:var(--accent);color:var(--accent-ink);font-weight:700}
+.cal .cal-g button.s:not(.e){border-radius:var(--r-pill) 0 0 var(--r-pill)}
+.cal .cal-g button.e:not(.s){border-radius:0 var(--r-pill) var(--r-pill) 0}
+.cal .cal-g button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .onb-go{all:unset;box-sizing:border-box;flex:none;width:44px;height:40px;display:grid;place-items:center;border-radius:var(--r-m);cursor:pointer;background:var(--accent);color:var(--accent-ink)}
 .onb-go .ico{width:19px;height:19px;stroke-width:2.2}
 .onb-go.busy{opacity:.6;pointer-events:none}
@@ -2250,6 +2301,15 @@ input.t24.tpk-on{background:var(--field);outline:1px solid var(--accent)}
 .lc-fl .pass-tg{all:unset;display:inline-flex;cursor:pointer;color:var(--muted)}.lc-fl .pass-tg.on{color:var(--accent)}
 .dc-menu{width:min(340px,calc(100vw - 16px))}
 .dc-date{display:flex;gap:6px}.dc-date input{flex:1;min-width:0}.dc-date input+input{flex:.7}
+.dc-date .dc-cal{all:unset;box-sizing:border-box;flex:none;width:40px;display:grid;place-items:center;border-radius:var(--r-m);cursor:pointer;color:var(--accent);background:color-mix(in srgb,var(--ink) 5%,transparent)}
+.dc-cal .ico,.menu .tm-cal .ico{width:18px;height:18px}
+.menu .tm-cal{all:unset;box-sizing:border-box;flex:none;width:32px;height:32px;display:grid;place-items:center;border-radius:var(--r-m);cursor:pointer;color:var(--accent)}
+.menu .tm-cal[aria-expanded="true"]{background:color-mix(in srgb,var(--accent) 14%,transparent)}
+.menu .tm-cal:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.tm-head .cal{margin-top:8px;border:0;padding:0;background:none}
+.dc-date .dc-cal[aria-expanded="true"]{background:color-mix(in srgb,var(--accent) 14%,transparent)}
+.dc-date .dc-cal:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.dc-card .cal{margin-top:6px;border:0;padding:4px 0 0;background:none}
 .dc-title{font-weight:600;font-size:var(--fs-m)}
 @media (max-width:820px){.lc-t,.dc-title,.dc-notes,.dc-date input{font-size:var(--fs-m)}}
 #panel [data-lm]{cursor:pointer}
@@ -3222,7 +3282,7 @@ function normalize(raw){
       const md=normMode(pick(s,A.mode));
       const lcv=pick(s,['legCost','fare','legPrice','交通费用','车费']),lc=amt(lcv),lcur=(str(pick(s,['legCur','fareCur','legCurrency']))||amtCur(lcv)).toUpperCase();
       const note=str(pick(s,A.snote)),cost=amt(pick(s,A.scost)),cur=(str(pick(s,A.scur))||amtCur(pick(s,A.scost))).toUpperCase(),bref=str(pick(s,A.sref));
-      return {place:pid,time:t0,end:clockIn(pick(s,A.end))||t1,leg:str(pick(s,A.leg)),...(md?{mode:md}:{}),...(note?{note}:{}),...(cost>0?{cost:String(cost)}:cost===0&&String(pick(s,A.scost)).trim()!==''?{cost:'0'}:{}),...(cost>0&&/^[A-Z]{3}$/.test(cur)?{cur}:{}),...(bref?{ref:bref}:{}),...(lc>0?{legCost:String(lc)}:{}),...(lc>0&&/^[A-Z]{3}$/.test(lcur)?{legCur:lcur}:{}),...(+s.stay>0&&+s.stay<=1440?{stay:Math.round(+s.stay)}:{}),...(s.ta?{ta:1}:{}),...(s.ea?{ea:1}:{}),...(s.pass===true||s.pass===1?{pass:1}:s.pass===false||s.pass===0?{pass:0}:{}),...(tixMeta(s.tix))};
+      return {place:pid,time:t0,end:clockIn(pick(s,A.end))||t1,leg:str(pick(s,A.leg)),...(md?{mode:md}:{}),...(note?{note}:{}),...(cost>0?{cost:String(cost)}:cost===0&&String(pick(s,A.scost)).trim()!==''?{cost:'0'}:{}),...(cost>0&&/^[A-Z]{3}$/.test(cur)?{cur}:{}),...(bref?{ref:bref}:{}),...(s.booked===true||s.booked===1||s.booked==='true'?{booked:1}:{}),...(lc>0?{legCost:String(lc)}:{}),...(lc>0&&/^[A-Z]{3}$/.test(lcur)?{legCur:lcur}:{}),...(+s.stay>0&&+s.stay<=1440?{stay:Math.round(+s.stay)}:{}),...(s.ta?{ta:1}:{}),...(s.ea?{ea:1}:{}),...(s.pass===true||s.pass===1?{pass:1}:s.pass===false||s.pass===0?{pass:0}:{}),...(tixMeta(s.tix))};
     }).filter(Boolean);
     const wd=pick(d,A.weekday);
     /* meals listed apart from the stops go in by their time */
@@ -3273,7 +3333,7 @@ function exportCore(t){
     if(p.link)o.link=p.link;places[id]=o;
   }
   return {version:1,title:t.title,dateRange:t.dateRange,...(t.year?{year:t.year}:{}),...(t.cur?{currency:t.cur}:{}),...(t.slack!=null?{slack:t.slack}:{}),...(t.ignore&&t.ignore.length?{ignore:t.ignore}:{}),...(t.dest&&t.dest.name?{dest:t.dest}:{}),places,
-    days:t.days.map(d=>({date:d.date,weekday:d.weekday,title:d.title,notes:d.notes,stops:d.stops.map(s=>{const o=isMeal(s)?{meal:s.meal,time:s.time,...(s.here?{here:1}:{})}:{place:s.place,time:s.time};if(s.end)o.end=s.end;if(s.mode)o.mode=s.mode;o.leg=s.leg;if(s.note)o.note=s.note;if(s.cost){o.cost=s.cost;o.cur=s.cur||t.cur||'';}if(s.ref)o.ref=s.ref;if(s.legCost){o.legCost=s.legCost;o.legCur=s.legCur||s.cur||t.cur||'';}if(s.stay)o.stay=s.stay;if(s.ta)o.ta=1;if(s.ea)o.ea=1;if(Array.isArray(s.tix)&&s.tix.length)o.tix=s.tix.map(x=>({id:x.id,name:x.name,type:x.type,size:x.size}));return o;})})),
+    days:t.days.map(d=>({date:d.date,weekday:d.weekday,title:d.title,notes:d.notes,stops:d.stops.map(s=>{const o=isMeal(s)?{meal:s.meal,time:s.time,...(s.here?{here:1}:{})}:{place:s.place,time:s.time};if(s.end)o.end=s.end;if(s.mode)o.mode=s.mode;o.leg=s.leg;if(s.note)o.note=s.note;if(s.cost){o.cost=s.cost;o.cur=s.cur||t.cur||'';}if(s.ref)o.ref=s.ref;if(s.booked)o.booked=true;if(s.legCost){o.legCost=s.legCost;o.legCur=s.legCur||s.cur||t.cur||'';}if(s.stay)o.stay=s.stay;if(s.ta)o.ta=1;if(s.ea)o.ea=1;if(Array.isArray(s.tix)&&s.tix.length)o.tix=s.tix.map(x=>({id:x.id,name:x.name,type:x.type,size:x.size}));return o;})})),
     backups:[...t.backups],...(t.todo&&t.todo.length?{todo:t.todo.map(x=>({text:x.text,done:!!x.done}))}:{})};
 }
 
@@ -3388,6 +3448,8 @@ function derive(){
     for(let i=1;i<s.length-1;i++){
       const a=T.places[s[i-1].place],x=T.places[s[i].place],b=T.places[s[i+1].place];
       if(!a||!x||!b||s[i].place===s[i-1].place||s[i].place===s[i+1].place)continue;
+      /* out and back from the same place with the rides written down: a day trip, not a wrong pin */
+      if(s[i-1].place===s[i+1].place&&String(s[i-1].leg||'').trim()&&String(s[i].leg||'').trim())continue;
       const da=km(a,x),db=km(x,b),ab=km(a,b);
       if(da>FAR_KM&&db>FAR_KM&&ab<Math.min(da,db)*.5){flags.set(di+':'+i,1);(placeFlag[s[i].place]=placeFlag[s[i].place]||[]).push({di,i,da,db});}
     }});
@@ -3643,7 +3705,7 @@ function renderTrips(){
   {const d=$('#impDev');if(d){d.hidden=!!all.length;d.innerHTML=all.length?'':`<button type="button" class="add-pill" data-gorecv>${recvLabel()}</button>`;}}
   const card=(e,k)=>{
     const t=e.trip,np=Object.keys(t.places).length;
-    return `<li class="trip" data-id="${esc(e.id)}" tabindex="0" role="button" style="--i:${k}">${cardThumb(sketchOf(t),t.dateRange,(y=>`<button type="button" class="c-yr${y?'':' add'}" data-year="${esc(e.id)}" aria-label="${y?tr(`年份 ${yearLabel(y,t)}，点按修改`,`Year ${yearLabel(y,t)}, tap to change`):tr('填写年份','Set the year')}">${y?yearLabel(y,t):tr('＋年份','+ Year')}</button>`)(tripYear(t)))}<div class="tt">${(w=>w?`<span class="c-when">${esc(w)}</span>`:'')(tripWhen(t))}<b>${esc(t.title)}</b>${cardMeta(t.days.length,np,e.updated)}</div><button type="button" class="tdel glass" data-del="${esc(e.id)}" title="${tr('删除','Delete')}" aria-label="${tr(`删除「${t.title}」`,`Delete "${t.title}"`)}">${ICON.trash}</button></li>`;
+    return `<li class="trip" data-id="${esc(e.id)}" tabindex="0" role="button" style="--i:${k}">${cardThumb(sketchOf(t),t.dateRange,(y=>y?`<button type="button" class="c-yr" data-year="${esc(e.id)}" aria-label="${tr(`年份 ${yearLabel(y,t)}，点按修改`,`Year ${yearLabel(y,t)}, tap to change`)}">${yearLabel(y,t)}</button>`:'')(tripYear(t)))}<div class="tt">${(w=>w?`<span class="c-when">${esc(w)}</span>`:'')(tripWhen(t))}<b>${esc(t.title)}</b>${cardMeta(t.days.length,np,e.updated)}</div><button type="button" class="tdel glass" data-del="${esc(e.id)}" title="${tr('删除','Delete')}" aria-label="${tr(`删除「${t.title}」`,`Delete "${t.title}"`)}">${ICON.trash}</button></li>`;
   };
   /* grouped by year, newest year first; trips with no year yet come last and can be given one */
   const groups=new Map();list.forEach(e=>{const y=tripYear(e.trip)||0;if(!groups.has(y))groups.set(y,[]);groups.get(y).push(e);});
@@ -3978,7 +4040,7 @@ addEventListener('dragleave',e=>{if(!hasFiles(e))return;dragN=Math.max(0,dragN-1
 addEventListener('drop',e=>{if(!hasFiles(e))return;e.preventDefault();dragN=0;$('#dropzone').hidden=true;const f=e.dataTransfer.files[0];if(f)readFile(f);});
 
 /* ================= app shell ================= */
-function newBlank(){
+function newBlank(){onbCal=null;
   const t={version:1,title:tr('新行程','New trip'),dateRange:'',places:{},days:[{date:'',weekday:'',title:'',notes:'',stops:[]}],backups:[]};
   const id=uid();store.trips.push({id,updated:Date.now(),trip:t,onb:1});saveStore();openTrip(id);
   if(mob.matches)setSheet('full');panel.scrollTop=0;const f=$('#onbDest');if(f&&!mob.matches)f.focus();
@@ -3992,6 +4054,37 @@ function onbStep(){const e=onbEntry();if(!e)return 0;
 function guidesNear(){const d=T.dest;if(!d||!isFinite(d.lat))return [];
   return SAMPLES.map(sm=>{let t;try{t=JSON.parse(sampleText(sm));}catch(e){return null;}const ps=Object.values(t.places);
     const n=ps.filter(p=>km(d,p)<=60).length;return n>=3?{sm,t,n}:null;}).filter(Boolean).sort((a,b)=>b.n-a.n);}
+/* a month calendar for picking one date or a range, drawn inside any element: cal = {view, s, e, range, min, max} */
+const dk=d=>d?d.getFullYear()*1e4+d.getMonth()*100+d.getDate():0;
+const dAdd=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);
+const dSpan=(a,b)=>Math.round((new Date(b.getFullYear(),b.getMonth(),b.getDate())-new Date(a.getFullYear(),a.getMonth(),a.getDate()))/864e5)+1;
+function calTitle(y,m){return lang==='en'?new Date(y,m,1).toLocaleDateString('en-GB',{month:'long',year:'numeric'}):`${y}年${m+1}月`;}
+function calHTML(c){
+  const y=c.view.getFullYear(),m=c.view.getMonth(),lead=(new Date(y,m,1).getDay()+6)%7,n=new Date(y,m+1,0).getDate(),now=new Date(),tk=dk(now);
+  const s=c.s,e=c.e||((c.range||c.span)&&c.s&&c.n>1?dAdd(c.s,c.n-1):null),sk=dk(s),ek=dk(e)||sk,mk=c.min?dk(c.min):0;
+  const wd=[1,2,3,4,5,6,0].map(i=>`<span>${lang==='en'?WD_EN[i].slice(0,2):WD_ZH[i]}</span>`).join('');
+  let g='';for(let i=0;i<lead;i++)g+='<i></i>';
+  for(let d=1;d<=n;d++){const x=new Date(y,m,d),k=dk(x),cls=[k===tk?'tdy':'',sk&&k===sk?'s':'',sk&&k===ek?'e':'',sk&&k>sk&&k<ek?'in':'',!c.e&&(c.range||c.span)&&sk&&k>sk&&k<=ek?'pv':''].filter(Boolean).join(' ');
+    g+=`<button type="button" data-cal-d="${k}" class="${cls}" ${mk&&k<mk?'disabled':''} aria-pressed="${!!sk&&k>=sk&&k<=ek}" aria-label="${esc(x.toLocaleDateString(lang==='en'?'en-GB':'zh-CN',{month:'long',day:'numeric',weekday:'long'}))}">${d}</button>`;}
+  return `<div class="cal-h"><button type="button" class="cal-nav" data-cal-m="-1" aria-label="${tr('上个月','Previous month')}"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><b aria-live="polite">${esc(calTitle(y,m))}</b><button type="button" class="cal-nav" data-cal-m="1" aria-label="${tr('下个月','Next month')}"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div><div class="cal-w" aria-hidden="true">${wd}</div><div class="cal-g">${g}</div>`;
+}
+/* every calendar is <div class="cal" data-cal="key"> and CALS[key] = {c: its state, done(c) after each pick}, so it survives a redraw.
+   A range: first tap = start, a later day = end, an earlier one starts again */
+const CALS={};
+document.addEventListener('click',ev=>{const el=ev.target.closest&&ev.target.closest('.cal[data-cal]'),b=el&&ev.target.closest('button');if(!b||!el.contains(b))return;
+  const R=CALS[el.dataset.cal];if(!R)return;const c=R.c;ev.stopPropagation();
+  if(b.dataset.calM){c.view=new Date(c.view.getFullYear(),c.view.getMonth()+ +b.dataset.calM,1);el.innerHTML=calHTML(c);el.querySelector(`[data-cal-m="${b.dataset.calM}"]`).focus();return;}
+  const k=+b.dataset.calD;if(!k)return;const x=new Date(Math.floor(k/1e4),Math.floor(k/100)%100,k%100);
+  if(!c.range||!c.s||c.e||dk(x)<=dk(c.s)){c.s=x;c.e=null;}
+  else{c.e=dSpan(c.s,x)>(c.max||30)?dAdd(c.s,(c.max||30)-1):x;c.n=dSpan(c.s,c.e);}
+  el.innerHTML=calHTML(c);const f=el.querySelector(`[data-cal-d="${k}"]`);if(f)f.focus();R.done(c);},true);
+/* a short label for a date or a range: 12月26日–28日 · 3 天 */
+function rangeLabel(a,b){const md=d=>lang==='en'?d.toLocaleDateString('en-GB',{day:'numeric',month:'short'}):`${d.getMonth()+1}月${d.getDate()}日`;
+  if(!b||dk(a)===dk(b))return md(a);const n=dSpan(a,b),tail=tr(` · ${n} 天`,` · ${n} days`);
+  if(lang!=='en'&&a.getMonth()===b.getMonth())return `${md(a)}–${b.getDate()}日${tail}`;return `${md(a)} – ${md(b)}${tail}`;}
+let onbCal=null;
+CALS.onb={get c(){return onbCal;},done(c){if(c.e)c.open=false;onbPaint();}};
+const CAL_ICO='<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></svg>';
 function onbHTML(){
   const st=onbStep();if(!st)return '';
   const dots=[1,2,3].map(k=>`<i class="${k<st?'done':k===st?'on':''}"></i>`).join('');
@@ -3999,8 +4092,13 @@ function onbHTML(){
   let body='';
   if(st===1){const d0=new Date(),iso=`${d0.getFullYear()}-${String(d0.getMonth()+1).padStart(2,'0')}-${String(d0.getDate()).padStart(2,'0')}`;
     body=`<h3>${tr('去哪里，什么时候','Where and when')}</h3><form class="onb-f" id="onbForm"><input id="onbDest" class="onb-in" autocomplete="off" enterkeyhint="next" placeholder="${tr('目的地','Destination')}" aria-label="${tr('目的地','Destination')}" required>`
-      +`<div class="onb-row"><label class="onb-d"><span>${tr('出发','From')}</span><input type="date" id="onbDate" min="${iso}" aria-label="${tr('出发日期','Start date')}"></label><label class="onb-n"><span>${tr('天数','Days')}</span><input type="number" id="onbDays" min="1" max="30" value="${T.days.length||1}" inputmode="numeric" aria-label="${tr('天数','Days')}"></label>`
-      +`<button type="submit" class="onb-go" aria-label="${tr('下一步','Next')}" title="${tr('下一步','Next')}"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg></button></div></form>`;}
+      +(()=>{const c=onbCal||(onbCal={view:new Date(),s:null,e:null,n:Math.max(1,T.days.length),range:true,min:new Date(),max:30,open:false});
+        const lab=c.s?rangeLabel(c.s,c.e||dAdd(c.s,c.n-1)):tr('日期','Dates');
+        return `<div class="onb-row"><button type="button" class="onb-date${c.s?' set':''}" id="onbDate" aria-expanded="${c.open}" aria-controls="onbCal">${CAL_ICO}<span>${esc(lab)}</span></button>`
+        +`<div class="onb-n" role="group" aria-label="${tr('天数','Days')}"><button type="button" data-onb-n="-1" aria-label="${tr('少一天','One day fewer')}" ${c.n<=1?'disabled':''}>−</button><output id="onbDays" aria-live="polite">${tr(`${c.n} 天`,`${c.n} day${c.n>1?'s':''}`)}</output><button type="button" data-onb-n="1" aria-label="${tr('多一天','One day more')}" ${c.n>=30?'disabled':''}>+</button></div>`
+        +`<button type="submit" class="onb-go" aria-label="${tr('下一步','Next')}" title="${tr('下一步','Next')}"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg></button></div>`
+        +`<div class="cal" id="onbCal" data-cal="onb" ${c.open?'':'hidden'}>${c.open?calHTML(c):''}</div>`;})()
+      +`</form>`;}
   else if(st===2){const g=guidesNear();
     body=`<h3>${tr('找第一个地点','Find the first place')}</h3><div class="onb-acts"><button type="button" class="onb-b pri" data-onb="search">${DI.search}${tr('搜索地点','Search places')}</button>${g.length?`<button type="button" class="onb-b" data-onb="guide" aria-haspopup="menu">${DI.map}${tr('从攻略里挑','From a guide')}</button>`:''}</div>`;}
   else body=`<h3>${tr('排进哪一天','Put it on a day')}</h3><p class="onb-p">${tr('把地点拖到某一天，或在地点里点「加入」','Drag a place onto a day, or tap "Add to" in the place')}</p>`;
@@ -4015,7 +4113,7 @@ async function geocodeDest(q){
   return {lat:+x.lat,lng:+x.lon,box:box&&(box.n-box.s)<20&&(box.e-box.w)<30?box:null};
 }
 async function onbSubmit(){
-  const q=($('#onbDest')||{}).value||'',dv=($('#onbDate')||{}).value||'',n=Math.max(1,Math.min(30,+(($('#onbDays')||{}).value)||1)),name=q.trim();if(!name)return;
+  const q=($('#onbDest')||{}).value||'',c=onbCal||{n:1},dv=c.s?`${c.s.getFullYear()}-${c.s.getMonth()+1}-${c.s.getDate()}`:'',n=Math.max(1,Math.min(30,c.n||1)),name=q.trim();if(!name)return;
   const btn=$('#onbForm .onb-go');if(btn)btn.classList.add('busy');
   let g=null;try{g=isOff()?null:await geocodeDest(name);}catch(e){}
   if(!T||!onbEntry())return;
@@ -4039,6 +4137,15 @@ $('#panel').addEventListener('click',e=>{const b=e.target.closest('[data-onb]');
   if(a==='close'){const x=onbEntry();if(x){delete x.onb;saveStore();}renderList();}
   else if(a==='search')newPlace(T.days.length===1?0:null);
   else if(a==='guide')onbGuide(b);},true);
+/* the first step's dates: the calendar and the day count update in place, so the destination being typed stays */
+function onbPaint(){const c=onbCal,f=$('#onbForm');if(!c||!f)return;
+  const b=f.querySelector('#onbDate');b.classList.toggle('set',!!c.s);b.setAttribute('aria-expanded',c.open);b.querySelector('span').textContent=c.s?rangeLabel(c.s,c.e||dAdd(c.s,c.n-1)):tr('日期','Dates');
+  f.querySelector('#onbDays').textContent=tr(`${c.n} 天`,`${c.n} day${c.n>1?'s':''}`);f.querySelector('[data-onb-n="-1"]').disabled=c.n<=1;f.querySelector('[data-onb-n="1"]').disabled=c.n>=30;
+  const k=f.querySelector('#onbCal');k.hidden=!c.open;if(c.open&&!k.contains(document.activeElement))k.innerHTML=calHTML(c);}
+$('#panel').addEventListener('click',e=>{const b=e.target.closest('#onbDate,[data-onb-n]');if(!b||!onbCal)return;e.preventDefault();const c=onbCal;
+  if(b.id==='onbDate'){c.open=!c.open;if(c.open&&c.s)c.view=new Date(c.s.getFullYear(),c.s.getMonth(),1);}
+  else{c.n=Math.max(1,Math.min(30,c.n+ +b.dataset.onbN));if(c.s)c.e=dAdd(c.s,c.n-1);}
+  onbPaint();});
 function goImport(){showHome('import');scrollTo(0,0);const p=$('#paste');if(!mob.matches)p.focus({preventScroll:true});}
 /* a copy of the trip on screen, to try another plan without touching the original */
 function copyTrip(){const t=JSON.parse(JSON.stringify(T));t.days.forEach(d=>{delete d.spent;d.stops.forEach(unmark);});t.title=tr(`${T.title}（副本）`,`${T.title} (copy)`);const id=uid();store.trips.push({id,updated:Date.now(),trip:t});saveStore();return id;}
@@ -4252,8 +4359,8 @@ document.addEventListener('wheel',e=>{if(e.ctrlKey||Math.abs(e.deltaX)>Math.abs(
   const max=b.scrollWidth-b.clientWidth,to=Math.max(0,Math.min(max,b.scrollLeft+e.deltaY*(e.deltaMode===1?16:1)));if(to===b.scrollLeft)return;e.preventDefault();b.scrollLeft=to;},{passive:false});
 $('#chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;const v=b.dataset.v;
   if(v==='add'){commit(()=>{T.days.push(nextDay(T.days[T.days.length-1]));});const k=T.days.length-1;setDay(k);toast(tr(`已添加${dayName(T.days[k],k)}`,`Added ${dayName(T.days[k],k)}`),undo);return;}setDay(v==='all'?null:v==='b'?'b':+v);});
-function swapIn(){panel.classList.remove('swap');void panel.offsetWidth;panel.classList.add('swap');clearTimeout(swapIn.t);swapIn.t=setTimeout(()=>panel.classList.remove('swap'),500);}
-function setDay(v){if(linkMode){if(typeof v==='number'){linkDay=v;const ls=$('#linkDay');if(ls)ls.value=v;}else{setLink(false);}}activeDay=v;selected=null;if(mob.matches&&sheet==='full')setSheet('half');renderAll();$('#panel').scrollTop=0;swapIn();fitView(true);}
+function swapIn(dir){panel.dataset.swap=dir>0?'f':dir<0?'b':'';panel.classList.remove('swap');void panel.offsetWidth;panel.classList.add('swap');clearTimeout(swapIn.t);swapIn.t=setTimeout(()=>panel.classList.remove('swap'),500);}
+function setDay(v){const was=activeDay,dir=typeof v==='number'&&typeof was==='number'?Math.sign(v-was):0;if(linkMode){if(typeof v==='number'){linkDay=v;const ls=$('#linkDay');if(ls)ls.value=v;}else{setLink(false);}}activeDay=v;selected=null;if(mob.matches&&sheet==='full')setSheet('half');renderAll();$('#panel').scrollTop=0;swapIn(dir);fitView(true);}
 
 const isLong=(a,b,leg)=>!!(a&&b&&(km(a,b)>LONG_KM||FLIGHT_RE.test(leg||'')));
 function dayKm(d){let s=0;const S=realStops(d);for(let i=1;i<S.length;i++){const a=T.places[S[i-1].place],b=T.places[S[i].place];if(a&&b)s+=km(a,b);}return s>=1?Math.round(s):0;}
@@ -4413,7 +4520,7 @@ function stopRow(d,di,s,i){
   const pc=p.kind==='hotel'?'hotel':p.kind==='transport'?'transport':p.approx?'approx':'';
   const sub=s.note||p.desc||p.nameLocal||'';
   const prev=d.stops[prevReal(d,i)],pt=prev&&(prev.end||prev.time),raw=mins(s.time)!=null&&mins(pt)!=null?mins(s.time)-mins(pt):null;
-  const clash=raw!=null&&raw<0&&raw>-360&&!(T.ignore||[]).includes(`time:${di}:${s.place}:order`)?` class="clash" title="${tr('到达时间早于上一站的离开时间','Arrives before the previous stop is left')}"`:'';
+  const clash=raw!=null&&raw<0&&raw>-360&&!sameSlot(prev,s)&&!(T.ignore||[]).includes(`time:${di}:${s.place}:order`)?` class="clash" title="${tr('到达时间早于上一站的离开时间','Arrives before the previous stop is left')}"`:'';
   const time=s.time?`<b${clash}>${esc(s.time)}</b>${s.end?`<small>–${esc(s.end)}</small>`:''}`:s.end?`<small>${tr('出发','Leave')}</small><b>${esc(s.end)}</b>`:'';
   const stay=s.time&&s.end?dur(s.time,s.end):null;
   /* meals right after this stop come before the way on from it: eat here, then go */
@@ -4748,6 +4855,8 @@ function computeIssues(){
     const moved=String(d.notes||'').split(/[；;。\n]/).map(x=>x.trim()).filter(x=>{
       const k=rangeKey(x);if(!k||inLegs.has(k))return false;
       const rest=x.slice(x.match(RANGE).index+x.match(RANGE)[0].length);
+      /* 「在缆车站午饭、休息」 names a station but is a meal or a rest, not a ride */
+      if(/午饭|午餐|晚饭|晚餐|早饭|早餐|吃饭|用餐|休息|野餐|lunch|dinner|breakfast|picnic|\brest\b/i.test(rest)&&!/到|→|->|前往|去往|\bto\b/i.test(rest))return false;
       return /\b[A-Z]{3}\s*[-–]\s*[A-Z]{3}\b/.test(x)||/\p{L}{2,}\s*[-–—]\s*\p{L}{2,}/u.test(rest)||(MODES.some(([m,re])=>m!=='walk'&&re.test(rest)));});
     if(moved.length)
       out.push({di,k:`notes:${di}`,msg:tr(`${dn}的备注里写了交通「${moved.join('；')}」，地图上看不到这段路。`,`The notes for ${dn} contain transport ("${moved.join('; ')}") that is not on the map.`),
@@ -4783,10 +4892,13 @@ function sortByTime(stops){
   return out;
 }
 /* stops whose times run backwards within a day; a jump past midnight (late evening to early morning) is allowed */
+const sameSlot=(p,s)=>!!(p&&s&&s.time&&p.time===s.time&&(p.end||'')===(s.end||''));
 function timeProblems(d){
-  const out=[];let clock=null,shown=null,arr=null,arrShown=null;
+  const out=[];let clock=null,shown=null,arr=null,arrShown=null,pv=null;
   (d&&d.stops||[]).forEach((s,i)=>{let a=mins(s.time),e=mins(s.end);
     if(isMeal(s)){if(a!=null&&arr!=null&&a<arr&&arr-a<1440-6*60)out.push({i,kind:'order',prev:arrShown});return;}
+    /* the same arrival and leaving as the stop before: both seen together (a shop in the station, the town hall and the minster) */
+    const same=pv&&a!=null&&sameSlot(pv,s);pv=s;if(same)return;
     if(a!=null){arr=a;arrShown=s.time;}else if(e!=null){arr=e;arrShown=s.end;}
     if(a!=null&&clock!=null){while(a<clock&&clock-a>=1440-6*60&&a+1440-clock<=6*60)a+=1440;if(a<clock){out.push({i,kind:'order',prev:shown});a=null;}}
     if(e!=null){const base=a!=null?a:clock;if(base!=null){while(e<base&&e+1440-base<=12*60)e+=1440;if(e<base){if(a!=null)out.push({i,kind:'end'});e=null;}}}
@@ -4796,7 +4908,11 @@ function timeProblems(d){
 document.getElementById('panel').addEventListener('toggle',e=>{if(e.target.classList&&e.target.classList.contains('warnbox')&&!e.target.open){issOpen=false;e.target.remove();renderHead();}},true);
 /* the checks: a small pill beside the title says how many (this day's, when one day is shown); it opens the list */
 const issScope=()=>activeDay==='b'?-1:typeof activeDay==='number'?activeDay:null;
-function issPill(){const sc=issScope(),n=issues.filter(x=>!x.ign&&(sc==null||x.di===sc)).length;if(!n)return '';
+/* problems as the person counts them: a day's stops out of time order are one */
+/* issues that are one problem per day: stops out of time order (one sort fixes them) and too little time on the way (one push each) */
+const issGroup=x=>{if(!x.fix||!x.k)return '';const m=/^time:(\d+):.*:order$/.exec(x.k)||/^(tight):(\d+):/.exec(x.k);return m?(m[2]!=null?'t'+m[2]:'o'+m[1]):'';};
+function issCount(sc){const seen=new Set();return issues.filter(x=>{if(x.ign||(sc!=null&&x.di!==sc))return false;const g=issGroup(x);if(!g)return true;if(seen.has(g))return false;seen.add(g);return true;}).length;}
+function issPill(){const sc=issScope(),n=issCount(sc);if(!n)return '';
   const l=tr(`${n} 处可能需要修改`,`${n} thing${n>1?'s':''} to check`);
   return `<button type="button" class="iss-pill" id="issPill" aria-expanded="${!!issOpen}" title="${l}" aria-label="${l}"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.5v5"/><path d="M12 17v.1"/></svg>${n}</button>`;}
 /* each check also sits under its stop: a dot and a few words. The dot fixes it in one tap (undo brings it back);
@@ -4809,11 +4925,19 @@ function issMenu(b,k){const x=issues[k];if(!x)return;
 const ICON_EYE='<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.8"/></svg>',
   ICON_EYE_OFF='<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4l16 16"/><path d="M9.9 5.8A9.6 9.6 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a16 16 0 0 1-3 3.7M6.2 7.6A15.5 15.5 0 0 0 2.5 12S6 18.5 12 18.5a9 9 0 0 0 4.1-1"/><path d="M10 10.2a2.8 2.8 0 0 0 3.9 3.9"/></svg>';
 function warnBox(scope){
-  const all=issues.map((x,i)=>({...x,i})).filter(x=>scope==null||x.di===scope),list=all.filter(x=>!x.ign),ni=all.length-list.length;
+  const all=issues.map((x,i)=>({...x,i})).filter(x=>scope==null||x.di===scope),ni=all.filter(x=>x.ign).length;
+  /* several stops of one day out of time order are one problem with one fix: shown as a single line */
+  const list=[],grp={};all.filter(x=>!x.ign).forEach(x=>{const k=issGroup(x);
+    if(k){const nm=stopName(T.days[x.di].stops[x.si]);const g=grp[k];if(g){g.n.push(nm);g.ii.push(x.i);return;}grp[k]={...x,g:k[0],n:[nm],ii:[x.i]};list.push(grp[k]);return;}
+    list.push({...x,ii:[x.i]});});
+  list.forEach(x=>{if(!x.n||x.n.length<2)return;const dn=dayName(T.days[x.di],x.di),q=x.n.map(v=>`「${v}」`).join(''),qe=x.n.map(v=>`"${v}"`).join(', ');
+    if(x.g==='o')x.msg=tr(`${dn}有 ${x.n.length} 站的时间比上一站还早：${q}。`,`${dn}: ${x.n.length} stops arrive earlier than the stop before them (${qe}).`);
+    else{x.msg=tr(`${dn}有 ${x.n.length} 段路留的时间不够，到这几站会晚：${q}。`,`${dn}: ${x.n.length} rides have too little time, so these stops come late: ${qe}.`);
+      x.fixi=x.ii.join(',');x.fix={label:tr('后面依次推后','Push the times later')};}});
   const back='';
   if(!list.length)return '';
     const nfix=list.filter(x=>x.fix).length,open=true;
-  return `<details class="warnbox" ${open?'open':''}><summary><i class="wb-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 8.5v5"/><path d="M12 17v.1"/></svg></i><b>${tr(`${list.length} 处可能需要修改`,`${list.length} thing${list.length>1?'s':''} to check`)}</b></summary><ul class="iss">${list.map(x=>`<li><span>${esc(x.msg)}</span>${x.k?`<button type="button" class="wb-ghost wb-x" data-ign="${x.i}" aria-label="${tr('忽略这条','Ignore this')}" title="${tr('忽略','Ignore')}">${ICON_EYE_OFF}</button>`:''}${x.fix||x.id?`<span class="iss-act">${x.fix?`<button type="button" data-fix="${x.i}">${esc(x.fix.label)}</button>`:''}${x.id?`<button type="button" class="wb-ghost" data-id="${esc(x.id)}">${tr('查看','Show')}</button>`:''}</span>`:''}</li>`).join('')}</ul><div class="row">${nfix>1?`<button type="button" data-fixall="${scope==null?'':scope}">${tr(`全部修复（${nfix} 处）`,`Fix all (${nfix})`)}</button>`:''}<button type="button" class="wb-ghost" data-copyfix="${scope==null?'':scope}"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M15 9V6.5A2.5 2.5 0 0 0 12.5 4h-6A2.5 2.5 0 0 0 4 6.5v6A2.5 2.5 0 0 0 6.5 15H9"/></svg>${tr('复制修改意见给 AI','Copy notes for the AI')}</button>${back}</div></details>`;
+  return `<details class="warnbox" ${open?'open':''}><summary><i class="wb-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 8.5v5"/><path d="M12 17v.1"/></svg></i><b>${tr(`${list.length} 处可能需要修改`,`${list.length} thing${list.length>1?'s':''} to check`)}</b></summary><ul class="iss">${list.map(x=>`<li><span>${esc(x.msg)}</span>${x.k?`<button type="button" class="wb-ghost wb-x" data-ign="${x.ii.join(',')}" aria-label="${tr('忽略这条','Ignore this')}" title="${tr('忽略','Ignore')}">${ICON_EYE_OFF}</button>`:''}${x.fix||x.id?`<span class="iss-act">${x.fix?`<button type="button" data-fix="${x.fixi||x.i}">${esc(x.fix.label)}</button>`:''}${x.id?`<button type="button" class="wb-ghost" data-id="${esc(x.id)}">${tr('查看','Show')}</button>`:''}</span>`:''}</li>`).join('')}</ul><div class="row">${nfix>1?`<button type="button" data-fixall="${scope==null?'':scope}">${tr(`全部修复（${nfix} 处）`,`Fix all (${nfix})`)}</button>`:''}<button type="button" class="wb-ghost" data-copyfix="${scope==null?'':scope}"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M15 9V6.5A2.5 2.5 0 0 0 12.5 4h-6A2.5 2.5 0 0 0 4 6.5v6A2.5 2.5 0 0 0 6.5 15H9"/></svg>${tr('复制修改意见给 AI','Copy notes for the AI')}</button>${back}</div></details>`;
 }
 function placeOptions(sel,first){
   const ids=Object.keys(T.places).sort((a,b)=>T.places[a].name.localeCompare(T.places[b].name,lang==='en'?'en':'zh'));
@@ -4976,7 +5100,7 @@ async function transitLookup(di,i,btn,quiet){
 function dayCard(a,di,focus='title'){
   const D=T.days[di];if(!D)return;if(readOnly){ROTOAST();return;}
   openMenu(a,`<div class="tq-card dc-card">
-    <div class="dc-date"><input data-dc="date" value="${esc(D.date||'')}" placeholder="${tr('日期','Date')}" aria-label="${tr('日期','Date')}"><input data-dc="weekday" value="${esc(D.weekday||'')}" placeholder="${tr('星期','Day')}" aria-label="${tr('星期','Weekday')}"></div>
+    <div class="dc-date"><input data-dc="date" value="${esc(D.date||'')}" placeholder="${tr('日期','Date')}" aria-label="${tr('日期','Date')}"><input data-dc="weekday" value="${esc(D.weekday||'')}" placeholder="${tr('星期','Day')}" aria-label="${tr('星期','Weekday')}"><button type="button" class="dc-cal" aria-expanded="false" aria-label="${tr('在日历上选','Pick on a calendar')}" title="${tr('在日历上选','Pick on a calendar')}">${CAL_ICO}</button></div><div class="cal" data-cal="day" hidden></div>
     <input class="qi dc-title" data-dc="title" value="${esc(D.title||'')}" placeholder="${esc(autoTitle(D))}" aria-label="${tr('标题','Title')}" enterkeyhint="done">
     <textarea class="qi dc-notes" data-dc="notes" rows="2" placeholder="${tr('备注','Notes')}" aria-label="${tr('备注','Notes')}">${esc(D.notes||'')}</textarea></div>
     <button type="button" data-m="done" class="tq-done">${tr('完成','Done')}</button>`,()=>{},true);
@@ -4989,6 +5113,15 @@ function dayCard(a,di,focus='title'){
     if(n)toast(tr(`已按顺序填好后面 ${n} 天的日期`,`Filled in the dates of the next ${n} day${n>1?'s':''}`),undo);
     const w=M.querySelector('[data-dc=weekday]');if(w&&k==='date')w.value=D.weekday||'';});
   M.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.matches('input')&&!ev.isComposing){ev.preventDefault();ev.target.blur();}});
+  {const cb=M.querySelector('.dc-cal'),box=M.querySelector('.cal[data-cal=day]'),da=M.querySelector('[data-dc=date]'),wk=M.querySelector('[data-dc=weekday]');
+    cb.addEventListener('click',ev=>{ev.stopPropagation();const open=box.hidden;box.hidden=!open;cb.setAttribute('aria-expanded',open);
+      if(open){const p=di>0&&dayDate(T.days[di-1],T),x=dayDate(D,T)||(p?dAdd(p,1):new Date());
+        CALS.day={c:{view:new Date(x.getFullYear(),x.getMonth(),1),s:dayDate(D,T)},done(c){const y=c.s.getFullYear();let n=0;
+          commit(()=>{if(!T.year||(di===0&&T.year!==y))T.year=y;D.date=`${c.s.getMonth()+1}.${c.s.getDate()}`;D.weekday='';n=fillDates(T.days,di);},null);
+          da.value=D.date;da.removeAttribute('aria-invalid');wk.value=D.weekday||'';box.hidden=true;cb.setAttribute('aria-expanded','false');refit(M);
+          if(n)toast(tr(`已按顺序填好后面 ${n} 天的日期`,`Filled in the dates of the next ${n} day${n>1?'s':''}`),undo);}};
+        box.innerHTML=calHTML(CALS.day.c);}
+      refit(M);});}
 }
 /* the day's ⋯ menu: everything the old day editor did, one tap away, the risky ones last */
 function dayMenu(a,di){
@@ -5481,8 +5614,9 @@ panel.addEventListener('click',e=>{
       commit(()=>addMeal(D,m),tr(`已加入${mealName(m)}，地点待定`,`Added ${mealName(m).toLowerCase()}, place to be decided`));},true);return;}
   if(b.dataset.tq!=null){e.stopPropagation();const li=b.closest('li.stop');if(li)timeQuick(b,+li.dataset.di,+li.dataset.i);return;}
   if(b.dataset.iss!=null){e.stopPropagation();issMenu(b,+b.dataset.iss);return;}
-  if(b.dataset.fix!=null){const x=issues[+b.dataset.fix];if(x&&x.fix)commit(x.fix.run,tr('已修改','Fixed'));return;}
-  if(b.dataset.ign!=null){const x=issues[+b.dataset.ign];if(x&&x.k)commit(()=>{(T.ignore=T.ignore||[]).push(x.k);},tr('已忽略','Ignored'));return;}
+  /* a grouped line names several fixes: each pushes only what comes after its own gap, so they add up */
+  if(b.dataset.fix!=null){const xs=b.dataset.fix.split(',').map(i=>issues[+i]).filter(x=>x&&x.fix);if(xs.length)commit(()=>xs.forEach(x=>x.fix.run()),tr('已修改','Fixed'));return;}
+  if(b.dataset.ign!=null){const ks=b.dataset.ign.split(',').map(i=>issues[+i]).filter(x=>x&&x.k).map(x=>x.k);if(ks.length)commit(()=>{(T.ignore=T.ignore||[]).push(...ks);},tr('已忽略','Ignored'));return;}
   if(b.dataset.unign!=null){const sc=b.dataset.unign===''?null:+b.dataset.unign,ks=new Set(issues.filter(x=>x.ign&&(sc==null||x.di===sc)).map(x=>x.k));
     commit(()=>{T.ignore=(T.ignore||[]).filter(k=>!ks.has(k));if(!T.ignore.length)delete T.ignore;},tr('已恢复提示','Restored'));return;}
   if(b.dataset.fixall!=null){const sc=b.dataset.fixall===''?null:+b.dataset.fixall;
@@ -5581,10 +5715,11 @@ function renderDetail(id){
   const c=ds.length?dvar(ds[0]):isB?'var(--backup)':'var(--free)';
   const visits=[];T.days.forEach((d,di)=>d.stops.forEach((s,i)=>{if(s.place===id)visits.push({d,di,s,i});}));
   const cur=v=>curVisit&&curVisit.di===v.di&&curVisit.i===v.i;
+  const bk=new Set(visits.length?bookingsAll(T).map(x=>x.di+':'+x.i):[]);
   const vis=visits.map(({d,di,s,i})=>`<div class="visit grp${cur({di,i})?' cur':''}" style="--c:${dvar(di)}">
       <div class="v-h"><button type="button" class="tag" data-day="${di}">${esc([dayName(d,di),wdShow(d)].filter(Boolean).join(' '))}</button><span class="v-t">${visitTime('time',s.time,di,i,tr('到达','Arrive'))}<span>–</span>${visitTime('end',s.end,di,i,tr('离开','Leave'))}</span>${stayPick(s,di,i)}${ibtn(`data-vmenu="${di}:${i}" aria-haspopup="menu"`,DI.more,tr('移到另一天或移除','Move to another day or remove'),'sm v-mbtn')}</div>
       <label class="row">${DI.note}<textarea class="qi v-note" data-vd="${di}" data-vi="${i}" rows="1" placeholder="${tr('备注','Note')}" aria-label="${tr('这一站的备注','Note for this stop')}">${esc(s.note||'')}</textarea></label>
-      <div class="row v-rc"><label class="v-ref">${DI.ticket}<input class="qi" data-vf="ref" data-vd="${di}" data-vi="${i}" value="${esc(s.ref||'')}" placeholder="${tr('预订号','Booking ref')}" aria-label="${tr('预订号','Booking reference')}"></label><span class="v-cost">${DI.coin}<input class="qi" data-vf="cost" data-vd="${di}" data-vi="${i}" inputmode="decimal" value="${esc(s.cost??'')}" placeholder="${tr('费用','Cost')}" aria-label="${tr('费用','Cost')}"><select data-vf="cur" data-vd="${di}" data-vi="${i}" aria-label="${tr('币种','Currency')}">${curOpts(s.cur||stopCur(s),stopCur(s))}</select></span></div>
+      <div class="row v-rc">${bk.has(di+':'+i)&&!s.ref?`<label class="td-cb v-bk"><input type="checkbox" data-bk="${di}:${i}" ${s.booked?'checked':''} aria-label="${tr('已订','Booked')}"></label>`:''}<label class="v-ref">${bk.has(di+':'+i)&&!s.ref?'':DI.ticket}<input class="qi" data-vf="ref" data-vd="${di}" data-vi="${i}" value="${esc(s.ref||'')}" placeholder="${s.booked?tr('预订号选填','Ref, optional'):tr('预订号','Booking ref')}" aria-label="${tr('预订号','Booking reference')}"></label><span class="v-cost">${DI.coin}<input class="qi" data-vf="cost" data-vd="${di}" data-vi="${i}" inputmode="decimal" value="${esc(s.cost??'')}" placeholder="${tr('费用','Cost')}" aria-label="${tr('费用','Cost')}"><select data-vf="cur" data-vd="${di}" data-vi="${i}" aria-label="${tr('币种','Currency')}">${curOpts(s.cur||stopCur(s),stopCur(s))}</select></span></div>
       ${tixOK(p)&&!readOnly?tixRow(s,di,i):s.tix&&s.tix.length?`<div class="row tix-row">${LV_I.clip}<div class="tix-list" data-tix-di="${di}" data-tix-i="${i}"></div></div>`:''}
     </div>`).join('');
   const fl=placeFlag[id];
@@ -7553,7 +7688,7 @@ function tripMenu(e){
   /* the head is the trip itself: title and dates edit right here, the year is a pill beside them */
   const head=readOnly?`<div class="tm-head"><b>${esc(T.title||tr('未命名行程','Untitled trip'))}</b><span>${esc([y?yearLabel(y,T):'',T.dateRange||autoRange(T.days),nd].filter(Boolean).join(' · '))}</span></div>`
     :`<div class="tm-head tm-ed"><input class="tm-title" data-tm="title" value="${esc(T.title)}" placeholder="${tr('行程标题','Trip title')}" aria-label="${tr('行程标题','Trip title')}" autocomplete="off" enterkeyhint="done">
-      <div class="tm-row"><button type="button" class="tm-yr${y?'':' add'}" data-m="yr" aria-label="${y?tr(`年份 ${yearLabel(y,T)}`,`Year ${yearLabel(y,T)}`):tr('填写年份','Set the year')}">${y?yearLabel(y,T):tr('＋年份','+ Year')}</button><input class="tm-range" data-tm="dateRange" value="${esc(T.dateRange)}" placeholder="${esc(autoRange(T.days)||tr('日期，如 11.19–11.22','Dates, e.g. 11.19–11.22'))}" aria-label="${tr('日期范围','Dates')}" autocomplete="off" enterkeyhint="done"><span>${esc(nd)}</span></div></div>`;
+      <div class="tm-row"><button type="button" class="tm-yr${y?'':' add'}" data-m="yr" aria-label="${y?tr(`年份 ${yearLabel(y,T)}`,`Year ${yearLabel(y,T)}`):tr('填写年份','Set the year')}">${y?yearLabel(y,T):tr('＋年份','+ Year')}</button><input class="tm-range" data-tm="dateRange" value="${esc(T.dateRange)}" placeholder="${esc(autoRange(T.days)||tr('日期，如 11.19–11.22','Dates, e.g. 11.19–11.22'))}" aria-label="${tr('日期范围','Dates')}" autocomplete="off" enterkeyhint="done"><span>${esc(nd)}</span><button type="button" class="tm-cal" aria-expanded="false" aria-label="${tr('在日历上选出发日期','Pick the start date')}" title="${tr('在日历上选出发日期','Pick the start date')}">${CAL_ICO}</button></div><div class="cal" data-cal="trip" hidden></div></div>`;
   openMenu(e.currentTarget,head+'<hr>'+
     (demo?`<button type="button" role="menuitem" data-m="keep">${tr('保存为我的行程','Save as my trip')}</button>`:'')+
     `<button type="button" role="menuitem" data-m="cur">${tr('币种','Currency')}${val(T.cur||defCur())}</button>`+
@@ -7569,6 +7704,14 @@ function tripMenu(e){
   M.addEventListener('change',ev=>{const k=ev.target.dataset.tm;if(!k)return;const v=ev.target.value.trim();
     if(k==='title'&&!v){ev.target.value=T.title;return;}if((T[k]||'')===v){ev.target.removeAttribute('aria-invalid');return;}if(k==='dateRange'&&dateRefuse(ev.target,T))return;
     commit(()=>{T[k]=v;},k==='title'?tr('已改标题','Title changed'):tr('已改日期','Dates changed'));});
+  {const cb=M.querySelector('.tm-cal'),box=M.querySelector('.cal[data-cal=trip]');
+    cb.addEventListener('click',ev=>{ev.stopPropagation();const open=box.hidden;box.hidden=!open;cb.setAttribute('aria-expanded',open);
+      if(open){const x=dayDate(T.days[0],T)||new Date();
+        CALS.trip={c:{view:new Date(x.getFullYear(),x.getMonth(),1),s:dayDate(T.days[0],T),span:true,n:T.days.length},done(c){const a=c.s;
+          commit(()=>{T.year=a.getFullYear();T.dateRange='';T.days.forEach((d,i)=>{const x=dAdd(a,i),w=x.getDay();d.date=`${x.getMonth()+1}.${x.getDate()}`;d.weekday=tr('周'+WD_ZH[w],WD_EN[w].slice(0,3));});},tr(`改成 ${rangeLabel(a,dAdd(a,T.days.length-1))}`,`Now ${rangeLabel(a,dAdd(a,T.days.length-1))}`));
+          closeMenu();}};
+        box.innerHTML=calHTML(CALS.trip.c);}
+      refit(M);});}
   M.addEventListener('keydown',ev=>{if(ev.target.dataset.tm==null)return;ev.stopPropagation();if(ev.key==='Enter'&&!ev.isComposing){ev.preventDefault();ev.target.blur();}});
 }
 /* every stop with a time becomes an event in local time (it follows the traveller), every dated day an all-day event */
@@ -9682,18 +9825,21 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-retry]');i
   if(k==='wx'){wxState='load';drawWeather();loadWeather();}else if(k==='search'){runSearch(ms.near);}else if(k==='look'){lookup();}});
 
 /* ================= before you go: the trip's own to-do list, and the stops that still need a booking ================= */
+const NOBOOK_RE=/(免|无需|无须|不用|不需要?|不必)(提前)?(预约|预订|订票)|no (advance )?(booking|reservation)s?( (is )?(needed|required))?|without (a )?(booking|reservation)|walk-?ins?( only| welcome)?|no need to book/i;
 const BOOK_RE=/预订|预约|订票|订座|官网订|提前(买|订)|时段票|book|reserv|timed ticket|tickets? online|in advance/i;
 /* stops that need a booking: their place says so (in its details, description or this stop's note); ref = the booking ref once filled in */
 function bookingsAll(t){
   const out=[],seen=new Set();
   t.days.forEach((d,di)=>d.stops.forEach((s,i)=>{const p=t.places[s.place];if(!p||p.kind==='hotel'||p.kind==='transport')return;
-    const txt=[(p.facts||[]).map(f=>f.join(' ')).join(' '),p.desc,s.note].filter(Boolean).join(' ');
+    /* 「预约：免预约」 says the opposite: such a fact is dropped, and such words are taken out of the text */
+    const fs=(p.facts||[]).filter(f=>!NOBOOK_RE.test(f.join(' '))),no=v=>(v||'').replace(new RegExp(NOBOOK_RE.source,'gi'),'');
+    const txt=[fs.map(f=>f.join(' ')).join(' '),no(p.desc),no(s.note)].filter(Boolean).join(' ');
     if(!BOOK_RE.test(txt))return;const k=di+':'+s.place;if(seen.has(k))return;seen.add(k);
-    const f=(p.facts||[]).find(f=>BOOK_RE.test(f.join(' ')));
-    out.push({di,i,id:s.place,why:f?f[1]||f[0]:'',ref:s.ref||''});}));
+    const f=fs.find(f=>BOOK_RE.test(f.join(' ')));
+    out.push({di,i,id:s.place,why:f?f[1]||f[0]:'',ref:s.ref||'',ok:!!(s.ref||s.booked)});}));
   return out;
 }
-function bookingsDue(t){return bookingsAll(t).filter(x=>!x.ref).map(({ref,...x})=>x);}
+function bookingsDue(t){return bookingsAll(t).filter(x=>!x.ok).map(({ref,ok,...x})=>x);}
 /* checks the app can answer itself, for a trip still ahead: offline map downloaded, a recent backup */
 function todoAuto(){
   if(curId==='demo'||readOnly||!vecWanted())return [];
@@ -9709,16 +9855,17 @@ const TD_ICO={check:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><pa
   backup:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14"/></svg>'};
 function todoBox(){
   const list=T.todo||[],bk=bookingsAll(T),auto=todoAuto();
-  const n=list.length+bk.length+auto.length,done=list.filter(x=>x.done).length+bk.filter(x=>x.ref).length+auto.filter(x=>x.done).length;
-  const due=bk.filter(x=>!x.ref).length,pc=n?Math.round(done/n*100):0;
+  const n=list.length+bk.length+auto.length,done=list.filter(x=>x.done).length+bk.filter(x=>x.ok).length+auto.filter(x=>x.done).length;
+  if(!n&&!Object.keys(T.places).length)return '';
+  const due=bk.filter(x=>!x.ok).length,pc=n?Math.round(done/n*100):0;
   const sum=n?`${done}/${n}`:'';
   const sec=(h,c,body)=>`<div class="td-h"><span>${h}</span>${c?`<small>${c}</small>`:''}</div>${body}`;
   const autoRows=auto.map(x=>`<li class="td-a${x.done?' done':''}"><span class="td-ic">${TD_ICO[x.k]}</span><span class="td-m"><b>${esc(x.t)}</b>${x.s?`<small>${esc(x.s)}</small>`:''}</span>${x.done&&x.k==='offline'?`<span class="td-ok">${TD_ICO.check}</span>`:`<button type="button" class="td-go" data-tdauto="${x.k}">${esc(x.act)}</button>`}</li>`).join('');
-  const bkRows=[...bk.filter(x=>!x.ref),...bk.filter(x=>x.ref)].map(x=>{const nm=T.places[x.id].name;
-    return `<li class="${x.ref?'done':''}"><span class="td-ic">${x.ref?TD_ICO.check:DI.ticket}</span><span class="td-m"><button type="button" class="linkbtn" data-book="${x.di}:${x.i}">${esc(nm)}</button><small>${esc([dayName(T.days[x.di],x.di),x.why].filter(Boolean).join(' · '))}</small></span>`
-      +`<input class="td-ref" data-bref="${x.di}:${x.i}" value="${esc(x.ref)}" placeholder="${tr('预订号','Booking ref')}" aria-label="${esc(tr(`${nm} 的预订号`,`Booking ref for ${nm}`))}" enterkeyhint="done" autocomplete="off" spellcheck="false"></li>`;}).join('');
+  const bkRows=[...bk.filter(x=>!x.ok),...bk.filter(x=>x.ok)].map(x=>{const nm=T.places[x.id].name;
+    return `<li class="${x.ok?'done':''}" data-k="b${x.di}:${x.i}"><label class="td-cb"><input type="checkbox" data-bk="${x.di}:${x.i}" ${x.ok?'checked':''} aria-label="${esc(tr(`${nm} 已订`,`${nm} booked`))}"></label><span class="td-m"><button type="button" class="linkbtn" data-book="${x.di}:${x.i}">${esc(nm)}</button><small>${esc([dayName(T.days[x.di],x.di),x.why].filter(Boolean).join(' · '))}</small></span>`
+      +`<input class="td-ref" data-bref="${x.di}:${x.i}" value="${esc(x.ref)}" placeholder="${x.ok?tr('预订号选填','Ref, optional'):tr('预订号','Booking ref')}" aria-label="${esc(tr(`${nm} 的预订号`,`Booking ref for ${nm}`))}" enterkeyhint="done" autocomplete="off" spellcheck="false"></li>`;}).join('');
   const order=list.map((x,k)=>k).sort((a,b)=>!!list[a].done-!!list[b].done||a-b);
-  const own=order.map(k=>{const x=list[k];return `<li class="${x.done?'done':''}"><label class="td-cb"><input type="checkbox" data-td="${k}" ${x.done?'checked':''} aria-label="${esc(x.text)}"></label><input class="td-t" data-tdt="${k}" value="${esc(x.text)}" aria-label="${tr('清单项','To-do item')}" enterkeyhint="done"><button type="button" class="xbtn" data-tdel="${k}" aria-label="${tr('删除这一项','Remove this item')}">✕</button></li>`;}).join('');
+  const own=order.map(k=>{const x=list[k];return `<li class="${x.done?'done':''}" data-k="t${k}"><label class="td-cb"><input type="checkbox" data-td="${k}" ${x.done?'checked':''} aria-label="${esc(x.text)}"></label><input class="td-t" data-tdt="${k}" value="${esc(x.text)}" aria-label="${tr('清单项','To-do item')}" enterkeyhint="done"><button type="button" class="xbtn" data-tdel="${k}" aria-label="${tr('删除这一项','Remove this item')}">✕</button></li>`;}).join('');
   return `<details class="todo td" ${todoOpen?'open':''}><summary><svg class="ico sm-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 7l2 2 3.5-3.5M4.5 15.5l2 2 3.5-3.5M13 8h7M13 16.5h7"/></svg><b>${tr('行前清单','Before you go')}${sum?`<span class="td-n"> · ${sum}</span>`:''}</b></summary>`
     +(n?`<div class="td-prog" role="progressbar" aria-valuemin="0" aria-valuemax="${n}" aria-valuenow="${done}" aria-label="${tr('完成','Done')}"><i style="width:${pc}%"></i></div>`:'')
     +(auto.length?`<ul class="td-due td-auto">${autoRows}</ul>`:'')
@@ -9733,14 +9880,21 @@ panel.addEventListener('click',e=>{
   if(b.dataset.book){const [di,i]=b.dataset.book.split(':').map(Number),st=T.days[di]&&T.days[di].stops[i];if(!st)return;openPlace(st.place,true,{di,i});
     const f=panel.querySelector('.visit.cur [data-vf=ref]');if(f&&!mob.matches)f.focus();return;}
   if(b.dataset.tdauto){todoOpen=true;if(b.dataset.tdauto==='offline')vecDownload();else exportAll().then(()=>{if(!$('#app').hidden)renderAll();});return;}
-  if(b.dataset.tdel){const k=+b.dataset.tdel;commit(()=>{T.todo.splice(k,1);if(!T.todo.length)delete T.todo;});}
+  if(b.dataset.tdel){const k=+b.dataset.tdel,x=T.todo&&T.todo[k];if(x)commit(()=>{T.todo.splice(k,1);if(!T.todo.length)delete T.todo;},tr(`已删除「${x.text}」`,`Removed “${x.text}”`));}
 });
+/* rows that change place after a tick glide there instead of jumping (FLIP) */
+function flipRows(fn){const sel='.td li[data-k]',r={};panel.querySelectorAll(sel).forEach(el=>{r[el.dataset.k]=el.getBoundingClientRect().top;});fn();
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  panel.querySelectorAll(sel).forEach(el=>{const t=r[el.dataset.k];if(t==null)return;const d=t-el.getBoundingClientRect().top;
+    if(Math.abs(d)>1)el.animate([{transform:`translateY(${d}px)`},{transform:'none'}],{duration:240,easing:'cubic-bezier(.2,.8,.2,1)'});});}
 panel.addEventListener('change',e=>{const el=e.target;
-  if(el.dataset.td!=null){const x=T.todo&&T.todo[+el.dataset.td];if(x)commit(()=>{x.done=el.checked;});return;}
+  if(el.dataset.td!=null){const x=T.todo&&T.todo[+el.dataset.td];if(x)flipRows(()=>commit(()=>{x.done=el.checked;}));return;}
   if(el.dataset.tdt!=null){const k=+el.dataset.tdt,x=T.todo&&T.todo[k],v=el.value.trim();if(!x||v===x.text)return;
     commit(()=>{if(v)x.text=v;else{T.todo.splice(k,1);if(!T.todo.length)delete T.todo;}});return;}
+  if(el.dataset.bk){const [di,i]=el.dataset.bk.split(':').map(Number),st=T.days[di]&&T.days[di].stops[i];if(!st)return;
+    flipRows(()=>commit(()=>{if(el.checked)st.booked=1;else{delete st.booked;delete st.ref;}},el.checked?tr('已订','Booked'):tr('改回待订','Back to book')));return;}
   if(el.dataset.bref){const [di,i]=el.dataset.bref.split(':').map(Number),st=T.days[di]&&T.days[di].stops[i],v=el.value.trim();if(!st||v===(st.ref||''))return;
-    commit(()=>{if(v)st.ref=v;else delete st.ref;},v?tr('已填预订号','Booking ref added'):null);}
+    commit(()=>{if(v)st.ref=v;else{delete st.ref;delete st.booked;}},v?tr('已填预订号','Booking ref added'):null);}
 });
 panel.addEventListener('keydown',e=>{const el=e.target;if(e.key!=='Enter'||e.isComposing||!el.matches||!el.matches('.td-t,.td-ref'))return;e.preventDefault();el.blur();});
 panel.addEventListener('keydown',e=>{const u=e.target.closest&&e.target.closest('.ign-pill');if(u&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.stopPropagation();u.click();}});
@@ -9753,7 +9907,14 @@ function costByKind(t,only){const o={},add=(k,c,v)=>{((o[k]=o[k]||{})[c]=(o[k][c
   (Array.isArray(d.passes)?d.passes:[]).forEach(p=>{const v=parseFloat(p.cost);if(v>0)add('transport',passCur(p),v);});
   d.stops.forEach((s,i)=>{const v=parseFloat(s.cost),p=isMeal(s)?{kind:'food'}:t.places[s.place];if(v>0)add(!p?'other':p.kind==='backup'?'sight':KINDS.includes(p.kind)?p.kind:'other',s.cur||stopCur(s),v);
   const w=parseFloat(s.legCost);if(w>0&&!legPass(t,di,i))add('transport',s.legCur||stopCur(s),w);});});return o;}
-let costOpen=false;
+let costOpen=false,costK=null;
+/* what makes up one kind's total: each stop, ride or pass with its amount, in trip order */
+function costItems(t,kind){const out=[];t.days.forEach((d,di)=>{
+  if(kind==='transport')(Array.isArray(d.passes)?d.passes:[]).forEach(p=>{const v=parseFloat(p.cost);if(v>0)out.push({di,name:passName(p),sums:{[passCur(p)]:v}});});
+  d.stops.forEach((s,i)=>{const v=parseFloat(s.cost),p=isMeal(s)?{kind:'food'}:t.places[s.place],k=!p?'other':p.kind==='backup'?'sight':KINDS.includes(p.kind)?p.kind:'other';
+    if(v>0&&k===kind)out.push({di,i,place:isMeal(s)?null:s.place,name:stopName(s),sums:{[s.cur||stopCur(s)]:v}});
+    const w=parseFloat(s.legCost);if(kind==='transport'&&w>0&&!legPass(t,di,i)){const j=nextReal(d,i);out.push({di,i,name:`${stopName(s)} → ${j>=0?stopName(d.stops[j]):''}`,sums:{[s.legCur||stopCur(s)]:w}});}});});
+  return out;}
 /* the cost card: one total, a bar split by kind, and each day as a bar of the same kinds */
 const COST_K=[['hotel','var(--d1)'],['transport','var(--d4)'],['sight','var(--d3)'],['food','var(--d2)'],['other','var(--d7)']];
 const costKName=k=>k==='sight'?tr('门票','Tickets'):k==='other'?tr('其他','Other'):kindName(k);
@@ -9769,7 +9930,9 @@ function costBox(){
   const tot=cv&&moneyTo(all,to),head=tot?`≈ ${tot}`:money(all);
   const bar=(o,max,lab)=>u?`<span class="cs-bar" role="img" aria-label="${esc(lab)}">${ks.map(([k,c])=>{const w=max>0?costVal(o[k]||{},u)/max*100:0;return w>0?`<i style="--c:${c};width:${w.toFixed(2)}%"></i>`:'';}).join('')}</span>`:'';
   const kinds=ks.map(([k,c])=>{const v=costVal(bk[k],u),p=pc(v);
-    return `<li style="--c:${c}"><i class="cs-dot"></i><span>${esc(costKName(k))}</span>${u?`<em>${p>0&&p<1?'<1':Math.round(p)}%</em>`:''}<b>${amt(bk[k])}</b></li>`;}).join('');
+    const open=costK===k,it=open?costItems(T,k):[];
+    return `<li style="--c:${c}" class="${open?'on':''}"><button type="button" class="cs-kb" data-costk="${k}" aria-expanded="${open}"><i class="cs-dot"></i><span>${esc(costKName(k))}</span>${u?`<em>${p>0&&p<1?'<1':Math.round(p)}%</em>`:''}<b>${amt(bk[k])}</b></button>`
+      +(open?`<ul class="cs-it">${it.map(x=>`<li><button type="button" class="linkbtn" ${x.place?`data-costp="${x.di}:${x.i}"`:`data-day="${x.di}"`}><small>${esc(dayName(T.days[x.di],x.di))}</small>${esc(x.name)}</button><span>${amt(x.sums)}</span></li>`).join('')}</ul>`:'')+`</li>`;}).join('');
   const per=T.days.map((d,di)=>({di,c:costSums([d]),k:costByKind(T,di)})).filter(x=>Object.keys(x.c).some(k=>x.c[k]>0));
   const max=Math.max(0,...per.map(x=>costVal(x.c,u)));
   const tx=sums=>{const k=Object.keys(sums);if(!k.length)return '';const m=cv&&needFx(sums,to)?moneyTo(sums,to):null;return `<span class="ct-tx" title="${tr('门票','Tickets')}">${DI.ticket}${esc(m?'≈ '+m:money(sums))}</span>`;};
@@ -9782,8 +9945,11 @@ function costBox(){
     +(u&&ks.length>1?bar(bk,tv,ks.map(([k])=>`${costKName(k)} ${Math.round(pc(costVal(bk[k],u)))}%`).join('，')).replace('cs-bar','cs-bar big'):'')
     +`<ul class="cs-k">${kinds}</ul>${per.length>1||per.length&&per[0].di>0?`<ul class="cs-d">${days}</ul>`:''}${src}</details>`;
 }
-document.getElementById('panel').addEventListener('click',e=>{const b=e.target.closest('[data-curpick]');if(!b||!panel.contains(b))return;costOpen=true;curPicker('to');});
-document.getElementById('panel').addEventListener('toggle',e=>{if(e.target.classList&&e.target.classList.contains('cost'))costOpen=e.target.open;},true);
+document.getElementById('panel').addEventListener('click',e=>{const b=e.target.closest('[data-curpick],[data-costk],[data-costp]');if(!b||!panel.contains(b))return;costOpen=true;
+  if(b.dataset.costk){costK=costK===b.dataset.costk?null:b.dataset.costk;renderAll();return;}
+  if(b.dataset.costp){const [di,i]=b.dataset.costp.split(':').map(Number),st=T.days[di]&&T.days[di].stops[i];if(st)openPlace(st.place,true,{di,i});return;}
+  curPicker('to');});
+document.getElementById('panel').addEventListener('toggle',e=>{const c=e.target;if(!c.classList||!c.classList.contains('cost'))return;costOpen=c.open;if(c.open){c.classList.add('cs-anim');setTimeout(()=>c.classList.remove('cs-anim'),600);}},true);
 addEventListener('offline',()=>{if(!$('#app').hidden)toast(tr('已离线：行程照常可看可改，底图、搜索和天气要等联网','Offline: the trip still works; the map tiles, search and weather wait for a connection'),null,null,'off');});
 
 /* ================= the trip as plain text, for a chat message or a note ================= */

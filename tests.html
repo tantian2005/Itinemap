@@ -81,7 +81,9 @@ async function run(W){
     I.T=t;W.derive();W.computeIssues();const m=I.issues.map(x=>x.msg).join(' | ');
     ok(I.issues.some(x=>x.fix&&x.di===1&&/住处|stay|start at/.test(x.msg)),'没有从住处出发，可一键修复',m);
     ok(I.issues.some(x=>/重复|both list/.test(x.msg)),'同一段交通写了两次',m);
-    ok(I.issues.some(x=>/备注|notes/.test(x.msg)),'交通写进了备注',m);}
+    ok(I.issues.some(x=>/备注|notes/.test(x.msg)),'交通写进了备注',m);
+    t.days[1].notes='11:06–12:30 在缆车站午饭（自带干粮）、休息';W.computeIssues();ok(!I.issues.some(x=>/^notes:/.test(x.k||'')),'备注里在车站吃饭、休息不算交通');
+    t.days[1].notes='11:06–12:30 坐缆车到山顶';W.computeIssues();ok(I.issues.some(x=>/^notes:/.test(x.k||'')),'备注里坐缆车还算交通');}
 
   group('编辑');
   {const t=trip({h:P('H',1,1,'hotel'),a:P('A',1.01,1),b:P('B',1.02,1)},[{date:'',weekday:'',title:'',notes:'',stops:[{place:'h',time:'',leg:''},{place:'a',time:'',leg:'步行回酒店',mode:'walk'},{place:'h',time:'',leg:''}]}]);
@@ -208,7 +210,12 @@ async function run(W){
     eq(k(D(['','09:00'],['',''],['09:30',''])),[],'没写时间的站跳过');
     const t=trip({a:P('A',1,1),b:P('B',1.01,1.01),h:P('H',1.005,1.005,'hotel')},
       [{date:'',weekday:'',title:'',notes:'',stops:[{place:'h',time:'',end:'09:00',leg:''},{place:'a',time:'10:00',end:'12:00',leg:''},{place:'b',time:'11:00',end:'13:00',leg:''},{place:'h',time:'14:00',leg:''}]}]);
-    I.T=t;W.derive();W.computeIssues();ok(I.issues.some(x=>x.id==='b'&&/(比上一站|earlier than the stop)/.test(x.msg)),'检查结果里列出时间倒着走的一站',I.issues.map(x=>x.msg).join(' | '));}
+    I.T=t;W.derive();W.computeIssues();ok(I.issues.some(x=>x.id==='b'&&/(比上一站|earlier than the stop)/.test(x.msg)),'检查结果里列出时间倒着走的一站',I.issues.map(x=>x.msg).join(' | '));
+    eq(W.timeProblems({stops:[{place:'h',end:'08:15'},{place:'a',time:'08:50',end:'09:45'},{place:'b',time:'08:50',end:'09:45'},{place:'c',time:'10:00'}]}).length,0,'和上一站同一时段（一起逛的两处）不算时间倒着走');
+    eq(W.timeProblems({stops:[{place:'a',time:'10:30',end:'12:30'},{place:'b',time:'10:30',end:'11:00'}]}).length,1,'离开时间不同还是算');}
+  {const far=legs=>trip({h:P('H',1,1,'hotel'),x:P('X',2,2),y:P('Y',1.01,1.01)},[{date:'',weekday:'',title:'',notes:'',stops:[{place:'y',time:'',leg:''},{place:'h',time:'',leg:legs?'08:00–10:00 112 路':''},{place:'x',time:'',leg:legs?'15:00–17:00 112 路':''},{place:'h',time:'',leg:''}]}]);
+    I.T=far(false);W.derive();W.computeIssues();ok(I.issues.some(x=>/^far:/.test(x.k||'')),'去和回都没写交通的远处一站，提示可能放错');
+    I.T=far(true);W.derive();W.computeIssues();ok(!I.issues.some(x=>/^far:/.test(x.k||'')),'从住处出发再回住处、交通都写了：是一日游，不提示');}
 
   group('整天时间平移');
   {const d={stops:[{place:'h',time:'',end:'09:00',leg:'09:00–09:30 地铁 7 号线；09:30–09:40 步行'},{place:'a',time:'09:40',end:'23:50',leg:''},{place:'h',time:'',leg:''}]};
@@ -230,6 +237,11 @@ async function run(W){
     const tight=trip(t.places,[{date:'',stops:[{place:'h',time:'',end:'09:00',leg:''},{place:'b',time:'09:05',leg:''}]}]);
     I.T=tight;W.derive();W.computeIssues();const x=I.issues.find(z=>/只留了|only/.test(z.msg));ok(!!x,'路上时间不够时列进检查结果',I.issues.map(z=>z.msg).join(' | '));
     if(x){x.fix.run();ok(mn(tight.days[0].stops[1].time)-9*60>=W.travelMin(tight.days[0],0).min,'一键把后面推后到够用');}
+    {const t2=trip(t.places,[{date:'',stops:[{place:'h',time:'',end:'09:00',leg:''},{place:'b',time:'09:05',end:'09:10',leg:''},{place:'h',time:'09:15',leg:''}]}]);
+      I.T=t2;W.derive();W.computeIssues();const tg=I.issues.filter(z=>/^tight:/.test(z.k||''));
+      ok(tg.length===2&&W.issCount(null)===I.issues.length-1,'同一天几段路时间不够只算一处',I.issues.map(z=>z.k).join(' '));
+      const box=W.warnBox(null),m=/data-fix="(\d+,\d+)"/.exec(box);ok(!!m&&/2 (段路|rides)/.test(box),'检查结果合成一条，一个按钮修两段');
+      if(m){m[1].split(',').forEach(i=>I.issues[+i].fix.run());W.derive();W.computeIssues();eq(I.issues.filter(z=>/^tight:/.test(z.k||'')).length,0,'依次推后后两段都够用');}}
     const r=W.normalize({slack:10,places:{a:{name:'A',lat:1,lng:1}},days:[{stops:['a']}]});eq([r.t.slack,W.exportObj(r.t).slack],[10,10],'每段余量随行程导入导出');}
 
   group('按交通排时间：更真实的推算');
@@ -347,6 +359,10 @@ async function run(W){
     I.T=trip({h:P('酒店',1,1,'hotel'),a:P('A',1.01,1.01),b:P('B',1.02,1.02)},[{date:'',weekday:'',title:'',notes:'',stops:[{place:'h',time:'09:00'},{place:'b',time:'14:00'},{place:'a',time:'10:00'},{place:'h',time:'19:00'}]}]);
     W.derive();W.computeIssues();const x=I.issues.find(x=>x.fix&&/时间|time/i.test(x.fix.label));ok(!!x,'时间顺序问题带一键修复',I.issues.map(x=>x.msg).join(' | '));
     if(x){x.fix.run();W.computeIssues();eq([I.T.days[0].stops.map(s=>s.place),I.issues.length],[['h','a','b','h'],0],'修复后顺序对了，没有问题');}}
+  {I.T=trip({h:P('酒店',1,1,'hotel'),a:P('A',1.01,1.01),b:P('B',1.02,1.02),c:P('C',1.03,1.03)},[{date:'',weekday:'',title:'',notes:'',stops:[{place:'h',time:'19:00'},{place:'c',time:'15:00'},{place:'b',time:'12:00'},{place:'a',time:'10:00'}]}]);
+    W.derive();W.computeIssues();const n=I.issues.filter(x=>/:order$/.test(x.k||'')).length,box=W.warnBox(null);
+    ok(n>=2&&W.issCount(null)===I.issues.length-n+1,'同一天几站时间顺序不对只算一处',I.issues.map(x=>x.k).join(' '));
+    eq((box.match(/<li>/g)||[]).length,W.issCount(null),'检查结果里合成一条');}
 
   group('离开日后面又加了一天');
   {I.T=trip({h:P('酒店',1,1,'hotel'),a:P('A',1.01,1.01),s:P('机场',1.05,1.05,'transport')},[[{place:'h'},{place:'a'},{place:'h'},{place:'s'}],[{place:'h'},{place:'a'},{place:'h'}]].map(stops=>({date:'',weekday:'',title:'',notes:'',stops})));
@@ -433,6 +449,9 @@ async function run(W){
   {const t=trip({h:P('酒店',1,1,'hotel'),a:{...P('卢浮宫',1,1),facts:[['门票','官网订时段票']]},b:{...P('铁塔',1,1),desc:'Book tickets online in advance'}},
       [{date:'',weekday:'',title:'',notes:'',stops:[{place:'h',time:'',leg:''},{place:'a',time:'',leg:''},{place:'b',time:'',leg:'',ref:'X1'}]}]);
     eq(W.bookingsAll(t).map(x=>[x.id,x.ref]),[['a',''],['b','X1']],'要预订的站都列出，填了预订号的带上预订号');
+    {const t3=trip({a:{...P('花园',1,1),facts:[['预约','免预约']]},b:{...P('露台',1,1),desc:'免费免预约，有安检'},c:{...P('馆',1,1),facts:[['预约','需预约']]},d:{...P('Gallery',1,1),desc:'Free, no booking needed'}},
+      [{date:'',weekday:'',title:'',notes:'',stops:['a','b','c','d'].map(place=>({place,time:'',leg:''}))}]);
+      eq(W.bookingsAll(t3).map(x=>x.id),['c'],'写着免预约、no booking needed 的地方不算要预订');}
     const keep=I.T,keepStore=I.store;t.todo=[{text:'换汇',done:true},{text:'买交通卡',done:false}];
     I.store={trips:[{id:'td',updated:1,trip:t}]};W.openTrip('td');
     const q=s=>doc.querySelector('#panel '+s),fire=(el,v)=>{el.value=v;el.dispatchEvent(new Event('change',{bubbles:true}));};
@@ -441,9 +460,20 @@ async function run(W){
     fire(q('[data-bref="0:1"]'),'LV-1');eq(I.T.days[0].stops[1].ref,'LV-1','在清单里直接填预订号');
     ok(q('[data-bref="0:1"]').closest('li').classList.contains('done'),'填了预订号的一行标成已订');
     fire(q('[data-bref="0:1"]'),'');ok(!('ref' in I.T.days[0].stops[1]),'清空预订号就删掉');
+    {const c=q('[data-bk="0:1"]');c.checked=true;c.dispatchEvent(new Event('change',{bubbles:true}));}
+    eq([I.T.days[0].stops[1].booked,W.bookingsDue(I.T).length],[1,0],'不填预订号也能直接勾成已订');
+    eq(W.exportObj(I.T).days[0].stops[1].booked,true,'已订导出时带上');
+    eq(W.normalize(W.exportObj(I.T)).t.days[0].stops[1].booked,1,'已订导入时读回');
+    {const c=q('[data-bk="0:1"]');c.checked=false;c.dispatchEvent(new Event('change',{bubbles:true}));}
+    ok(!('booked' in I.T.days[0].stops[1])&&W.bookingsDue(I.T).length===1,'取消勾选就回到待订');
     fire(q('[data-tdt="1"]'),'买两张交通卡');eq(I.T.todo[1].text,'买两张交通卡','点清单文字直接改');
     fire(q('[data-tdt="1"]'),'');eq(I.T.todo.map(x=>x.text),['换汇'],'文字删空就删掉这一项');
-    W.showHome();I.T=keep;I.store=keepStore;}
+    W.openPlace('a',true,{di:0,i:1});
+    {const c=q('.visit [data-bk="0:1"]');ok(c&&!c.checked,'地点面板里要预订的站也有已订勾选框');
+      if(c){c.checked=true;c.dispatchEvent(new Event('change',{bubbles:true}));}
+      eq([I.T.days[0].stops[1].booked,!!q('.visit [data-bk="0:1"]:checked')],[1,true],'在地点面板勾成已订');}
+    W.openPlace('b',true,{di:0,i:2});ok(!q('.visit [data-bk]'),'填了预订号的站不再显示勾选框');
+    W.closePlace&&W.closePlace();W.showHome();I.T=keep;I.store=keepStore;}
 
   group('天气');
   {eq([0,2,3,45,53,63,75,81,86,96].map(c=>W.wxKind(c)[0]),['sun','part','cloud','fog','drizzle','rain','snow','shower','snow','storm'],'天气代码对应的图标');
@@ -494,6 +524,8 @@ async function run(W){
       eq(Object.keys(all).map(c=>Math.round(sum[c]*100)),Object.keys(all).map(c=>Math.round(all[c]*100)),'费用分类加起来等于合计');
       const one=W.costByKind(I.T,1),d1=W.costSums([I.T.days[1]]);eq(Math.round(Object.values(one).reduce((a,o)=>a+(o.EUR||0),0)*100),Math.round((d1.EUR||0)*100),'一天的分类加起来等于这天的合计');
       ok(/data-curpick/.test(box)&&/%<\/em>/.test(box),'费用卡片有分类百分比和换算币种按钮');}
+    {const bk=W.costByKind(I.T);Object.keys(bk).forEach(k=>{const it=W.costItems(I.T,k),sum={};it.forEach(x=>Object.entries(x.sums).forEach(([c,v])=>sum[c]=(sum[c]||0)+v));
+      eq(Object.keys(bk[k]).map(c=>Math.round((sum[c]||0)*100)),Object.keys(bk[k]).map(c=>Math.round(bk[k][c]*100)),`「${k}」的明细加起来等于这一类的合计`);});}
     W.showHome();I.T=keep;I.store=keepStore;}
 
   group('现在开着吗');
@@ -807,7 +839,13 @@ async function run(W){
     W.dayCard(doc.querySelector('#panel [data-day-menu="0"]'),0);{const m=doc.querySelector('.menu.dc-menu');ok(!!m,'标题、日期和备注的卡片');
       {const da=m.querySelector('[data-dc=date]'),d0=I.T.days[0].date,v0=da.value;da.value='2.30';da.dispatchEvent(new W.Event('change',{bubbles:true}));eq([I.T.days[0].date,da.getAttribute('aria-invalid')],[d0,'true'],'当天卡片里不存在的日期也不保存');da.value=v0;da.dispatchEvent(new W.Event('change',{bubbles:true}));eq(da.getAttribute('aria-invalid'),null,'改回原来的日期，红框消失');}
       if(m){const f=m.querySelector('[data-dc=title]');f.value='新标题';f.dispatchEvent(new Event('change',{bubbles:true}));eq(I.T.days[0].title,'新标题','改标题');
-        const n=m.querySelector('[data-dc=notes]');n.value='带护照';n.dispatchEvent(new Event('change',{bubbles:true}));eq(I.T.days[0].notes,'带护照','改备注');}W.closeMenu();}
+        const n=m.querySelector('[data-dc=notes]');n.value='带护照';n.dispatchEvent(new Event('change',{bubbles:true}));eq(I.T.days[0].notes,'带护照','改备注');}
+    {const m2=doc.querySelector('.menu.dc-menu');if(m2){m2.querySelector('.dc-cal').click();const g=m2.querySelector('.cal[data-cal=day]');ok(!g.hidden&&g.querySelector('[data-cal-d]'),'当天卡片里能打开日历');
+      const b=g.querySelector('[data-cal-d$="15"]');b.click();ok(/\.15$/.test(I.T.days[0].date)&&!!I.T.days[0].weekday&&g.hidden,'在日历上选了日期，星期自动填，日历收起');}}W.closeMenu();}
+    {W.tripMenu({stopPropagation(){},currentTarget:doc.querySelector('#tripMenu')});const m=doc.querySelector('.menu .tm-cal');ok(!!m,'行程菜单里有选出发日期的日历');
+      if(m){m.click();const b=doc.querySelector('.cal[data-cal=trip] [data-cal-d$="20"]');b.click();const k=+b.dataset.calD,d0=new Date(Math.floor(k/1e4),Math.floor(k/100)%100,k%100),n=I.T.days.length;
+        eq([I.T.year,I.T.days[0].date,W.dayDate(I.T.days[n-1],I.T).getTime()],[d0.getFullYear(),`${d0.getMonth()+1}.20`,new Date(d0.getFullYear(),d0.getMonth(),20+n-1).getTime()],'选出发日期后每一天按顺序改日期');}
+      W.closeMenu();}
     W.dayMenu(doc.querySelector('#panel [data-day-menu="0"]'),0);{const m=doc.querySelector('.menu');ok(m&&m.querySelector('[data-m=opt]').disabled,'不到 4 站不能优化顺序');ok(m&&m.querySelector('[data-m=up]').disabled,'第一天不能和前一天对调');
       m.querySelector('[data-m=down]').click();eq(I.T.days[1].title,'新标题','和后一天对调');W.undo();eq(I.T.days[0].title,'新标题','能撤销');}
     W.shiftDay(I.T.days[0],15);eq(I.T.days[0].stops[0].time,'09:15','整天推后');
@@ -1146,6 +1184,13 @@ async function run(W){
   group('新建行程的引导');
   {const keepStore=I.store;I.store={trips:[]};W.newBlank();
     ok(doc.querySelector('#panel .onb #onbDest'),'第一步：目的地和日期');
+    {const q=x=>doc.querySelector('#panel '+x),now=new Date(),k=d=>d.getFullYear()*1e4+d.getMonth()*100+d.getDate(),day=n=>new Date(now.getFullYear(),now.getMonth(),now.getDate()+n);
+      q('#onbDate').click();ok(!q('#onbCal').hidden&&q('#onbCal [data-cal-d]'),'点日期打开日历');
+      ok(q(`#onbCal [data-cal-d="${k(day(-1))}"]`)?q(`#onbCal [data-cal-d="${k(day(-1))}"]`).disabled:true,'日历里过去的日子不能选');
+      const pick=d=>{let b=q(`#onbCal [data-cal-d="${k(d)}"]`);if(!b){q('#onbCal [data-cal-m="1"]').click();b=q(`#onbCal [data-cal-d="${k(d)}"]`);}b.click();};
+      pick(day(3));pick(day(5));eq([q('#onbCal').hidden,q('#onbDays').textContent.replace(/\D/g,'')],[true,'3'],'选了起止日期后日历收起，天数是 3');
+      q('[data-onb-n="1"]').click();eq(q('#onbDays').textContent.replace(/\D/g,''),'4','天数加一');
+      ok(/–|-/.test(q('#onbDate').textContent),'日期按钮写出起止日期');}
     I.T.dest={name:'巴黎'};W.renderList();ok(/找第一个地点|first place/.test(doc.querySelector('#panel .onb').textContent),'填了目的地后第二步');
     W.commit(()=>{I.T.places.a=P('A',48.86,2.33);});ok(/哪一天|on a day/.test(doc.querySelector('#panel .onb').textContent),'有了地点后第三步');
     W.commit(()=>{I.T.days[0].stops.push({place:'a',time:'',leg:''});});ok(!doc.querySelector('#panel .onb'),'排进一天后收起');
@@ -1785,6 +1830,8 @@ async function run(W){
     doc.querySelector('#trips [data-gorecv]').click();await new Promise(r=>setTimeout(r,0));ok(doc.querySelector('#scan .pin-in'),'点了打开扫码 / 输入代码');doc.querySelector('#scan .scan-x').click();ok(!doc.querySelector('#scan'),'关掉');
     ok(doc.querySelector('#moveAll').hidden,'首页不再单独放备份按钮');
     I.store={trips:[{id:'a',updated:1,trip:trip({a:P('A',1,1)},[{date:'',title:'',stops:[{place:'a',time:'',leg:''}]}])}]};W.renderTrips();
+    ok(!doc.querySelector('.trip .c-yr'),'没填年份的行程卡片上不挂「＋年份」');
+    I.store.trips[0].trip.year=2026;W.renderTrips();ok(/2026/.test(doc.querySelector('.trip .c-yr')?.textContent||''),'填了年份的卡片显示年份');delete I.store.trips[0].trip.year;W.renderTrips();
     doc.querySelector('#newBlank').click();const items=[...doc.querySelectorAll('.menu [data-m]')].map(b=>b.dataset.m);
     ok(items[0]==='blank'&&items[1]==='recv'&&!items.includes('pin')&&!items.includes('scan')&&items.includes('out')&&items.includes('in'),'加号菜单：新建行程、扫码 / 输入代码（一项）、备份、恢复',items.join(','));ok(doc.querySelector('#impDev').hidden,'有行程后导入页不再显示');
     W.closeMenu();
