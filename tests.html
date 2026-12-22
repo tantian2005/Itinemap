@@ -2141,6 +2141,23 @@ async function run(W){
     ok(W.isZip(z)&&!W.isZip(new TextEncoder().encode('{}')),'认得 zip 文件');}
 
   group('1.0 前查出的问题');
+  {/* sw.js run against a stand-in for the cache storage shared by every site under the same address */
+    const src=await(await fetch('sw.js')).text(),on={},cur=src.match(/var CACHE = '([^']+)'/)[1],pdf=location.origin+'/lib/pdf-1.mjs';
+    const box={'umlaut-v3':{},'other-itinera-v1':{},'itinera-tiles':{},'itinera-vec':{},'itinera-v1':{[pdf]:'pdf'},'itinera-v51':{}};box[cur]={};const opened=[];
+    const caches={keys:async()=>Object.keys(box),delete:async k=>delete box[k],match:async()=>undefined,open:async k=>{opened.push(k);const b=box[k]=box[k]||{};
+      return {keys:async()=>Object.keys(b).map(url=>({url})),match:async q=>b[q.url||q],put:async(q,v)=>{b[q.url||q]=v;}};}};
+    new Function('self','caches','location',src)({addEventListener:(k,f)=>{on[k]=f;},clients:{claim:async()=>{}},skipWaiting(){}},caches,location);
+    let done;on.activate({waitUntil:p=>{done=p;}});await done;
+    eq(Object.keys(box).sort(),['umlaut-v3','other-itinera-v1','itinera-tiles','itinera-vec',cur].sort(),'更新时只清掉自己的旧页面缓存：别的应用、看过的图块和下载的离线地图都留着');
+    eq([box[cur][pdf],opened.filter(k=>/umlaut|other/.test(k))],['pdf',[]],'从旧缓存搬 PDF 文件时不碰别的应用');
+    /* a page kept by another app under the same address is never the answer to one of Itinera's requests, and an emptied cache fills up again */
+    const root=location.href.replace(/[^/]*$/,''),nav=url=>{let r=null;on.fetch({request:{url,method:'GET',mode:'navigate'},respondWith:p=>{r=p;},waitUntil:p=>{done=p;}});return r;};
+    box['umlaut-v3'][root]='umlaut';for(const k of Object.keys(box[cur]))delete box[cur][k];
+    let asked=0;const net=async()=>{asked++;return{ok:true,clone(){return this;},text:async()=>'',headers:{get:()=>null}};};
+    new Function('self','caches','location','fetch',src)({addEventListener:(k,f)=>{on[k]=f;},clients:{claim:async()=>{},matchAll:async()=>[]},skipWaiting(){}},caches,location,net);
+    const got=await nav(root);await done;const n=src.match(/ASSETS = \[([\s\S]*?)\]/)[1].split(',').filter(x=>x.trim()).length;
+    eq([got!=='umlaut',Object.keys(box[cur]).length>=n,asked>=n],[true,true,true],'页面缓存被别的应用清空后，联网打开一次就补齐');
+    eq(nav(root+'tests.html'),null,'打开测试页时不会拿路书的页面顶替，也不会存成路书的页面');}
   {const P=(n,lat,lng)=>({name:n,lat,lng,kind:'sight',desc:'',facts:[]}),pl=()=>({a:P('A',1,1),b:P('B',1,1.01),c:P('C',1,1.02),d:P('D',1,1.03)});
     const D={date:'2026-12-24',weekday:'',title:'',notes:'',stops:[{place:'a',time:'',end:'08:00',leg:''},{place:'b',time:'10:20',leg:''},{place:'c',time:'',leg:''},{place:'d',time:'13:35',end:'14:10',leg:''},{place:'a',time:'18:00',leg:''}]};
     const at=(h,m)=>{const s=W.liveState(D,h*60+m);return s.phase+s.k;};

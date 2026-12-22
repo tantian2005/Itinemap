@@ -11,24 +11,40 @@ var ASSETS = ['./', 'index.html', 'manifest.webmanifest', 'icons/favicon-32.png'
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(ASSETS.map(function (u) { return new Request(u, { cache: 'reload' }); })); }).then(function () { return self.skipWaiting(); }));
 });
+/* only this app's own page caches of older versions: other sites under the same address (user.github.io/…) share this cache
+   storage, and the map tiles (itinera-tiles) and downloaded offline maps (itinera-vec) stay from one version to the next */
+function stale(k) { return /^itinera-v\d+$/.test(k) && k !== CACHE; }
 self.addEventListener('activate', function (e) {
   e.waitUntil(caches.keys().then(function (keys) {
     /* the PDF files (versioned names) are fetched only when a ticket needs them: carry them over, or tickets
        would not open offline after an update */
-    return Promise.all(keys.filter(function (k) { return k !== CACHE && k !== TILES; }).map(function (k) {
+    return Promise.all(keys.filter(stale).map(function (k) {
       return Promise.all([caches.open(k), caches.open(CACHE)]).then(function (c) {
         return c[0].keys().then(function (rs) { return Promise.all(rs.filter(function (q) { return /\/lib\/pdf[.-]/.test(q.url); }).map(function (q) {
           return c[0].match(q).then(function (res) { return res && c[1].put(q, res); }); })); });
       }).catch(function () {});
     })).then(function () { return keys; });
   }).then(function (keys) {
-    return Promise.all(keys.filter(function (k) { return k !== CACHE && k !== TILES; }).map(function (k) { return caches.delete(k); }));
+    return Promise.all(keys.filter(stale).map(function (k) { return caches.delete(k); }));
   }).then(function () { return self.clients.claim(); }));
 });
 /* the app has one page: every navigation is the cached './' (index.html as a fallback) */
 function cached(req, key, mine) {
-  return caches.match(key, { ignoreSearch: mine }).then(function (hit) {
-    return hit || (req.mode === 'navigate' ? caches.match('index.html') : undefined);
+  /* looked up in this version's cache only, never in another app's */
+  return caches.open(CACHE).then(function (c) {
+    return c.match(key, { ignoreSearch: mine }).then(function (hit) {
+      return hit || (req.mode === 'navigate' ? c.match('index.html') : undefined);
+    });
+  });
+}
+/* another site under the same address may have emptied the cache storage: fetch what is missing, so the next start works offline */
+function heal() {
+  return caches.open(CACHE).then(function (c) {
+    return Promise.all(ASSETS.map(function (a) {
+      return c.match(a).then(function (hit) {
+        if (!hit) return fetch(a, { cache: 'no-cache' }).then(function (res) { if (res && res.ok) return c.put(a, res); });
+      }).catch(function () {});
+    }));
   });
 }
 /* a tile: from the cache while it is under a week old; otherwise from the network (kept for next time), and the
@@ -47,7 +63,7 @@ function tile(e, req, host) {
       return fetch(req.url, { mode: 'cors', credentials: 'omit' }).then(function (res) {
         if (!res.ok) return hit || res;
         return res.blob().then(function (b) {
-          var h = new Headers(); h.set('content-type', res.headers.get('content-type') || 'image/png'); h.set('x-at', String(Date.now()));
+          var h = new Headers(); h.set('content-type', res.headers.get('content-type') || 'image/png'); h.set('x-at', String(Date.now())); h.set('x-n', String(b.size));
           var keep = new Response(b, { status: 200, headers: h });
           e.waitUntil(c.put(req.url, keep.clone()).then(function () { return trimTiles(c); }).catch(function () {}));
           return keep;
@@ -75,6 +91,8 @@ self.addEventListener('fetch', function (e) {
     }));
     return;
   }
+  /* another page of this folder (tests.html) is not the app: it must not be answered with it, nor stored in its place */
+  if (req.mode === 'navigate' && !/\/(index\.html)?$/.test(u.pathname)) return;
   /* the page: the cached copy right away, a fresh one fetched behind it for the next start */
   var nav = req.mode === 'navigate', key = nav ? './' : req;
   var net = fetch(req, { cache: 'no-cache' }).then(function (res) {
@@ -91,6 +109,6 @@ self.addEventListener('fetch', function (e) {
       });
     }).then(function () { return res; });
   });
-  e.waitUntil(net.catch(function () {}));
+  e.waitUntil(net.then(function () { if (nav) return heal(); }).catch(function () {}));
   e.respondWith(cached(req, key, mine).then(function (hit) { return hit || net; }));
 });

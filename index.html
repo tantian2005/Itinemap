@@ -6021,7 +6021,7 @@ async function vecGet(u,fresh=VEC_FRESH,info){
   let c=null,hit=null;try{c=await caches.open(VEC_CACHE);hit=await c.match(vecKey(u));}catch(e){}
   if(hit&&(navigator.onLine===false||Date.now()-(+hit.headers.get('x-at')||0)<fresh))return hit.arrayBuffer();
   try{const r=await fetch(u,{credentials:'omit'});if(!r.ok)throw new Error(r.status);const b=await r.arrayBuffer();if(info)info.net=b.byteLength;
-    if(c)c.put(vecKey(u),new Response(b,{headers:{'content-type':r.headers.get('content-type')||'application/octet-stream','x-at':String(Date.now())}})).catch(()=>{});
+    if(c)c.put(vecKey(u),new Response(b,{headers:{'content-type':r.headers.get('content-type')||'application/octet-stream','x-at':String(Date.now()),'x-n':String(b.byteLength)}})).catch(()=>{});
     return b;}
   catch(e){if(hit)return hit.arrayBuffer();throw e;}}
 const vecJSON=async(u,fresh)=>JSON.parse(new TextDecoder().decode(await vecGet(u,fresh)));
@@ -6081,6 +6081,14 @@ function vecWanted(t=T,now=new Date()){const ds=(t.days||[]).map(d=>dayDate(d,t)
   const t0=new Date(now.getFullYear(),now.getMonth(),now.getDate());return Math.max(...ds)>=t0;}
 const vecDone=()=>{try{return JSON.parse(lsGet(VEC_DL)||'{}')||{};}catch(e){return {};}};
 function vecState(t=T,id=curId){const plan=vecPlan(t),d=vecDone()[id]||[],left=plan.filter(p=>p.areas.some(a=>!d.includes(a.key)));return {plan,left};}
+/* a trip marked as downloaded whose tiles are gone (an update before 1.0 dropped them, or the browser made room) is offered again */
+async function vecCheck(){const all=vecDone();if(!Object.keys(all).length||!window.caches)return;
+  try{const have=new Set(await caches.has(VEC_CACHE)?(await(await caches.open(VEC_CACHE)).keys()).map(r=>r.url):[]);let ch=false;const now=vecDone();
+    for(const e of store.trips){const d=now[e.id];if(!d||!d.length)continue;
+      for(const p of vecPlan(e.trip)){if(!p.areas.every(a=>d.includes(a.key)))continue;
+        if(p.tiles.filter(([z,x,y])=>have.has(`${OFM}/vt/${z}/${x}/${y}.pbf`)).length>=p.tiles.length*.9)continue;
+        const gone=new Set(p.areas.map(a=>a.key));now[e.id]=now[e.id].filter(k=>!gone.has(k));ch=true;}}
+    if(ch){lsSet(VEC_DL,JSON.stringify(now));if(T&&document.body.classList.contains('in-app'))renderAll();}}catch(e){}}
 let vecRun=null;
 /* the legs of these days whose real line (walk, drive, or a transit line in Labs) is not kept yet: the offline map fetches them too,
    so the trip still shows its streets and lines without a network */
@@ -10372,9 +10380,10 @@ function morph(a,b){const an=a.childNodes,bn=[...b.childNodes];
 /* map tiles kept by sw.js for offline use: shown in settings once there are some, with a way to drop them */
 const TILE_CACHE='itinera-tiles';var tilesTxt='';
 async function tilesInfo(){const card=$('#tilesCard');if(!card||!window.caches)return;
-  try{const ks=await caches.keys();let n=0;for(const k of [TILE_CACHE,VEC_CACHE])if(ks.includes(k))n+=(await(await caches.open(k)).keys()).length;if(!n){tilesTxt='';card.hidden=true;return;}
-    let mb=null;try{const e=await navigator.storage.estimate();const u=e.usageDetails&&e.usageDetails.caches!=null?e.usageDetails.caches:e.usage;mb=u/1048576;}catch(_){}
-    tilesTxt=mb!=null?tr(`约 ${mb<10?mb.toFixed(1):Math.round(mb)} MB`,`About ${mb<10?mb.toFixed(1):Math.round(mb)} MB`):tr(`${n} 块`,`${n} tiles`);$('#tilesN').textContent=tilesTxt;card.hidden=false;}catch(e){}}
+  /* added up from the maps themselves: the browser's own figure covers every site under the same address */
+  try{let n=0,b=0;for(const k of [TILE_CACHE,VEC_CACHE])if(await caches.has(k))for(const r of await(await caches.open(k)).matchAll()){n++;b+=+r.headers.get('x-n')||(await r.blob()).size;}
+    if(!n){tilesTxt='';card.hidden=true;return;}const mb=b/1048576;
+    tilesTxt=tr(`约 ${mb<10?mb.toFixed(1):Math.round(mb)} MB`,`About ${mb<10?mb.toFixed(1):Math.round(mb)} MB`);$('#tilesN').textContent=tilesTxt;card.hidden=false;}catch(e){}}
 function openSettings(){showHome('settings');}
 $('#paneSettings').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
@@ -11194,7 +11203,7 @@ function liveStartToday(){const n=new Date(),c=liveClock(n).day,d0=T.days[0];if(
 /* ================= start ================= */
 /* for tests.html: the state that lives in let/const */
 window.__itinera={dateBad,get liveFull(){return liveFull;},set liveFull(v){liveFull=v;},get liveMin(){return liveMin;},set liveMin(v){liveMin=v;},ABK_OK,get abkDir(){return abkDir;},set abkDir(v){abkDir=v;},get abkPerm(){return abkPerm;},set abkPerm(v){abkPerm=v;},get walkFail(){return walkFail;},set walkFail(v){walkFail=v;},updSame,updSim,updDay,get isoOn(){return isoOn;},set isoOn(v){isoOn=v;},isoNow,ringIn,ringMinOf,inPoly,get isoMem(){return isoMem;},set isoMem(v){isoMem=v;},updDiff,updApply,updTarget,aiEditText,get updEl(){return updEl;},storeIdle:()=>idbQ,get storeReady(){return storeReady;},get storeMode(){return storeMode;},get LS_MAX(){return LS_MAX;},set LS_MAX(v){LS_MAX=v;},TKEY,mins,tzOff,sunUTC,daySun,sunHTML,setShow,hidden,TZN,tznSet,get pv(){return pv;},LAB_PT,ptPick,ptxOf,ptxPf,ptxPick,ptxOne,ptxSame,ptxRun,walkPut,walkK,ptDec,ptWhen,ptPf,ptHints,isPt,legRoute,vecOK,vecKey,IDB,WALK_IDB,walkLoad,walkSave,isMeal,cnTileOn,shareName,realStops,catOf,get undoStack(){return undoStack;},get redoStack(){return redoStack;},get issOpen(){return issOpen;},get saveIssue(){return saveIssue;},get map(){initMap();return map;},get T(){return T;},set T(v){T=v;},get store(){return store;},set store(v){store=v;},get issues(){return issues;},get flags(){return flags;},get SAMPLES(){return SAMPLES;},MODE_KEYS,MODE_ICON,MODE_EMOJI,modeName,KINDS,get activeDay(){return activeDay;},isBackup:x=>isBackup(x),untouchedBlank:t=>untouchedBlank(t),defaultAddDay:(...a)=>defaultAddDay(...a),timeProblems:d=>timeProblems(d),shiftDay:(d,m)=>shiftDay(d,m),swapDays:(...a)=>swapDays(...a),insertDayAfter:(...a)=>insertDayAfter(...a),sortByTime:a=>sortByTime(a),removeDay:(...a)=>removeDay(...a),nextDay:d=>nextDay(d),fillDates:(a,b)=>fillDates(a,b),autoRange:d=>autoRange(d),tripPlaceName:t=>tripPlaceName(t),grip:(...a)=>grip(...a),optimizeOrder:(a,b)=>optimizeOrder(a,b),routeKm:(a,b)=>routeKm(a,b),packTrip:t=>packTrip(t),unpackTrip:c=>unpackTrip(c),ownMatches:q=>ownMatches(q),exportObj:t=>exportObj(t)};
-loadStore();keepStorage();walkLoad();abkInit();applyI18n();renderTrips();$('#ver').textContent=VERSION;setHomeTab(store.trips.length?'gallery':'import');applyTheme();openSharedLink();storeReady.then(()=>{liveBoot();setTimeout(tixGC,8000);});
+loadStore();keepStorage();walkLoad();abkInit();applyI18n();renderTrips();$('#ver').textContent=VERSION;setHomeTab(store.trips.length?'gallery':'import');applyTheme();openSharedLink();storeReady.then(()=>{liveBoot();vecCheck();setTimeout(tixGC,8000);});
 /* phones: typing in the sheet opens it fully so the keyboard does not cover the field */
 $('#side').addEventListener('focusin',e=>{
   if(!mob.matches||sheet==='full')return;
