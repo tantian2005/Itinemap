@@ -2107,6 +2107,13 @@ async function run(W){
     {const m=mk();I.T=m;const d=m.days[1];const st=W.liveState(d,8*60);if(st.phase==='way'&&st.q[st.k]){const x=st.q[st.k];d.stops[x.i].time='';d.stops[x.i].end='';}
       const s2=W.liveState(d,8*60);if(s2.phase==='way'){const h=W.liveCardHTML(d,s2,8*60);ok(/data-lv="here"/.test(h)&&/lv-of/.test(h),'去一个没写时间的站：卡片写第几站、给「到了」，不空着');}}
     {const m=mk();I.T=m;const d=m.days[1];W.eval('liveDi=1');const st=W.liveState(d,9*60+20,{snoozed:true});if(st.phase==='way')eq(W.liveLegNow(st),st.k-1,'路上：高亮的是去下一站的这一段');}
+    {const H={time:[],temperature_2m:[],precipitation_probability:[],precipitation:[],weather_code:[]};for(let i=0;i<48;i++){H.time.push('t'+i);H.temperature_2m.push(10+Math.min(i,8)-(i>15?5:0));H.precipitation_probability.push(i>=16&&i<=18?70:5);H.precipitation.push(i===16?1.2:0);H.weather_code.push(i>=15&&i<18?61:1);}
+      const v=W.wxHours(H);eq([v.h.length,v.h[15].pp,v.h[15].mm,v.h[18].pp],[24,70,1.2,5],'逐小时天气：降水是前一小时的数，15 点那一格用 16:00 的值');
+      eq(W.wxHours({time:['a']}),null,'逐小时天气不全：不画');
+      ok(/15:00–18:00/.test(W.wxRainText(v.h,9)),'写出接下来几点可能下雨',W.wxRainText(v.h,9));ok(/不太会下雨|unlikely/.test(W.wxRainText(v.h,19)),'雨已经过去：不再提');
+      const kT=I.T,m=mk();I.T=m;W.__v=v;W.eval("wxNow=[{di:1,date:'2001-01-01',key:'t',c:{lat:1,lng:1}}];liveDi=1;WXH['t|2001-01-01']={at:Date.now(),...window.__v}");
+      const h=W.liveWxHTML();eq((h.match(/<i[^>]*style="height:/g)||[]).length,24,'天气面板：24 小时的降水条');ok(/role="slider"/.test(h),'曲线能用方向键逐小时看');
+      ok(doc.querySelector('#lvWx').tagName==='BUTTON','右上角的天气能点');W.eval("delete WXH['t|2001-01-01'];wxNow=null");delete W.__v;I.T=kT;}
     ok(doc.querySelector('#lvAll').parentElement===doc.querySelector('#lvLoc').parentElement&&doc.querySelector('#lvAll').parentElement.matches('.cg.glass'),'旅行中：全览和定位是一个胶囊，和规划页的地图按钮同一种');
     ok(!!doc.querySelector('#lvAll')&&W.eval('LV_I.loc').includes('r="7.5"')&&doc.querySelector('#locBtn').innerHTML.includes('r="7.5"'),'旅行中：定位是准星（和规划页一样），上面有全览按钮');
     {const m=mk();I.T=m;const d=m.days[1];W.eval('liveDi=1');const st=W.liveState(d,9*60+20,{snoozed:true});

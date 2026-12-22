@@ -2345,7 +2345,8 @@ body.live .leaflet-marker-icon{pointer-events:none}
 .lv-day{appearance:none;height:44px;border-radius:var(--r-pill);padding:0 var(--sp-4);display:flex;align-items:center;gap:var(--sp-2);font:600 var(--fs-m)/1 var(--font-ui);color:var(--ink);cursor:pointer;max-width:56vw}
 .lv-day span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lv-day b{font:600 var(--fs-l)/1 var(--font-sign);color:var(--muted)}
-.lv-wx{height:44px;min-width:44px;box-sizing:border-box;border-radius:var(--r-pill);padding:0 var(--sp-3);display:flex;align-items:center;justify-content:center;gap:var(--sp-1);font:600 var(--fs-l)/1 var(--font-sign)}
+.lv-wx{appearance:none;color:var(--ink);cursor:pointer;height:44px;min-width:44px;box-sizing:border-box;border-radius:var(--r-pill);padding:0 var(--sp-3);display:flex;align-items:center;justify-content:center;gap:var(--sp-1);font:600 var(--fs-l)/1 var(--font-sign)}
+.lv-wx:disabled{cursor:default}
 .lv-wx.off{font:600 var(--fs-s)/1 var(--font-ui);color:var(--muted)}
 .lv-bot{position:absolute;left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:var(--sp-3);pointer-events:none}
 .lv-bot>*{pointer-events:auto}
@@ -2462,6 +2463,33 @@ body.live .leaflet-marker-icon{pointer-events:none}
 .lv-ti.unsure .lv-tt{color:var(--warn-ink)}
 .lv-now{display:flex;align-items:center;gap:var(--sp-2);color:var(--danger);font:600 var(--fs-s)/1 var(--font-sign)}
 .lv-now::after{content:'';flex:1;height:2px;background:var(--danger)}
+/* today's weather, hour by hour: the temperature as a line, the chance of rain as bars under it on the same hours */
+.lv-wxr{display:flex;align-items:center;gap:var(--sp-2);min-height:44px}
+.lv-wxr .wi{width:30px;height:30px;margin:0}
+.lv-wxr b{font:700 var(--fs-xl)/1 var(--font-sign)}
+.lv-wxr span{min-width:0;font-size:var(--fs-s);line-height:1.3}
+.lv-wxr span small{display:block;color:var(--muted);font-size:var(--fs-xs)}
+.lv-wxr em{margin-left:auto;flex:none;font:600 var(--fs-m)/1 var(--font-sign);color:var(--muted)}
+.lv-wxr .btn{flex:none}
+.lv-wxs{margin:0 0 var(--sp-1);font-size:var(--fs-s);color:var(--ink)}
+.lv-wxc{position:relative;touch-action:pan-y;cursor:crosshair;user-select:none;-webkit-user-select:none;border-radius:var(--r-s)}
+.lv-wxt{position:relative;height:92px;margin-top:20px}
+.lv-wxt svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.lv-wxt path{fill:none;stroke:var(--d2);stroke-width:2;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.lv-wxt path.past{opacity:.4}
+.lv-wxt small{position:absolute;transform:translate(-50%,-100%);margin-top:-6px;font:600 var(--fs-s)/1 var(--font-sign);color:var(--ink)}
+.lv-wxt small.lo{transform:translate(-50%,0);margin-top:8px}
+.lv-wxt i{position:absolute;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:var(--d2);box-shadow:0 0 0 2px var(--panel);pointer-events:none}
+.lv-wxl{display:flex;justify-content:space-between;margin-top:30px;font-size:var(--fs-xs);color:var(--muted)}
+.lv-wxp{display:flex;align-items:flex-end;height:44px;border-bottom:1px solid var(--line);margin-top:var(--sp-1)}
+.lv-wxp i{flex:1;margin:0 1px;border-radius:4px 4px 0 0;background:var(--d4);min-height:0}
+.lv-wxp i.past{opacity:.4}
+.lv-wxx{position:relative;height:18px;font:600 var(--fs-xs)/18px var(--font-sign);color:var(--muted)}
+.lv-wxx span{position:absolute;transform:translateX(-50%)}
+.lv-wxx span:first-child{transform:none}
+.lv-wxx span:last-child{transform:translateX(-100%)}
+.lv-wxn{position:absolute;top:0;bottom:18px;width:2px;margin-left:-1px;background:var(--danger);pointer-events:none}
+.lv-wxn.sel{background:var(--ink);width:1px;margin-left:0}
 .lv-amt{display:flex;align-items:center;gap:var(--sp-2);border-bottom:2px solid var(--accent);padding:var(--sp-1) 0}
 .lv-amtin{flex:1;min-width:0;display:flex;align-items:center;gap:var(--sp-2)}
 .lv-amt b{font:700 var(--fs-xl)/1 var(--font-sign)}
@@ -2724,7 +2752,7 @@ body.live.lvwide .toast{left:calc((100vw + clamp(340px,34vw,420px) + 24px) / 2);
     <button type="button" class="homefab glass" id="homeBtn" data-tt="首页|Home" data-tal="返回首页|Back to start"><svg class="ico" viewBox="0 0 24 24"><path d="M3.5 11 12 4l8.5 7"/><path d="M5.5 9.5V20h4.5v-5.5h4V20h4.5V9.5"/></svg></button>
     <div class="live" id="live" hidden>
       <div class="lv-col">
-      <div class="lv-top"><button type="button" class="lv-fab glass" id="lvRefresh" data-tt="刷新：重新定位，看看到了没有|Refresh: locate again and check where you are"><svg class="ico" viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 4.5v4h-4"/></svg></button><button type="button" class="lv-day glass" id="lvDay" data-tal="今天的安排|Today's plan"></button><span class="lv-wx glass" id="lvWx" hidden></span></div>
+      <div class="lv-top"><button type="button" class="lv-fab glass" id="lvRefresh" data-tt="刷新：重新定位，看看到了没有|Refresh: locate again and check where you are"><svg class="ico" viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 4.5v4h-4"/></svg></button><button type="button" class="lv-day glass" id="lvDay" data-tal="今天的安排|Today's plan"></button><button type="button" class="lv-wx glass" id="lvWx" hidden></button></div>
       <div class="lv-bot">
         <div class="lv-btns"><div class="cg glass lv-mapg"><button type="button" id="lvAll" data-tt="全览今天的路线|See the whole day" aria-pressed="false"></button><button type="button" id="lvLoc" data-tt="我的位置|My location"></button></div></div>
         <section class="lv-card glass" id="lvCard" aria-live="polite"></section>
@@ -10685,7 +10713,7 @@ function openLive(id,di){
   activeDay=liveDi;selected=null;renderAll();
   requestAnimationFrame(()=>{if(map){map.invalidateSize();liveFit();}});setTimeout(()=>{if(map&&liveOn()){map.invalidateSize();liveFit();}},350);
   if(map&&!map._lv){map._lv=1;map.on('dragstart',()=>{lvMoved=Date.now();if(lvAllOn){lvAllOn=false;const ab=$('#lvAll');if(ab)ab.setAttribute('aria-pressed','false');}if(liveOn()&&!liveSheet&&!lvWide.matches&&!liveMin&&!lvG){liveMin=true;liveFull=false;liveRender();}});}
-  lvAuto();setTimeout(liveLocalFetch,1500);liveFix(false);clearInterval(liveTick);liveTick=setInterval(()=>{if(!document.hidden&&liveOn())liveRender();},30e3);}
+  lvAuto();setTimeout(liveLocalFetch,1500);setTimeout(()=>{if(liveOn())liveWxFetch();},2500);liveFix(false);clearInterval(liveTick);liveTick=setInterval(()=>{if(!document.hidden&&liveOn())liveRender();},30e3);}
 function leaveLive(){if(!liveOn())return;clearTimeout(lvAutoT);lvLocOn=null;document.body.classList.remove('live','lvwide');clearInterval(liveTick);liveSheetClose();
   $('#live').hidden=true;if(mob.matches)setSheet('half');requestAnimationFrame(()=>{if(map)map.invalidateSize();});}
 /* the planning view of the same trip; its home button comes back here */
@@ -10843,6 +10871,7 @@ function liveRender(){
   const w=hidden('wx')?null:wxFor(liveDi),off=isOff();
   $('#lvDay').innerHTML=`<span>${esc(lvDayName(d,liveDi))}</span>${wide&&d.title?`<small>${esc(d.title)}</small>`:''}<b>${lvP2(nowD.getHours())}:${lvP2(nowD.getMinutes())}</b>`;
   const wx=$('#lvWx');wx.hidden=!off&&!w;wx.classList.toggle('off',off);wx.innerHTML=off?tr('离线','Offline'):w?`<span aria-hidden="true">${wxInfo(w.code)[0]}</span><b>${w.max}°</b>`:'';
+  wx.disabled=!w||off&&!liveWxData();if(!off&&w)wx.setAttribute('aria-label',tr(`今天的天气：${wxInfo(w.code)[1]}，最高 ${w.max}°`,`Today's weather: ${wxInfo(w.code)[1]}, high ${w.max}°`));else wx.removeAttribute('aria-label');
   if(off)wx.title=tr('离线：行程和下载过的地图照常能用','Offline: the trip and downloaded maps still work');else wx.removeAttribute('title');
   const lb=$('#lvLoc');lb.innerHTML=liveDenied?LV_I.locOff:LV_I.loc;const la=$('#lvAll');if(!la.firstChild)la.innerHTML=LV_I.all;lb.classList.toggle('denied',liveDenied);
   /* the card, and on wide screens the day under it; when what it says changes (not just the clock), it moves */
@@ -10870,7 +10899,7 @@ function liveRender(){
   if(wide){const sc=td.scrollTop;td.innerHTML=`<div class="lv-tdh"><b>${tr('今天','Today')}</b>${liveSumHTML(d)?`<small>${liveSumHTML(d)}</small>`:''}</div>${liveDayHTML(d)}`;td.scrollTop=sc;td.hidden=false;lvPop(td);}
   else{td.hidden=true;td.innerHTML='';}
   liveDotDraw();liveMarks(st);
-  if(liveSheet&&$('#lvSheet')&&!$('#lvSheet').hidden&&!['spend','reflow'].includes(liveSheet))liveSheetOpen(liveSheet,true);}
+  if(liveSheet&&$('#lvSheet')&&!$('#lvSheet').hidden&&!['spend','reflow'].includes(liveSheet)&&!lvWxDrag)liveSheetOpen(liveSheet,true);}
 /* the row of buttons under the card: tickets only on a day that has some, the expense unless costs are hidden,
    and today's list where it is not on screen already */
 /* tapping 旅行中 in the tab bar folds the bar into a round button at the start of this row (kept); the button unfolds it */
@@ -11033,19 +11062,65 @@ function liveSheetClose(){liveSheet=null;const s=$('#lvSheet'),c=$('#lvCard'),wa
 function liveSheetOpen(k,keep){const s=$('#lvSheet');if(!s)return;const sc=keep?s.querySelector('.lv-sc'):null,top=sc?sc.scrollTop:0;
   if(!keep){const a=document.activeElement;lvSheetFrom=a&&a.closest&&a.closest('#live')?a:null;}
   /* opened anew, the form starts from where the traveller is now, not from what was typed at an earlier stop */
-  if(k==='spend'&&!keep)lvSp={};
+  if(k==='spend'&&!keep)lvSp={};if(k==='wx'&&!keep){lvWxH=null;lvWxErr=false;liveWxFetch();}
   liveSheet=k;const d=T.days[liveDi];
-  const html=k==='day'?liveDayHTML(d):k==='spend'?liveSpendHTML(d):k==='tix'?liveTixHTML(d):k==='reflow'?liveReflowHTML(d):k==='noloc'?liveNoLocHTML():'';
+  const html=k==='day'?liveDayHTML(d):k==='spend'?liveSpendHTML(d):k==='tix'?liveTixHTML(d):k==='reflow'?liveReflowHTML(d):k==='noloc'?liveNoLocHTML():k==='wx'?liveWxHTML():'';
   if(!html){liveSheetClose();return;}
-  const ttl={day:esc(d.title||lvDayName(d,liveDi)),spend:tr('记一笔','Expense'),tix:tr('门票','Tickets'),reflow:tr('从现在重排','Rearrange from now'),noloc:tr('定位已关闭','Location is off')}[k];
+  const ttl={day:esc(d.title||lvDayName(d,liveDi)),spend:tr('记一笔','Expense'),tix:tr('门票','Tickets'),reflow:tr('从现在重排','Rearrange from now'),noloc:tr('定位已关闭','Location is off'),wx:tr('今天的天气','Today\'s weather')}[k];
   s.innerHTML=`<div class="lv-sh"><b id="lvShT">${ttl}</b>${k==='day'&&liveSumHTML(d)?`<small>${liveSumHTML(d)}</small>`:''}<button type="button" class="ibtn sm" data-lv="close" aria-label="${tr('关闭','Close')}">${LV_I.x}</button></div><div class="lv-sc">${html}</div>`;
   s.setAttribute('role','dialog');s.setAttribute('aria-labelledby','lvShT');
   const fresh=s.hidden;s.hidden=false;if(fresh&&!keep&&lvMo())s.animate([{opacity:0,translate:'0 24px',scale:.98},{opacity:1,translate:'0 0',scale:1}],{duration:260,easing:LV_EASE});
   const under=k!=='noloc'&&!lvWide.matches;$('#lvCard').hidden=under;$('.lv-bot').classList.toggle('under',under);const n=s.querySelector('.lv-sc');if(n)n.scrollTop=top;
   if(k==='spend'){const a=s.querySelector('#lvAmt');if(a&&!keep)setTimeout(()=>a.focus(),60);}
   else if(!keep&&!matchMedia('(pointer:coarse)').matches){const b=s.querySelector('[data-lv="close"]');if(b)b.focus({preventScroll:true});}
-  if(k==='tix')liveTixThumbs(s);
+  if(k==='tix')liveTixThumbs(s);if(k==='wx')liveWxDraw();
   if(k==='day'){if(!keep)lvSeen=null;lvPop(s);}}
+/* ---------- today's weather by the hour ----------
+   Open-Meteo, for the same spot as the day's own forecast (the pill's), in the place's local time; one hour old at most, and
+   kept on the device so it opens offline. Rain figures are for the hour before their time, so an hour's bar uses the next one. */
+const WXH=(()=>{try{return JSON.parse(localStorage.getItem('itinmap.wxh')||'{}')||{};}catch(e){return {};}})();
+let lvWxH=null,lvWxDrag=false,lvWxErr=false,lvWxBusy='';
+const liveWxDay=()=>(wxNow||[]).find(x=>x.di===liveDi)||null;
+function liveWxData(){const it=liveWxDay();return it&&WXH[it.key+'|'+it.date]||null;}
+function wxHours(H){if(!H||!H.time||H.time.length<24)return null;const n=v=>v==null?null:+v,h=[];
+  for(let i=0;i<24;i++)h.push({t:n(H.temperature_2m[i]),code:n(H.weather_code[i]),pp:n((H.precipitation_probability||[])[i+1]),mm:n((H.precipitation||[])[i+1])});
+  return h.some(x=>x.t==null)?null:{h,end:n(H.temperature_2m[24])};}
+async function liveWxFetch(){const it=liveWxDay();if(!it||TESTMODE||hidden('wx')||isOff())return;const k=it.key+'|'+it.date;
+  if(lvWxBusy===k||WXH[k]&&Date.now()-WXH[k].at<WX_TTL)return;lvWxBusy=k;let ok=false;const x=new Date(it.date+'T12:00');x.setDate(x.getDate()+1);
+  try{const r=await tfetch(`https://api.open-meteo.com/v1/forecast?latitude=${it.c.lat.toFixed(3)}&longitude=${it.c.lng.toFixed(3)}&hourly=temperature_2m,precipitation_probability,precipitation,weather_code&timezone=auto&start_date=${it.date}&end_date=${ymd(x)}`);
+    const v=r.ok&&wxHours((await r.json()).hourly);if(v){WXH[k]={at:Date.now(),...v};ok=true;
+      Object.keys(WXH).sort((a,b)=>WXH[b].at-WXH[a].at).slice(4).forEach(y=>delete WXH[y]);lsSet('itinmap.wxh',JSON.stringify(WXH));}}catch(e){}
+  lvWxBusy='';lvWxErr=!ok;if(liveOn()&&liveSheet==='wx'&&!lvWxDrag)liveSheetOpen('wx',true);}
+/* the hours still to come with an even chance of rain or more, in words */
+function wxRainText(h,from){const run=[];for(let i=Math.max(0,from);i<24;i++)if((h[i].pp||0)>=50){const l=run[run.length-1];if(l&&l[1]===i)l[1]=i+1;else run.push([i,i+1]);}
+  if(!run.length)return Math.max(...h.slice(Math.min(23,Math.max(0,from))).map(x=>x.pp||0))<20?tr('接下来不太会下雨','Rain is unlikely for the rest of today'):'';
+  const snow=run.every(([a,b])=>h.slice(a,b).every(x=>x.code>=71&&x.code<=77||x.code===85||x.code===86)),t=run.slice(0,3).map(([a,b])=>`${a}:00–${b}:00`).join(tr('、',', '));
+  return tr(`${t} 可能下${snow?'雪':'雨'}`,`${snow?'Snow':'Rain'} likely ${t}`);}
+function liveWxHTML(){const e=liveWxData();
+  if(!e){const it=liveWxDay(),w=it&&wxFor(liveDi),day=w?`<div class="lv-wxr">${wxInfo(w.code)[0]}<b>${w.max}°</b><span>${esc(wxInfo(w.code)[1])}<small>${tr('最低','Low')} ${w.min}°${w.pp!=null?` · ${tr('降水','Rain')} ${w.pp}%`:''}</small></span></div>`:'';
+    return day+(isOff()?offNote(0):lvWxErr?`<div class="lv-row"><span>${tr('逐小时天气没取到','Could not get the hourly weather')}</span><button type="button" class="btn" data-lv="wxretry">${tr('重试','Try again')}</button></div>`:skel(3,'wx-sk'));}
+  const h=e.h,now=liveNowMin(),cur=now<1440?Math.floor(now/60):null,ts=h.map(x=>x.t).concat(e.end==null?[]:[e.end]),hi=Math.max(...h.map(x=>x.t)),lo=Math.min(...h.map(x=>x.t)),top=Math.max(...ts),bot=Math.min(...ts),sp=Math.max(4,top-bot);
+  const y=t=>((top-t)/sp*100),xs=ts.map((t,i)=>[i/24*100,y(t)]),path=a=>'M'+a.map(p=>p.map(v=>v.toFixed(2)).join(' ')).join('L');
+  /* what has passed is faded, up to the exact minute */
+  let a=null,b=xs;if(cur!=null&&cur<xs.length-1){const f=now/60-cur,m=[now/1440*100,xs[cur][1]+(xs[cur+1][1]-xs[cur][1])*f];a=[...xs.slice(0,cur+1),m];b=[m,...xs.slice(cur+1)];}
+  const lab=(v,c)=>{const i=h.findIndex(x=>x.t===v);return `<small class="${c}" style="left:${Math.max(4,Math.min(96,i/24*100)).toFixed(1)}%;top:${y(v).toFixed(1)}%">${Math.round(v)}°</small>`;};
+  const mp=Math.max(...h.map(x=>x.pp||0)),rain=wxRainText(h,cur==null?24:cur);
+  return `<div id="lvWxR"></div>${cur!=null&&rain?`<p class="lv-wxs">${esc(rain)}</p>`:''}
+    <div class="lv-wxc" tabindex="0" role="slider" aria-label="${tr('逐小时天气','Weather by the hour')}" aria-valuemin="0" aria-valuemax="23">
+      <div class="lv-wxt"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${a?`<path class="past" d="${path(a)}"/>`:''}<path d="${path(b)}"/></svg>${lab(hi,'hi')}${Math.round(hi)!==Math.round(lo)?lab(lo,'lo'):''}<i id="lvWxD"></i></div>
+      <div class="lv-wxl"><span>${tr('降水概率','Chance of rain')}</span><span>${tr('最高','up to')} ${mp}%</span></div>
+      <div class="lv-wxp" aria-hidden="true">${h.map((x,i)=>`<i${cur!=null&&i<cur?' class="past"':''} style="height:${x.pp||0}%"></i>`).join('')}</div>
+      <div class="lv-wxx" aria-hidden="true">${[0,6,12,18,24].map(v=>`<span style="left:${v/24*100}%">${v}:00</span>`).join('')}</div>
+      <div class="lv-wxn" id="lvWxN"></div></div>${isOff()||Date.now()-e.at>3*WX_TTL?offNoteWx(e.at):''}`;}
+function offNoteWx(at){return isOff()?offNote(at):`<p class="lv-note">${esc(tr(`${hmAt(at)} 的预报`,`Forecast as of ${hmAt(at)}`))}</p>`;}
+/* the line that reads one hour out: now, or the hour under the finger */
+function liveWxDraw(){const s=$('#lvSheet'),r=$('#lvWxR'),e=liveWxData();if(!s||!r||!e)return;
+  const now=liveNowMin(),live=lvWxH==null&&now<1440,h=live?Math.floor(now/60):lvWxH==null?23:lvWxH,x=e.h[h],nx=h<23?e.h[h+1].t:e.end,f=live?now/60-h:0,t=x.t+((nx==null?x.t:nx)-x.t)*f,w=wxInfo(x.code);
+  const hh=live?tr('现在','Now'):`${lvP2(h)}:00`,rain=x.pp==null?'':tr(`降水 ${x.pp}%`,`Rain ${x.pp}%`)+(x.mm>0?` · ${x.mm} mm`:'');
+  r.innerHTML=`<div class="lv-wxr">${w[0]}<b>${Math.round(t)}°</b><span>${esc(w[1])}${rain?`<small>${rain}</small>`:''}</span><em>${hh}</em>${live||now>=1440?'':`<button type="button" class="btn" data-lv="wxnow">${tr('回到现在','Back to now')}</button>`}</div>`;
+  const ts=e.h.map(y=>y.t).concat(e.end==null?[]:[e.end]),top=Math.max(...ts),sp=Math.max(4,top-Math.min(...ts)),left=(h+f)/24*100+'%',d=$('#lvWxD'),n=$('#lvWxN');
+  d.style.left=left;d.style.top=(top-t)/sp*100+'%';n.style.left=left;n.classList.toggle('sel',!live);
+  const c=s.querySelector('.lv-wxc');c.setAttribute('aria-valuenow',h);c.setAttribute('aria-valuetext',`${hh}, ${Math.round(t)}°, ${w[1]}${rain?', '+rain:''}`);}
 function liveSumHTML(d){if(hidden('cost'))return '';const sp=liveSpent(T,liveDi),pl=costSums([d]);if(!Object.keys(sp).length&&!Object.keys(pl).length)return '';
   return esc(tr(`花了 ${money(sp)||'0'}${Object.keys(pl).length?' / '+money(pl):''}`,`Spent ${money(sp)||'0'}${Object.keys(pl).length?' of '+money(pl):''}`));}
 /* today, stop by stop. The circle in front of a stop says where it stands and is the way to change it: a tap on a stop
@@ -11160,6 +11235,8 @@ function liveStartToday(){const n=new Date(),c=liveClock(n).day,d0=T.days[0];if(
     const b=t.closest('[data-lv]');if(!b)return;const a=b.dataset.lv;
     if(a==='go'){liveAct('go');return;}
     if(a==='close'){lvRf={};liveSheetClose();return;}
+    if(a==='wxnow'){lvWxH=null;liveSheetOpen('wx',true);return;}
+    if(a==='wxretry'){lvWxErr=false;liveSheetOpen('wx',true);liveWxFetch();return;}
     if(a==='spsave'){liveSpendSave();return;}
     if(a==='curpick'){const am=$('#lvAmt'),n=$('#lvNote');if(am)lvSp.amt=am.value;if(n)lvSp.note=n.value;
       curPicker('pick',{cur:lvSp.cur,pick:c=>{lvSp.cur=c;if(liveSheet==='spend')liveSheetOpen('spend',true);const x=$('#lvAmt');if(x)x.focus();}});return;}
@@ -11173,6 +11250,13 @@ function liveStartToday(){const n=new Date(),c=liveClock(n).day,d0=T.days[0];if(
     if(a==='howloc'){toast(tr('iPhone：设置 → Safari（或主屏幕上的路书）→ 位置；安卓：点地址栏左边的图标 → 权限 → 位置','iPhone: Settings → Safari (or Itinera on the Home Screen) → Location. Android: tap the icon left of the address → Permissions → Location'),null,null,'hold');return;}
     if(a==='reflow')lvRf={};
     liveAct(a,b);});
+  /* the weather by the hour: a finger or the mouse along it reads out that hour, the arrow keys step through */
+  {const sh=$('#lvSheet'),set=h=>{if(h===lvWxH)return;lvWxH=h;liveWxDraw();},at=e=>{const c=sh.querySelector('.lv-wxc');if(!c)return;const r=c.getBoundingClientRect();set(Math.max(0,Math.min(23,Math.floor((e.clientX-r.left)/r.width*24))));};
+    sh.addEventListener('pointerdown',e=>{if(!e.target.closest('.lv-wxc'))return;lvWxDrag=true;at(e);});
+    sh.addEventListener('pointermove',e=>{if(lvWxDrag||e.pointerType==='mouse'&&e.target.closest('.lv-wxc'))at(e);});
+    ['pointerup','pointercancel'].forEach(k=>addEventListener(k,()=>{lvWxDrag=false;}));
+    sh.addEventListener('keydown',e=>{if(!e.target.closest('.lv-wxc'))return;const k={ArrowLeft:-1,ArrowRight:1}[e.key];if(!k&&e.key!=='Home'&&e.key!=='End')return;e.preventDefault();e.stopPropagation();
+      const h=lvWxH==null?Math.min(23,Math.floor(liveNowMin()/60)):lvWxH;set(e.key==='Home'?0:e.key==='End'?23:Math.max(0,Math.min(23,h+k)));});}
   /* phones: the panels (tickets, expense…) follow the finger down by their title row, and close past a short pull */
   {const sh=$('#lvSheet');let g=null;
     sh.addEventListener('touchstart',e=>{g=null;if(lvWide.matches||e.touches.length!==1||!e.target.closest('.lv-sh')||e.target.closest('button,input'))return;g={y:e.touches[0].clientY,dy:0,t:performance.now()};},{passive:true});
@@ -11191,6 +11275,7 @@ function liveStartToday(){const n=new Date(),c=liveClock(n).day,d0=T.days[0];if(
   $('#lvRefresh').onclick=()=>liveRefresh();
   $('#lvDay').onclick=e=>{const L=liveTrips();if(L.length<2){if(lvWide.matches)liveSheetOpen('day');else{liveFull=!liveFull;liveMin=false;liveRender();}return;}e.stopPropagation();
     openMenu(e.currentTarget,L.map(x=>`<button type="button" role="menuitem" data-m="${esc(x.id)}" aria-checked="${x.id===liveId}">${esc(x.t.title)} · ${esc(tr(`第 ${x.di+1} 天`,`Day ${x.di+1}`))}</button>`).join(''),m=>{lsSet('itinmap.liveTrip',m);openLive(m);});};
+  $('#lvWx').onclick=()=>{if(liveSheet==='wx')liveSheetClose();else liveSheetOpen('wx');};
   $('#lvAll').onclick=()=>{lvMoved=Date.now();if(liveMin){liveMin=false;liveRender();}liveFit(!lvAllOn);};
   $('#lvLoc').onclick=()=>{lvAllOn=false;$('#lvAll').setAttribute('aria-pressed','false');if(liveDenied){liveSheetOpen('noloc');return;}liveFix(true);};
   $('#lvTabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;const t=b.dataset.tab;
