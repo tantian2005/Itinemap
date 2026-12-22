@@ -2369,6 +2369,13 @@ body.live .leaflet-marker-icon{pointer-events:none}
 .lv-leg span{overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-height:1.35}
 .lv-time .lv-of{flex-basis:100%;order:3}
 .lv-name{display:flex;align-items:center;gap:var(--sp-2);font:700 var(--fs-xl)/1.25 var(--font-ui);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lv-nm{appearance:none;border:0;background:none;color:inherit;width:100%;text-align:start;padding:6px 0;margin:-6px 0;cursor:pointer;border-radius:var(--r-s)}
+.lv-nm>span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.lv-nm>.ico{flex:none;width:18px;height:18px;margin-inline-start:auto;color:var(--muted)}
+.lv-nm.loc{flex-wrap:wrap;white-space:normal;row-gap:2px}
+.lv-nm.loc>span{flex:1 1 0;line-height:1.3;overflow-wrap:anywhere}
+.lv-nm.loc>.ico{color:var(--accent);order:1}
+.lv-nm.loc>small{order:2;flex-basis:100%;font:500 var(--fs-s)/1.3 var(--font-ui);color:var(--muted)}
 .lv-time{display:flex;align-items:center;gap:var(--sp-3);flex-wrap:wrap}
 .lv-time b{font:700 var(--fs-xl)/1 var(--font-sign)}
 .lv-time span{font-size:var(--fs-s);color:var(--muted)}
@@ -10591,8 +10598,8 @@ function openLive(id,di){
   activeDay=liveDi;selected=null;renderAll();
   requestAnimationFrame(()=>{if(map){map.invalidateSize();liveFit();}});setTimeout(()=>{if(map&&liveOn()){map.invalidateSize();liveFit();}},350);
   if(map&&!map._lv){map._lv=1;map.on('dragstart',()=>{lvMoved=Date.now();if(lvAllOn){lvAllOn=false;const ab=$('#lvAll');if(ab)ab.setAttribute('aria-pressed','false');}if(liveOn()&&!liveSheet&&!lvWide.matches&&!liveMin&&!lvG){liveMin=true;liveFull=false;liveRender();}});}
-  lvAuto();liveFix(false);clearInterval(liveTick);liveTick=setInterval(()=>{if(!document.hidden&&liveOn())liveRender();},30e3);}
-function leaveLive(){if(!liveOn())return;clearTimeout(lvAutoT);document.body.classList.remove('live','lvwide');clearInterval(liveTick);liveSheetClose();
+  lvAuto();setTimeout(liveLocalFetch,1500);liveFix(false);clearInterval(liveTick);liveTick=setInterval(()=>{if(!document.hidden&&liveOn())liveRender();},30e3);}
+function leaveLive(){if(!liveOn())return;clearTimeout(lvAutoT);lvLocOn=null;document.body.classList.remove('live','lvwide');clearInterval(liveTick);liveSheetClose();
   $('#live').hidden=true;if(mob.matches)setSheet('half');requestAnimationFrame(()=>{if(map)map.invalidateSize();});}
 /* the planning view of the same trip; its home button comes back here */
 function livePlan(di,i){const id=liveId;leaveLive();liveBack=true;liveView('plan');
@@ -10661,6 +10668,7 @@ const LV_I={
   pen:'<svg class="ico" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>',
   loc:'<svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r="7.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22"/></svg>',
   all:'<svg class="ico" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>',
+  lang:'<svg class="ico" viewBox="0 0 24 24"><path d="M3 5h9M7.5 3v2M5 5c.5 3.5 3 6.5 6.5 8M10 5c-.6 3.6-3 6.7-6.5 8.3M12.5 21l4.25-10L21 21M14 17.5h5.5"/></svg>',
   locOff:'<svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.5 4.5l15 15"/></svg>',
   tix:'<svg class="ico" viewBox="0 0 24 24"><path d="M4 7.5V6h16v1.5a2.5 2.5 0 0 0 0 5V18H4v-5.5a2.5 2.5 0 0 0 0-5z"/><path d="M14 6v12" stroke-dasharray="2 2"/></svg>',
   list:'<svg class="ico" viewBox="0 0 24 24"><circle cx="5" cy="6" r="1.3"/><circle cx="5" cy="12" r="1.3"/><circle cx="5" cy="18" r="1.3"/><path d="M9 6h11M9 12h11M9 18h11"/></svg>',
@@ -10828,6 +10836,36 @@ function liveActsHTML(d){const b=[];
   const tb=(liveTabsIn||liveFull)&&!lvWide.matches?`<button type="button" class="lv-a lv-tabsbtn" data-lv="tabs" aria-label="${tr('显示底栏','Show the tabs')}">${LV_I.route}</button>`:'';
   return b.length?`<div class="lv-acts${tb?' tabs':''}" style="--n:${b.length}">${tb}${b.join('')}</div>`:'';}
 const lvGo=(x,label)=>{const h=liveNavHref(x);return h?`<a class="lv-go" href="${h}" target="_blank" rel="noopener" aria-label="${label||tr('导航','Directions')}">${LV_I.go}</a>`:'';};
+/* asking the way: the stop's name in the local language (the name OpenStreetMap gives it, kept as nameLocal), shown big
+   enough to hold up to someone. A tap on the title swaps it in, another swaps it back. No local name, or the same as the
+   name shown: a plain title, nothing to tap. */
+let lvLocOn=null;
+const lvNorm=v=>String(v||'').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]|[\s\p{P}\p{S}]/gu,'');
+function lvLocal(p){const l=p&&oneName(p.nameLocal);if(!l||l.length>60||(l.match(/,/g)||[]).length>1)return '';return lvNorm(l)===lvNorm(p.name)?'':l;}
+/* the language of the name, so that kanji are drawn the Japanese way and so on */
+function lvLang(l,p){if(/[\u3040-\u30ff]/.test(l))return 'ja';if(/[\uac00-\ud7af]/.test(l))return 'ko';if(/[\u0e00-\u0e7f]/.test(l))return 'th';
+  if(/\p{Script=Han}/u.test(l))return p&&p.lat>24&&p.lat<46&&p.lng>123&&p.lng<146?'ja':p&&p.lat>21.8&&p.lat<25.4&&p.lng>119.9&&p.lng<122.1?'zh-Hant':'zh';return '';}
+function lvNameHTML(x,nm){const id=x&&!isMeal(x.s)?x.s.place:null,p=id&&T.places[id],l=lvLocal(p);
+  if(!l)return `<div class="lv-name">${esc(nm)}</div>`;const on=lvLocOn===id,lg=lvLang(l,p);
+  return `<button type="button" class="lv-name lv-nm${on?' loc':''}" data-lv="local" data-p="${esc(id)}" aria-pressed="${on}" title="${on?tr('换回','Back to')+' '+esc(nm):tr('当地语言','Local language')}">${on?`<span${lg?` lang="${lg}"`:''}>${esc(l)}</span><small>${esc(nm)}</small>`:`<span>${esc(nm)}</span>`}${LV_I.lang}</button>`;}
+/* places without a local name (typed in or imported without one): today's and tomorrow's are looked up once, online, by
+   name right around their pin. Only a match within 300 m that carries one of the place's own names counts; its local name
+   is kept in the trip, so it is there offline too. */
+const lvLocTried=new Set();
+async function liveLocalFetch(){
+  const t=T,di=liveDi;if(!t||isOff()||readOnly||curId==='demo')return;
+  const ids=new Set();[di,di+1].forEach(i=>{const d=t.days[i];if(d)d.stops.forEach(s=>{if(!isMeal(s))ids.add(s.place);});});
+  const need=[...ids].filter(id=>{const p=t.places[id];return p&&p.lat!=null&&!p.approx&&!p.nameLocal&&!lvLocTried.has(curId+':'+id);}).slice(0,8);
+  let got=0;
+  for(const id of need){lvLocTried.add(curId+':'+id);const p=t.places[id],own=[p.name,p.nameEn,p.nameZh].filter(Boolean).map(lvNorm);
+    const run=async()=>{const w=Math.max(0,1100-(Date.now()-lastNom));if(w)await new Promise(r=>setTimeout(r,w));lastNom=Date.now();const b=.004;
+      const r=await tfetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&namedetails=1&bounded=1&viewbox=${p.lng-b},${p.lat+b},${p.lng+b},${p.lat-b}&q=${encodeURIComponent(p.nameEn||p.name)}`);
+      if(!r.ok)throw new Error(r.status);return r.json();};
+    const pr=nomQ.then(run,run);nomQ=pr.catch(()=>{});
+    try{const hit=(await pr).find(x=>{const nd=x.namedetails||{};return nd.name&&km(p,{lat:+x.lat,lng:+x.lon})<=.3&&Object.entries(nd).some(([k,v])=>/^(name|official_name|alt_name)(:|$)/.test(k)&&own.includes(lvNorm(oneName(v))));});
+      if(hit&&!p.nameLocal){p.nameLocal=oneName(hit.namedetails.name);got++;}}catch(e){}
+    if(T!==t)break;}
+  if(got&&T===t){persist();if(liveOn())liveRender();}}
 function liveCardHTML(d,st,now){
   const q=st.q||[],x=st.k!=null?q[st.k]:null,nm=x?stopName(x.s):'',wide=lvWide.matches;
   const grab=wide?'':`<button type="button" class="lv-grab" data-lv="grab" aria-label="${liveFull?tr('收起今天的安排','Hide today\'s plan'):tr('展开今天的安排','Show today\'s plan')}" aria-expanded="${liveFull}"><i></i></button>`;
@@ -10843,18 +10881,18 @@ function liveCardHTML(d,st,now){
       ${liveNavHref(q[1])?`<a class="btn primary lv-goall" data-lv="go" href="${liveNavHref(q[1])}" target="_blank" rel="noopener">${LV_I.go}${tr('出发','Go')}</a>`:''}${liveActsHTML(d)}`;}
   if(st.phase==='end')return liveEndHTML(d,st);
   if(st.untimed&&st.phase==='way')
-    return `${grab}${st.ask?liveAskHTML():''}${liveLeg(d,st.k,q)}<div class="lv-name">${esc(nm)}</div>
+    return `${grab}${st.ask?liveAskHTML():''}${liveLeg(d,st.k,q)}${lvNameHTML(x,nm)}
       <div class="lv-time"><span>${tr(`第 ${st.k} 站，还有 ${st.left} 站`,`Stop ${st.k}, ${st.left} to go`)}</span>${st.ask?'':`<button type="button" class="btn lv-here" data-lv="here">${tr('到了','Here')}</button>`}${lvGo(x)}</div>
       <div class="lv-dots" aria-hidden="true">${q.slice(1).map((y,j)=>`<i class="${liveDone(y)?'done':liveSkip(y)?'skip':j+1===st.k?'on':''}">${j+1}</i>`).join('')}</div>${liveActsHTML(d)}`;
   if(st.phase==='at'){const nx=q[st.k+1],nxInfo=nx?legInfo(d,x.i):null,stay=st.stayLeft;
     const nxL=nxInfo?legShown(nxInfo):[],nxIt=nxL.find(y=>y.mode!=='walk')||nxL[0];
-    return `${grab}<div class="lv-k">${esc(tr(`${x.s.done} 到`,`Arrived ${x.s.done}`))}</div><div class="lv-name">${esc(nm)}</div>
+    return `${grab}<div class="lv-k">${esc(tr(`${x.s.done} 到`,`Arrived ${x.s.done}`))}</div>${lvNameHTML(x,nm)}
       ${stay!=null?`<div class="lv-time">${stay>0?`<span>${tr('还能待','Time left')}</span><b>${lvMin(stay)}</b><em class="mute">${liveHM(x.l)}</em>`:`<b class="warn">${tr('该走了','Time to go')}</b>`}${st.short?`<button type="button" class="lv-late" data-lv="reflow">${tr('重排','Rearrange')}</button>`:''}</div>`:''}
       ${nx?`<div class="lv-next">${MODE_ICON[(nxIt||{}).mode]||MODE_ICON.route}<span>${esc([nxL.map(y=>lvLegText(y.text)).filter(Boolean).join(' · '),stopName(nx.s)].filter(Boolean).join(' → '))}</span><button type="button" class="btn" data-lv="leave">${tr('离开','Leave')}</button></div>`:''}${liveActsHTML(d)}`;}
   /* on the way: one thing at a time. Asking "here yet?" comes first; lateness only once that is answered */
   const late=!st.ask&&st.late,eta=st.eta;
   const when=st.ask?'':late?`<button type="button" class="lv-late" data-lv="reflow">${tr(`晚 ${late} 分`,`${late} min late`)}<span>${tr('重排','Rearrange')}</span></button>`:eta!=null&&eta>0?`<em>${lvMin(eta)}</em>`:eta===0?`<em>${tr('现在','Now')}</em>`:eta!=null?`<em class="warn">${tr(`晚 ${-eta} 分`,`${-eta} min late`)}</em>`:'';
-  return `${grab}${st.ask?liveAskHTML():''}${liveLeg(d,st.k,q)}<div class="lv-name">${esc(nm)}</div>
+  return `${grab}${st.ask?liveAskHTML():''}${liveLeg(d,st.k,q)}${lvNameHTML(x,nm)}
     <div class="lv-time">${x.a!=null?`<b>${liveHM(x.a)}</b>${when}`:`${liveWayHTML(d,st)}${st.ask?'':`<button type="button" class="btn lv-here" data-lv="here">${tr('到了','Here')}</button>`}`}${lvGo(x)}</div>
     ${st.prog!=null&&!st.ask?`<div class="lv-prog" role="progressbar" aria-label="${tr('路上','On the way')}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(st.prog*100)}"><i style="width:${(st.prog*100).toFixed(0)}%"></i></div>`:''}${liveActsHTML(d)}`;}
 /* the way to a stop without a planned time: about how long the ride takes, and which stop of how many it is */
@@ -10880,6 +10918,9 @@ function liveMark(i,fn,msg){const d=T.days[liveDi];if(!d||!d.stops[i])return;com
 function liveAct(a,el){
   const d=T.days[liveDi];if(!d)return;const now=liveNowMin(),st=liveState(d,now),x=st.k!=null&&st.q?st.q[st.k]:null,nowHM=liveHM(now);
   if(a==='expand'){liveMin=false;liveRender();return;}
+  if(a==='local'){const id=el&&el.dataset.p;lvLocOn=lvLocOn===id?null:id;lvForce=true;liveRender();
+    const n=$('#lvCard .lv-nm>span');if(n&&lvMo())n.animate([{opacity:0,translate:'0 6px'},{opacity:1,translate:'0 0'}],{duration:200,easing:LV_EASE});
+    const b=$('#lvCard .lv-nm');if(b)b.focus({preventScroll:true});return;}
   if(a==='grab'||(a==='day'&&!lvWide.matches)){liveFull=a==='grab'?!liveFull:true;liveMin=false;liveRender();return;}
   if(a==='tabs'){if(liveFull){liveFull=false;liveTabsIn=false;liveRender();lvAuto();return;}liveTabsFold(false);const t=$('#lvTabs [data-tab="live"]');if(t)t.focus({preventScroll:true});return;}
   if(a==='here'&&x){const short=x.l!=null&&x.a!=null&&x.l-now<(x.l-x.a)/2;

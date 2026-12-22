@@ -2098,6 +2098,21 @@ async function run(W){
       const s2=W.liveState(d,8*60);if(s2.phase==='way'){const h=W.liveCardHTML(d,s2,8*60);ok(/data-lv="here"/.test(h)&&/lv-of/.test(h),'去一个没写时间的站：卡片写第几站、给「到了」，不空着');}}
     {const m=mk();I.T=m;const d=m.days[1];W.eval('liveDi=1');const st=W.liveState(d,9*60+20,{snoozed:true});if(st.phase==='way')eq(W.liveLegNow(st),st.k-1,'路上：高亮的是去下一站的这一段');}
     ok(!!doc.querySelector('#lvAll')&&W.eval('LV_I.loc').includes('r="7.5"')&&doc.querySelector('#locBtn').innerHTML.includes('r="7.5"'),'旅行中：定位是准星（和规划页一样），上面有全览按钮');
+    {const m=mk();I.T=m;const d=m.days[1];W.eval('liveDi=1');const st=W.liveState(d,9*60+20,{snoozed:true});
+      if(st.phase==='way'||st.phase==='at'){const x=st.q[st.k],p=m.places[x.s.place];p.nameLocal='';
+        ok(!/data-lv="local"/.test(W.liveCardHTML(d,st,9*60+20)),'没有当地名字：标题不能点');
+        p.nameLocal=p.name;ok(!/data-lv="local"/.test(W.liveCardHTML(d,st,9*60+20)),'当地名字和显示的一样：不用切换');
+        p.nameLocal='浅草寺';let h=W.liveCardHTML(d,st,9*60+20);ok(/data-lv="local"/.test(h)&&!h.includes('浅草寺'),'有当地名字：标题能点，先显示平常的名字');
+        W.eval(`lvLocOn=${JSON.stringify(x.s.place)}`);h=W.liveCardHTML(d,st,9*60+20);ok(h.includes('浅草寺')&&/aria-pressed="true"/.test(h)&&h.includes(`<small>${p.name}</small>`),'点一下：大字显示当地名字，原来的名字小字在下面');
+        p.lat=35.71;p.lng=139.79;ok(W.liveCardHTML(d,st,9*60+20).includes('lang="ja"'),'日本的汉字名按日文字形显示');W.eval('lvLocOn=null');
+        p.nameLocal='12, Rue X, 75001 Paris, France';ok(!/data-lv="local"/.test(W.liveCardHTML(d,st,9*60+20)),'像地址的不当名字用');}}
+    {const pl2={a:P('Louvre',48.8606,2.3376),b:P('Café Inconnu',48.87,2.35)};pl2.a.nameEn='Louvre Museum';const t=trip(pl2,[{date:'',stops:[{place:'a',time:'',leg:''},{place:'b',time:'',leg:''}]}]);
+      const kf=W.fetch,kT=I.T,kc=W.eval('curId'),asked=[];I.T=t;W.eval('liveDi=0;curId="lvloc";lastNom=0');
+      W.fetch=async u=>{asked.push(u);return {ok:true,json:async()=>/Louvre/.test(decodeURIComponent(u))?[{lat:'48.8611',lon:'2.3364',namedetails:{name:'Musée du Louvre','name:en':'Louvre Museum'}}]:[{lat:'48.8701',lon:'2.3501',namedetails:{name:'Chez Paul','name:en':'Chez Paul'}}]};};
+      try{await W.liveLocalFetch();}finally{W.fetch=kf;W.eval(`curId=${JSON.stringify(kc)}`);I.T=kT;}
+      eq(pl2.a.nameLocal,'Musée du Louvre','没有当地名字的地点：在图钉旁边按名字查到，记进行程（离线也有）');
+      ok(!pl2.b.nameLocal,'查到的名字对不上：不乱填');ok(asked.every(u=>/bounded=1/.test(u)&&/namedetails=1/.test(u)),'只在图钉附近查，要地图上的原名');
+      await new Promise(r=>setTimeout(r,1200));}
     ok(doc.querySelector('#tabLive [data-t]').dataset.t.startsWith('旅行中|')&&doc.querySelector('#lvTabs [data-tab="live"] [data-t]').dataset.t.startsWith('旅行中|'),'这一栏叫「旅行中」，和「行程」分得开');
     /* the tab shows up on trip days only */
     I.store={trips:[{id:'lv1',updated:Date.now(),trip:mk()}]};W.liveTabSync();ok(!doc.querySelector('#tabLive').hidden,'日期含今天的行程：首页多一栏「旅行中」');
