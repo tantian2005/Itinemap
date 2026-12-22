@@ -42,7 +42,7 @@ To see a finished trip first, open one of the guides on the **Trips** page: Pari
 - See the next stop, when you should get there and what is left today, with directions one tap away.
 - If you are running late, rearrange the rest of the day.
 - Note what you spend, and show a saved ticket (image or PDF) at the door.
-- Saved trips open without a connection, and you can download the map in advance.
+- Saved trips open without a connection, and trips with dates can have their map downloaded in advance.
 
 **Sharing**
 
