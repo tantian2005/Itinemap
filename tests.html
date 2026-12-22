@@ -1326,7 +1326,7 @@ async function run(W){
       rl.querySelector('[data-radd="e"]').click();ok(D(0).includes('e')&&!I.T.backups.includes('e'),'备选一点就加进这一天');W.undo();
       {const k=W.runSearch;let got=null;W.runSearch=b=>{got=b;};rl.querySelector('[data-rq="cafe"]').click();W.runSearch=k;const R=W.ringKm(W.ringMin());ok(got&&Math.abs((got.n-got.s)/2*111.32-R)<.01,'在圈的范围里找',JSON.stringify(got));}
       const r=W.planRank([{name:'近',lat:48.8601,lng:2.3401},{name:'圈外',lat:48.88,lng:2.30},{name:'中',lat:48.862,lng:2.342}],'cafe');
-      eq(r.map(x=>x.name),['近','中'],'周边打开时只留圈里的结果，近的在前');ok(/^\d+ (分|min)$/.test(r[0].lab),'结果标出步行分钟',r[0].lab);
+      eq(r.map(x=>x.name),['近','中'],'周边打开时只留圈里的结果，近的在前');ok(/^\d+ (分钟|min)$/.test(r[0].lab),'结果标出步行分钟',r[0].lab);
       W.setRing(false);W.setDay(null);delete I.T.places.e;I.T.backups=[];
       W.openPlace('b');ok(!doc.querySelector('#panel [data-ringat]'),'地点详情里不再有「周边」按钮');W.setRing(true);ok(W.ringMode&&W.ringId==='b','打开地点时，工具栏的「周边」以这个地点为中心');W.setRing(false);W.closePlace();}
     W.showHome();I.T=keep;I.store=keepStore;if(keepR==null)W.localStorage.removeItem('itinmap.ringMin');else W.localStorage.setItem('itinmap.ringMin',keepR);}
@@ -1346,7 +1346,7 @@ async function run(W){
     const pa=map.latLngToContainerPoint([48.8610,2.3420]);W.measAdd(map.containerPointToLatLng([pa.x+5,pa.y-4]));
     eq(W.measPts[0].id,'a','点在地点旁边时对准那个地点');
     W.measAdd(null,'b');ok(Math.abs(W.measKm()-W.km(I.T.places.a,I.T.places.b))<1e-9,'两点的距离');
-    ok(/A → B/.test($d('measN').textContent)&&/(步行|Walk)/.test($d('measN').textContent)&&/(约|~)\d+ (分钟|min)/.test($d('measN').textContent),'提示条写出总长、路上多久、怎么走和两头的地点',$d('measN').textContent);
+    ok(/A → B/.test($d('measN').textContent)&&/(步行|Walk)/.test($d('measN').textContent)&&/(约 |~)\d+ (分钟|min)/.test($d('measN').textContent),'提示条写出总长、路上多久、怎么走和两头的地点',$d('measN').textContent);
     ok(doc.querySelector('#map .meas-line'),'地图上画出折线');
     W.measAdd([48.8700,2.3700]);ok(doc.querySelectorAll('#map .meas-l').length===2,'三个点以上时每段标出距离');
     const tot=W.measKm();ok(Math.abs(tot-(W.km(I.T.places.a,I.T.places.b)+W.km(I.T.places.b,I.T.places.c)))<1e-9,'总长是各段相加');
@@ -2016,6 +2016,10 @@ async function run(W){
       const c=await I.ptxRun(p,q,S);ok(c&&[BS,LU,VI].every(z=>c.some(x=>x[0]===z[0]&&x[1]===z[1])),'整段查不到就一段一段查，经过写下的每个车站',JSON.stringify(c));
       ok(calls.some(u=>/geocode\?text=Luzern&type=STOP/.test(u))&&/time=\d{4}-\d\d-\d\dT0[56]%3A27%3A00Z/.test(calls[0]),'按 07:27 查，车站用 Transitous 的站名搜索',calls.slice(0,3).join(' | '));}
     finally{W.fetch=kf;const st=W.walkStore();Object.keys(st).forEach(x=>{if(!k0.includes(x))delete st[x];});if(o==null)W.localStorage.removeItem(I.LAB_PT);else W.localStorage.setItem(I.LAB_PT,o);}}
+  group('中文里的日期、名字和时长');
+    eq([W.eval("zl('12.22')"),W.eval("zl('第 2 天')"),W.eval("zr('12.22')"),W.eval("zr(zl('Louvre'))"),W.eval("zl('Été')")],[' 12.22','第 2 天','12.22 ',' Louvre ',' Été'],'数字和拉丁字母旁边空一格，汉字旁边不空');
+    {const l0=W.eval('lang');W.eval("lang='zh'");const r=[5,60,65,120].map(m=>W.eval('fmtDur('+m+')'));W.eval(`lang='${l0}'`);
+    eq(r,['5 分钟','1 小时','1 小时 5 分','2 小时'],'时长只有一种写法，没有「0 分」');}
   group('旅行中：按时间走、到了、重排、记一笔');
   {const keep=I.T,keepStore=I.store;
     const ymd=x=>`${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`;
