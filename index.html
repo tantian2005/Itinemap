@@ -9738,14 +9738,17 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-retry]');i
   if(k==='wx'){wxState='load';drawWeather();loadWeather();}else if(k==='search'){runSearch(ms.near);}else if(k==='look'){lookup();}});
 
 /* ================= before you go: the trip's own to-do list, and the stops that still need a booking ================= */
+const NOBOOK_RE=/(免|无需|无须|不用|不需要?|不必)(提前)?(预约|预订|订票)|no (advance )?(booking|reservation)s?( (is )?(needed|required))?|without (a )?(booking|reservation)|walk-?ins?( only| welcome)?|no need to book/i;
 const BOOK_RE=/预订|预约|订票|订座|官网订|提前(买|订)|时段票|book|reserv|timed ticket|tickets? online|in advance/i;
 /* stops that need a booking: their place says so (in its details, description or this stop's note); ref = the booking ref once filled in */
 function bookingsAll(t){
   const out=[],seen=new Set();
   t.days.forEach((d,di)=>d.stops.forEach((s,i)=>{const p=t.places[s.place];if(!p||p.kind==='hotel'||p.kind==='transport')return;
-    const txt=[(p.facts||[]).map(f=>f.join(' ')).join(' '),p.desc,s.note].filter(Boolean).join(' ');
+    /* 「预约：免预约」 says the opposite: such a fact is dropped, and such words are taken out of the text */
+    const fs=(p.facts||[]).filter(f=>!NOBOOK_RE.test(f.join(' '))),no=v=>(v||'').replace(new RegExp(NOBOOK_RE.source,'gi'),'');
+    const txt=[fs.map(f=>f.join(' ')).join(' '),no(p.desc),no(s.note)].filter(Boolean).join(' ');
     if(!BOOK_RE.test(txt))return;const k=di+':'+s.place;if(seen.has(k))return;seen.add(k);
-    const f=(p.facts||[]).find(f=>BOOK_RE.test(f.join(' ')));
+    const f=fs.find(f=>BOOK_RE.test(f.join(' ')));
     out.push({di,i,id:s.place,why:f?f[1]||f[0]:'',ref:s.ref||'',ok:!!(s.ref||s.booked)});}));
   return out;
 }

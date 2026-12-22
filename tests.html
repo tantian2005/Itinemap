@@ -442,6 +442,9 @@ async function run(W){
   {const t=trip({h:P('酒店',1,1,'hotel'),a:{...P('卢浮宫',1,1),facts:[['门票','官网订时段票']]},b:{...P('铁塔',1,1),desc:'Book tickets online in advance'}},
       [{date:'',weekday:'',title:'',notes:'',stops:[{place:'h',time:'',leg:''},{place:'a',time:'',leg:''},{place:'b',time:'',leg:'',ref:'X1'}]}]);
     eq(W.bookingsAll(t).map(x=>[x.id,x.ref]),[['a',''],['b','X1']],'要预订的站都列出，填了预订号的带上预订号');
+    {const t3=trip({a:{...P('花园',1,1),facts:[['预约','免预约']]},b:{...P('露台',1,1),desc:'免费免预约，有安检'},c:{...P('馆',1,1),facts:[['预约','需预约']]},d:{...P('Gallery',1,1),desc:'Free, no booking needed'}},
+      [{date:'',weekday:'',title:'',notes:'',stops:['a','b','c','d'].map(place=>({place,time:'',leg:''}))}]);
+      eq(W.bookingsAll(t3).map(x=>x.id),['c'],'写着免预约、no booking needed 的地方不算要预订');}
     const keep=I.T,keepStore=I.store;t.todo=[{text:'换汇',done:true},{text:'买交通卡',done:false}];
     I.store={trips:[{id:'td',updated:1,trip:t}]};W.openTrip('td');
     const q=s=>doc.querySelector('#panel '+s),fire=(el,v)=>{el.value=v;el.dispatchEvent(new Event('change',{bubbles:true}));};
