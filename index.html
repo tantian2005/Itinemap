@@ -4427,7 +4427,8 @@ $('#undo').onclick=e=>{if(Date.now()-(histMenu.at||0)<600)return;undo();};
 addEventListener('keydown',e=>{
   if($('#app').hidden||liveOn())return;
   const tag=(e.target.tagName||'').toLowerCase();
-  if(tag==='input'||tag==='textarea'||tag==='select')return;
+  /* a slider or a tick box holds no text, so Esc and undo still work there (after dragging the replay bar, or ticking a to-do) */
+  if((tag==='input'&&!/^(range|checkbox|radio)$/.test(e.target.type))||tag==='textarea'||tag==='select')return;
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?redo():undo();}
   else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'){e.preventDefault();redo();}
   else if(e.key==='Escape'&&selMode)setBox(false);
@@ -7491,6 +7492,8 @@ panel.addEventListener('pointermove',e=>{
 panel.addEventListener('pointerup',()=>{dndHoldEnd();if(dnd)dndEnd(true);});
 panel.addEventListener('pointercancel',()=>{dndHoldEnd();if(dnd)dndEnd(false);});
 panel.addEventListener('contextmenu',e=>{if(e.target.closest('.grip'))e.preventDefault();});
+/* while something is dragged Esc puts it back, and no other key acts: an undo would redraw the list under it */
+document.addEventListener('keydown',e=>{const r=rdrag&&rdrag.on;if(!dnd&&!r)return;e.preventDefault();e.stopPropagation();if(e.key!=='Escape')return;if(dnd)dndEnd(false);else rdStop(false);},true);
 /* while something is lifted, the finger moves it instead of scrolling the page */
 document.addEventListener('touchmove',e=>{if(dnd&&e.cancelable)e.preventDefault();},{passive:false});
 function dndMove(x,y){
@@ -10559,7 +10562,7 @@ let tixAsked=false;
 async function tixAdd(di,i,files){
   const s=T.days[di]&&T.days[di].stops[i];if(!s||!files.length)return;const add=[],bad=[];
   for(const f of files){const r=await tixPrep(f);if(r.err){bad.push(r.err);continue;}
-    const id=uid();try{await IDB.set(TIX_P+id,{blob:r.blob,type:r.type,name:r.name,size:r.blob.size,at:Date.now()});}catch(e){bad.push(tr('存储空间不足，无法保存票据','Could not keep the ticket: not enough storage'));continue;}
+    const id=uid();try{await tixPut(id,r.blob,r.type,r.name);}catch(e){bad.push(tr('存储空间不足，无法保存票据','Could not keep the ticket: not enough storage'));continue;}
     add.push({id,name:r.name,type:r.type,size:r.blob.size});if(r.type==='application/pdf')pdfLib().catch(()=>{});}
   /* Safari clears an unused site's storage after a week: tickets are worth asking the browser to keep it */
   if(add.length&&!tixAsked){tixAsked=true;try{const st=navigator.storage;if(st&&st.persist)st.persisted().then(p=>p||st.persist()).catch(()=>{});}catch(e){}}
@@ -10572,7 +10575,10 @@ function tixDel(di,i,id){const S=T.days[di]&&T.days[di].stops[i];if(!S||!S.tix)r
 /* the row of tickets only when there are some: otherwise just the 添加票据 line */
 function tixRow(s,di,i){return `${s.tix&&s.tix.length?`<div class="row tix-row">${LV_I.clip}<div class="tix-list" data-tix-di="${di}" data-tix-i="${i}" data-tix-edit="1"></div></div>`:''}
   <label class="row addrow tix-add"><input type="file" accept="image/*,application/pdf,.pdf" multiple hidden data-tix-in="${di}:${i}">${DI.add}<span>${tr('添加票据','Add a ticket')}</span><small>${tr('图片或 PDF','Picture or PDF')}</small></label>`;}
-const tixGet=id=>IDB.get(TIX_P+id).catch(()=>null);
+/* kept as plain bytes: Safari (private windows at least) can't keep a Blob in IndexedDB, and one try blocks every later
+   read. Tickets saved as a Blob before 1.0 still open */
+async function tixPut(id,blob,type,name){return IDB.set(TIX_P+id,{buf:await blob.arrayBuffer(),type,name,size:blob.size,at:Date.now()});}
+function tixGet(id){return IDB.get(TIX_P+id).then(v=>v&&v.buf&&!v.blob?{...v,blob:new Blob([v.buf],{type:v.type||''})}:v).catch(()=>null);}
 async function tixThumbs(el,s,edit){
   /* drawn again before the files came back: only the newest drawing fills the row */
   const gen=el._gen=(el._gen||0)+1;
@@ -10663,7 +10669,7 @@ async function restoreZip(f){
   if(!o||o.kind!==BACKUP_KIND){toast(tr('这个 zip 不是路书的备份','This zip is not an Itinera backup'),null,null,'err');return;}
   const meta=new Map();(o.trips||[]).forEach(e=>(e&&e.trip&&e.trip.days||[]).forEach(d=>(d.stops||[]).forEach(s=>(s.tix||[]).forEach(x=>{if(x&&x.id)meta.set(String(x.id),x);}))));
   let n=0;for(const x of list){const m=x.name.match(/^tickets\/([\w-]+)$/);if(!m||!meta.has(m[1]))continue;const md=meta.get(m[1]);
-    try{if(!(await tixGet(m[1]))){await IDB.set(TIX_P+m[1],{blob:new Blob([x.data],{type:md.type||''}),type:md.type||'',name:md.name||m[1],size:x.data.length,at:Date.now()});n++;}}catch(e){}}
+    try{if(!(await tixGet(m[1]))){await tixPut(m[1],new Blob([x.data]),md.type||'',md.name||m[1]);n++;}}catch(e){}}
   restoreAll(o);if(n)setTimeout(()=>toast(tr(`票据 ${n} 份也恢复了`,`${n} ticket${n>1?'s':''} restored too`),null,null,'ok'),2200);}
 /* ================= on the trip (旅行中): today's plan, by the clock ================= */
 /* A trip whose dates include today gets a fourth tab. Progress follows the planned times and the phone's clock; the
