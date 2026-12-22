@@ -7669,7 +7669,7 @@ function safeInsets(){
 function openMenu(anchor,html,onPick,left,cls){
   if(menuEl){const same=menuEl._a===anchor;closeMenu();if(same)return;}
   const r=anchor.getBoundingClientRect();
-  menuEl=document.createElement('div');menuEl.className='menu'+(cls?' '+cls:'');menuEl.setAttribute('role','menu');menuEl._a=anchor;
+  menuEl=document.createElement('div');menuEl.className='menu'+(cls?' '+cls:'');menuEl.setAttribute('role','menu');menuEl._a=anchor;menuEl._ev=window.event;
   menuEl.innerHTML=html;
   menuEl.querySelectorAll('button[data-m]').forEach(b=>{const k=b.dataset.m,d=MENU_ICO[k];if(!d||b.querySelector('svg'))return;
     b.firstChild&&b.firstChild.nodeType===3&&(b.firstChild.nodeValue=b.firstChild.nodeValue.replace(/^[＋+]\s*/,''));
@@ -7957,7 +7957,8 @@ function download(blob,name){const a=document.createElement('a');a.href=URL.crea
 /* a click outside closes the open card or menu, but not one that began inside it: selecting text with the mouse and letting go outside the card is not a click outside */
 let downIn=null;addEventListener('pointerdown',e=>{downIn=e.target;},true);
 const startedIn=el=>!!(el&&downIn&&el.contains(downIn));
-addEventListener('click',e=>{if(menuEl&&!menuEl.contains(e.target)&&!startedIn(menuEl))closeMenu();});
+/* the tap that opened the menu reaches here too, a moment later: it must not close it again */
+addEventListener('click',e=>{if(menuEl&&menuEl._ev!==e&&!menuEl.contains(e.target)&&!startedIn(menuEl))closeMenu();});
 /* phones: with a card or menu open, a tap anywhere else only closes it (what was typed is kept), and does not also press
    what was under the finger: a stop, a button, the map. A swipe is no tap, so scrolling and panning still work.
    The time picker closes first, on its own (tpkEl). */

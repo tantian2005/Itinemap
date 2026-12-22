@@ -2020,6 +2020,13 @@ async function run(W){
     eq([W.eval("zl('12.22')"),W.eval("zl('第 2 天')"),W.eval("zr('12.22')"),W.eval("zr(zl('Louvre'))"),W.eval("zl('Été')")],[' 12.22','第 2 天','12.22 ',' Louvre ',' Été'],'数字和拉丁字母旁边空一格，汉字旁边不空');
     {const l0=W.eval('lang');W.eval("lang='zh'");const r=[5,60,65,120].map(m=>W.eval('fmtDur('+m+')'));W.eval(`lang='${l0}'`);
     eq(r,['5 分钟','1 小时','1 小时 5 分','2 小时'],'时长只有一种写法，没有「0 分」');}
+  group('菜单：点开它的那一下不会又把它关掉');
+  {const b=doc.createElement('button');b.textContent='x';doc.body.append(b);b.onclick=W.eval(`(e=>openMenu(e.currentTarget,'<button type="button" role="menuitem" data-m="a">A</button>',()=>{},true))`);
+    b.click();ok(!!doc.querySelector('.menu'),'点一下按钮，菜单开着');doc.body.click();ok(!doc.querySelector('.menu'),'再点别处，菜单关掉');b.remove();}
+  {const keep=I.T,box=doc.querySelector('#live'),d=new Date(),p=n=>String(n).padStart(2,'0');I.T=trip({a:P('A',48.86,2.33),b:P('B',48.87,2.34)},[{date:`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`,stops:[{place:'a',time:'00:01',leg:''},{place:'b',time:'23:58',leg:''}]}]);
+    W.eval('liveDi=0;lvSp={}');const s=doc.createElement('div');s.innerHTML=W.liveSpendHTML(I.T.days[0]);box.append(s);s.querySelector('[data-lv="spat"]').click();
+    ok(!!doc.querySelector('.menu [data-m]'),'记一笔：点「算在」，菜单打开');W.closeMenu();s.remove();W.eval('liveDi=null');I.T=keep;}
+
   group('手机上拉栏：跟手、松手不弹回');
   {const fr=document.getElementById('app'),kw=fr.style.width,app=doc.querySelector('#app'),kh=app.hidden,kT=I.T;fr.style.width='390px';await new Promise(r=>setTimeout(r,60));
     I.T=trip({a:P('A',48.86,2.33)},[{date:'',stops:[{place:'a',time:'',leg:''}]}]);app.hidden=false;W.derive();W.renderAll();
