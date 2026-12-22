@@ -462,7 +462,7 @@ async function run(W){
     I.store={trips:[{id:'td',updated:1,trip:t}]};W.openTrip('td');
     const q=s=>doc.querySelector('#panel '+s),fire=(el,v)=>{el.value=v;el.dispatchEvent(new Event('change',{bubbles:true}));};
     eq([...doc.querySelectorAll('#panel .td-list .td-t')].map(x=>x.value),['买交通卡','换汇'],'清单里没做完的排在前面');
-    ok(/1\/4|2\/4/.test(q('details.td summary').textContent),'清单标题写出完成几项、一共几项（预订算在里面）');
+    ok(/1\/4|2\/4/.test(q('.cd-t[data-cd=todo]').textContent),'清单标题写出完成几项、一共几项（预订算在里面）');
     fire(q('[data-bref="0:1"]'),'LV-1');eq(I.T.days[0].stops[1].ref,'LV-1','在清单里直接填预订号');
     ok(q('[data-bref="0:1"]').closest('li').classList.contains('done'),'填了预订号的一行标成已订');
     fire(q('[data-bref="0:1"]'),'');ok(!('ref' in I.T.days[0].stops[1]),'清空预订号就删掉');
@@ -524,7 +524,7 @@ async function run(W){
     const tags=[...doc.querySelectorAll('#panel .stop .tix')].map(x=>x.textContent);
     ok(tags.some(x=>/17/.test(x)),'列表里景点名旁显示价格');
     ok(!st[1]||tags.some(x=>/免费|Free/.test(x)),'列表里免费景点标「免费」');
-    const box=W.costBox();
+    const box=W.costBox().body;
     ok(/门票|Tickets/.test(box)&&/class="ct-tx"/.test(box),'费用卡片里有门票合计和每天的门票');
     {const all=W.costSums(I.T.days),bk=W.costByKind(I.T),sum={};Object.values(bk).forEach(o=>Object.entries(o).forEach(([c,v])=>sum[c]=(sum[c]||0)+v));
       eq(Object.keys(all).map(c=>Math.round(sum[c]*100)),Object.keys(all).map(c=>Math.round(all[c]*100)),'费用分类加起来等于合计');
@@ -533,6 +533,27 @@ async function run(W){
     {const bk=W.costByKind(I.T);Object.keys(bk).forEach(k=>{const it=W.costItems(I.T,k),sum={};it.forEach(x=>Object.entries(x.sums).forEach(([c,v])=>sum[c]=(sum[c]||0)+v));
       eq(Object.keys(bk[k]).map(c=>Math.round((sum[c]||0)*100)),Object.keys(bk[k]).map(c=>Math.round(bk[k][c]*100)),`「${k}」的明细加起来等于这一类的合计`);});}
     W.showHome();I.T=keep;I.store=keepStore;}
+
+  group('天气、清单、费用一排');
+  {const keep=I.T,keepStore=I.store,t=trip({a:P('甲',48.86,2.33),b:P('乙',48.87,2.34)},[{date:'',weekday:'',title:'',notes:'',stops:[{place:'a',time:'',leg:'',cost:'12',cur:'EUR'},{place:'b',time:'',leg:''}]}]);
+    t.todo=[{text:'换汇',done:false},{text:'护照',done:true}];
+    try{I.cardOpen=null;I.store={trips:[{id:'cd',updated:1,trip:t}]};W.openTrip('cd');if(I.activeDay!=null)W.setDay(null);
+      const all=s=>[...doc.querySelectorAll('#panel '+s)],tabs=()=>all('.cd-t'),at=()=>tabs().map(x=>{const r=x.getBoundingClientRect();return [r.left,r.width].map(Math.round);}),tap=k=>tabs().find(x=>x.dataset.cd===k).click(),
+        body=()=>doc.querySelector('#panel .cd-body'),open=()=>all('[data-cdp]').filter(x=>!x.hidden&&!x.classList.contains('cd-out')).map(x=>x.dataset.cdp),
+        end=()=>all('.cards,.cards *').forEach(x=>x.getAnimations().forEach(a=>a.finish()));
+      eq(tabs().map(x=>x.dataset.cd),['wx','todo','cost'],'天气、清单、费用在同一排');
+      ok(new Set(tabs().map(x=>Math.round(x.getBoundingClientRect().top))).size===1&&!open().length&&body().getBoundingClientRect().height===0,'默认都收起，只占一排');
+      ok(tabs().every(x=>x.getAttribute('aria-label')&&x.getAttribute('aria-expanded')==='false'),'按钮有名字和展开状态');
+      const p0=at();tap('todo');eq([open(),at()],[['todo'],p0],'点开清单：三个按钮的位置不变');
+      const node=doc.querySelector('#panel .cards');W.renderAll();ok(doc.querySelector('#panel .cards')===node,'展开后重画列表，不打断动画');
+      tap('cost');eq([open(),at()],[['cost'],p0],'换到费用：只开一个，位置不变');
+      ok(tabs().filter(x=>x.getAttribute('aria-expanded')==='true').map(x=>x.dataset.cd).join()==='cost','展开状态跟着换');
+      tap('todo');tap('wx');tap('cost');await new Promise(r=>setTimeout(r,20));eq(open(),['cost'],'动画中途连点，停在最后点的一个');
+      end();await new Promise(r=>setTimeout(r,60));eq(all('[data-cdp]:not([hidden])').map(x=>x.dataset.cdp),['cost'],'动画结束后只留下打开的一个');
+      const h=body().getBoundingClientRect().height;tap('cost');const h1=body().getBoundingClientRect().height;ok(!body().animate||!body()._a||Math.abs(h1-h)<h/2,'收起从现在的高度开始',h+' → '+h1);
+      end();await new Promise(r=>setTimeout(r,60));ok(!open().length&&body().getBoundingClientRect().height===0&&!all('.cd-out').length,'收起后回到一排');
+      I.cardOpen='cost';delete t.days[0].stops[0].cost;W.renderAll();ok(!open().length&&tabs().length===2,'没有费用时少一个，也不留空白');}
+    finally{I.cardOpen=null;W.showHome();I.T=keep;I.store=keepStore;}}
 
   group('现在开着吗');
   {const p={...P('熊猫基地',1,1),facts:[['开放','07:30–18:00'],['闭馆','周一']]},at=(d,h,m)=>new Date(2026,11,d,h,m);
@@ -550,7 +571,7 @@ async function run(W){
     eq(W.bestMonths(Array(12).fill({hi:-5,lo:-15,rain:20})),[],'全年都不舒服时不推荐');
     ok(W.tripCenter(t)&&Math.abs(W.tripCenter(t).lat-48.865)<1e-6,'行程中心取景点和住处的中位数');
     {const I=W.__itinera,keep=I.T,c=W.tripCenter(t),k='itinmap.clim.'+c.key,had=W.localStorage.getItem(k);W.localStorage.setItem(k,JSON.stringify(cl));
-      const sum=()=>W.wxCardInner(c).match(/<b>(.*?)<\/b>/)[1];
+      const sum=()=>(W.wxCardOf(c).body.match(/<div class="wx-best">(.*?)<\/div>/)||['',''])[1];
       try{I.T=t;ok(/最适合|Best /.test(sum()),'没有日期的行程提示最适合的月份',sum());
         t.days[0].date='5.1';ok(!/最适合|Best /.test(sum()),'定了日期的行程不提示最适合的月份',sum());t.days[0].date='';}
       finally{I.T=keep;if(had==null)W.localStorage.removeItem(k);else W.localStorage.setItem(k,had);}}}
@@ -571,12 +592,17 @@ async function run(W){
       t.days[0].stops[1].cost='17';t.todo=[{text:'护照',done:false}];
       try{I.store={trips:[{id:'sx',updated:1,trip:t}]};W.openTrip('sx');
         const has=sel=>!!doc.querySelector('#panel '+sel),vis=sel=>{const e=doc.querySelector('#panel '+sel);return !!e&&W.getComputedStyle(e).display!=='none';};
-        ok(vis('.day-t .sun')&&has('.cards .cost')&&has('.cards .todo:not(.cost):not(.wxcard)')&&vis('.day-t .dcost'),'默认都显示：日出日落、费用、行前清单');
+        const info=q=>{W.dayMenu(doc.querySelector('#panel [data-day-menu="0"]'),0);const e=doc.querySelector('.menu .dm-info'),r=!!e&&(q?!!e.querySelector(q):e.textContent);W.closeMenu();return r;};
+        ok(has('.day-t .sun')&&has('.cards .cost')&&has('.cards .todo:not(.cost):not(.wxcard)')&&has('.day-t .dcost'),'默认都显示：日出日落、费用、行前清单');
+        {const side=doc.querySelector('.side'),w0=side.style.width,p=()=>doc.querySelector('#panel .day-t p').getBoundingClientRect().height;
+          side.style.width='340px';ok(!vis('.day-t .sun')&&!vis('.day-t .dcost')&&!vis('.day-t .dkm')&&vis('.day-t .dt')&&p()<24,'窄面板：标题下只有一行，公里、金额、日出日落收起来');
+          side.style.width='760px';ok(vis('.day-t .sun')&&vis('.day-t .dcost')&&vis('.day-t .dkm')&&p()<30,'宽面板：全部排在一行');side.style.width=w0;}
+        ok(info('.sun')&&/17/.test(info())&&/km/.test(info()),'「…」菜单顶上有公里、金额、日出日落',info());
         I.setShow('cost',false);I.setShow('todo',false);I.setShow('sun',false);I.setShow('wx',false);
-        ok(!has('.cards')&&!vis('.day-t .sun')&&!vis('.day-t .dcost')&&!vis('.stop .tix')&&!vis('.wxw'),'都关掉：卡片、日出日落、金额都不见了');
+        ok(!has('.cards')&&!vis('.day-t .sun')&&!vis('.day-t .dcost')&&!vis('.stop .tix')&&!vis('.wxw')&&!info('.sun')&&!/17/.test(info().replace(/[\d.]+ km/,'')),'都关掉：卡片、日出日落、金额都不见了，菜单里也没有');
         ok(['wx','sun','cost','todo'].every(k=>doc.documentElement.classList.contains('hide-'+k)&&I.hidden(k)),'设置记住了');
         ['wx','sun','cost','todo'].forEach(k=>I.setShow(k,true));
-        ok(W.localStorage.getItem('itinmap.hide')==null&&has('.cards .cost')&&vis('.day-t .sun'),'再打开就回来了');}
+        ok(W.localStorage.getItem('itinmap.hide')==null&&has('.cards .cost')&&info('.sun'),'再打开就回来了');}
       finally{W.showHome();I.T=keep;I.store=keepStore;if(hk==null)W.localStorage.removeItem('itinmap.hide');else W.localStorage.setItem('itinmap.hide',hk);}}}
 
   group('行程年份');
