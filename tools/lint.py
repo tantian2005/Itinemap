@@ -13,7 +13,7 @@ import ast, io, os, re, subprocess, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 HAN = re.compile(r'[㐀-鿿]')
 # Raw values still in the CSS from before the design tokens. New CSS uses the tokens, so these may only go down.
-RATCHET = {'raw transition/animation durations': 75, 'gradients': 28, 'inset box-shadows': 21}
+RATCHET = {'raw transition/animation durations': 74, 'gradients': 28, 'inset box-shadows': 21}
 # Root instructions for agents. Anything a check can catch belongs in a check, not here.
 AGENT_DOCS_MAX = {'AGENTS.md': 1024}
 

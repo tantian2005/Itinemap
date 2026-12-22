@@ -141,6 +141,7 @@ python -m http.server 8000
 - 汇率：[ExchangeRate-API](https://www.exchangerate-api.com)（open.er-api.com，费用合计换算用）
 - 地图组件：[Leaflet](https://leafletjs.com) 1.9.4（BSD-2，放在 `lib/`）
 - 二维码：[qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) 2.0.4（MIT）生成，[jsQR](https://github.com/cozmo/jsQR) 1.4.0（Apache-2.0）识别，都放在 `lib/`，用到时才加载
+- PDF 票据：[pdf.js](https://mozilla.github.io/pdf.js/) 5.4.530 legacy 版（Apache-2.0），放在 `lib/`，第一次显示 PDF 时才加载；`lib/pdf-5.4.530/` 是它的中日韩字符映射表和 JPEG 2000 解码器，用到才下载
 - 步行和开车路线：[FOSSGIS](https://routing.openstreetmap.de/about.html) 运行的 OSRM 步行、驾车路由（OpenStreetMap 数据，每秒最多 1 次请求）
 - 步行范围（周边）：FOSSGIS 运行的 [Valhalla](https://valhalla1.openstreetmap.de/) 等时线（同一份条款）
 - 字体：Barlow Condensed（SIL OFL 1.1，放在 `fonts/`，授权见 `fonts/OFL.txt`）

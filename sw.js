@@ -13,6 +13,15 @@ self.addEventListener('install', function (e) {
 });
 self.addEventListener('activate', function (e) {
   e.waitUntil(caches.keys().then(function (keys) {
+    /* the PDF files (versioned names) are fetched only when a ticket needs them: carry them over, or tickets
+       would not open offline after an update */
+    return Promise.all(keys.filter(function (k) { return k !== CACHE && k !== TILES; }).map(function (k) {
+      return Promise.all([caches.open(k), caches.open(CACHE)]).then(function (c) {
+        return c[0].keys().then(function (rs) { return Promise.all(rs.filter(function (q) { return /\/lib\/pdf[.-]/.test(q.url); }).map(function (q) {
+          return c[0].match(q).then(function (res) { return res && c[1].put(q, res); }); })); });
+      }).catch(function () {});
+    })).then(function () { return keys; });
+  }).then(function (keys) {
     return Promise.all(keys.filter(function (k) { return k !== CACHE && k !== TILES; }).map(function (k) { return caches.delete(k); }));
   }).then(function () { return self.clients.claim(); }));
 });
