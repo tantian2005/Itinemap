@@ -230,6 +230,11 @@ async function run(W){
     const tight=trip(t.places,[{date:'',stops:[{place:'h',time:'',end:'09:00',leg:''},{place:'b',time:'09:05',leg:''}]}]);
     I.T=tight;W.derive();W.computeIssues();const x=I.issues.find(z=>/只留了|only/.test(z.msg));ok(!!x,'路上时间不够时列进检查结果',I.issues.map(z=>z.msg).join(' | '));
     if(x){x.fix.run();ok(mn(tight.days[0].stops[1].time)-9*60>=W.travelMin(tight.days[0],0).min,'一键把后面推后到够用');}
+    {const t2=trip(t.places,[{date:'',stops:[{place:'h',time:'',end:'09:00',leg:''},{place:'b',time:'09:05',end:'09:10',leg:''},{place:'h',time:'09:15',leg:''}]}]);
+      I.T=t2;W.derive();W.computeIssues();const tg=I.issues.filter(z=>/^tight:/.test(z.k||''));
+      ok(tg.length===2&&W.issCount(null)===I.issues.length-1,'同一天几段路时间不够只算一处',I.issues.map(z=>z.k).join(' '));
+      const box=W.warnBox(null),m=/data-fix="(\d+,\d+)"/.exec(box);ok(!!m&&/2 (段路|rides)/.test(box),'检查结果合成一条，一个按钮修两段');
+      if(m){m[1].split(',').forEach(i=>I.issues[+i].fix.run());W.derive();W.computeIssues();eq(I.issues.filter(z=>/^tight:/.test(z.k||'')).length,0,'依次推后后两段都够用');}}
     const r=W.normalize({slack:10,places:{a:{name:'A',lat:1,lng:1}},days:[{stops:['a']}]});eq([r.t.slack,W.exportObj(r.t).slack],[10,10],'每段余量随行程导入导出');}
 
   group('按交通排时间：更真实的推算');

@@ -4822,7 +4822,9 @@ document.getElementById('panel').addEventListener('toggle',e=>{if(e.target.class
 /* the checks: a small pill beside the title says how many (this day's, when one day is shown); it opens the list */
 const issScope=()=>activeDay==='b'?-1:typeof activeDay==='number'?activeDay:null;
 /* problems as the person counts them: a day's stops out of time order are one */
-function issCount(sc){const seen=new Set();return issues.filter(x=>{if(x.ign||(sc!=null&&x.di!==sc))return false;const m=/^time:(\d+):.*:order$/.exec(x.k||'');if(!m||!x.fix)return true;if(seen.has(m[1]))return false;seen.add(m[1]);return true;}).length;}
+/* issues that are one problem per day: stops out of time order (one sort fixes them) and too little time on the way (one push each) */
+const issGroup=x=>{if(!x.fix||!x.k)return '';const m=/^time:(\d+):.*:order$/.exec(x.k)||/^(tight):(\d+):/.exec(x.k);return m?(m[2]!=null?'t'+m[2]:'o'+m[1]):'';};
+function issCount(sc){const seen=new Set();return issues.filter(x=>{if(x.ign||(sc!=null&&x.di!==sc))return false;const g=issGroup(x);if(!g)return true;if(seen.has(g))return false;seen.add(g);return true;}).length;}
 function issPill(){const sc=issScope(),n=issCount(sc);if(!n)return '';
   const l=tr(`${n} 处可能需要修改`,`${n} thing${n>1?'s':''} to check`);
   return `<button type="button" class="iss-pill" id="issPill" aria-expanded="${!!issOpen}" title="${l}" aria-label="${l}"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.5v5"/><path d="M12 17v.1"/></svg>${n}</button>`;}
@@ -4838,14 +4840,17 @@ const ICON_EYE='<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d=
 function warnBox(scope){
   const all=issues.map((x,i)=>({...x,i})).filter(x=>scope==null||x.di===scope),ni=all.filter(x=>x.ign).length;
   /* several stops of one day out of time order are one problem with one fix: shown as a single line */
-  const list=[],ord={};all.filter(x=>!x.ign).forEach(x=>{const m=/^time:(\d+):.*:order$/.exec(x.k||'');
-    if(m&&x.fix){const g=ord[m[1]];if(g){g.n.push(stopName(T.days[x.di].stops[x.si]));g.ii.push(x.i);return;}ord[m[1]]={...x,n:[stopName(T.days[x.di].stops[x.si])],ii:[x.i]};list.push(ord[m[1]]);return;}
+  const list=[],grp={};all.filter(x=>!x.ign).forEach(x=>{const k=issGroup(x);
+    if(k){const nm=stopName(T.days[x.di].stops[x.si]);const g=grp[k];if(g){g.n.push(nm);g.ii.push(x.i);return;}grp[k]={...x,g:k[0],n:[nm],ii:[x.i]};list.push(grp[k]);return;}
     list.push({...x,ii:[x.i]});});
-  list.forEach(x=>{if(x.n&&x.n.length>1){const dn=dayName(T.days[x.di],x.di);x.msg=tr(`${dn}有 ${x.n.length} 站的时间比上一站还早：${x.n.map(v=>`「${v}」`).join('')}。`,`${dn}: ${x.n.length} stops arrive earlier than the stop before them (${x.n.map(v=>`"${v}"`).join(', ')}).`);}});
+  list.forEach(x=>{if(!x.n||x.n.length<2)return;const dn=dayName(T.days[x.di],x.di),q=x.n.map(v=>`「${v}」`).join(''),qe=x.n.map(v=>`"${v}"`).join(', ');
+    if(x.g==='o')x.msg=tr(`${dn}有 ${x.n.length} 站的时间比上一站还早：${q}。`,`${dn}: ${x.n.length} stops arrive earlier than the stop before them (${qe}).`);
+    else{x.msg=tr(`${dn}有 ${x.n.length} 段路留的时间不够，到这几站会晚：${q}。`,`${dn}: ${x.n.length} rides have too little time, so these stops come late: ${qe}.`);
+      x.fixi=x.ii.join(',');x.fix={label:tr('后面依次推后','Push the times later')};}});
   const back='';
   if(!list.length)return '';
     const nfix=list.filter(x=>x.fix).length,open=true;
-  return `<details class="warnbox" ${open?'open':''}><summary><i class="wb-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 8.5v5"/><path d="M12 17v.1"/></svg></i><b>${tr(`${list.length} 处可能需要修改`,`${list.length} thing${list.length>1?'s':''} to check`)}</b></summary><ul class="iss">${list.map(x=>`<li><span>${esc(x.msg)}</span>${x.k?`<button type="button" class="wb-ghost wb-x" data-ign="${x.ii.join(',')}" aria-label="${tr('忽略这条','Ignore this')}" title="${tr('忽略','Ignore')}">${ICON_EYE_OFF}</button>`:''}${x.fix||x.id?`<span class="iss-act">${x.fix?`<button type="button" data-fix="${x.i}">${esc(x.fix.label)}</button>`:''}${x.id?`<button type="button" class="wb-ghost" data-id="${esc(x.id)}">${tr('查看','Show')}</button>`:''}</span>`:''}</li>`).join('')}</ul><div class="row">${nfix>1?`<button type="button" data-fixall="${scope==null?'':scope}">${tr(`全部修复（${nfix} 处）`,`Fix all (${nfix})`)}</button>`:''}<button type="button" class="wb-ghost" data-copyfix="${scope==null?'':scope}"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M15 9V6.5A2.5 2.5 0 0 0 12.5 4h-6A2.5 2.5 0 0 0 4 6.5v6A2.5 2.5 0 0 0 6.5 15H9"/></svg>${tr('复制修改意见给 AI','Copy notes for the AI')}</button>${back}</div></details>`;
+  return `<details class="warnbox" ${open?'open':''}><summary><i class="wb-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 8.5v5"/><path d="M12 17v.1"/></svg></i><b>${tr(`${list.length} 处可能需要修改`,`${list.length} thing${list.length>1?'s':''} to check`)}</b></summary><ul class="iss">${list.map(x=>`<li><span>${esc(x.msg)}</span>${x.k?`<button type="button" class="wb-ghost wb-x" data-ign="${x.ii.join(',')}" aria-label="${tr('忽略这条','Ignore this')}" title="${tr('忽略','Ignore')}">${ICON_EYE_OFF}</button>`:''}${x.fix||x.id?`<span class="iss-act">${x.fix?`<button type="button" data-fix="${x.fixi||x.i}">${esc(x.fix.label)}</button>`:''}${x.id?`<button type="button" class="wb-ghost" data-id="${esc(x.id)}">${tr('查看','Show')}</button>`:''}</span>`:''}</li>`).join('')}</ul><div class="row">${nfix>1?`<button type="button" data-fixall="${scope==null?'':scope}">${tr(`全部修复（${nfix} 处）`,`Fix all (${nfix})`)}</button>`:''}<button type="button" class="wb-ghost" data-copyfix="${scope==null?'':scope}"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M15 9V6.5A2.5 2.5 0 0 0 12.5 4h-6A2.5 2.5 0 0 0 4 6.5v6A2.5 2.5 0 0 0 6.5 15H9"/></svg>${tr('复制修改意见给 AI','Copy notes for the AI')}</button>${back}</div></details>`;
 }
 function placeOptions(sel,first){
   const ids=Object.keys(T.places).sort((a,b)=>T.places[a].name.localeCompare(T.places[b].name,lang==='en'?'en':'zh'));
@@ -5522,7 +5527,8 @@ panel.addEventListener('click',e=>{
       commit(()=>addMeal(D,m),tr(`已加入${mealName(m)}，地点待定`,`Added ${mealName(m).toLowerCase()}, place to be decided`));},true);return;}
   if(b.dataset.tq!=null){e.stopPropagation();const li=b.closest('li.stop');if(li)timeQuick(b,+li.dataset.di,+li.dataset.i);return;}
   if(b.dataset.iss!=null){e.stopPropagation();issMenu(b,+b.dataset.iss);return;}
-  if(b.dataset.fix!=null){const x=issues[+b.dataset.fix];if(x&&x.fix)commit(x.fix.run,tr('已修改','Fixed'));return;}
+  /* a grouped line names several fixes: each pushes only what comes after its own gap, so they add up */
+  if(b.dataset.fix!=null){const xs=b.dataset.fix.split(',').map(i=>issues[+i]).filter(x=>x&&x.fix);if(xs.length)commit(()=>xs.forEach(x=>x.fix.run()),tr('已修改','Fixed'));return;}
   if(b.dataset.ign!=null){const ks=b.dataset.ign.split(',').map(i=>issues[+i]).filter(x=>x&&x.k).map(x=>x.k);if(ks.length)commit(()=>{(T.ignore=T.ignore||[]).push(...ks);},tr('已忽略','Ignored'));return;}
   if(b.dataset.unign!=null){const sc=b.dataset.unign===''?null:+b.dataset.unign,ks=new Set(issues.filter(x=>x.ign&&(sc==null||x.di===sc)).map(x=>x.k));
     commit(()=>{T.ignore=(T.ignore||[]).filter(k=>!ks.has(k));if(!T.ignore.length)delete T.ignore;},tr('已恢复提示','Restored'));return;}
