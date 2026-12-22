@@ -2043,9 +2043,16 @@ async function run(W){
     {const rows=W.liveReflow(R,2,12*60+20,{},r);const b=rows.find(x=>x.place==='b'),h=rows.find(x=>x.place==='h'),air=rows.find(x=>x.place==='air');
       eq([b.a,b.clash,b.choice,b.room],[12*60+50,'miss','bk',10],'晚了 50 分钟：B 放不下，剩 10 分钟不够待，默认放回备选');
       eq([h.lock,h.a,air.lock,air.a],[true,13*60+20,true,14*60+40],'取行李的住处和大巴的时间不动，带锁');}
-    {const rows=W.liveReflow(R,2,11*60+40,{},r),b=rows.find(x=>x.place==='b');eq([b.a,b.choice,b.room,b.l],[12*60+10,'short',50,13*60],'晚 10 分钟：B 只待 50 分钟');}
-    {const rows=W.liveReflow(R,2,11*60+40,{2:'bk'},r);ok(rows.find(x=>x.place==='b').gone,'可以改成放回备选');
+    {const rows=W.liveReflow(R,2,11*60+40,{},r),b=rows.find(x=>x.place==='b');eq([b.a,b.clash||'',b.cut,b.l],[12*60+10,'',10,13*60],'晚 10 分钟：B 少待 10 分钟，照原计划 13:00 离开');}
+    {const rows=W.liveReflow(R,2,12*60+20,{2:'bk'},r);ok(rows.find(x=>x.place==='b').gone,'可以改成放回备选');
       I.T=r;W.liveReflowApply(1,rows);ok(!r.days[1].stops.some(x=>x.place==='b')&&r.backups.includes('b'),'确认后这一站放进备选');W.undo();ok(r===I.T?r.days[1].stops.some(x=>x.place==='b'):I.T.days[1].stops.some(x=>x.place==='b'),'一步撤销');}
+    /* back at the hotel for breakfast while late: no trip from the hotel to itself, the stay shrinks to the fixed time after it */
+    {const m=mk();I.T=m;const D2=m.days[1];D2.stops=[{place:'h',time:'',end:'08:00',leg:''},{place:'h',time:'08:30',end:'11:00',leg:''},{place:'air',time:'11:15',end:'11:30',leg:''}];
+      const rows=W.liveReflow(D2,1,9*60+34,{},m),h=rows[0],air=rows[1];
+      eq([h.a,h.l,air.lock,air.a,air.late||0],[9*60+34,11*60,true,11*60+15,0],'已经在住处：从现在算起，照原计划 11:00 离开，赶得上 11:15');
+      const rows2=W.liveReflow(D2,1,10*60+55,{},m),h2=rows2[0],air2=rows2[1];
+      eq([h2.l,air2.late||0],[11*60,0],'住处的停留可以缩到零，先保住固定的时间');
+      const rows3=W.liveReflow(D2,1,11*60+20,{},m);ok(rows3[1].late>0,'实在赶不上固定的时间：写明会晚多少');}
     /* money: planned cost of the stops reached, plus what was written down */
     {const m=mk();I.T=m;m.days[1].stops[1].cost='16';m.days[1].stops[1].cur='EUR';m.days[1].stops[2].cost='10';m.days[1].stops[2].cur='EUR';m.days[1].stops[1].done='09:00';m.days[1].spent=[{id:'e',amt:'6.5',cur:'EUR',cat:'food',place:'a'}];
       eq(W.liveSpent(m,1),{EUR:22.5},'实际 = 去过的站的计划费用 + 记的一笔');eq(W.liveSpentAt(m,1,'a'),{EUR:6.5},'按站算记过的钱');}
@@ -2079,6 +2086,17 @@ async function run(W){
     {const m=mk();I.T=m;const h=W.liveTixHTML(m.days[1]);ok(!/交通票|Transit passes|明天|Tomorrow/.test(h),'门票面板：没有交通票、明天没有票时不写这两栏');}
     {const s={place:'a'};ok(!/tix-row/.test(W.tixRow(s,0,0))&&/tix-add/.test(W.tixRow(s,0,0)),'地点面板：没有票据时不留空的票据行，只有「添加票据」');
       s.tix=[{id:'t',name:'a.pdf',type:'application/pdf',size:1}];ok(/tix-row/.test(W.tixRow(s,0,0)),'有票据时列出票据');}
+    ok(W.eval('LV_I.go').includes('M12 3l7.5 17.5L12 16.5 4.5 20.5z')&&W.eval('DI.nav').includes('M12 3l7.5 17.5L12 16.5 4.5 20.5z')&&W.eval('LV_I.go!==LV_I.loc'),'行程中的导航图标和规划页的一样，和定位按钮不同');
+    ok(!doc.querySelector('#lvEdit')&&!!doc.querySelector('#lvRefresh'),'行程中左上角是刷新，不是修改');
+    eq(W.getComputedStyle(doc.querySelector('#panel')).overflowX,'hidden','列表和地点页面不能左右滑');
+    {const m=mk();I.T=m;const d=m.days[1],el=doc.createElement('button');el.dataset.lvMark='2';const keepDi=W.eval('liveDi');
+      W.eval('liveDi=1');W.liveMarkMenu(el,false);ok(!!d.stops[2].done,'点圆圈：直接标成去过（后面的站也可以）');
+      W.liveMarkMenu(el,false);ok(!d.stops[2].done&&!d.stops[2].skip,'再点一下：取消');W.eval('liveDi='+JSON.stringify(keepDi));}
+    {const m=mk();I.T=m;I.liveFull=true;const h=W.liveActsHTML(m.days[1]);ok(!/data-lv="day"/.test(h)&&(W.eval('lvWide.matches')||/data-lv="tabs"/.test(h)),'上拉到顶：不再有「今天」按钮，底栏收进圆钮');
+      ok(/lv-tline/.test(W.liveMoreHTML(m.days[1]))&&/data-lv="plan"/.test(W.liveMoreHTML(m.days[1])),'上拉到顶：卡片下面是今天的时间线，修改今天的安排也在这里');I.liveFull=false;}
+    {const m=mk();I.T=m;const d=m.days[1];const st=W.liveState(d,8*60);if(st.phase==='way'&&st.q[st.k]){const x=st.q[st.k];d.stops[x.i].time='';d.stops[x.i].end='';}
+      const s2=W.liveState(d,8*60);if(s2.phase==='way'){const h=W.liveCardHTML(d,s2,8*60);ok(/data-lv="here"/.test(h)&&/lv-of/.test(h),'去一个没写时间的站：卡片写第几站、给「到了」，不空着');}}
+    {const m=mk();I.T=m;const d=m.days[1];W.eval('liveDi=1');const st=W.liveState(d,9*60+20,{snoozed:true});if(st.phase==='way')eq(W.liveLegNow(st),st.k-1,'路上：高亮的是去下一站的这一段');}
     /* the tab shows up on trip days only */
     I.store={trips:[{id:'lv1',updated:Date.now(),trip:mk()}]};W.liveTabSync();ok(!doc.querySelector('#tabLive').hidden,'日期含今天的行程：首页多一栏「行程中」');
     I.store={trips:[{id:'lv2',updated:Date.now(),trip:trip(pl,[{date:'2001-01-01',stops:[]}])}]};W.liveTabSync();ok(doc.querySelector('#tabLive').hidden,'没有行程日时没有这一栏');
