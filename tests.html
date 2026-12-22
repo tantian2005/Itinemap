@@ -2060,6 +2060,10 @@ async function run(W){
      const hush=st=>{W.eval(`liveMin=${st==='min'};liveFull=${st==='full'};lvHush=true;liveRender();lvHush=false`);return look();};
      for(const tin of [false,true])for(const st of ['mid','full','min']){W.eval('liveTabsIn='+tin);const plain=hush(st);W.lvStage();W.eval(`lvPaint(lvStg.${st})`);const last=look();W.eval(`lvStg.to='${st}'`);W.lvSettle();
        ok(plain.every((v,i)=>!v&&!last[i]||near(v,last[i])),`动画最后一帧和停下后的样子一样：${st}${tin?'，底栏已收起':''}`,JSON.stringify([plain,last]));}
+     {W.eval('liveTabsIn=false');hush('mid');W.lvStage();const off=[.35,.5,.65,.8].map(k=>{W.eval(`lvPaint(lvStg.mid+(lvStg.min-lvStg.mid)*${k})`);return card.querySelector('.lv-bar').getBoundingClientRect().top-card.getBoundingClientRect().top;});
+       ok(off.every((v,i)=>v>=0&&(!i||v<=off[i-1])),'收成小条时地点名从卡片里往上滑到位，不跑出卡片',off.map(Math.round).join());W.eval("lvStg.to='mid'");W.lvSettle();}
+     if(W.eval('lvMo()')){W.liveSheetOpen('spend');const sh=doc.querySelector('#lvSheet');ok(!sh.hidden&&!!sh.querySelector('.lv-old'),'打开记一笔：卡片变成面板，旧内容在里面淡出，不先空一下');ok(doc.querySelectorAll('#lvAmt').length===1,'淡出的旧内容不带重复的 id');
+       W.liveSheetClose();ok(!card.hidden&&!!card.querySelector('.lv-old')&&!card.querySelector('#lvAmt'),'关掉记一笔：面板变回卡片');await wait(420);ok(!doc.querySelector('.lv-old'),'过渡完旧内容清掉');}
      if(W.eval('lvMo()&&!document.hidden')){W.eval('liveTabsIn=false');hush('mid');W.eval('liveFull=true');W.liveRender();ok(W.eval('!!lvStg'),'换高度时滑过去，不直接替换');W.liveRender();ok(W.eval('!!lvStg'),'滑动中来了新定位，不打断');
        const t0=performance.now();while(W.eval('!!lvStg')&&performance.now()-t0<1500)await wait(30);ok(!W.eval('!!lvStg')&&card.classList.contains('full')&&!card.style.height,'滑完停在最高，不留临时样式');}
      hush('mid');}

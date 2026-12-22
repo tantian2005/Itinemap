@@ -2400,6 +2400,10 @@ body.live .leaflet-marker-icon{pointer-events:none}
 .lv-a,.lv-go,.lv-fab,.lv-day,.lv-tabs button,.lv-st,.lv-late,.lv-tabsbtn{transition:transform var(--dur-1) var(--ease-out),background-color var(--dur-1),color var(--dur-1)}
 .lv-a:active,.lv-go:active,.lv-fab:active,.lv-day:active,.lv-tabs button:active,.lv-st:active,.lv-late:active{transform:scale(.94)}
 .lv-ghost{position:fixed;z-index:1400;pointer-events:none;overflow:hidden;box-sizing:border-box}
+.lv-gi{position:fixed;z-index:1401;pointer-events:none}
+.lv-gi .ico{display:block;width:100%;height:100%}
+.lv-card{position:relative}
+.lv-old{position:absolute;left:0;top:0;box-sizing:border-box;display:flex;flex-direction:column;gap:var(--sp-2);pointer-events:none}
 .live:not(.wide) .lv-ghost>.lv-tabs{position:static;-webkit-backdrop-filter:none;backdrop-filter:none;background:none;box-shadow:none;border:0;margin:0;transform-origin:left center;white-space:nowrap}
 .lv-acts{display:grid;grid-template-columns:repeat(var(--n,3),minmax(0,1fr));gap:var(--sp-2);margin-top:var(--sp-1);padding-top:var(--sp-3);border-top:1px solid var(--line)}
 .lv-a{appearance:none;min-height:44px;border:0;border-radius:var(--r-pill);background:color-mix(in srgb,var(--ink) 7%,transparent);display:flex;align-items:center;justify-content:center;gap:6px;font:600 var(--fs-s)/1 var(--font-ui);color:var(--ink);cursor:pointer;padding:0 var(--sp-2)}
@@ -7590,12 +7594,21 @@ let drag=null;
    inside inherits and would be worked out again each frame) with every transition off. On release it glides to the nearest
    height, or the next one for a flick, and only then hands that height to --sh. It can be caught again on the way.
    The speed is the finger's at the end, not the average over the drag; a finger that stopped first has none */
-let sheetT=0;
-function sheetSettle(){if(!side.style.height)return;clearTimeout(sheetT);sheetT=0;
+let sheetT=null;
+function sheetSettle(){if(!side.style.height)return;if(sheetT)sheetT();sheetT=null;
   /* the same height moves from here to --sh; laid out before the transitions come back, so nothing plays twice */
   side.classList.add('dragging');side.style.transition='';side.style.height='';const v=sheetPx(sheet)+'px';side.style.setProperty('--sh',v);side.offsetHeight;side.classList.remove('dragging');}
+/* the glide both sheets share: a spring from x to goal that starts as fast as the finger let go (v, px a second). step(x,v)
+   draws a frame; done() runs once it rests, or after 900 ms at the latest (a page in the background draws no frames).
+   Returns a function that stops it */
+function glide(x,goal,v,step,done){let raf=0,last=0,over=false;v=Math.max(-4000,Math.min(4000,v));
+  const stop=()=>{over=true;cancelAnimationFrame(raf);clearTimeout(tm);},end=()=>{if(over)return;stop();done();},tm=setTimeout(end,900);
+  const f=now=>{if(over)return;let dt=last?Math.min(.05,Math.max(0,now-last)/1000):.008;last=now;
+    while(dt>0){const h=Math.min(.004,dt);v+=(-289*(x-goal)-29.2*v)*h;x+=v*h;dt-=h;}
+    if(Math.abs(x-goal)<.4&&Math.abs(v)<20){end();return;}step(x,v);if(!over)raf=requestAnimationFrame(f);};
+  raf=requestAnimationFrame(f);return stop;}
 function dragSpeed(p){const a=p[0],b=p[p.length-1];return performance.now()-b[1]>90?0:(a[0]-b[0])/Math.max(16,b[1]-a[1]);}
-function sheetStart(y,id){const h0=sheetNow();clearTimeout(sheetT);sheetT=0;
+function sheetStart(y,id){const h0=sheetNow();if(sheetT)sheetT();sheetT=null;
   drag={y0:y,h0,full:sheetPx('full'),moved:true,id,pts:[[y,performance.now()]],h:h0};
   side.classList.add('dragging');side.style.transition='';side.style.height=h0+'px';}
 function sheetMove(y){const d=drag;if(!d)return;d.pts.push([y,performance.now()]);if(d.pts.length>6)d.pts.shift();
@@ -7605,10 +7618,9 @@ function sheetEnd(){const d=drag;drag=null;if(!d)return;
   const v=dragSpeed(d.pts),order=['peek','half','full'],h=d.h;
   let st;if(Math.abs(v)>.4){const up=v>0;st=up?order.find(k=>sheetPx(k)>h+8)||'full':[...order].reverse().find(k=>sheetPx(k)<h-8)||'peek';}
   else st=order.reduce((x,y)=>Math.abs(sheetPx(y)-h)<Math.abs(sheetPx(x)-h)?y:x);
-  sheet=st;const to=sheetPx(st),ms=Math.min(380,Math.max(200,Math.abs(to-h)*1.2));
-  if(Math.abs(to-h)<1||matchMedia('(prefers-reduced-motion:reduce)').matches){setSheet(st);return;}
-  side.offsetHeight;side.classList.remove('dragging');side.style.transition=`height ${ms}ms cubic-bezier(.2,.8,.2,1)`;side.style.height=to+'px';
-  sheetT=setTimeout(()=>setSheet(st),ms+30);}
+  sheet=st;const to=sheetPx(st);
+  if(Math.abs(to-h)<1||document.hidden||matchMedia('(prefers-reduced-motion:reduce)').matches){setSheet(st);return;}
+  sheetT=glide(h,to,v*1000,x=>{side.style.height=x+'px';},()=>setSheet(st));}
 function snapTo(dy,dt,moved){
   side.classList.remove('dragging');
   const order=['peek','half','full'],i=order.indexOf(sheet);
@@ -10832,10 +10844,22 @@ const lvHas=x=>!!(x.s.tix&&x.s.tix.length),lvOK=x=>lvHas(x)||!!x.s.ref;
 const lvMo=()=>!!document.body.animate&&!matchMedia('(prefers-reduced-motion:reduce)').matches;
 const LV_EASE='cubic-bezier(.2,.8,.2,1)',LV_SPRING='cubic-bezier(.3,1.3,.5,1)';
 let lvFromTab=null,lvBase=null,lvShown='mid',lvKey=null,lvEnter=false,lvHush=false,lvSeen=null;
-function lvMorph(card,r0,fade=true){if(!card.isConnected||card.hidden)return;
-  const r1=card.getBoundingClientRect(),dx=r0.left-r1.left,dy=lvWide.matches?0:r0.bottom-r1.bottom;/* phones: laid out from its lower edge, which moves too when the tabs come or go */
-  if(Math.abs(r1.height-r0.height)>2||Math.abs(r1.width-r0.width)>2||Math.abs(dy)>2)card.animate([{height:r0.height+'px',width:r0.width+'px',translate:`${dx}px ${dy}px`,overflow:'hidden'},{height:r1.height+'px',width:r1.width+'px',translate:'0 0',overflow:'hidden'}],{duration:280,easing:LV_EASE});
-  if(fade)[...card.children].forEach((e,k)=>e.animate([{opacity:0,translate:'0 6px'},{opacity:1,translate:'0 0'}],{duration:200,delay:k*20,easing:LV_EASE,fill:'backwards'}));}
+/* what a card or panel looks like now, for lvMorph to start from */
+function lvSnap(e){const r=e.getBoundingClientRect(),c=getComputedStyle(e);return {left:r.left,bottom:r.bottom,width:r.width,height:r.height,pad:c.padding,rad:c.borderRadius,bg:c.backgroundColor};}
+/* one surface turns into another: it keeps its place on screen and grows or shrinks to the new size, what it said before
+   (old: nodes) fades out in it while the new content comes in, so there is never an empty moment */
+function lvMorph(card,r0,fade=true,old){if(!card.isConnected||card.hidden)return;
+  const r1=lvSnap(card),dx=r0.left-r1.left,dy=lvWide.matches?0:r0.bottom-r1.bottom;/* phones: laid out from its lower edge, which moves too when the tabs come or go */
+  if(Math.abs(r1.height-r0.height)>2||Math.abs(r1.width-r0.width)>2||Math.abs(dy)>2)card.animate([{height:r0.height+'px',width:r0.width+'px',translate:`${dx}px ${dy}px`,overflow:'hidden',borderRadius:r0.rad,backgroundColor:r0.bg},{height:r1.height+'px',width:r1.width+'px',translate:'0 0',overflow:'hidden',borderRadius:r1.rad,backgroundColor:r1.bg}],{duration:280,easing:LV_EASE});
+  if(!fade)return;
+  [...card.children].forEach((e,k)=>e.animate([{opacity:0,translate:'0 6px'},{opacity:1,translate:'0 0'}],{duration:200,delay:old?70:k*20,easing:LV_EASE,fill:'backwards'}));
+  if(old&&old.length){const o=document.createElement('div');o.className='lv-old';o.inert=true;o.setAttribute('aria-hidden','true');o.style.width=r0.width+'px';o.style.padding=r0.pad;o.append(...old);o.querySelectorAll('[id]').forEach(e=>e.removeAttribute('id'));card.append(o);
+    o.animate([{opacity:1},{opacity:0}],{duration:120,easing:'ease-out',fill:'forwards'}).finished.then(()=>o.remove(),()=>o.remove());}}
+/* the map buttons and the tab bar step aside for a panel (out, from where they stood) and come back after it */
+function lvAside(tops){[$('.lv-btns'),$('#lvTabs')].forEach((e,k)=>{if(!e||e.hidden)return;
+  if(tops){const y=`0 ${tops[k]-e.getBoundingClientRect().top}px`;e.animate([{visibility:'visible',opacity:1,translate:y},{visibility:'visible',opacity:0,translate:y}],{duration:140,easing:'ease-out'});}
+  else e.animate([{opacity:0},{opacity:1}],{duration:200,delay:60,easing:'ease-out',fill:'backwards'});});}
+const lvTops=()=>[$('.lv-btns'),$('#lvTabs')].map(e=>e?e.getBoundingClientRect().top:0);
 function lvRise(els){els.filter(e=>e&&!e.hidden).forEach((e,k)=>e.animate([{opacity:0,translate:'0 8px'},{opacity:1,translate:'0 0'}],{duration:280,easing:LV_EASE,fill:'backwards'}));}
 function lvLens(){const tb=$('#lvTabs'),l=tb&&tb.querySelector('.htl'),on=tb&&tb.querySelector('[aria-selected="true"]');if(!l||!on)return;
   if(!on.offsetWidth){tb.classList.remove('lens');return;}l.style.width=on.offsetWidth+'px';l.style.transform=`translateX(${on.offsetLeft}px)`;tb.classList.add('lens');}
@@ -10854,7 +10878,7 @@ function lvPop(root){if(!root)return;const els=[...root.querySelectorAll('.lv-ti
    buttons joins or parts, how the tab bar closes into the round button. The finger moves that number, and let go (or on a
    tap) a spring carries it on from there with the same speed, so nothing is swapped at the end: the finished card looks
    exactly like the last frame. A finger can catch it on the way. */
-let lvMoved=0,lvLegK=null,lvForce=false,lvG=null,lvStg=null,lvBare=false;
+let lvMoved=0,lvLegK=null,lvForce=false,lvG=null,lvStg=null,lvBare=false,lvHTML=null;
 const lvAvail=()=>{const t=$('.lv-top').getBoundingClientRect().bottom+10,b=innerHeight-18;return Math.max(240,Math.round(b-t));};
 function liveMoreHTML(d){const sum=liveSumHTML(d);return `<div class="lv-plus"><div class="lv-tdh"><b>${tr('今天','Today')}</b>${sum?`<small>${sum}</small>`:''}</div>${liveDayHTML(d)}</div>`;}
 const lvWant=()=>liveMin?'min':liveFull?'full':'mid',lvMix=(a,b,k)=>a+(b-a)*k,lvStep=(a,b,x)=>{const k=Math.max(0,Math.min(1,(x-a)/(b-a)));return k*k*(3-2*k);};
@@ -10874,7 +10898,7 @@ function lvDrops(x0,x1,joins,h=44){
 function lvStage(){
   const card=$('#lvCard'),bot=$('.lv-bot'),tb=$('#lvTabs'),t=card.getBoundingClientRect().top,sc=card.scrollTop,keep=[liveFull,liveMin],d=T.days[liveDi];
   liveFull=liveMin=false;lvHush=lvBare=true;try{liveRender();}finally{lvHush=lvBare=false;}
-  card.scrollTop=0;const barHTML=(()=>{liveMin=true;try{return liveCardHTML(d,liveState(d,liveNowMin()),liveNowMin());}finally{[liveFull,liveMin]=keep;}})();
+  lvHTML=null;card.scrollTop=0;const barHTML=(()=>{liveMin=true;try{return liveCardHTML(d,liveState(d,liveNowMin()),liveNowMin());}finally{[liveFull,liveMin]=keep;}})();
   [card,tb,bot.querySelector('.lv-btns')].forEach(e=>e.getAnimations&&e.getAnimations({subtree:true}).forEach(a=>{if(!(window.CSSTransition&&a instanceof CSSTransition))a.cancel();}));
   const R=e=>e.getBoundingClientRect(),B=R(bot),C=R(card),F=B.bottom,cs=getComputedStyle(card),g={t,sc,F,W:B.width,h:C.height,midB:F-C.bottom,mid:C.top,full:F-lvAvail(),min:F-60,tabs:tb.hidden?null:R(tb),rt:parseFloat(cs.borderTopLeftRadius)||0,rb:parseFloat(cs.borderBottomLeftRadius)||0};
   /* the row of buttons: where each one is at the middle height and at the top */
@@ -10885,8 +10909,10 @@ function lvStage(){
     if(!round&&n){row.insertAdjacentHTML('afterbegin',`<span class="lv-a lv-tabsbtn">${LV_I.route}</span>`);round=row.firstElementChild;}g.row.round=round;
     row.insertAdjacentHTML('afterbegin',`<svg class="lv-drops" style="top:${top}px;width:${A.width}px" aria-hidden="true"><path/><path/><path class="ac"/></svg>`);g.row.p=[...row.querySelectorAll('.lv-drops path')];
     row.style.height=A.height+'px';row.style.setProperty('--ty',top+'px');}
+  /* measured before anything is added: the card stands on its lower edge and would grow upwards */
+  {const n=card.querySelector('.lv-name');g.nmY=n?(R(n).top+Math.min(R(n).height,31)/2)-C.top-30:8;}
   const top=[...card.children].map(e=>({e,w:R(e).width}));card.insertAdjacentHTML('beforeend',liveMoreHTML(d)+barHTML);
-  {const n=card.querySelector('.lv-name');g.nmY=n?(R(n).top+Math.min(R(n).height,31)/2)-C.top-30:8;}g.top=top;g.plus=card.querySelector('.lv-plus');g.bar=card.querySelector('.lv-bar');
+  g.top=top;g.plus=card.querySelector('.lv-plus');g.bar=card.querySelector('.lv-bar');
   g.sel=tb.querySelector('[aria-selected="true"]');g.others=[...tb.querySelectorAll('button')].filter(b=>b!==g.sel);
   if(g.tabs){const w=[...tb.querySelectorAll('button')].map(b=>[b,b.offsetWidth]);g.selW=g.sel.offsetWidth;w.forEach(([b,x])=>b.style.width=x+'px');}else{tb.hidden=false;g.selW=52;g.sel.style.width='52px';g.others.forEach(b=>b.style.display='none');}
   /* the icon alone sits in the middle of the round button; above its label it sits higher */
@@ -10918,14 +10944,10 @@ function lvPaint(t){const g=lvStg,card=$('#lvCard'),tb=$('#lvTabs'),btns=$('.lv-
     g.sel.querySelector('.ico').style.translate=`0 ${g.icoY*k}px`;const s=g.sel.querySelector('span');if(s)s.style.opacity=1-lvStep(0,.6,k);g.others.forEach(e=>e.style.opacity=1-lvStep(0,.7,k));}
   else{const k=lvStep(.12,.6,dn);tb.style.left=0;tb.style.width='60px';tb.style.opacity=k;tb.style.scale=.6+.4*k;const l=tb.querySelector('.htl');if(l){l.style.width='52px';l.style.transform='translateX(4px)';l.style.boxShadow='none';}}}
 /* carries the card on to a height, from where it is and as fast as it was moving (v, px a second, down positive) */
-function lvRun(to,v=0){const g=lvStg;if(!g)return;cancelAnimationFrame(g.raf);clearTimeout(g.tm);g.to=to;const goal=g[to],W=17,Z=.86;let x=g.t,last=performance.now();v=Math.max(-4000,Math.min(4000,v));
-  g.tm=setTimeout(()=>{if(lvStg===g)lvSettle();},900);
-  const f=now=>{if(lvStg!==g)return;let dt=Math.min(.05,Math.max(0,now-last)/1000);last=now;
-    while(dt>0){const h=Math.min(.004,dt);v+=(-W*W*(x-goal)-2*Z*W*v)*h;x+=v*h;dt-=h;}
-    if(Math.abs(x-goal)<.4&&Math.abs(v)<20){lvSettle();return;}lvPaint(x);g.raf=requestAnimationFrame(f);};
-  g.raf=requestAnimationFrame(f);}
+function lvRun(to,v){const g=lvStg;if(!g)return;if(g.stop)g.stop();g.to=to;
+  g.stop=glide(g.t,g[to],v??g.v??0,(x,v)=>{g.v=v;lvPaint(x);},()=>{if(lvStg===g)lvSettle();});}
 /* the end of the way (or cut short): the plain card for that height, drawn in place of the last frame */
-function lvSettle(){const g=lvStg;if(!g)return;cancelAnimationFrame(g.raf);clearTimeout(g.tm);lvStg=null;
+function lvSettle(){const g=lvStg;if(!g)return;if(g.stop)g.stop();lvStg=null;
   const bot=$('.lv-bot'),tb=$('#lvTabs');bot.classList.remove('stage');
   [$('#lvCard'),$('.lv-btns'),tb,...tb.querySelectorAll('button,button *,.htl')].forEach(e=>e.removeAttribute('style'));
   if(!liveOn())return;lvHush=true;try{liveRender();}finally{lvHush=false;}lvAuto();}
@@ -10952,7 +10974,7 @@ function lvFade(){const c=$('#lvCard');if(c.animate&&!c.hidden)c.animate([{opaci
   /* on the touched element itself, whose events keep coming even if the card is drawn again under the finger */
   card.addEventListener('touchstart',e=>{end();if(lvWide.matches||liveSheet||e.touches.length!==1||e.target.closest('input,textarea,select'))return;
     /* on its way: the finger stops it where it is */
-    if(lvStg){cancelAnimationFrame(lvStg.raf);clearTimeout(lvStg.tm);}
+    if(lvStg){if(lvStg.stop)lvStg.stop();lvStg.v=0;}
     const t=e.touches[0];lvG={el:e.target,x0:t.clientX,y0:t.clientY,mode:null,st:lvWant()};
     lvG.el.addEventListener('touchmove',move,{passive:false});['touchend','touchcancel'].forEach(k=>lvG.el.addEventListener(k,end));},{passive:true});}
 function liveRender(){
@@ -10977,15 +10999,16 @@ function liveRender(){
   /* the card, and on wide screens the day under it; when what it says changes (not just the clock), it moves */
   const full=liveFull&&!liveMin;
   const card=$('#lvCard'),html=liveCardHTML(d,st,now)+(full?liveMoreHTML(d):''),base=[wide,liveDi,st.phase,st.k,liveMin&&!wide,(html.match(/data-lv="\w+"/g)||[]).filter(x=>!/"(day|tabs|grab)"/.test(x)).join()].join('|'),key=base+'|'+full;
-  const mo=lvMo()&&!lvHush&&lvKey!=null&&(key!==lvKey||lvForce)&&!card.hidden,r0=mo?card.getBoundingClientRect():null,sc0=card.scrollTop;
+  const mo=lvMo()&&!lvHush&&lvKey!=null&&(key!==lvKey||lvForce)&&!card.hidden,r0=mo?lvSnap(card):null,sc0=card.scrollTop,old=mo&&base!==lvBase?[...card.childNodes]:null;
   lvForce=false;
   const tabs0=mo&&!$('#lvTabs').hidden?$('#lvTabs').getBoundingClientRect():null;
   $('.lv-bot').classList.toggle('min',liveMin&&!wide);
-  card.innerHTML=html;card.classList.toggle('min',liveMin&&!wide);card.classList.toggle('full',full);$('.lv-bot').classList.toggle('full',full);
+  /* nothing new to say: what is on screen stays, with whatever is moving in it */
+  if(html!==lvHTML){card.innerHTML=html;lvHTML=html;}card.classList.toggle('min',liveMin&&!wide);card.classList.toggle('full',full);$('.lv-bot').classList.toggle('full',full);
   if(full){card.style.setProperty('--lvfh',lvAvail()+'px');if(key===lvKey)card.scrollTop=sc0;lvPop(card);}
   /* phones: the tabs folded into the card's row of buttons, where the card has one */
   $('#lvTabs').hidden=!wide&&!liveMin&&(full||!!card.querySelector('[data-lv="tabs"]'));
-  if(mo){lvMorph(card,r0,base!==lvBase);const tb=$('#lvTabs');if(!tb.hidden&&!wide){const r=tb.getBoundingClientRect();
+  if(mo){lvMorph(card,r0,base!==lvBase,old);const tb=$('#lvTabs');if(!tb.hidden&&!wide){const r=tb.getBoundingClientRect();
     if(!tabs0)tb.animate([{opacity:0,scale:.9},{opacity:1,scale:1}],{duration:220,easing:LV_EASE});
     else if(Math.abs(r.left-tabs0.left)+Math.abs(r.top-tabs0.top)>2)tb.animate([{translate:`${tabs0.left-r.left}px ${tabs0.top-r.top}px`},{translate:'0 0'}],{duration:280,easing:LV_SPRING});}}
   /* coming in, the screen fades up like any home tab; on phones the tab bar stays put and its lens slides over from
@@ -11025,10 +11048,11 @@ function liveTabsFold(fold){
   const moving=[$('#lvCard'),$('.lv-btns')],before=moving.map(e=>e.getBoundingClientRect().top);
   const from=fold?bar.getBoundingClientRect():null,fromB=fold?null:$('#lvCard [data-lv="tabs"]');
   const r0=from||(fromB&&fromB.getBoundingClientRect()),cs0=getComputedStyle(fold?bar:fromB||bar),rad0=cs0.borderRadius,bg0=cs0.backgroundColor;
+  const ico=()=>{const e=(liveTabsIn?$('#lvCard [data-lv="tabs"]'):$('#lvTabs [data-tab="live"]')).querySelector('.ico'),r=e.getBoundingClientRect();return {left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px',color:getComputedStyle(e).color};},i0=ico();
   const acts=new Map([...$$('#lvCard .lv-a[data-lv]')].map(b=>{const r=b.getBoundingClientRect();return [b.dataset.lv,[r.left,r.width]];}));
   set();
   const to=fold?$('#lvCard [data-lv="tabs"]'):bar;if(!r0||!to||to.hidden){focus();return;}
-  const r1=to.getBoundingClientRect(),cs1=getComputedStyle(to),rad1=cs1.borderRadius,bg1=cs1.backgroundColor;
+  const r1=to.getBoundingClientRect(),cs1=getComputedStyle(to),rad1=cs1.borderRadius,bg1=cs1.backgroundColor,i1=ico();
   /* the card's other buttons make room for the round one, or close the gap it leaves */
   $$('#lvCard .lv-a[data-lv]').forEach(b=>{const x=acts.get(b.dataset.lv);if(x==null)return;const r=b.getBoundingClientRect(),dx=x[0]-r.left;if(Math.abs(dx)>1||Math.abs(x[1]-r.width)>1)b.animate([{translate:`${dx}px 0`,width:x[1]+'px'},{translate:'0 0',width:r.width+'px'}],{duration:280,easing:LV_SPRING});});
   /* the card and the location button glide to their new place instead of jumping */
@@ -11037,14 +11061,14 @@ function liveTabsFold(fold){
   /* the tabs travel inside the shape: out as it closes, in while it opens */
   const rb=fold?r0:r1;g.innerHTML=`<div class="lv-tabs lens" style="width:${rb.width}px;height:${rb.height}px">${bar.innerHTML}</div>`;$('#live').appendChild(g);
   const box=(r,rad,bg)=>({left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px',borderRadius:rad,backgroundColor:bg});
-  const dur=fold?300:340;
+  /* the icon both have in common goes along and never leaves the screen */
+  const gi=document.createElement('div');gi.className='lv-gi';gi.setAttribute('aria-hidden','true');gi.innerHTML=LV_I.route;$('#live').appendChild(gi);{const x=g.querySelector('[data-tab="live"] .ico');if(x)x.style.visibility='hidden';}
+  const dur=fold?300:340;gi.animate([i0,i1],{duration:dur,easing:LV_SPRING,fill:'forwards'});
   const a=g.animate([box(r0,rad0,bg0),box(r1,rad1,bg1)],{duration:dur,easing:LV_SPRING,fill:'forwards'});
   if(fold)g.firstChild.animate([{opacity:1,scale:1},{opacity:0,scale:.6}],{duration:140,easing:'ease-in',fill:'forwards'});
   else[...g.firstChild.children].forEach((b,k)=>b.animate([{opacity:0,scale:.8},{opacity:1,scale:1}],{duration:200,delay:40+k*30,easing:LV_EASE,fill:'backwards'}));
   to.style.visibility='hidden';
-  a.finished.then(()=>{g.remove();to.style.visibility='';focus();
-    if(fold)to.animate([{scale:.7},{scale:1}],{duration:220,easing:LV_SPRING});
-  },()=>{g.remove();to.style.visibility='';});}
+  const done=()=>{g.remove();gi.remove();to.style.visibility='';};a.finished.then(()=>{done();focus();},done);}
 function liveActsHTML(d){const b=[];
   if(liveTixAny(d))b.push(`<button type="button" class="lv-a" data-lv="tix">${LV_I.tix}<span>${tr('门票','Tickets')}</span></button>`);
   if(!hidden('cost'))b.push(`<button type="button" class="lv-a" data-lv="spend"><b aria-hidden="true">${esc(curSym(lvCur()))}</b><span>${tr('记一笔','Expense')}</span></button>`);
@@ -11153,11 +11177,12 @@ function liveAct(a,el){
   if(['tix','spend','day','reflow'].includes(a)){liveSheetOpen(a);return;}}
 /* ---------- the panels opened from the card: today, expense, tickets, rearrange, no location ---------- */
 let lvSheetFrom=null;
-function liveSheetClose(){liveSheet=null;const s=$('#lvSheet'),c=$('#lvCard'),was=s&&!s.hidden,back=c&&c.hidden;
-  if(was&&lvMo()&&liveOn()){const g=s.cloneNode(true);g.removeAttribute('id');g.querySelectorAll('[id]').forEach(e=>e.removeAttribute('id'));g.inert=true;g.setAttribute('aria-hidden','true');s.after(g);
-    g.animate([{opacity:1,translate:'0 0'},{opacity:0,translate:'0 18px'}],{duration:160,easing:'ease-in',fill:'forwards'}).finished.then(()=>g.remove(),()=>g.remove());}
-  if(s){s.hidden=true;s.innerHTML='';}if(c)c.hidden=false;
-  if(back&&lvMo()&&liveOn())c.animate([{opacity:0,translate:'0 12px'},{opacity:1,translate:'0 0'}],{duration:240,delay:80,easing:LV_EASE,fill:'backwards'});const b=$('.lv-bot');if(b)b.classList.remove('under');
+function liveSheetClose(){liveSheet=null;const s=$('#lvSheet'),c=$('#lvCard'),was=s&&!s.hidden,back=c&&c.hidden,mo=was&&lvMo()&&liveOn(),b=$('.lv-bot');
+  if(mo&&back){/* phones: the panel turns back into the card it came from */
+    const r0=lvSnap(s),old=[...s.childNodes];s.hidden=true;s.innerHTML='';c.hidden=false;if(b)b.classList.remove('under');lvMorph(c,r0,true,old);lvAside();}
+  else{if(mo){const g=s.cloneNode(true);g.removeAttribute('id');g.querySelectorAll('[id]').forEach(e=>e.removeAttribute('id'));g.inert=true;g.setAttribute('aria-hidden','true');s.after(g);
+      g.animate([{opacity:1,translate:'0 0'},{opacity:0,translate:'0 18px'}],{duration:160,easing:'ease-in',fill:'forwards'}).finished.then(()=>g.remove(),()=>g.remove());}
+    if(s){s.hidden=true;s.innerHTML='';}if(c)c.hidden=false;if(b)b.classList.remove('under');}
   const f=lvSheetFrom;lvSheetFrom=null;if(f&&f.isConnected)f.focus({preventScroll:true});}
 function liveSheetOpen(k,keep){const s=$('#lvSheet');if(!s)return;lvSettle();const sc=keep?s.querySelector('.lv-sc'):null,top=sc?sc.scrollTop:0;
   if(!keep){const a=document.activeElement;lvSheetFrom=a&&a.closest&&a.closest('#live')?a:null;}
@@ -11167,10 +11192,12 @@ function liveSheetOpen(k,keep){const s=$('#lvSheet');if(!s)return;lvSettle();con
   const html=k==='day'?liveDayHTML(d):k==='spend'?liveSpendHTML(d):k==='tix'?liveTixHTML(d):k==='reflow'?liveReflowHTML(d):k==='noloc'?liveNoLocHTML():'';
   if(!html){liveSheetClose();return;}
   const ttl={day:esc(d.title||lvDayName(d,liveDi)),spend:tr('记一笔','Expense'),tix:tr('门票','Tickets'),reflow:tr('从现在重排','Rearrange from now'),noloc:tr('定位已关闭','Location is off')}[k];
+  /* phones: the card itself turns into the panel */
+  const card=$('#lvCard'),turn=!keep&&s.hidden&&k!=='noloc'&&!lvWide.matches&&lvMo()&&!card.hidden,r0=turn?lvSnap(card):null,old=turn?[...card.cloneNode(true).childNodes]:null,tops=turn?lvTops():null;
   s.innerHTML=`<div class="lv-sh"><b id="lvShT">${ttl}</b>${k==='day'&&liveSumHTML(d)?`<small>${liveSumHTML(d)}</small>`:''}<button type="button" class="ibtn sm" data-lv="close" aria-label="${tr('关闭','Close')}">${LV_I.x}</button></div><div class="lv-sc">${html}</div>`;
   s.setAttribute('role','dialog');s.setAttribute('aria-labelledby','lvShT');
-  const fresh=s.hidden;s.hidden=false;if(fresh&&!keep&&lvMo())s.animate([{opacity:0,translate:'0 24px',scale:.98},{opacity:1,translate:'0 0',scale:1}],{duration:260,easing:LV_EASE});
-  const under=k!=='noloc'&&!lvWide.matches;$('#lvCard').hidden=under;$('.lv-bot').classList.toggle('under',under);const n=s.querySelector('.lv-sc');if(n)n.scrollTop=top;
+  const fresh=s.hidden;s.hidden=false;if(fresh&&!keep&&!turn&&lvMo())s.animate([{opacity:0,translate:'0 24px',scale:.98},{opacity:1,translate:'0 0',scale:1}],{duration:260,easing:LV_EASE});
+  const under=k!=='noloc'&&!lvWide.matches;$('#lvCard').hidden=under;$('.lv-bot').classList.toggle('under',under);if(turn){lvMorph(s,r0,true,old);lvAside(tops);}const n=s.querySelector('.lv-sc');if(n)n.scrollTop=top;
   if(k==='spend'){const a=s.querySelector('#lvAmt');if(a&&!keep)setTimeout(()=>a.focus(),60);}
   else if(!keep&&!matchMedia('(pointer:coarse)').matches){const b=s.querySelector('[data-lv="close"]');if(b)b.focus({preventScroll:true});}
   if(k==='tix')liveTixThumbs(s);
