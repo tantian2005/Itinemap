@@ -81,7 +81,9 @@ async function run(W){
     I.T=t;W.derive();W.computeIssues();const m=I.issues.map(x=>x.msg).join(' | ');
     ok(I.issues.some(x=>x.fix&&x.di===1&&/住处|stay|start at/.test(x.msg)),'没有从住处出发，可一键修复',m);
     ok(I.issues.some(x=>/重复|both list/.test(x.msg)),'同一段交通写了两次',m);
-    ok(I.issues.some(x=>/备注|notes/.test(x.msg)),'交通写进了备注',m);}
+    ok(I.issues.some(x=>/备注|notes/.test(x.msg)),'交通写进了备注',m);
+    t.days[1].notes='11:06–12:30 在缆车站午饭（自带干粮）、休息';W.computeIssues();ok(!I.issues.some(x=>/^notes:/.test(x.k||'')),'备注里在车站吃饭、休息不算交通');
+    t.days[1].notes='11:06–12:30 坐缆车到山顶';W.computeIssues();ok(I.issues.some(x=>/^notes:/.test(x.k||'')),'备注里坐缆车还算交通');}
 
   group('编辑');
   {const t=trip({h:P('H',1,1,'hotel'),a:P('A',1.01,1),b:P('B',1.02,1)},[{date:'',weekday:'',title:'',notes:'',stops:[{place:'h',time:'',leg:''},{place:'a',time:'',leg:'步行回酒店',mode:'walk'},{place:'h',time:'',leg:''}]}]);

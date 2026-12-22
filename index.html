@@ -4773,6 +4773,8 @@ function computeIssues(){
     const moved=String(d.notes||'').split(/[；;。\n]/).map(x=>x.trim()).filter(x=>{
       const k=rangeKey(x);if(!k||inLegs.has(k))return false;
       const rest=x.slice(x.match(RANGE).index+x.match(RANGE)[0].length);
+      /* 「在缆车站午饭、休息」 names a station but is a meal or a rest, not a ride */
+      if(/午饭|午餐|晚饭|晚餐|早饭|早餐|吃饭|用餐|休息|野餐|lunch|dinner|breakfast|picnic|\brest\b/i.test(rest)&&!/到|→|->|前往|去往|\bto\b/i.test(rest))return false;
       return /\b[A-Z]{3}\s*[-–]\s*[A-Z]{3}\b/.test(x)||/\p{L}{2,}\s*[-–—]\s*\p{L}{2,}/u.test(rest)||(MODES.some(([m,re])=>m!=='walk'&&re.test(rest)));});
     if(moved.length)
       out.push({di,k:`notes:${di}`,msg:tr(`${dn}的备注里写了交通「${moved.join('；')}」，地图上看不到这段路。`,`The notes for ${dn} contain transport ("${moved.join('; ')}") that is not on the map.`),
