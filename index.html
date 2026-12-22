@@ -2560,6 +2560,16 @@ body.live[data-lvd="d1"] .rt:not(.d1),body.live[data-lvd="d2"] .rt:not(.d2),body
 .live:not(.wide) .lv-card{--lvp:0;background:color-mix(in srgb,var(--panel) calc(var(--lvp) * 100%),var(--lg-ctl));transition:--lvp var(--dur-3) var(--ease-out)}
 .live:not(.wide) .lv-card.full{--lvp:1}
 .live:not(.wide) .lv-card.drag{transition:none}
+/* iPhone (html.iosr, see --scr-r): sheets in from the edges with corners around the screen's */
+:root{--ios-gap:8px;--ios-top:30px}
+html.iosr{--r-iosb:calc(var(--scr-r) - var(--ios-gap));--r-iosc:calc(var(--scr-r) - 18px)}
+@media (max-width:820px){
+  html.iosr .side{left:var(--ios-gap);right:var(--ios-gap);bottom:var(--ios-gap);border-radius:var(--ios-top) var(--ios-top) var(--r-iosb) var(--r-iosb);overflow:hidden;box-shadow:0 2px 24px rgba(10,20,30,.18)}
+}
+@media (min-width:601px) and (max-width:820px){html.iosr #side{left:max(var(--ios-gap),env(safe-area-inset-left));right:auto}}
+html.iosr .live:not(.wide) .lv-card{border-radius:var(--ios-top) var(--ios-top) var(--r-iosc) var(--r-iosc)}
+html.iosr .live:not(.wide) .lv-card.min{border-radius:var(--r-iosc)}
+html.iosr .live:not(.wide) .lv-sheet{left:var(--ios-gap);right:var(--ios-gap);bottom:var(--ios-gap);border-radius:var(--ios-top) var(--ios-top) var(--r-iosb) var(--r-iosb);padding-bottom:max(var(--sp-4),calc(env(safe-area-inset-bottom) - var(--ios-gap) + var(--sp-2)))}
 .lv-card.full{height:var(--lvfh,70vh);max-height:none;overscroll-behavior:contain}
 .lv-card>*{flex-shrink:0}
 .lv-bot.full>.lv-btns{display:none}
@@ -7461,6 +7471,16 @@ function centerOn(id){const p=T.places[id];if(!map||!p)return;centerLL([p.lat,p.
    Tried and useless (0.3.2–0.3.10): only extending the panel; a transform on body; only 1px more scroll; dropping
    black-translucent (users rejected the white status bar). Desktop emulation can't reproduce this: add a temporary
    measuring box, get a real-device screenshot, change by the numbers. A changed status-bar meta needs the icon re-added. */
+/* iPhones with round screen corners: the panels at the foot of the screen sit a little in from its edges and round their
+   lower corners around the screen's own (radius = screen corner − gap), like the system's sheets. Safari cannot draw
+   continuous ("squircle") corners, so this is a plain arc, big enough to read the same. The screen corner by screen size in
+   points (Apple's figures); a size not in the list gets a middle value. */
+{const ua=navigator.userAgent;if(/iPhone|iPod/.test(ua)){const w=Math.min(screen.width,screen.height),h=Math.max(screen.width,screen.height);
+  const R={'375x812':41,'414x896':41.5,'390x844':47.3,'428x926':53.3,'393x852':55,'430x932':55,'402x874':62,'440x956':62,'420x912':62}[w+'x'+h];
+  const probe=document.createElement('div');probe.style.cssText='position:fixed;bottom:0;height:env(safe-area-inset-bottom);visibility:hidden;pointer-events:none';
+  const set=()=>{document.body.append(probe);const sb=probe.offsetHeight;probe.remove();if(sb<=0&&!R)return;
+    const r=document.documentElement;r.classList.add('iosr');r.style.setProperty('--scr-r',(R||47)+'px');};
+  if(document.body)set();else addEventListener('DOMContentLoaded',set);}}
 const IOSAPP=(/iPhone|iPod|iPad/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1))&&(navigator.standalone===true||matchMedia('(display-mode: standalone)').matches);
 const probe=css=>{const e=document.createElement('div');e.style.cssText='position:fixed;top:0;left:0;width:0;visibility:hidden;pointer-events:none;'+css;document.body.appendChild(e);return e;};
 const lvhP=probe('height:100lvh'),stP=probe('padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)');
