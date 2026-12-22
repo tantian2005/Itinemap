@@ -1,10 +1,10 @@
-# Itinera
+# Itinemap
 
 [中文](README.md) | **English**
 
-Itinera is a free, open-source travel planner that runs in your browser. Give it a travel guide or a trip written by an AI, and it makes an itinerary map you can edit: where you go each day, when you get there and how, on a map and a timeline.
+Itinemap is a free, open-source travel planner that runs in your browser. Give it a travel guide or a trip written by an AI, and it makes an itinerary map you can edit: where you go each day, when you get there and how, on a map and a timeline.
 
-**Try it: <https://tantian2005.github.io/Itinera/>**
+**Try it: <https://tantian2005.github.io/Itinemap/>**
 
 You don't need an account. It works on phones and computers, in English and Chinese.
 
@@ -133,11 +133,11 @@ The repository includes [Leaflet](https://leafletjs.com) (BSD-2), [MapLibre GL J
 
 ## Licence
 
-Itinera's own code is released under the MIT licence, see [LICENSE](LICENSE). It does not cover the following, which keep their own licences:
+Itinemap's own code is released under the MIT licence, see [LICENSE](LICENSE). It does not cover the following, which keep their own licences:
 
 - the third-party components in `lib/` and the font in `fonts/`, with licences listed in the section above
 - maps, places, weather and other outside data, including the maps shown in `screenshots/`
 
 ## Contact
 
-If you find a problem or have a suggestion, [open an issue](https://github.com/tantian2005/Itinera/issues) or write to [tantian0v0@gmail.com](mailto:tantian0v0@gmail.com).
+If you find a problem or have a suggestion, [open an issue](https://github.com/tantian2005/Itinemap/issues) or write to [tantian0v0@gmail.com](mailto:tantian0v0@gmail.com).

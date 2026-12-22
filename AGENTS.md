@@ -1,6 +1,6 @@
 # AGENTS.md
 
-路书 Itinera：单文件静态网页（`index.html`），没有构建步骤。改完跑 `python tools/lint.py` 和 `node tools/run_tests.mjs`（CI 也跑），两项都要通过；报错信息里写了怎么改。
+路书 Itinemap：单文件静态网页（`index.html`），没有构建步骤。改完跑 `python tools/lint.py` 和 `node tools/run_tests.mjs`（CI 也跑），两项都要通过；报错信息里写了怎么改。
 
 - 用中文回复用户。
 - 只有用户说「发布」才发版：先说版本号，再用 `python tools/release.py x.y.z`。

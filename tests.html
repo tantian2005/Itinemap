@@ -19,7 +19,7 @@
 </style>
 </head>
 <body>
-<h1>路书 Itinera 回归测试</h1>
+<h1>路书 Itinemap 回归测试</h1>
 <p id="sum">正在运行…</p>
 <div id="out"></div>
 <iframe id="app" src="index.html?test" title="app"></iframe>
@@ -1652,7 +1652,7 @@ async function run(W){
   {const files={},dir={name:'行程备份',getFileHandle:async(n,o)=>({createWritable:async()=>({write:async x=>{files[n]=x;},close:async()=>{}})}),queryPermission:async()=>'granted'};
     const keep=[I.abkDir,I.abkPerm,I.store],at=W.localStorage.getItem('itinmap.backupAt');
     try{if(!I.store.trips.length)I.store={...I.store,trips:[{id:'abk',updated:Date.now(),trip:{title:'X',days:[],places:{}}}]};I.abkDir=dir;I.abkPerm='granted';await W.abkWrite();const ks=Object.keys(files);
-      ok(ks.length===1&&/^itinera-\d{4}-\d{2}-\d{2}\.json$/.test(ks[0]),'按天写一个备份文件',ks.join());
+      ok(ks.length===1&&/^itinemap-\d{4}-\d{2}-\d{2}\.json$/.test(ks[0]),'按天写一个备份文件',ks.join());
       {const j=JSON.parse(files[ks[0]]);ok(j.kind==='itinera-backup'&&j.trips.length===I.store.trips.length,'内容和手动备份一样，能直接恢复');}
       ok(+W.localStorage.getItem('itinmap.backupAt')>Date.now()-5000,'记下备份时间，首页不再提醒');
       if(I.ABK_OK){W.showHome('settings');W.renderSettings();ok(/行程备份/.test(doc.querySelector('.set-bk .bk-auto').textContent),'备份卡片写出备份到哪个文件夹');
@@ -1830,7 +1830,7 @@ async function run(W){
       ok(/^\d{4}$/.test(sent.pin)&&await W.pinKeys(sent.pin)===code,'4 位代码算出同一个话题和钥匙',sent.pin);
       ok(await W.pinKeys('0000')!==await W.pinKeys('0001'),'不同代码不同话题');
       ok(!box[topic].join('').includes('Times')&&!/[一-鿿]/.test(box[topic].join('')),'中转服务器上只有密文');
-      const url='https://tantian2005.github.io/Itinera/#rx='+code,r=W.scanFeed(W.scanState(),url);eq(r.rx,code,'扫到中转码');
+      const url='https://tantian2005.github.io/Itinemap/#rx='+code,r=W.scanFeed(W.scanState(),url);eq(r.rx,code,'扫到中转码');
       ok(W.qrMatrix(url).n<=45,'这个码很小（不超过版本 7）',W.qrMatrix(url).n);
       await new Promise(r=>setTimeout(r,30));ok(!box[topic]||box[topic].length>=1,'发送方在中转上等着');
       const got=await W.relayGet(code);eq([got.id,got.packed===packed],['trip77',true],'取回并解密出整个行程');
@@ -2251,7 +2251,7 @@ async function run(W){
     let done;on.activate({waitUntil:p=>{done=p;}});await done;
     eq(Object.keys(box).sort(),['umlaut-v3','other-itinera-v1','itinera-tiles','itinera-vec',cur].sort(),'更新时只清掉自己的旧页面缓存：别的应用、看过的图块和下载的离线地图都留着');
     eq([box[cur][pdf],opened.filter(k=>/umlaut|other/.test(k))],['pdf',[]],'从旧缓存搬 PDF 文件时不碰别的应用');
-    /* a page kept by another app under the same address is never the answer to one of Itinera's requests, and an emptied cache fills up again */
+    /* a page kept by another app under the same address is never the answer to one of Itinemap's requests, and an emptied cache fills up again */
     const root=location.href.replace(/[^/]*$/,''),nav=url=>{let r=null;on.fetch({request:{url,method:'GET',mode:'navigate'},respondWith:p=>{r=p;},waitUntil:p=>{done=p;}});return r;};
     box['umlaut-v3'][root]='umlaut';for(const k of Object.keys(box[cur]))delete box[cur][k];
     let asked=0;const net=async()=>{asked++;return{ok:true,clone(){return this;},text:async()=>'',headers:{get:()=>null}};};
@@ -2268,6 +2268,35 @@ async function run(W){
     old.days[1].spent=[{id:'e2',amt:'7',cur:'EUR'}];nw.days[0].stops[0].note='新';nw.days.pop();nw.days[0].stops.push({place:'c',time:'',leg:''});
     const r=W.keepOwn(old,nw);
     eq([r.days[0].stops[0].note,r.days[0].stops[1].done,r.days[0].spent.map(x=>x.id),r.days[0].stops[2].tix.map(x=>x.id)],['新','10:00',['e1','e2'],['t9']],'收到同一份行程的新版本：这台设备上记的钱、去过的站和票据还在');}
+
+  group('改名 Itinemap');
+  {/* a tab on the old address moves on with the whole link; an icon stays; without the new address nothing moves */
+    const keepF=W.fetch,L=(p,s='',h='')=>({pathname:p,search:s,hash:h,to:null,replace(u){this.to=u;}});let up=true,asked=[];
+    W.fetch=async(u,o)=>{asked.push([u,o&&o.method]);if(up===null)throw new Error('offline');return {ok:up};};
+    try{
+      const old='https://tantian2005.github.io/Itinera/';eq(W.eval(`shareBase('${old}#x')`),old,'新地址还没开通时，分享链接照旧');
+      for(const v of [false,null]){up=v;const l=L('/Itinera/','','#trip=zAb');eq([await W.moveHome(l,false),l.to],[false,null],v===null?'断网时留在旧地址':'新地址还没开通时不跳转');}
+      up=true;asked=[];const n=L('/Itinemap/','','#trip=zAb');eq([await W.moveHome(n,false),n.to,asked.length],[false,null,0],'在新地址上什么都不做');
+      const i=L('/Itinera/');eq([await W.moveHome(i,true),i.to],[false,null],'主屏幕图标留在原地，行程不会看起来丢了');
+      eq(W.eval(`shareBase('${old}?a=1#x')`),'https://tantian2005.github.io/Itinemap/?a=1','从旧图标分享出去的是新地址');
+      const l=L('/Itinera/','?a=1','#rx=abc.def');eq([await W.moveHome(l,false),l.to,asked.pop()],[true,'/Itinemap/?a=1#rx=abc.def',['/Itinemap/','HEAD']],'浏览器里的旧链接带着参数跳到新地址');
+    }finally{W.fetch=keepF;W.eval('moved=false');}
+    const code='A'.repeat(22)+'.'+'B'.repeat(43);
+    for(const d of ['Itinera','Itinemap'])eq(W.scanFeed(W.scanState(),`https://tantian2005.github.io/${d}/#rx=${code}`).rx,code,`${d} 地址的二维码能扫`);
+    const bk={kind:'itinera-backup',version:1,trips:[]};eq(JSON.parse(W.backupFile().txt).kind,bk.kind,'备份的格式名没改，新旧版本互相能恢复');
+    const page=await(await fetch('index.html')).text(),left=page.match(/Itinera(?![a-z])/g)||[];
+    eq([left.length,/OLD_HOME='\/Itinera\/'/.test(page)],[(page.match(/\/Itinera\//g)||[]).length,true],'界面里没有旧名字，只剩旧地址');
+    /* sw.js on the old address: everything comes from the new one, also what 0.10.2 kept for offline tickets */
+    const src=await(await fetch('sw.js')).text(),shim=await(await fetch('tools/old-address/Itinera/sw.js')).text(),cur=src.match(/var CACHE = '([^']+)'/)[1],O='https://x.test',on={},box={'umlaut-v3':{},'itinera-vec':{},'itinera-v1':{[O+'/Itinera/lib/pdf-1.mjs']:'pdf'},[cur]:{[O+'/Itinera/lib/pdf.worker-1.mjs']:'w'}},got=[];
+    const cs={keys:async()=>Object.keys(box),delete:async k=>delete box[k],open:async k=>{const b=box[k]=box[k]||{};return {keys:async()=>Object.keys(b).map(url=>({url})),match:async q=>b[q.url||q],put:async(q,v)=>{b[q.url||q]=v;},addAll:async r=>r.forEach(q=>{b[q.url]=q.url;})};}};
+    const me={addEventListener:(k,f)=>{on[k]=f;},clients:{claim:async()=>{},matchAll:async()=>[]},skipWaiting(){}},run=u=>{if(u!=='/Itinemap/sw.js')throw new Error(u);new Function('self','caches','location','fetch',src)(me,cs,new URL(O+'/Itinera/sw.js'),async q=>{got.push(q.url||q);return {ok:true,clone(){return this;},text:async()=>'',headers:{get:()=>null}};});};
+    new Function('self','importScripts',shim)(me,run);let w;const wait=p=>{w=p;};
+    on.install({waitUntil:wait});await w;on.activate({waitUntil:wait});await w;
+    const ks=Object.keys(box[cur]).filter(k=>!k.startsWith(O+'/Itinemap/'));eq(ks,[O+'/Itinera/lib/pdf.worker-1.mjs'],'旧地址缓存的都是新地址的文件');
+    eq([box[cur][O+'/Itinemap/lib/pdf-1.mjs'],box[cur][O+'/Itinemap/lib/pdf.worker-1.mjs'],Object.keys(box).sort()],['pdf','w',['itinera-vec',cur,'umlaut-v3'].sort()],'离线票据的文件带过来，离线地图和别的应用不动');
+    const ask=async(url,mode)=>{let r;on.fetch({request:{url,mode,method:'GET'},respondWith:p=>{r=p;},waitUntil:wait});const v=await r;await w;return v;};
+    eq([await ask(O+'/Itinera/','navigate'),await ask(O+'/Itinera/lib/leaflet-1.9.4.js','no-cors')],[O+'/Itinemap/',O+'/Itinemap/lib/leaflet-1.9.4.js'],'从旧地址打开的是新地址的应用');
+    ok(got.length&&got.every(u=>u.startsWith(O+'/Itinemap/')),'只向新地址要更新',got.join(' '));}
 
   group('换屏幕大小查出的问题');
   {eq(W.eval("[dayName({date:'2026-12-24'},0),dayName({date:'12.24'},0),dayName({date:'待定'},0),dayRangeOf([{date:'2026-12-31'},{date:'2027-01-02'}]),dShort('2026年12月24日 · 4 天')]"),['12.24','12.24','待定','12.31–1.2','12.24 · 4 天'],'导入的完整日期显示成 12.24，徽章和日期条放得下');
