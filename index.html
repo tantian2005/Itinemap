@@ -10112,7 +10112,8 @@ function tixDel(di,i,id){const S=T.days[di]&&T.days[di].stops[i];if(!S||!S.tix)r
   /* the file stays until nothing names it any more (tixGC), so undo brings the ticket back */
   commit(()=>{S.tix=S.tix.filter(x=>x.id!==id);if(!S.tix.length)delete S.tix;},tr('已删除票据','Ticket removed'),true);if(selected)renderDetail(selected);}
 /* in a place's details: under the booking ref and the cost */
-function tixRow(s,di,i){return `<div class="row tix-row">${LV_I.clip}<div class="tix-list" data-tix-di="${di}" data-tix-i="${i}" data-tix-edit="1"></div></div>
+/* the row of tickets only when there are some: otherwise just the 添加票据 line */
+function tixRow(s,di,i){return `${s.tix&&s.tix.length?`<div class="row tix-row">${LV_I.clip}<div class="tix-list" data-tix-di="${di}" data-tix-i="${i}" data-tix-edit="1"></div></div>`:''}
   <label class="row addrow tix-add"><input type="file" accept="image/*,application/pdf,.pdf" multiple hidden data-tix-in="${di}:${i}">${DI.add}<span>${tr('添加票据','Add a ticket')}</span><small>${tr('图片或 PDF','Picture or PDF')}</small></label>`;}
 const tixGet=id=>IDB.get(TIX_P+id).catch(()=>null);
 async function tixThumbs(el,s,edit){
