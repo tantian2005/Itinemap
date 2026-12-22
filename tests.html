@@ -453,7 +453,12 @@ async function run(W){
     ok(!('booked' in I.T.days[0].stops[1])&&W.bookingsDue(I.T).length===1,'取消勾选就回到待订');
     fire(q('[data-tdt="1"]'),'买两张交通卡');eq(I.T.todo[1].text,'买两张交通卡','点清单文字直接改');
     fire(q('[data-tdt="1"]'),'');eq(I.T.todo.map(x=>x.text),['换汇'],'文字删空就删掉这一项');
-    W.showHome();I.T=keep;I.store=keepStore;}
+    W.openPlace('a',true,{di:0,i:1});
+    {const c=q('.visit [data-bk="0:1"]');ok(c&&!c.checked,'地点面板里要预订的站也有已订勾选框');
+      if(c){c.checked=true;c.dispatchEvent(new Event('change',{bubbles:true}));}
+      eq([I.T.days[0].stops[1].booked,!!q('.visit [data-bk="0:1"]:checked')],[1,true],'在地点面板勾成已订');}
+    W.openPlace('b',true,{di:0,i:2});ok(!q('.visit [data-bk]'),'填了预订号的站不再显示勾选框');
+    W.closePlace&&W.closePlace();W.showHome();I.T=keep;I.store=keepStore;}
 
   group('天气');
   {eq([0,2,3,45,53,63,75,81,86,96].map(c=>W.wxKind(c)[0]),['sun','part','cloud','fog','drizzle','rain','snow','shower','snow','storm'],'天气代码对应的图标');

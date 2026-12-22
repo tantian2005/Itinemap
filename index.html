@@ -1538,6 +1538,7 @@ li.stop.past:hover,li.stop.past:focus-within{opacity:1}
 .visit .v-more{margin:0;gap:10px}
 .visit .v-more .qi{background:transparent;font-size:var(--fs-m);padding:6px}
 .v-ref{flex:1;min-width:0;display:flex;align-items:center;gap:10px}
+.v-bk{width:20px;align-self:center}
 .visit .v-cost .qi{width:72px}
 .visit .v-cost select{border:0;background:transparent;font-size:var(--fs-s);color:var(--muted);padding:4px 2px}
 .visit .row{border-top-color:color-mix(in srgb,var(--c) 14%,transparent)}
@@ -5621,10 +5622,11 @@ function renderDetail(id){
   const c=ds.length?dvar(ds[0]):isB?'var(--backup)':'var(--free)';
   const visits=[];T.days.forEach((d,di)=>d.stops.forEach((s,i)=>{if(s.place===id)visits.push({d,di,s,i});}));
   const cur=v=>curVisit&&curVisit.di===v.di&&curVisit.i===v.i;
+  const bk=new Set(visits.length?bookingsAll(T).map(x=>x.di+':'+x.i):[]);
   const vis=visits.map(({d,di,s,i})=>`<div class="visit grp${cur({di,i})?' cur':''}" style="--c:${dvar(di)}">
       <div class="v-h"><button type="button" class="tag" data-day="${di}">${esc([dayName(d,di),wdShow(d)].filter(Boolean).join(' '))}</button><span class="v-t">${visitTime('time',s.time,di,i,tr('到达','Arrive'))}<span>–</span>${visitTime('end',s.end,di,i,tr('离开','Leave'))}</span>${stayPick(s,di,i)}${ibtn(`data-vmenu="${di}:${i}" aria-haspopup="menu"`,DI.more,tr('移到另一天或移除','Move to another day or remove'),'sm v-mbtn')}</div>
       <label class="row">${DI.note}<textarea class="qi v-note" data-vd="${di}" data-vi="${i}" rows="1" placeholder="${tr('备注','Note')}" aria-label="${tr('这一站的备注','Note for this stop')}">${esc(s.note||'')}</textarea></label>
-      <div class="row v-rc"><label class="v-ref">${DI.ticket}<input class="qi" data-vf="ref" data-vd="${di}" data-vi="${i}" value="${esc(s.ref||'')}" placeholder="${s.booked?tr('已订 · 预订号选填','Booked · ref optional'):tr('预订号','Booking ref')}" aria-label="${tr('预订号','Booking reference')}"></label><span class="v-cost">${DI.coin}<input class="qi" data-vf="cost" data-vd="${di}" data-vi="${i}" inputmode="decimal" value="${esc(s.cost??'')}" placeholder="${tr('费用','Cost')}" aria-label="${tr('费用','Cost')}"><select data-vf="cur" data-vd="${di}" data-vi="${i}" aria-label="${tr('币种','Currency')}">${curOpts(s.cur||stopCur(s),stopCur(s))}</select></span></div>
+      <div class="row v-rc">${bk.has(di+':'+i)&&!s.ref?`<label class="td-cb v-bk"><input type="checkbox" data-bk="${di}:${i}" ${s.booked?'checked':''} aria-label="${tr('已订','Booked')}"></label>`:''}<label class="v-ref">${bk.has(di+':'+i)&&!s.ref?'':DI.ticket}<input class="qi" data-vf="ref" data-vd="${di}" data-vi="${i}" value="${esc(s.ref||'')}" placeholder="${s.booked?tr('预订号选填','Ref, optional'):tr('预订号','Booking ref')}" aria-label="${tr('预订号','Booking reference')}"></label><span class="v-cost">${DI.coin}<input class="qi" data-vf="cost" data-vd="${di}" data-vi="${i}" inputmode="decimal" value="${esc(s.cost??'')}" placeholder="${tr('费用','Cost')}" aria-label="${tr('费用','Cost')}"><select data-vf="cur" data-vd="${di}" data-vi="${i}" aria-label="${tr('币种','Currency')}">${curOpts(s.cur||stopCur(s),stopCur(s))}</select></span></div>
       ${tixOK(p)&&!readOnly?tixRow(s,di,i):s.tix&&s.tix.length?`<div class="row tix-row">${LV_I.clip}<div class="tix-list" data-tix-di="${di}" data-tix-i="${i}"></div></div>`:''}
     </div>`).join('');
   const fl=placeFlag[id];
