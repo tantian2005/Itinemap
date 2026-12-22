@@ -2316,6 +2316,8 @@ body.live .leaflet-marker-icon{pointer-events:none}
 .lv-acts.tabs{grid-template-columns:44px repeat(var(--n,3),minmax(0,1fr))}
 .lv-tabsbtn.lv-a{padding:0;color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent)}
 .lv-tabsbtn .ico{width:22px;height:22px}
+.lv-a,.lv-go,.lv-round,.lv-fab,.lv-day,.lv-tabs button,.lv-st,.lv-late,.lv-tabsbtn{transition:transform var(--dur-1) var(--ease-out),background-color var(--dur-1),color var(--dur-1)}
+.lv-a:active,.lv-go:active,.lv-round:active,.lv-fab:active,.lv-day:active,.lv-tabs button:active,.lv-st:active,.lv-late:active{transform:scale(.94)}
 .lv-ghost{position:fixed;z-index:1400;pointer-events:none;overflow:hidden;box-sizing:border-box}
 .lv-ghost>.lv-tabs{background:none;box-shadow:none;border:0;margin:0;transform-origin:left center;white-space:nowrap}
 .lv-acts{display:grid;grid-template-columns:repeat(var(--n,3),minmax(0,1fr));gap:var(--sp-2);margin-top:var(--sp-1);padding-top:var(--sp-3);border-top:1px solid var(--line)}
