@@ -2554,7 +2554,12 @@ body.live[data-lvd="d1"] .rt:not(.d1),body.live[data-lvd="d2"] .rt:not(.d2),body
 :root[data-theme="dark"] .live:not(.wide) .lv-tabs button:not([aria-selected="true"]){color:#e8edf8}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .live:not(.wide) .lv-tabs button:not([aria-selected="true"]){color:#e8edf8}}
 /* phones, card pulled up: today's stops under it, scrolling inside; the location button and the tabs step aside */
-.lv-card.full,.lv-card.drag{background:var(--panel)}
+/* phones: on its way from the middle to the top the card goes from glass to solid with the finger (--lvp 0→1 mixes the
+   panel colour into the glass, cheaper than changing the blur each frame); let go, it settles the rest of the way */
+@property --lvp{syntax:'<number>';inherits:false;initial-value:0}
+.live:not(.wide) .lv-card{--lvp:0;background:color-mix(in srgb,var(--panel) calc(var(--lvp) * 100%),var(--lg-ctl));transition:--lvp var(--dur-3) var(--ease-out)}
+.live:not(.wide) .lv-card.full{--lvp:1}
+.live:not(.wide) .lv-card.drag{transition:none}
 .lv-card.full{height:var(--lvfh,70vh);max-height:none;overscroll-behavior:contain}
 .lv-card>*{flex-shrink:0}
 .lv-bot.full>.lv-btns{display:none}
@@ -10749,10 +10754,10 @@ function liveMoreHTML(d){const sum=liveSumHTML(d);return `<div class="lv-plus"><
     const y=t.clientY;g.pts.push([y,performance.now()]);if(g.pts.length>6)g.pts.shift();
     if(g.st==='min'){if(y-g.y0<-24){g.mode='done';card.classList.remove('drag');liveMin=false;liveRender();}return;}
     let h=g.h0-(y-g.y0);const lo=64;if(h>g.hi)h=g.hi+(h-g.hi)*.25;if(h<lo)h=lo-(lo-h)*.25;
-    card.style.height=h+'px';g.h=h;
+    card.style.height=h+'px';g.h=h;card.style.setProperty('--lvp',Math.max(0,Math.min(1,(h-g.mid)/Math.max(1,g.hi-g.mid))).toFixed(3));
     /* the tabs and the location button fade as the card climbs past its usual height */
     side(h>g.mid?Math.max(0,1-(h-g.mid)/Math.max(60,(g.hi-g.mid)*.6)):1);},{passive:false});
-  const end=e=>{const g=lvG;lvG=null;if(!g||g.mode!=='drag'||g.h==null){if(g&&g.mode==='drag'){card.classList.remove('drag');['height','max-height','overflow'].forEach(k=>card.style.removeProperty(k));side(null);if(g.st==='mid')liveRender();}return;}
+  const end=e=>{const g=lvG;lvG=null;if(!g||g.mode!=='drag'||g.h==null){if(g&&g.mode==='drag'){card.classList.remove('drag');['height','max-height','overflow','--lvp'].forEach(k=>card.style.removeProperty(k));side(null);if(g.st==='mid')liveRender();}return;}
     swallow();const p=g.pts,a=p[0],b=p[p.length-1],v=(b[0]-a[0])/Math.max(16,b[1]-a[1]);
     const H={min:64,mid:g.mid,full:g.hi},h=g.h;let to;
     if(v<-.35)to=h<g.mid?'mid':'full';else if(v>.35)to=h>g.mid?'mid':'min';
@@ -10776,7 +10781,7 @@ function liveRender(){
   if(wide)liveFull=false;const full=liveFull&&!liveMin;
   const card=$('#lvCard'),html=liveCardHTML(d,st,now)+(full?liveMoreHTML(d):''),base=[wide,liveDi,st.phase,st.k,liveMin&&!wide,(html.match(/data-lv="\w+"/g)||[]).filter(x=>!/"(day|tabs|grab)"/.test(x)).join()].join('|'),key=base+'|'+full;
   const mo=lvMo()&&!lvHush&&lvKey!=null&&(key!==lvKey||lvForce)&&!card.hidden,r0=mo?card.getBoundingClientRect():null,sc0=card.scrollTop;
-  lvForce=false;card.classList.remove('drag');['height','max-height','overflow'].forEach(k=>card.style.removeProperty(k));
+  lvForce=false;card.classList.remove('drag');['height','max-height','overflow','--lvp'].forEach(k=>card.style.removeProperty(k));
   const tabs0=mo&&!$('#lvTabs').hidden?$('#lvTabs').getBoundingClientRect():null;
   $('.lv-bot').classList.toggle('min',liveMin&&!wide);
   card.innerHTML=html;card.classList.toggle('min',liveMin&&!wide);card.classList.toggle('full',full);$('.lv-bot').classList.toggle('full',full);
