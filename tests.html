@@ -2097,6 +2097,7 @@ async function run(W){
     {const m=mk();I.T=m;const d=m.days[1];const st=W.liveState(d,8*60);if(st.phase==='way'&&st.q[st.k]){const x=st.q[st.k];d.stops[x.i].time='';d.stops[x.i].end='';}
       const s2=W.liveState(d,8*60);if(s2.phase==='way'){const h=W.liveCardHTML(d,s2,8*60);ok(/data-lv="here"/.test(h)&&/lv-of/.test(h),'去一个没写时间的站：卡片写第几站、给「到了」，不空着');}}
     {const m=mk();I.T=m;const d=m.days[1];W.eval('liveDi=1');const st=W.liveState(d,9*60+20,{snoozed:true});if(st.phase==='way')eq(W.liveLegNow(st),st.k-1,'路上：高亮的是去下一站的这一段');}
+    ok(!!doc.querySelector('#lvAll')&&W.eval('LV_I.loc').includes('r="7.5"')&&doc.querySelector('#locBtn').innerHTML.includes('r="7.5"'),'行程中：定位是准星（和规划页一样），上面有全览按钮');
     /* the tab shows up on trip days only */
     I.store={trips:[{id:'lv1',updated:Date.now(),trip:mk()}]};W.liveTabSync();ok(!doc.querySelector('#tabLive').hidden,'日期含今天的行程：首页多一栏「行程中」');
     I.store={trips:[{id:'lv2',updated:Date.now(),trip:trip(pl,[{date:'2001-01-01',stops:[]}])}]};W.liveTabSync();ok(doc.querySelector('#tabLive').hidden,'没有行程日时没有这一栏');
