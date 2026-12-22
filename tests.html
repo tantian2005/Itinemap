@@ -137,6 +137,12 @@ async function run(W){
     ok(I.isBackup(bk),'认出备份文件');W.restoreAll(JSON.parse(bk));
     eq(I.store.trips.map(e=>e.id).sort(),['x','y'],'新的行程加进来，不重复');ok(I.store.trips.find(e=>e.id==='x').trip===T1,'已有的行程保留较新的一份');
     W.restoreAll({kind:'itinera-backup',trips:[{id:'x',updated:200,trip:T2}]});ok(I.store.trips.find(e=>e.id==='x').trip===T2,'备份里更新的会替换');
+    {const bad={title:null,places:{a:{name:'甲',lat:1,lng:1},b:{name:'没有坐标'}},days:[{stops:[{place:'a'},{place:'zz'},null]},{},null]};
+      I.store={trips:[]};W.restoreAll({kind:'itinera-backup',trips:[{id:'bad',updated:1,trip:bad}]});const t=I.store.trips[0].trip;
+      eq([Object.keys(t.places),t.days.map(d=>d.stops.length),t.backups],[['a'],[1,0],[]],'备份里残缺的行程补齐后才放进来');
+      let e='';try{W.openTrip('bad');}catch(x){e=x.message;}eq(e,'','残缺的行程能打开');W.showHome('gallery');}
+    {const L=W.localStorage,K='itinmap.test',was=L.getItem(K);L.setItem(K,'{"trips":[{"id":');W.keepBroken();
+      eq([L.getItem(K),L.getItem(K+'.broken')],[null,'{"trips":[{"id":'],'读不出来的存档先另存，不会被下一次保存盖掉');L.removeItem(K+'.broken');if(was!=null)L.setItem(K,was);W.toastHide();}
     I.store={trips:[]};W.saveStore();}
 
   group('闭馆日');
@@ -2133,6 +2139,17 @@ async function run(W){
     const bin=new Uint8Array([0,255,80,75,3,4,9,10]),z=new Uint8Array(await W.zipStore([['itinera-backup.json','{"a":1}'],['tickets/t1',bin]],'application/zip').arrayBuffer());
     const back=await W.zipRead(z);eq(back.map(x=>[x.name,[...x.data]]),[['itinera-backup.json',[...new TextEncoder().encode('{"a":1}')]],['tickets/t1',[...bin]]],'zip 写进去的文件原样读回来（含二进制）');
     ok(W.isZip(z)&&!W.isZip(new TextEncoder().encode('{}')),'认得 zip 文件');}
+
+  group('1.0 前查出的问题');
+  {const P=(n,lat,lng)=>({name:n,lat,lng,kind:'sight',desc:'',facts:[]}),pl=()=>({a:P('A',1,1),b:P('B',1,1.01),c:P('C',1,1.02),d:P('D',1,1.03)});
+    const D={date:'2026-12-24',weekday:'',title:'',notes:'',stops:[{place:'a',time:'',end:'08:00',leg:''},{place:'b',time:'10:20',leg:''},{place:'c',time:'',leg:''},{place:'d',time:'13:35',end:'14:10',leg:''},{place:'a',time:'18:00',leg:''}]};
+    const at=(h,m)=>{const s=W.liveState(D,h*60+m);return s.phase+s.k;};
+    eq([at(9,0),at(11,0),at(13,40),at(14,30)],['way1','way1','way3','way4'],'旅行中：没写离开时间的站不会让这一天停住');
+    const mk=()=>W.normalize({places:pl(),days:[{date:'2026-12-24',stops:[{place:'a'},{place:'b'}]},{date:'2026-12-25',stops:[{place:'c'}]}]}).t;
+    const old=mk(),nw=mk();old.days[0].spent=[{id:'e1',amt:'5',cur:'EUR'}];old.days[0].stops[1].done='10:00';old.days[1].stops[0].tix=[{id:'t9',name:'x.pdf',type:'application/pdf',size:1}];
+    old.days[1].spent=[{id:'e2',amt:'7',cur:'EUR'}];nw.days[0].stops[0].note='新';nw.days.pop();nw.days[0].stops.push({place:'c',time:'',leg:''});
+    const r=W.keepOwn(old,nw);
+    eq([r.days[0].stops[0].note,r.days[0].stops[1].done,r.days[0].spent.map(x=>x.id),r.days[0].stops[2].tix.map(x=>x.id)],['新','10:00',['e1','e2'],['t9']],'收到同一份行程的新版本：这台设备上记的钱、去过的站和票据还在');}
 
   group('设计规范：机器能查的部分');
   {const keep=I.T,app=doc.querySelector('#app'),hid=app.hidden;
