@@ -2049,6 +2049,23 @@ async function run(W){
     eq(W.dragSpeed([[100,performance.now()-300],[0,performance.now()-200]]),0,'手指先停住：松手速度算 0');
     app.hidden=kh;I.T=kT;fr.style.width=kw;await new Promise(r=>setTimeout(r,60));}
 
+  group('旅行中：卡片换高度时连续变形');
+  {eq(W.lvDrops(0,200,[{x:100,s:0}]).length,1,'合并时是一整条');eq(W.lvDrops(0,200,[{x:100,s:.5}]).length,1,'快合上时中间有细颈，还连着');eq(W.lvDrops(0,200,[{x:100,s:1}]).length,2,'分开时是两个按钮');
+   ok(!/NaN|undefined/.test(W.lvDrops(0,329,[{x:48,s:.7},{x:180,s:1},{x:250,s:.3}]).join()),'三处同时变也画得出来');
+   const fr=document.getElementById('app'),kw=fr.style.width,app=doc.querySelector('#app'),kh=app.hidden,kT=I.T,n=new Date(),p=x=>String(x).padStart(2,'0'),wait=ms=>new Promise(r=>setTimeout(r,ms));fr.style.width='390px';await wait(60);
+   I.T=trip({a:P('A',48.86,2.33),b:P('B',48.87,2.34),c:P('C',48.88,2.35)},[{date:`${n.getFullYear()}-${p(n.getMonth()+1)}-${p(n.getDate())}`,stops:[{place:'a',time:'00:01',leg:''},{place:'b',time:'23:57',leg:''},{place:'c',time:'23:58',leg:''}]}]);app.hidden=false;
+   W.eval("liveId='t';liveDi=0;liveMin=liveFull=liveTabsIn=false;lvKey=null;lvEnter=false;document.body.classList.add('live')");W.liveRender();
+   if(W.eval('liveOn()&&!lvWide.matches')){const card=doc.querySelector('#lvCard'),box=e=>{const r=e&&e.getBoundingClientRect();return r&&r.width?[r.left,r.top,r.width,r.height].map(Math.round):null;},near=(a,b)=>!!a&&!!b&&a.every((v,i)=>Math.abs(v-b[i])<=1);
+     const look=()=>['#lvCard','#lvTabs','#lvCard [data-lv="spend"]','#lvCard .lv-tabsbtn','.lv-mapg'].map(q=>{const e=doc.querySelector(q),o=e&&e.closest('.lv-btns,.lv-acts')||e;return e&&W.getComputedStyle(o).opacity*W.getComputedStyle(e).opacity>.01?box(e):null;});
+     const hush=st=>{W.eval(`liveMin=${st==='min'};liveFull=${st==='full'};lvHush=true;liveRender();lvHush=false`);return look();};
+     for(const tin of [false,true])for(const st of ['mid','full','min']){W.eval('liveTabsIn='+tin);const plain=hush(st);W.lvStage();W.eval(`lvPaint(lvStg.${st})`);const last=look();W.eval(`lvStg.to='${st}'`);W.lvSettle();
+       ok(plain.every((v,i)=>!v&&!last[i]||near(v,last[i])),`动画最后一帧和停下后的样子一样：${st}${tin?'，底栏已收起':''}`,JSON.stringify([plain,last]));}
+     if(W.eval('lvMo()&&!document.hidden')){W.eval('liveTabsIn=false');hush('mid');W.eval('liveFull=true');W.liveRender();ok(W.eval('!!lvStg'),'换高度时滑过去，不直接替换');W.liveRender();ok(W.eval('!!lvStg'),'滑动中来了新定位，不打断');
+       const t0=performance.now();while(W.eval('!!lvStg')&&performance.now()-t0<1500)await wait(30);ok(!W.eval('!!lvStg')&&card.classList.contains('full')&&!card.style.height,'滑完停在最高，不留临时样式');}
+     hush('mid');}
+   else ok(false,'手机宽度下的旅行中界面能打开');
+   W.eval("document.body.classList.remove('live');liveId=null;liveDi=null;lvKey=null;document.querySelector('#live').hidden=true");app.hidden=kh;I.T=kT;fr.style.width=kw;await wait(60);}
+
   group('旅行中：按时间走、到了、重排、记一笔');
   {const keep=I.T,keepStore=I.store;
     const ymd=x=>`${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`;
