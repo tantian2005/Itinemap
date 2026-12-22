@@ -696,7 +696,7 @@ async function run(W){
 
   group('设置');
   {const keepF=W.localStorage.getItem('itinmap.curFav'),keepT=W.localStorage.getItem('itinmap.theme');
-    eq([...doc.querySelectorAll('.htabs [data-tab]')].map(b=>b.dataset.tab),['live','gallery','import','settings'],'首页标签：行程中（只在行程日出现）、行程、导入、设置');
+    eq([...doc.querySelectorAll('.htabs [data-tab]')].map(b=>b.dataset.tab),['live','gallery','import','settings'],'首页标签：旅行中（只在行程日出现）、行程、导入、设置');
     W.setHomeTab('settings');const el=doc.querySelector('#paneSettings');ok(!el.hidden&&el.querySelector('.set-seg'),'设置页打开');
     el.querySelector('[data-sk=theme][data-sv=dark]').click();eq(W.localStorage.getItem('itinmap.theme'),'dark','外观改成深色并记住');eq(doc.documentElement.getAttribute('data-theme'),'dark','页面跟着变');
     el.querySelector('[data-sk=theme][data-sv=auto]').click();
@@ -2010,7 +2010,7 @@ async function run(W){
       const c=await I.ptxRun(p,q,S);ok(c&&[BS,LU,VI].every(z=>c.some(x=>x[0]===z[0]&&x[1]===z[1])),'整段查不到就一段一段查，经过写下的每个车站',JSON.stringify(c));
       ok(calls.some(u=>/geocode\?text=Luzern&type=STOP/.test(u))&&/time=\d{4}-\d\d-\d\dT0[56]%3A27%3A00Z/.test(calls[0]),'按 07:27 查，车站用 Transitous 的站名搜索',calls.slice(0,3).join(' | '));}
     finally{W.fetch=kf;const st=W.walkStore();Object.keys(st).forEach(x=>{if(!k0.includes(x))delete st[x];});if(o==null)W.localStorage.removeItem(I.LAB_PT);else W.localStorage.setItem(I.LAB_PT,o);}}
-  group('行程中：按时间走、到了、重排、记一笔');
+  group('旅行中：按时间走、到了、重排、记一笔');
   {const keep=I.T,keepStore=I.store;
     const ymd=x=>`${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`;
     const at=(h,m,dd=0)=>{const n=new Date();return new Date(n.getFullYear(),n.getMonth(),n.getDate()+dd,h,m);};
@@ -2086,8 +2086,8 @@ async function run(W){
     {const m=mk();I.T=m;const h=W.liveTixHTML(m.days[1]);ok(!/交通票|Transit passes|明天|Tomorrow/.test(h),'门票面板：没有交通票、明天没有票时不写这两栏');}
     {const s={place:'a'};ok(!/tix-row/.test(W.tixRow(s,0,0))&&/tix-add/.test(W.tixRow(s,0,0)),'地点面板：没有票据时不留空的票据行，只有「添加票据」');
       s.tix=[{id:'t',name:'a.pdf',type:'application/pdf',size:1}];ok(/tix-row/.test(W.tixRow(s,0,0)),'有票据时列出票据');}
-    ok(W.eval('LV_I.go').includes('M12 3l7.5 17.5L12 16.5 4.5 20.5z')&&W.eval('DI.nav').includes('M12 3l7.5 17.5L12 16.5 4.5 20.5z')&&W.eval('LV_I.go!==LV_I.loc'),'行程中的导航图标和规划页的一样，和定位按钮不同');
-    ok(!doc.querySelector('#lvEdit')&&!!doc.querySelector('#lvRefresh'),'行程中左上角是刷新，不是修改');
+    ok(W.eval('LV_I.go').includes('M12 3l7.5 17.5L12 16.5 4.5 20.5z')&&W.eval('DI.nav').includes('M12 3l7.5 17.5L12 16.5 4.5 20.5z')&&W.eval('LV_I.go!==LV_I.loc'),'旅行中的导航图标和规划页的一样，和定位按钮不同');
+    ok(!doc.querySelector('#lvEdit')&&!!doc.querySelector('#lvRefresh'),'旅行中左上角是刷新，不是修改');
     eq(W.getComputedStyle(doc.querySelector('#panel')).overflowX,'hidden','列表和地点页面不能左右滑');
     {const m=mk();I.T=m;const d=m.days[1],el=doc.createElement('button');el.dataset.lvMark='2';const keepDi=W.eval('liveDi');
       W.eval('liveDi=1');W.liveMarkMenu(el,false);ok(!!d.stops[2].done,'点圆圈：直接标成去过（后面的站也可以）');
@@ -2097,9 +2097,10 @@ async function run(W){
     {const m=mk();I.T=m;const d=m.days[1];const st=W.liveState(d,8*60);if(st.phase==='way'&&st.q[st.k]){const x=st.q[st.k];d.stops[x.i].time='';d.stops[x.i].end='';}
       const s2=W.liveState(d,8*60);if(s2.phase==='way'){const h=W.liveCardHTML(d,s2,8*60);ok(/data-lv="here"/.test(h)&&/lv-of/.test(h),'去一个没写时间的站：卡片写第几站、给「到了」，不空着');}}
     {const m=mk();I.T=m;const d=m.days[1];W.eval('liveDi=1');const st=W.liveState(d,9*60+20,{snoozed:true});if(st.phase==='way')eq(W.liveLegNow(st),st.k-1,'路上：高亮的是去下一站的这一段');}
-    ok(!!doc.querySelector('#lvAll')&&W.eval('LV_I.loc').includes('r="7.5"')&&doc.querySelector('#locBtn').innerHTML.includes('r="7.5"'),'行程中：定位是准星（和规划页一样），上面有全览按钮');
+    ok(!!doc.querySelector('#lvAll')&&W.eval('LV_I.loc').includes('r="7.5"')&&doc.querySelector('#locBtn').innerHTML.includes('r="7.5"'),'旅行中：定位是准星（和规划页一样），上面有全览按钮');
+    ok(doc.querySelector('#tabLive [data-t]').dataset.t.startsWith('旅行中|')&&doc.querySelector('#lvTabs [data-tab="live"] [data-t]').dataset.t.startsWith('旅行中|'),'这一栏叫「旅行中」，和「行程」分得开');
     /* the tab shows up on trip days only */
-    I.store={trips:[{id:'lv1',updated:Date.now(),trip:mk()}]};W.liveTabSync();ok(!doc.querySelector('#tabLive').hidden,'日期含今天的行程：首页多一栏「行程中」');
+    I.store={trips:[{id:'lv1',updated:Date.now(),trip:mk()}]};W.liveTabSync();ok(!doc.querySelector('#tabLive').hidden,'日期含今天的行程：首页多一栏「旅行中」');
     I.store={trips:[{id:'lv2',updated:Date.now(),trip:trip(pl,[{date:'2001-01-01',stops:[]}])}]};W.liveTabSync();ok(doc.querySelector('#tabLive').hidden,'没有行程日时没有这一栏');
     I.store=keepStore;W.liveTabSync();I.T=keep;}
 
