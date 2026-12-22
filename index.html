@@ -703,7 +703,6 @@ button.ttl .ico{flex:none;color:var(--muted);width:20px;height:20px}
   .app{display:block}
   .mapwrap{position:absolute;inset:0}
   .side{position:absolute;left:0;right:0;bottom:0;height:var(--sh,50%);border-right:0;border-radius:var(--r-2xl) var(--r-2xl) 0 0;box-shadow:0 -2px 20px rgba(10,20,30,.16);transition:height .32s var(--ease-out)}
-  .side.dragging{transition:none}
   html:has(body.in-app),body.in-app{background:var(--panel)}
   /* iOS home-screen app: the page can come out shorter than the screen; lay the trip view out at the measured full height */
   html.iosapp body.in-app .app{bottom:auto;height:var(--apph,100%)}
@@ -1252,6 +1251,10 @@ body.pb-solo #mapwrap .ctl{visibility:hidden;opacity:0;pointer-events:none}
   body.pb-solo #side{transform:translateY(calc(100% + 24px));pointer-events:none}
   body.pb-solo #tbar,body.pb-solo #dockX{display:none}
   #side{transition:height .32s var(--ease-out),transform var(--dur-3) var(--ease-out)}
+  /* under the finger nothing may ease: this must win over the line above */
+  #side.dragging{transition:none}
+  /* the list while it only moves the sheet (see listOwn): the browser must not scroll it, or the page, at the same time */
+  #panel.own{touch-action:pan-x}
   .pick-hint.play-hint{display:grid;grid-template-columns:124px minmax(0,1fr) 32px 32px;grid-template-areas:"clk txt txt txt" "clk go go go" "pos pos pos pos";column-gap:8px;row-gap:12px;align-items:center;width:calc(100% - 20px);max-width:none;padding:18px 18px 4px;border-radius:var(--r-3xl);background:color-mix(in srgb,var(--panel) 96%,transparent)}
   .play-hint .pb-big{grid-area:clk;position:relative;top:auto;right:auto;width:124px;height:124px;align-self:center;margin-right:8px;filter:drop-shadow(0 4px 12px rgba(0,0,0,.28))}
   #playN{grid-area:txt;padding:0 0 0 2px;align-self:end}
@@ -2579,6 +2582,7 @@ html.iosr .live:not(.wide) .lv-sheet{left:var(--ios-gap);right:var(--ios-gap);bo
 .lv-card>*{flex-shrink:0}
 .lv-bot.full>.lv-btns{display:none}
 .lv-plus{margin-top:var(--sp-3);padding-top:var(--sp-2);border-top:1px solid var(--line)}
+.live:not(.wide) .lv-card:not(.full){touch-action:none}
 .lv-card.drag{overscroll-behavior:none;user-select:none;-webkit-user-select:none}
 .lv-bot.min{flex-direction:row;flex-wrap:wrap;align-items:flex-end;column-gap:var(--sp-2)}
 .lv-bot.min>.lv-btns{flex-basis:100%}
@@ -7556,7 +7560,7 @@ addEventListener('scroll',()=>{if(IOSAPP&&scrollY&&document.body.classList.conta
 const side=$('#side');let sheet='half';
 function sheetPx(st){const h=VH();return st==='peek'?Math.max(150,Math.round(h*.27))+40:st==='full'?h-64:Math.round(h*.5);}
 const sheetNow=()=>side.getBoundingClientRect().height;
-function setSheet(st){sheet=st;labelGrab();if(typeof ringPlace==="function"&&(ringMode||selMode||measMode||stayMode||playMode))setTimeout(ringPlace,0);if(!mob.matches){side.style.removeProperty('--sh');return;}side.style.setProperty('--sh',sheetPx(st)+'px');document.documentElement.style.setProperty('--sh',sheetPx(st)+'px');}
+function setSheet(st){sheet=st;labelGrab();sheetSettle();listOwn();if(typeof ringPlace==="function"&&(ringMode||selMode||measMode||stayMode||playMode))setTimeout(ringPlace,0);if(!mob.matches){side.style.removeProperty('--sh');return;}side.style.setProperty('--sh',sheetPx(st)+'px');document.documentElement.style.setProperty('--sh',sheetPx(st)+'px');}
 /* the handle is a button too: a tap or Enter cycles low → middle → high, the arrow keys raise and lower, and a screen reader hears the height */
 var SHEET_NAME={peek:['低','low'],half:['中','middle'],full:['高','high']};
 const grabEl=$('#grab');
@@ -7566,25 +7570,34 @@ grabEl.addEventListener('click',()=>{const o=['peek','half','full'];sheetTo(o[(o
 grabEl.addEventListener('keydown',e=>{const o=['peek','half','full'],i=o.indexOf(sheet);
   if(e.key==='ArrowUp'){e.preventDefault();sheetTo(o[Math.min(2,i+1)]);}else if(e.key==='ArrowDown'){e.preventDefault();sheetTo(o[Math.max(0,i-1)]);}});
 let drag=null;
-/* dragging the sheet follows the finger: while the finger is down the sheet is laid out at full height once and only
-   slides (no layout per frame); on release it glides to the nearest height, or the next one for a flick, and only
-   then takes that height for real. The speed is the finger's speed at the end, not the average over the drag */
-function sheetStart(y,id){const full=sheetPx('full'),h0=sheetNow();
-  drag={y0:y,h0,full,moved:true,id,pts:[[y,performance.now()]],h:h0};
-  side.classList.add('dragging');side.getAnimations().forEach(a=>a.cancel());
-  side.style.setProperty('--sh',full+'px');side.style.transform=`translateY(${full-h0}px)`;}
+/* dragging the sheet follows the finger: its height is set directly on the sheet (not through --sh, which every element
+   inside inherits and would be worked out again each frame) with every transition off. On release it glides to the nearest
+   height, or the next one for a flick, and only then hands that height to --sh. It can be caught again on the way.
+   The speed is the finger's at the end, not the average over the drag; a finger that stopped first has none */
+let sheetT=0;
+function sheetSettle(){if(!side.style.height)return;clearTimeout(sheetT);sheetT=0;
+  /* the same height moves from here to --sh; laid out before the transitions come back, so nothing plays twice */
+  side.classList.add('dragging');side.style.transition='';side.style.height='';const v=sheetPx(sheet)+'px';side.style.setProperty('--sh',v);side.offsetHeight;side.classList.remove('dragging');}
+function dragSpeed(p){const a=p[0],b=p[p.length-1];return performance.now()-b[1]>90?0:(a[0]-b[0])/Math.max(16,b[1]-a[1]);}
+function sheetStart(y,id,list){const h0=sheetNow();clearTimeout(sheetT);sheetT=0;
+  drag={y0:y,h0,full:sheetPx('full'),moved:true,id,list,pts:[[y,performance.now()]],h:h0};
+  side.classList.add('dragging');side.style.transition='';side.style.height=h0+'px';}
 function sheetMove(y){const d=drag;if(!d)return;d.pts.push([y,performance.now()]);if(d.pts.length>6)d.pts.shift();
   let h=d.h0+(d.y0-y);const lo=sheetPx('peek')-40,hi=d.full;
-  if(h>hi)h=hi+(h-hi)*.25;if(h<lo)h=lo-(lo-h)*.4;d.h=h;
-  side.style.transform=`translateY(${Math.round(d.full-h)}px)`;}
+  /* pushed up by its list, the sheet stops at the top and the list goes on scrolling under the finger */
+  if(d.list){const o=Math.max(0,h-hi);if(o||d.over)panel.scrollTop=o;d.over=o;if(o)h=hi;}
+  if(h>hi)h=hi+(h-hi)*.25;if(h<lo)h=lo-(lo-h)*.4;d.h=h;side.style.height=h+'px';}
 function sheetEnd(){const d=drag;drag=null;if(!d)return;
-  const p=d.pts,a=p[0],b=p[p.length-1],v=(a[0]-b[0])/Math.max(16,b[1]-a[1]),order=['peek','half','full'],h=d.h;
-  let st;if(Math.abs(v)>.4){const up=v>0;st=up?order.find(k=>sheetPx(k)>h+8)||'full':[...order].reverse().find(k=>sheetPx(k)<h-8)||'peek';}
+  const v=dragSpeed(d.pts),order=['peek','half','full'],h=d.h;
+  let st;if(d.over)st='full';else if(Math.abs(v)>.4){const up=v>0;st=up?order.find(k=>sheetPx(k)>h+8)||'full':[...order].reverse().find(k=>sheetPx(k)<h-8)||'peek';}
   else st=order.reduce((x,y)=>Math.abs(sheetPx(y)-h)<Math.abs(sheetPx(x)-h)?y:x);
-  const to=d.full-sheetPx(st),done=()=>{side.style.transform='';setSheet(st);requestAnimationFrame(()=>side.classList.remove('dragging'));};
-  if(!side.animate||matchMedia('(prefers-reduced-motion:reduce)').matches){done();return;}
-  const an=side.animate([{transform:`translateY(${d.full-h}px)`},{transform:`translateY(${to}px)`}],{duration:Math.min(380,Math.max(200,Math.abs(to-(d.full-h))*1.2)),easing:'cubic-bezier(.2,.8,.2,1)'});
-  side.style.transform=`translateY(${to}px)`;an.finished.then(done,()=>{});}
+  sheet=st;const to=sheetPx(st),ms=Math.min(380,Math.max(200,Math.abs(to-h)*1.2));
+  if(Math.abs(to-h)<1||matchMedia('(prefers-reduced-motion:reduce)').matches){setSheet(st);return;}
+  side.offsetHeight;side.classList.remove('dragging');side.style.transition=`height ${ms}ms cubic-bezier(.2,.8,.2,1)`;side.style.height=to+'px';
+  sheetT=setTimeout(()=>setSheet(st),ms+30);}
+/* below its top height the sheet, not the list, takes an up or down swipe when the list is at its start. That is told to the
+   browser before the finger lands: Safari decides about its own scrolling at the first touch and cannot be stopped later */
+function listOwn(){if(typeof panel!=='undefined'&&panel)panel.classList.toggle('own',mob.matches&&sheet!=='full'&&panel.scrollTop<=0);}
 function snapTo(dy,dt,moved){
   side.classList.remove('dragging');
   const order=['peek','half','full'],i=order.indexOf(sheet);
@@ -7606,7 +7619,7 @@ function endDrag(e,ok){
   if(!d.pend){
     /* swallow the click that would follow on a button under the finger */
     const eat=ev=>{ev.stopPropagation();ev.preventDefault();};addEventListener('click',eat,true);setTimeout(()=>removeEventListener('click',eat,true),350);
-    if(ok)sheetEnd();else{drag=null;side.style.transform='';setSheet(sheet);side.classList.remove('dragging');}
+    sheetEnd();
   }else{drag=null;if(ok&&d.tap)snapTo(0,1,false);}
 }
 side.addEventListener('pointerup',e=>endDrag(e,true));
@@ -7614,17 +7627,25 @@ side.addEventListener('pointercancel',e=>endDrag(e,false));
 /* the list moves the sheet too, the way a phone's own sheets do: pulled down when it is already at its top, or pushed up
    while the sheet is not yet at its highest. Sideways swipes, held drags (reordering) and fields are left alone */
 {let g=null;
-  panel.addEventListener('touchstart',e=>{g=null;if(!mob.matches||drag||e.touches.length!==1||dnd||e.target.closest('input,textarea,select,[contenteditable],.grip')||scrollsX(e.target))return;
-    const t=e.touches[0];g={x:t.clientX,y:t.clientY,on:false,no:false,top:panel.scrollTop};},{passive:true});
-  panel.addEventListener('touchmove',e=>{if(!g||g.no)return;const t=e.touches[0],dx=t.clientX-g.x,dy=t.clientY-g.y;
-    if(!g.on){if(Math.abs(dx)<7&&Math.abs(dy)<7)return;if(dnd||typeof rdrag!=='undefined'&&rdrag||Math.abs(dx)>Math.abs(dy)){g.no=true;return;}
+  /* the listeners sit on the touched element itself: if the list is drawn again under the finger, its events still arrive */
+  const move=e=>{if(!g||g.no)return;const t=e.touches[0],dx=t.clientX-g.x,dy=t.clientY-g.y;
+    if(!g.on){const slop=panel.classList.contains('own')?7:3;if(Math.abs(dx)<slop&&Math.abs(dy)<slop)return;if(dnd||typeof rdrag!=='undefined'&&rdrag||Math.abs(dx)>Math.abs(dy)){g.no=true;return;}
       const down=dy>0;if(down?!(panel.scrollTop<=0&&g.top<=0&&sheet!=='peek'):sheet==='full'){g.no=true;return;}
-      g.on=true;sheetStart(t.clientY,'t');}
-    if(e.cancelable)e.preventDefault();sheetMove(t.clientY);},{passive:false});
-  const end=()=>{if(g&&g.on&&drag&&drag.id==='t'){const eat=ev=>{ev.stopPropagation();ev.preventDefault();};addEventListener('click',eat,true);setTimeout(()=>removeEventListener('click',eat,true),350);sheetEnd();}g=null;};
-  panel.addEventListener('touchend',end);panel.addEventListener('touchcancel',end);}
+      /* the browser is already scrolling: leave it to it, never move both */
+      if(!e.cancelable){g.no=true;return;}
+      /* told at once that this one is not a scroll, but a tap may tremble a little before it counts as a drag */
+      if(Math.abs(dy)<7){e.preventDefault();return;}
+      g.on=true;sheetStart(t.clientY,'t',true);}
+    if(e.cancelable)e.preventDefault();sheetMove(t.clientY);};
+  const end=()=>{const q=g;g=null;if(!q)return;q.el.removeEventListener('touchmove',move);['touchend','touchcancel'].forEach(k=>q.el.removeEventListener(k,end));
+    if(q.on&&drag&&drag.id==='t'){const eat=ev=>{ev.stopPropagation();ev.preventDefault();};addEventListener('click',eat,true);setTimeout(()=>removeEventListener('click',eat,true),350);sheetEnd();}};
+  panel.addEventListener('touchstart',e=>{end();if(!mob.matches||drag||e.touches.length!==1||dnd||e.target.closest('input,textarea,select,[contenteditable],.grip')||scrollsX(e.target))return;
+    const t=e.touches[0];g={el:e.target,x:t.clientX,y:t.clientY,on:false,no:false,top:panel.scrollTop};
+    g.el.addEventListener('touchmove',move,{passive:false});['touchend','touchcancel'].forEach(k=>g.el.addEventListener(k,end));},{passive:true});
+  panel.addEventListener('scroll',listOwn,{passive:true});}
 let rt,lastMob=mob.matches;
-addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{
+addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(function go(){
+  if(drag&&!drag.pend){rt=setTimeout(go,200);return;}
   fitApp();if($('#app').hidden||!map)return;setSheet(sheet);map.invalidateSize();
   if(mob.matches!==lastMob){lastMob=mob.matches;placeAttr();renderMap();if(selected)centerOn(selected);else fitView(false);}
 },120);});
@@ -10818,8 +10839,8 @@ const lvMo=()=>!!document.body.animate&&!matchMedia('(prefers-reduced-motion:red
 const LV_EASE='cubic-bezier(.2,.8,.2,1)',LV_SPRING='cubic-bezier(.3,1.3,.5,1)';
 let lvFromTab=null,lvBase=null,lvKey=null,lvEnter=false,lvHush=false,lvSeen=null;
 function lvMorph(card,r0,fade=true){if(!card.isConnected||card.hidden)return;
-  const r1=card.getBoundingClientRect(),dx=r0.left-r1.left;
-  if(Math.abs(r1.height-r0.height)>2||Math.abs(r1.width-r0.width)>2)card.animate([{height:r0.height+'px',width:r0.width+'px',translate:`${dx}px 0`,overflow:'hidden'},{height:r1.height+'px',width:r1.width+'px',translate:'0 0',overflow:'hidden'}],{duration:280,easing:LV_EASE});
+  const r1=card.getBoundingClientRect(),dx=r0.left-r1.left,dy=lvWide.matches?0:r0.bottom-r1.bottom;/* phones: laid out from its lower edge, which moves too when the tabs come or go */
+  if(Math.abs(r1.height-r0.height)>2||Math.abs(r1.width-r0.width)>2||Math.abs(dy)>2)card.animate([{height:r0.height+'px',width:r0.width+'px',translate:`${dx}px ${dy}px`,overflow:'hidden'},{height:r1.height+'px',width:r1.width+'px',translate:'0 0',overflow:'hidden'}],{duration:280,easing:LV_EASE});
   if(fade)[...card.children].forEach((e,k)=>e.animate([{opacity:0,translate:'0 6px'},{opacity:1,translate:'0 0'}],{duration:200,delay:k*20,easing:LV_EASE,fill:'backwards'}));}
 function lvRise(els){els.filter(e=>e&&!e.hidden).forEach((e,k)=>e.animate([{opacity:0,translate:'0 8px'},{opacity:1,translate:'0 0'}],{duration:280,easing:LV_EASE,fill:'backwards'}));}
 function lvLens(){const tb=$('#lvTabs'),l=tb&&tb.querySelector('.htl'),on=tb&&tb.querySelector('[aria-selected="true"]');if(!l||!on)return;
@@ -10835,37 +10856,52 @@ function lvPop(root){if(!root)return;const els=[...root.querySelectorAll('.lv-ti
   lvSeen=now;}
 /* phones: the card is a sheet with three heights. Up: today's stops under the card, and the tabs step aside into the
    round button. Middle: the card. Down (or moving the map): one line, the tabs as a small round button beside it */
-let lvMoved=0,lvLegK=null,lvMidH=0,lvForce=false,lvG=null;
+let lvMoved=0,lvLegK=null,lvMid=null,lvForce=false,lvG=null;
 const lvAvail=()=>{const t=$('.lv-top').getBoundingClientRect().bottom+10,b=innerHeight-18;return Math.max(240,Math.round(b-t));};
 function liveMoreHTML(d){const sum=liveSumHTML(d);return `<div class="lv-plus"><div class="lv-tdh"><b>${tr('今天','Today')}</b>${sum?`<small>${sum}</small>`:''}</div>${liveDayHTML(d)}</div>`;}
 {const card=$('#lvCard'),bot=$('.lv-bot');
   const swallow=()=>{const eat=ev=>{ev.stopPropagation();ev.preventDefault();};addEventListener('click',eat,true);setTimeout(()=>removeEventListener('click',eat,true),350);};
   const side=k=>[$('#lvTabs'),$('.lv-btns')].forEach(e=>{if(e)e.style.opacity=k==null?'':String(k);});
-  card.addEventListener('touchstart',e=>{if(lvWide.matches||liveSheet||e.touches.length!==1||e.target.closest('input,textarea,select')){lvG=null;return;}
-    const t=e.touches[0];lvG={x0:t.clientX,y0:t.clientY,h0:card.offsetHeight,mode:null,st:liveMin?'min':liveFull?'full':'mid',pts:[[t.clientY,performance.now()]]};},{passive:true});
-  card.addEventListener('touchmove',e=>{const g=lvG;if(!g)return;const t=e.touches[0],dx=t.clientX-g.x0,dy=t.clientY-g.y0;
-    if(g.mode==null){if(Math.abs(dx)<7&&Math.abs(dy)<7)return;
-      g.mode=Math.abs(dx)>Math.abs(dy)?'none':g.st==='full'&&!(card.scrollTop<=0&&dy>0)?'scroll':'drag';
-      if(g.mode==='drag'){g.y0=t.clientY;card.classList.add('drag');
-        /* going up from the middle: today's stops are already there below the card, to be pulled into view */
-        if(g.st==='mid'&&!card.querySelector(".lv-plus")){card.insertAdjacentHTML('beforeend',liveMoreHTML(T.days[liveDi]));}
-        card.style.maxHeight='none';card.style.overflow='hidden';card.style.height=g.h0+'px';g.hi=lvAvail();g.mid=g.st==='mid'?g.h0:lvMidH||Math.round(g.hi*.45);}}
-    if(g.mode!=='drag')return;if(e.cancelable)e.preventDefault();
-    const y=t.clientY;g.pts.push([y,performance.now()]);if(g.pts.length>6)g.pts.shift();
-    if(g.st==='min'){if(y-g.y0<-24){g.mode='done';card.classList.remove('drag');liveMin=false;liveRender();}return;}
-    let h=g.h0-(y-g.y0);const lo=64;if(h>g.hi)h=g.hi+(h-g.hi)*.25;if(h<lo)h=lo-(lo-h)*.25;
-    card.style.height=h+'px';g.h=h;card.style.setProperty('--lvp',Math.max(0,Math.min(1,(h-g.mid)/Math.max(1,g.hi-g.mid))).toFixed(3));
-    /* the tabs and the location button fade as the card climbs past its usual height */
-    side(h>g.mid?Math.max(0,1-(h-g.mid)/Math.max(60,(g.hi-g.mid)*.6)):1);},{passive:false});
-  const end=e=>{const g=lvG;lvG=null;if(!g||g.mode!=='drag'||g.h==null){if(g&&g.mode==='drag'){card.classList.remove('drag');['height','max-height','overflow','--lvp'].forEach(k=>card.style.removeProperty(k));side(null);if(g.st==='mid')liveRender();}return;}
-    swallow();const p=g.pts,a=p[0],b=p[p.length-1],v=(b[0]-a[0])/Math.max(16,b[1]-a[1]);
-    const H={min:64,mid:g.mid,full:g.hi},h=g.h;let to;
-    if(v<-.35)to=h<g.mid?'mid':'full';else if(v>.35)to=h>g.mid?'mid':'min';
-    else to=Object.keys(H).reduce((x,y)=>Math.abs(H[y]-h)<Math.abs(H[x]-h)?y:x);
-    side(null);liveFull=to==='full';liveMin=to==='min';lvForce=true;liveRender();};
-  card.addEventListener('touchend',end);card.addEventListener('touchcancel',end);}
+  const clean=()=>{card.classList.remove('drag');['height','max-height','overflow','translate','--lvp'].forEach(k=>card.style.removeProperty(k));side(null);};
+  /* the finger holds the card's top edge. Its lower edge rests on the tabs at the middle height and on the foot of the screen
+     at the other two, so it moves between them on the way, and nothing jumps when the card is let go */
+  const begin=(g,y)=>{g.y0=y;g.pts=[[y,performance.now()]];const r=card.getBoundingClientRect();
+    if(g.st==='min'){liveMin=false;lvHush=true;try{liveRender();}finally{lvHush=false;}}
+    card.getAnimations().forEach(a=>{if(!(window.CSSTransition&&a instanceof CSSTransition))a.cancel();});
+    const F=bot.getBoundingClientRect().bottom,m=g.st==='full'?lvMid||{h:260,b:0}:{h:card.offsetHeight,b:F-card.getBoundingClientRect().bottom};
+    g.mode='drag';card.classList.add('drag');
+    /* today's stops are already there below the card, to be pulled into view */
+    if(!card.querySelector('.lv-plus'))card.insertAdjacentHTML('beforeend',liveMoreHTML(T.days[liveDi]));
+    card.style.maxHeight='none';card.style.overflow='hidden';
+    g.F=F;g.top0=r.top;g.lay=g.st==='full'?0:m.b;g.full=F-lvAvail();g.mid=F-m.b-m.h;g.midB=m.b;g.min=F-64;
+    if(g.st==='min'&&lvMo()){const w=card.getBoundingClientRect();card.animate([{width:r.width+'px',marginLeft:r.left-w.left+'px'},{width:w.width+'px',marginLeft:0}],{duration:180,easing:LV_EASE});}};
+  const place=(g,y)=>{let t=g.top0+y-g.y0;if(t<g.full)t=g.full-(g.full-t)*.25;if(t>g.min)t=g.min+(t-g.min)*.25;g.t=t;
+    const up=Math.max(0,Math.min(1,(g.mid-t)/Math.max(1,g.mid-g.full))),dn=Math.max(0,Math.min(1,(t-g.mid)/Math.max(1,g.min-g.mid))),b=g.midB*(1-Math.max(up,dn));
+    card.style.height=Math.max(40,g.F-b-t)+'px';card.style.translate=`0 ${g.lay-b}px`;card.style.setProperty('--lvp',up.toFixed(3));
+    /* the tabs and the map buttons fade as the card leaves its usual height upwards */
+    side(up?Math.max(0,1-up/.6):1);};
+  const move=e=>{const g=lvG;if(!g||g.mode==='no')return;const t=e.touches[0],dx=t.clientX-g.x0,dy=t.clientY-g.y0;
+    if(g.mode==null){const slop=g.st==='full'?3:7;if(Math.abs(dx)<slop&&Math.abs(dy)<slop)return;
+      /* at the top the list scrolls by itself, except pulled down from its start. Where the browser already scrolls, never move both */
+      if(Math.abs(dx)>Math.abs(dy)||g.st==='full'&&card.scrollHeight>card.clientHeight+1&&!(card.scrollTop<=0&&dy>0)||!e.cancelable){g.mode='no';return;}
+      if(Math.abs(dy)<7){e.preventDefault();return;}
+      begin(g,t.clientY);}
+    if(e.cancelable)e.preventDefault();g.pts.push([t.clientY,performance.now()]);if(g.pts.length>6)g.pts.shift();place(g,t.clientY);};
+  const end=()=>{const g=lvG;lvG=null;if(!g)return;g.el.removeEventListener('touchmove',move);['touchend','touchcancel'].forEach(k=>g.el.removeEventListener(k,end));
+    if(g.mode!=='drag')return;
+    swallow();const v=dragSpeed(g.pts),P={full:g.full,mid:g.mid,min:g.min},t=g.t??g.top0;let to;
+    if(v>.35)to=t>g.mid?'mid':'full';else if(v<-.35)to=t<g.mid?'mid':'min';
+    /* folding takes a third of the way, not half: a pull down is meant */
+    else if(t>g.mid)to=(t-g.mid)/(g.min-g.mid)>(g.st==='min'?.67:.33)?'min':'mid';else to=t-g.full<g.mid-t?'full':'mid';
+    liveFull=to==='full';liveMin=to==='min';lvForce=true;liveRender();clean();};
+  /* on the touched element itself, whose events keep coming even if the card is drawn again under the finger */
+  card.addEventListener('touchstart',e=>{end();if(lvWide.matches||liveSheet||e.touches.length!==1||e.target.closest('input,textarea,select'))return;
+    const t=e.touches[0];lvG={el:e.target,x0:t.clientX,y0:t.clientY,mode:null,st:liveMin?'min':liveFull?'full':'mid'};
+    lvG.el.addEventListener('touchmove',move,{passive:false});['touchend','touchcancel'].forEach(k=>lvG.el.addEventListener(k,end));},{passive:true});}
 function liveRender(){
   const box=$('#live');if(!liveOn()||!T||!T.days[liveDi]){if(box)box.hidden=true;return;}
+  /* a new position or the clock while the finger moves the card: drawn when it lets go */
+  if(lvG&&lvG.mode==='drag'){return;}
   box.hidden=false;const wide=lvWide.matches,d=T.days[liveDi],now=liveNowMin(),nowD=new Date();
   box.classList.toggle('wide',wide);document.body.classList.toggle('lvwide',wide);
   const pre=liveState(d,now),tgt=pre.phase==='way'?pre.q[pre.k]:null;
@@ -10881,13 +10917,14 @@ function liveRender(){
   if(wide)liveFull=false;const full=liveFull&&!liveMin;
   const card=$('#lvCard'),html=liveCardHTML(d,st,now)+(full?liveMoreHTML(d):''),base=[wide,liveDi,st.phase,st.k,liveMin&&!wide,(html.match(/data-lv="\w+"/g)||[]).filter(x=>!/"(day|tabs|grab)"/.test(x)).join()].join('|'),key=base+'|'+full;
   const mo=lvMo()&&!lvHush&&lvKey!=null&&(key!==lvKey||lvForce)&&!card.hidden,r0=mo?card.getBoundingClientRect():null,sc0=card.scrollTop;
-  lvForce=false;card.classList.remove('drag');['height','max-height','overflow','--lvp'].forEach(k=>card.style.removeProperty(k));
+  lvForce=false;card.classList.remove('drag');['height','max-height','overflow','translate','--lvp'].forEach(k=>card.style.removeProperty(k));
   const tabs0=mo&&!$('#lvTabs').hidden?$('#lvTabs').getBoundingClientRect():null;
   $('.lv-bot').classList.toggle('min',liveMin&&!wide);
   card.innerHTML=html;card.classList.toggle('min',liveMin&&!wide);card.classList.toggle('full',full);$('.lv-bot').classList.toggle('full',full);
-  if(full){card.style.setProperty('--lvfh',lvAvail()+'px');if(key===lvKey)card.scrollTop=sc0;lvPop(card);}else if(!liveMin&&!wide)lvMidH=card.offsetHeight;
+  if(full){card.style.setProperty('--lvfh',lvAvail()+'px');if(key===lvKey)card.scrollTop=sc0;lvPop(card);}
   /* phones: the tabs folded into the card's row of buttons, where the card has one */
   $('#lvTabs').hidden=!wide&&!liveMin&&(full||!!card.querySelector('[data-lv="tabs"]'));
+  if(!full&&!liveMin&&!wide&&!card.hidden)lvMid={h:card.offsetHeight,b:$('.lv-bot').getBoundingClientRect().bottom-card.getBoundingClientRect().bottom};
   if(mo){lvMorph(card,r0,base!==lvBase);const tb=$('#lvTabs');if(!tb.hidden&&!wide){const r=tb.getBoundingClientRect();
     if(!tabs0)tb.animate([{opacity:0,scale:.9},{opacity:1,scale:1}],{duration:220,easing:LV_EASE});
     else if(Math.abs(r.left-tabs0.left)+Math.abs(r.top-tabs0.top)>2)tb.animate([{translate:`${tabs0.left-r.left}px ${tabs0.top-r.top}px`},{translate:'0 0'}],{duration:280,easing:LV_SPRING});}}

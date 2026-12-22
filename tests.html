@@ -2020,6 +2020,22 @@ async function run(W){
     eq([W.eval("zl('12.22')"),W.eval("zl('第 2 天')"),W.eval("zr('12.22')"),W.eval("zr(zl('Louvre'))"),W.eval("zl('Été')")],[' 12.22','第 2 天','12.22 ',' Louvre ',' Été'],'数字和拉丁字母旁边空一格，汉字旁边不空');
     {const l0=W.eval('lang');W.eval("lang='zh'");const r=[5,60,65,120].map(m=>W.eval('fmtDur('+m+')'));W.eval(`lang='${l0}'`);
     eq(r,['5 分钟','1 小时','1 小时 5 分','2 小时'],'时长只有一种写法，没有「0 分」');}
+  group('手机上拉栏：跟手、松手不弹回');
+  {const fr=document.getElementById('app'),kw=fr.style.width,app=doc.querySelector('#app'),kh=app.hidden,kT=I.T;fr.style.width='390px';await new Promise(r=>setTimeout(r,60));
+    I.T=trip({a:P('A',48.86,2.33)},[{date:'',stops:[{place:'a',time:'',leg:''}]}]);app.hidden=false;W.derive();W.renderAll();
+    const side=doc.querySelector('#side'),panel=doc.querySelector('#panel'),H=()=>side.getBoundingClientRect().height;
+    ok(W.eval('mob.matches'),'测试窗口是手机宽度');W.setSheet('half');await new Promise(r=>setTimeout(r,420));const h0=H();
+    W.sheetStart(500,'t');eq(W.getComputedStyle(side).transitionDuration.split(',').every(x=>parseFloat(x)===0),true,'手指拖动时没有任何过渡，面板不拖后');
+    W.sheetMove(400);ok(Math.abs(H()-h0-100)<1.5,'手指上移 100，面板马上高 100',H()-h0);W.sheetMove(460);ok(Math.abs(H()-h0-40)<1.5,'往回拖也马上跟上',H()-h0);
+    await new Promise(r=>setTimeout(r,120));const seen=[H()];W.sheetEnd();const t0=performance.now();while(performance.now()-t0<900){await new Promise(r=>setTimeout(r,12));seen.push(H());}
+    const to=seen[seen.length-1];ok(Math.abs(to-h0)<1.5,'停住再松手：回到最近的高度，不按之前的速度甩出去',to-h0);
+    ok(seen.every((v,i)=>!i||v<=seen[i-1]+.6),'松手后只往一个方向滑，不弹回去再滑一遍',seen.map(Math.round).filter((v,i,a)=>v!==a[i-1]).join());
+    ok(!side.style.height&&!side.classList.contains('dragging'),'滑完以后不留临时高度');
+    panel.scrollTop=0;W.listOwn();eq(W.getComputedStyle(panel).touchAction,'pan-x','面板没到顶、列表在开头：上下滑只移动面板，浏览器自己不滚');
+    W.setSheet('full');ok(W.getComputedStyle(panel).touchAction!=='pan-x','面板到顶：列表自己滚');W.setSheet('half');
+    eq(W.dragSpeed([[100,performance.now()-300],[0,performance.now()-200]]),0,'手指先停住：松手速度算 0');
+    app.hidden=kh;I.T=kT;fr.style.width=kw;await new Promise(r=>setTimeout(r,60));}
+
   group('旅行中：按时间走、到了、重排、记一笔');
   {const keep=I.T,keepStore=I.store;
     const ymd=x=>`${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`;
