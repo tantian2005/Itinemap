@@ -2465,7 +2465,7 @@ body.live[data-lvd="d1"] .rt:not(.d1),body.live[data-lvd="d2"] .rt:not(.d2),body
 .live.wide .lv-col .lv-fab.glass{background:color-mix(in srgb,var(--ink) 7%,transparent)}
 .live.wide .lv-bot{position:static;display:block;pointer-events:auto}
 .live.wide .lv-card{background:none;box-shadow:none;border:0;-webkit-backdrop-filter:none;backdrop-filter:none;border-radius:0;max-height:none;overflow:visible;padding:var(--sp-3) var(--sp-5) var(--sp-4);border-bottom:1px solid var(--line)}
-.live.wide .live.wide #lvLoc{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(40px,env(safe-area-inset-bottom))}
+.live.wide #lvLoc{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(40px,env(safe-area-inset-bottom))}
 .live.wide .lv-tabs{position:fixed;top:max(12px,var(--sat));left:calc(max(12px,env(safe-area-inset-left)) + clamp(340px,34vw,420px) + 12px);right:12px;margin:0 auto;width:max-content;min-height:0;padding:4px}
 .live.wide .lv-tabs button{flex-direction:row;gap:6px;min-height:40px;padding:0 var(--sp-4);font-size:var(--fs-s);white-space:nowrap}
 .live.wide .lv-tabs button .ico{width:18px;height:18px}
@@ -10332,7 +10332,7 @@ function openLive(id,di){
   const pick=L.find(x=>x.id===(id||lsGet('itinmap.liveTrip')))||L[0];
   liveId=pick.id;liveDi=di??pick.di;liveBack=false;
   if(curId!==liveId||$('#app').hidden||readOnly)openTrip(liveId);
-  liveMin=false;liveSheet=null;
+  liveMin=false;liveSheet=null;lvKey=null;lvSeen=null;lvEnter=true;
   document.body.classList.add('live');liveView('live');
   activeDay=liveDi;selected=null;renderAll();
   requestAnimationFrame(()=>{if(map){map.invalidateSize();liveFit();}});setTimeout(()=>{if(map&&liveOn()){map.invalidateSize();liveFit();}},350);
@@ -10410,6 +10410,25 @@ function liveTixNeed(d,x){const p=T.places[x.s.place];if(!p)return false;return 
 /* whether today has anything for the tickets panel: a stop that needs a ticket, or a transit pass */
 function liveTixAny(d,di=liveDi){return liveSeq(d).some(x=>liveTixNeed(d,x))||passesOn(T,di).length>0;}
 const lvHas=x=>!!(x.s.tix&&x.s.tix.length),lvOK=x=>lvHas(x)||!!x.s.ref;
+/* motion: short and with a reason. The card grows or shrinks to what it says now, the new content rises in, a sheet
+   comes up from the card's place and drops back into it, a stop just marked visited ticks in. Nothing under reduced motion */
+const lvMo=()=>!!document.body.animate&&!matchMedia('(prefers-reduced-motion:reduce)').matches;
+const LV_EASE='cubic-bezier(.2,.8,.2,1)',LV_SPRING='cubic-bezier(.3,1.3,.5,1)';
+let lvKey=null,lvEnter=false,lvHush=false,lvSeen=null;
+function lvMorph(card,r0){if(!card.isConnected||card.hidden)return;
+  const r1=card.getBoundingClientRect(),dx=r0.left-r1.left;
+  if(Math.abs(r1.height-r0.height)>2||Math.abs(r1.width-r0.width)>2)card.animate([{height:r0.height+'px',width:r0.width+'px',translate:`${dx}px 0`,overflow:'hidden'},{height:r1.height+'px',width:r1.width+'px',translate:'0 0',overflow:'hidden'}],{duration:280,easing:LV_EASE});
+  [...card.children].forEach((e,k)=>e.animate([{opacity:0,translate:'0 6px'},{opacity:1,translate:'0 0'}],{duration:200,delay:k*20,easing:LV_EASE,fill:'backwards'}));}
+function lvRise(els){els.filter(e=>e&&!e.hidden).forEach((e,k)=>e.animate([{opacity:0,translate:'0 24px'},{opacity:1,translate:'0 0'}],{duration:320,delay:k*50,easing:LV_SPRING,fill:'backwards'}));}
+/* a stop that has just become visited: its circle pops and the tick draws in */
+const lvPopAt=new Map();
+function lvPop(root){if(!root)return;const els=[...root.querySelectorAll('.lv-ti.done[data-lv-at]')],key=e=>liveDi+':'+e.dataset.lvAt,now=new Set(els.map(key)),t=performance.now();
+  /* the list can be drawn again a moment later (the toast, the clock): the tick carries on where it was */
+  if(lvSeen)els.forEach(e=>{if(!lvSeen.has(key(e)))lvPopAt.set(key(e),t);});
+  if(lvMo())els.forEach(e=>{const at=lvPopAt.get(key(e));if(at==null||t-at>400)return;const c=e.querySelector('.lv-st');if(!c)return;
+    c.animate([{scale:.4},{scale:1.18,offset:.6},{scale:1}],{duration:340,easing:'ease-out'}).currentTime=t-at;
+    const i=c.querySelector('.ico');if(i)i.animate([{opacity:0,clipPath:'inset(0 100% 0 0)'},{opacity:0,clipPath:'inset(0 100% 0 0)',offset:.35},{opacity:1,clipPath:'inset(0 0 0 0)'}],{duration:360,easing:'ease-out'}).currentTime=t-at;});
+  lvSeen=now;}
 function liveRender(){
   const box=$('#live');if(!liveOn()||!T||!T.days[liveDi]){if(box)box.hidden=true;return;}
   box.hidden=false;const wide=lvWide.matches,d=T.days[liveDi],now=liveNowMin(),nowD=new Date();
@@ -10423,13 +10442,21 @@ function liveRender(){
   const wx=$('#lvWx');wx.hidden=!off&&!w;wx.classList.toggle('off',off);wx.innerHTML=off?tr('离线','Offline'):w?`<span aria-hidden="true">${wxInfo(w.code)[0]}</span><b>${w.max}°</b>`:'';
   if(off)wx.title=tr('离线：行程和下载过的地图照常能用','Offline: the trip and downloaded maps still work');else wx.removeAttribute('title');
   const lb=$('#lvLoc');lb.innerHTML=liveDenied?LV_I.locOff:LV_I.loc;lb.classList.toggle('denied',liveDenied);
+  /* the card, and on wide screens the day under it; when what it says changes (not just the clock), it moves */
+  const card=$('#lvCard'),html=liveCardHTML(d,st,now),key=[wide,liveDi,st.phase,st.k,liveMin&&!wide,(html.match(/data-lv="\w+"/g)||[]).join()].join('|');
+  const mo=lvMo()&&!lvHush&&lvKey!=null&&key!==lvKey&&!card.hidden,r0=mo?card.getBoundingClientRect():null;
+  const tabs0=mo&&!$('#lvTabs').hidden?$('#lvTabs').getBoundingClientRect():null;
   $('.lv-bot').classList.toggle('min',liveMin&&!wide);
-  /* the card, and on wide screens the day under it */
-  const card=$('#lvCard');card.innerHTML=liveCardHTML(d,st,now);card.classList.toggle('min',liveMin&&!wide);
+  card.innerHTML=html;card.classList.toggle('min',liveMin&&!wide);
   /* phones: the tabs folded into the card's row of buttons, where the card has one */
   $('#lvTabs').hidden=!wide&&!liveMin&&!!card.querySelector('[data-lv="tabs"]');
+  if(mo){lvMorph(card,r0);const tb=$('#lvTabs');if(!tb.hidden&&!wide){const r=tb.getBoundingClientRect();
+    if(!tabs0)tb.animate([{opacity:0,scale:.9},{opacity:1,scale:1}],{duration:220,easing:LV_EASE});
+    else if(Math.abs(r.left-tabs0.left)+Math.abs(r.top-tabs0.top)>2)tb.animate([{translate:`${tabs0.left-r.left}px ${tabs0.top-r.top}px`},{translate:'0 0'}],{duration:280,easing:LV_SPRING});}}
+  if(lvEnter&&lvMo()&&!card.hidden){lvEnter=false;lvRise(wide?[$('.lv-top'),card,$('#lvToday'),$('#lvTabs')]:[$('.lv-top'),card,$('#lvTabs')]);}
+  lvEnter=false;lvKey=key;
   const td=$('#lvToday');
-  if(wide){const sc=td.scrollTop;td.innerHTML=`<div class="lv-tdh"><b>${tr('今天','Today')}</b>${liveSumHTML(d)?`<small>${liveSumHTML(d)}</small>`:''}</div>${liveDayHTML(d)}`;td.scrollTop=sc;td.hidden=false;}
+  if(wide){const sc=td.scrollTop;td.innerHTML=`<div class="lv-tdh"><b>${tr('今天','Today')}</b>${liveSumHTML(d)?`<small>${liveSumHTML(d)}</small>`:''}</div>${liveDayHTML(d)}`;td.scrollTop=sc;td.hidden=false;lvPop(td);}
   else{td.hidden=true;td.innerHTML='';}
   liveDotDraw();liveMarks(st);
   if(liveSheet&&$('#lvSheet')&&!$('#lvSheet').hidden&&!['spend','reflow'].includes(liveSheet))liveSheetOpen(liveSheet,true);}
@@ -10439,10 +10466,9 @@ function liveRender(){
 let liveTabsIn=lsGet('itinmap.lvTabs')==='in';
 /* folding and unfolding the tab bar: a glass shape flies between the bar and the round button, the card slides
    into the freed space, and the bar's buttons come back one after another; short, with a small spring */
-const LV_SPRING='cubic-bezier(.3,1.3,.5,1)';
 function liveTabsFold(fold){
   const bar=$('#lvTabs'),still=matchMedia('(prefers-reduced-motion:reduce)').matches||!bar.animate;
-  const set=()=>{liveTabsIn=fold;lsSet('itinmap.lvTabs',fold?'in':'out');liveRender();};
+  const set=()=>{liveTabsIn=fold;lsSet('itinmap.lvTabs',fold?'in':'out');lvHush=true;try{liveRender();}finally{lvHush=false;}};
   const focus=()=>{const t=!fold&&$('#lvTabs [data-tab="live"]');if(t)t.focus({preventScroll:true});};
   if(still||lvWide.matches||liveMin){set();focus();return;}
   const moving=[$('#lvCard'),$('.lv-btns')],before=moving.map(e=>e.getBoundingClientRect().top);
@@ -10539,7 +10565,11 @@ function liveAct(a,el){
   if(['tix','spend','day','reflow'].includes(a)){liveSheetOpen(a);return;}}
 /* ---------- the panels opened from the card: today, expense, tickets, rearrange, no location ---------- */
 let lvSheetFrom=null;
-function liveSheetClose(){liveSheet=null;const s=$('#lvSheet');if(s){s.hidden=true;s.innerHTML='';}const c=$('#lvCard');if(c)c.hidden=false;const b=$('.lv-bot');if(b)b.classList.remove('under');
+function liveSheetClose(){liveSheet=null;const s=$('#lvSheet'),c=$('#lvCard'),was=s&&!s.hidden,back=c&&c.hidden;
+  if(was&&lvMo()&&liveOn()){const g=s.cloneNode(true);g.removeAttribute('id');g.querySelectorAll('[id]').forEach(e=>e.removeAttribute('id'));g.inert=true;g.setAttribute('aria-hidden','true');s.after(g);
+    g.animate([{opacity:1,translate:'0 0'},{opacity:0,translate:'0 18px'}],{duration:160,easing:'ease-in',fill:'forwards'}).finished.then(()=>g.remove(),()=>g.remove());}
+  if(s){s.hidden=true;s.innerHTML='';}if(c)c.hidden=false;
+  if(back&&lvMo()&&liveOn())c.animate([{opacity:0,translate:'0 12px'},{opacity:1,translate:'0 0'}],{duration:240,delay:80,easing:LV_EASE,fill:'backwards'});const b=$('.lv-bot');if(b)b.classList.remove('under');
   const f=lvSheetFrom;lvSheetFrom=null;if(f&&f.isConnected)f.focus({preventScroll:true});}
 function liveSheetOpen(k,keep){const s=$('#lvSheet');if(!s)return;const sc=keep?s.querySelector('.lv-sc'):null,top=sc?sc.scrollTop:0;
   if(!keep){const a=document.activeElement;lvSheetFrom=a&&a.closest&&a.closest('#live')?a:null;}
@@ -10551,10 +10581,12 @@ function liveSheetOpen(k,keep){const s=$('#lvSheet');if(!s)return;const sc=keep?
   const ttl={day:esc(d.title||lvDayName(d,liveDi)),spend:tr('记一笔','Expense'),tix:tr('门票','Tickets'),reflow:tr('从现在重排','Rearrange from now'),noloc:tr('定位已关闭','Location is off')}[k];
   s.innerHTML=`<div class="lv-sh"><b id="lvShT">${ttl}</b>${k==='day'&&liveSumHTML(d)?`<small>${liveSumHTML(d)}</small>`:''}<button type="button" class="ibtn sm" data-lv="close" aria-label="${tr('关闭','Close')}">${LV_I.x}</button></div><div class="lv-sc">${html}</div>`;
   s.setAttribute('role','dialog');s.setAttribute('aria-labelledby','lvShT');
-  s.hidden=false;const under=k!=='noloc'&&!lvWide.matches;$('#lvCard').hidden=under;$('.lv-bot').classList.toggle('under',under);const n=s.querySelector('.lv-sc');if(n)n.scrollTop=top;
+  const fresh=s.hidden;s.hidden=false;if(fresh&&!keep&&lvMo())s.animate([{opacity:0,translate:'0 24px',scale:.98},{opacity:1,translate:'0 0',scale:1}],{duration:260,easing:LV_EASE});
+  const under=k!=='noloc'&&!lvWide.matches;$('#lvCard').hidden=under;$('.lv-bot').classList.toggle('under',under);const n=s.querySelector('.lv-sc');if(n)n.scrollTop=top;
   if(k==='spend'){const a=s.querySelector('#lvAmt');if(a&&!keep)setTimeout(()=>a.focus(),60);}
   else if(!keep&&!matchMedia('(pointer:coarse)').matches){const b=s.querySelector('[data-lv="close"]');if(b)b.focus({preventScroll:true});}
-  if(k==='tix')liveTixThumbs(s);}
+  if(k==='tix')liveTixThumbs(s);
+  if(k==='day'){if(!keep)lvSeen=null;lvPop(s);}}
 function liveSumHTML(d){if(hidden('cost'))return '';const sp=liveSpent(T,liveDi),pl=costSums([d]);if(!Object.keys(sp).length&&!Object.keys(pl).length)return '';
   return esc(tr(`花了 ${money(sp)||'0'}${Object.keys(pl).length?' / '+money(pl):''}`,`Spent ${money(sp)||'0'}${Object.keys(pl).length?' of '+money(pl):''}`));}
 /* today, stop by stop. The circle in front of a stop says where it stands and is the way to change it: a tap on a stop
