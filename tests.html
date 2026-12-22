@@ -552,6 +552,8 @@ async function run(W){
       end();await new Promise(r=>setTimeout(r,60));eq(all('[data-cdp]:not([hidden])').map(x=>x.dataset.cdp),['cost'],'动画结束后只留下打开的一个');
       const h=body().getBoundingClientRect().height;tap('cost');const h1=body().getBoundingClientRect().height;ok(!body().animate||!body()._a||Math.abs(h1-h)<h/2,'收起从现在的高度开始',h+' → '+h1);
       end();await new Promise(r=>setTimeout(r,60));ok(!open().length&&body().getBoundingClientRect().height===0&&!all('.cd-out').length,'收起后回到一排');
+      {const s0=t.days[0].stops[0],nm=t.places.a.name;s0.note='需预订';t.places.a.name='Llanfairpwllgwyngyllgogerychwyrndrobwllllantysiliogogoch'.repeat(3);I.cardOpen='todo';W.renderAll();
+        const l=doc.querySelector('#panel .td-m .linkbtn'),f=doc.querySelector('#panel .td-ref');ok(l&&f&&l.getBoundingClientRect().right<=f.getBoundingClientRect().left,'预订名称再长也不盖住预订号');t.places.a.name=nm;delete s0.note;}
       I.cardOpen='cost';delete t.days[0].stops[0].cost;W.renderAll();ok(!open().length&&tabs().length===2,'没有费用时少一个，也不留空白');}
     finally{I.cardOpen=null;W.showHome();I.T=keep;I.store=keepStore;}}
 
