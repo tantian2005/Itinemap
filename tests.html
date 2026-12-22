@@ -2169,6 +2169,16 @@ async function run(W){
     const r=W.keepOwn(old,nw);
     eq([r.days[0].stops[0].note,r.days[0].stops[1].done,r.days[0].spent.map(x=>x.id),r.days[0].stops[2].tix.map(x=>x.id)],['新','10:00',['e1','e2'],['t9']],'收到同一份行程的新版本：这台设备上记的钱、去过的站和票据还在');}
 
+  group('换屏幕大小查出的问题');
+  {eq(W.eval("[dayName({date:'2026-12-24'},0),dayName({date:'12.24'},0),dayName({date:'待定'},0),dayRangeOf([{date:'2026-12-31'},{date:'2027-01-02'}])]"),['12.24','12.24','待定','12.31–1.2'],'导入的完整日期显示成 12.24，徽章和日期条放得下');
+    const css=[...doc.querySelectorAll('style')].map(x=>x.textContent).join('\n');
+    ok(/\.lc-fl \.pass-tg\{all:unset;position:relative/.test(css),'交通卡片：票的开关只占自己那一块，点别的按钮不会切换它');
+    const a=doc.createElement('button');a.textContent='x';doc.body.append(a);
+    W.openMenu(a,'<div style="min-height:5000px">x</div><button type="button" data-m="done">完成</button>',()=>{},true);const M=doc.querySelector('.menu');M.style.maxHeight='';M.style.overflowY='';W.refit(M);const r=M.getBoundingClientRect();
+    ok(r.top>=0&&r.bottom<=W.innerHeight&&M.scrollHeight>M.clientHeight,'比屏幕高的卡片在屏幕里滚动，最下面的按钮够得着');
+    const w0=W.innerWidth;W.dispatchEvent(new W.Event('resize'));ok(!!doc.querySelector('.menu'),'键盘弹出（宽度没变）不关菜单');
+    W.closeMenu();a.remove();}
+
   group('设计规范：机器能查的部分');
   {const keep=I.T,app=doc.querySelector('#app'),hid=app.hidden;
     const sm=I.SAMPLES[0];I.T=W.normalize(JSON.parse(doc.querySelector(sm.zh).textContent)).t;app.hidden=false;W.derive();W.renderAll();
