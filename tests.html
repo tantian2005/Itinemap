@@ -2031,8 +2031,14 @@ async function run(W){
     const to=seen[seen.length-1];ok(Math.abs(to-h0)<1.5,'停住再松手：回到最近的高度，不按之前的速度甩出去',to-h0);
     ok(seen.every((v,i)=>!i||v<=seen[i-1]+.6),'松手后只往一个方向滑，不弹回去再滑一遍',seen.map(Math.round).filter((v,i,a)=>v!==a[i-1]).join());
     ok(!side.style.height&&!side.classList.contains('dragging'),'滑完以后不留临时高度');
-    panel.scrollTop=0;W.listOwn();eq(W.getComputedStyle(panel).touchAction,'pan-x','面板没到顶、列表在开头：上下滑只移动面板，浏览器自己不滚');
-    W.setSheet('full');ok(W.getComputedStyle(panel).touchAction!=='pan-x','面板到顶：列表自己滚');W.setSheet('half');
+    const pe=(el,k,x,y)=>el.dispatchEvent(new W.PointerEvent(k,{bubbles:true,cancelable:true,pointerId:7,button:0,clientX:x,clientY:y}));
+    const pull=async(el,dx,dy)=>{const a=H();pe(el,'pointerdown',100,400);for(let i=1;i<=4;i++)pe(el,'pointermove',100+dx*i/4,400+dy*i/4);const b=H()-a;pe(el,'pointerup',100+dx,400+dy);W.setSheet('half');await new Promise(r=>setTimeout(r,380));return Math.round(b);};
+    eq([await pull(doc.querySelector('#headInfo'),0,-80),await pull(doc.querySelector('#chips').firstElementChild,0,-80)],[60,60],'拖标题、拖日期标签那排：面板跟着动（头一步 20 用来认出是拖动）');
+    eq([await pull(panel.querySelector('.day-t'),0,-80),await pull(panel.querySelector('.day-t'),0,80)],[0,0],'在攻略里上下拖：面板不动，只滚内容');
+    eq(await pull(doc.querySelector('#chips').firstElementChild,-80,-20),0,'日期标签左右滑：面板不动');
+    for(const st of ['peek','half','full']){W.setSheet(st);await new Promise(r=>setTimeout(r,380));ok(W.getComputedStyle(panel).touchAction!=='pan-x'&&panel.clientHeight>40&&panel.getBoundingClientRect().bottom<=side.getBoundingClientRect().bottom+1,'每个高度列表都能自己滚：'+st,panel.clientHeight);}
+    W.setSheet('half');
+    {const p=doc.createElement('div');p.className='day-t';p.innerHTML='<p><span>¥910</span><span class="wxw"><span class="wx">8°</span></span></p>';panel.append(p);const c=q=>W.getComputedStyle(p.querySelector(q),'::before').content;eq([c('.wxw')!=='none',c('.wx')],[true,'none'],'费用和天气之间只有一条竖线');p.remove();}
     eq(W.dragSpeed([[100,performance.now()-300],[0,performance.now()-200]]),0,'手指先停住：松手速度算 0');
     app.hidden=kh;I.T=kT;fr.style.width=kw;await new Promise(r=>setTimeout(r,60));}
 
