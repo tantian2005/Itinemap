@@ -210,7 +210,12 @@ async function run(W){
     eq(k(D(['','09:00'],['',''],['09:30',''])),[],'没写时间的站跳过');
     const t=trip({a:P('A',1,1),b:P('B',1.01,1.01),h:P('H',1.005,1.005,'hotel')},
       [{date:'',weekday:'',title:'',notes:'',stops:[{place:'h',time:'',end:'09:00',leg:''},{place:'a',time:'10:00',end:'12:00',leg:''},{place:'b',time:'11:00',end:'13:00',leg:''},{place:'h',time:'14:00',leg:''}]}]);
-    I.T=t;W.derive();W.computeIssues();ok(I.issues.some(x=>x.id==='b'&&/(比上一站|earlier than the stop)/.test(x.msg)),'检查结果里列出时间倒着走的一站',I.issues.map(x=>x.msg).join(' | '));}
+    I.T=t;W.derive();W.computeIssues();ok(I.issues.some(x=>x.id==='b'&&/(比上一站|earlier than the stop)/.test(x.msg)),'检查结果里列出时间倒着走的一站',I.issues.map(x=>x.msg).join(' | '));
+    eq(W.timeProblems({stops:[{place:'h',end:'08:15'},{place:'a',time:'08:50',end:'09:45'},{place:'b',time:'08:50',end:'09:45'},{place:'c',time:'10:00'}]}).length,0,'和上一站同一时段（一起逛的两处）不算时间倒着走');
+    eq(W.timeProblems({stops:[{place:'a',time:'10:30',end:'12:30'},{place:'b',time:'10:30',end:'11:00'}]}).length,1,'离开时间不同还是算');}
+  {const far=legs=>trip({h:P('H',1,1,'hotel'),x:P('X',2,2),y:P('Y',1.01,1.01)},[{date:'',weekday:'',title:'',notes:'',stops:[{place:'y',time:'',leg:''},{place:'h',time:'',leg:legs?'08:00–10:00 112 路':''},{place:'x',time:'',leg:legs?'15:00–17:00 112 路':''},{place:'h',time:'',leg:''}]}]);
+    I.T=far(false);W.derive();W.computeIssues();ok(I.issues.some(x=>/^far:/.test(x.k||'')),'去和回都没写交通的远处一站，提示可能放错');
+    I.T=far(true);W.derive();W.computeIssues();ok(!I.issues.some(x=>/^far:/.test(x.k||'')),'从住处出发再回住处、交通都写了：是一日游，不提示');}
 
   group('整天时间平移');
   {const d={stops:[{place:'h',time:'',end:'09:00',leg:'09:00–09:30 地铁 7 号线；09:30–09:40 步行'},{place:'a',time:'09:40',end:'23:50',leg:''},{place:'h',time:'',leg:''}]};

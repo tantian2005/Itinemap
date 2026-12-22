@@ -3371,6 +3371,8 @@ function derive(){
     for(let i=1;i<s.length-1;i++){
       const a=T.places[s[i-1].place],x=T.places[s[i].place],b=T.places[s[i+1].place];
       if(!a||!x||!b||s[i].place===s[i-1].place||s[i].place===s[i+1].place)continue;
+      /* out and back from the same place with the rides written down: a day trip, not a wrong pin */
+      if(s[i-1].place===s[i+1].place&&String(s[i-1].leg||'').trim()&&String(s[i].leg||'').trim())continue;
       const da=km(a,x),db=km(x,b),ab=km(a,b);
       if(da>FAR_KM&&db>FAR_KM&&ab<Math.min(da,db)*.5){flags.set(di+':'+i,1);(placeFlag[s[i].place]=placeFlag[s[i].place]||[]).push({di,i,da,db});}
     }});
@@ -4441,7 +4443,7 @@ function stopRow(d,di,s,i){
   const pc=p.kind==='hotel'?'hotel':p.kind==='transport'?'transport':p.approx?'approx':'';
   const sub=s.note||p.desc||p.nameLocal||'';
   const prev=d.stops[prevReal(d,i)],pt=prev&&(prev.end||prev.time),raw=mins(s.time)!=null&&mins(pt)!=null?mins(s.time)-mins(pt):null;
-  const clash=raw!=null&&raw<0&&raw>-360&&!(T.ignore||[]).includes(`time:${di}:${s.place}:order`)?` class="clash" title="${tr('到达时间早于上一站的离开时间','Arrives before the previous stop is left')}"`:'';
+  const clash=raw!=null&&raw<0&&raw>-360&&!sameSlot(prev,s)&&!(T.ignore||[]).includes(`time:${di}:${s.place}:order`)?` class="clash" title="${tr('到达时间早于上一站的离开时间','Arrives before the previous stop is left')}"`:'';
   const time=s.time?`<b${clash}>${esc(s.time)}</b>${s.end?`<small>–${esc(s.end)}</small>`:''}`:s.end?`<small>${tr('出发','Leave')}</small><b>${esc(s.end)}</b>`:'';
   const stay=s.time&&s.end?dur(s.time,s.end):null;
   /* meals right after this stop come before the way on from it: eat here, then go */
@@ -4810,10 +4812,13 @@ function sortByTime(stops){
   return out;
 }
 /* stops whose times run backwards within a day; a jump past midnight (late evening to early morning) is allowed */
+const sameSlot=(p,s)=>!!(p&&s&&s.time&&p.time===s.time&&(p.end||'')===(s.end||''));
 function timeProblems(d){
-  const out=[];let clock=null,shown=null,arr=null,arrShown=null;
+  const out=[];let clock=null,shown=null,arr=null,arrShown=null,pv=null;
   (d&&d.stops||[]).forEach((s,i)=>{let a=mins(s.time),e=mins(s.end);
     if(isMeal(s)){if(a!=null&&arr!=null&&a<arr&&arr-a<1440-6*60)out.push({i,kind:'order',prev:arrShown});return;}
+    /* the same arrival and leaving as the stop before: both seen together (a shop in the station, the town hall and the minster) */
+    const same=pv&&a!=null&&sameSlot(pv,s);pv=s;if(same)return;
     if(a!=null){arr=a;arrShown=s.time;}else if(e!=null){arr=e;arrShown=s.end;}
     if(a!=null&&clock!=null){while(a<clock&&clock-a>=1440-6*60&&a+1440-clock<=6*60)a+=1440;if(a<clock){out.push({i,kind:'order',prev:shown});a=null;}}
     if(e!=null){const base=a!=null?a:clock;if(base!=null){while(e<base&&e+1440-base<=12*60)e+=1440;if(e<base){if(a!=null)out.push({i,kind:'end'});e=null;}}}
