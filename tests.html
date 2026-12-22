@@ -2107,6 +2107,7 @@ async function run(W){
     {const m=mk();I.T=m;const d=m.days[1];const st=W.liveState(d,8*60);if(st.phase==='way'&&st.q[st.k]){const x=st.q[st.k];d.stops[x.i].time='';d.stops[x.i].end='';}
       const s2=W.liveState(d,8*60);if(s2.phase==='way'){const h=W.liveCardHTML(d,s2,8*60);ok(/data-lv="here"/.test(h)&&/lv-of/.test(h),'去一个没写时间的站：卡片写第几站、给「到了」，不空着');}}
     {const m=mk();I.T=m;const d=m.days[1];W.eval('liveDi=1');const st=W.liveState(d,9*60+20,{snoozed:true});if(st.phase==='way')eq(W.liveLegNow(st),st.k-1,'路上：高亮的是去下一站的这一段');}
+    ok(doc.querySelector('#lvAll').parentElement===doc.querySelector('#lvLoc').parentElement&&doc.querySelector('#lvAll').parentElement.matches('.cg.glass'),'旅行中：全览和定位是一个胶囊，和规划页的地图按钮同一种');
     ok(!!doc.querySelector('#lvAll')&&W.eval('LV_I.loc').includes('r="7.5"')&&doc.querySelector('#locBtn').innerHTML.includes('r="7.5"'),'旅行中：定位是准星（和规划页一样），上面有全览按钮');
     {const m=mk();I.T=m;const d=m.days[1];W.eval('liveDi=1');const st=W.liveState(d,9*60+20,{snoozed:true});
       if(st.phase==='way'||st.phase==='at'){const x=st.q[st.k],p=m.places[x.s.place];p.nameLocal='';
