@@ -35,6 +35,10 @@ def main():
     if git('tag', '-l', f'v{v}', capture=True): sys.exit(f'v{v} already exists')
     if git('rev-parse', '--abbrev-ref', 'HEAD', capture=True) != 'main': sys.exit('not on main')
 
+    # lint checks the author of agent commits only once the release commit exists, so check it before making one
+    if 'noreply' not in git('var', 'GIT_AUTHOR_IDENT', capture=True):
+        sys.exit('commit with a GitHub noreply address: set GIT_AUTHOR_EMAIL and GIT_COMMITTER_EMAIL')
+
     for cmd in ([sys.executable, os.path.join(ROOT, 'tools', 'lint.py')], ['node', os.path.join(ROOT, 'tools', 'run_tests.mjs')]):
         if subprocess.run(cmd, cwd=ROOT).returncode: sys.exit('checks failed: not releasing')
     old = sub('index.html', r"const VERSION='[^']*';", f"const VERSION='{v}';")
