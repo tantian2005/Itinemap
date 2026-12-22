@@ -1831,7 +1831,9 @@ async function run(W){
     ok(doc.querySelector('#moveAll').hidden,'首页不再单独放备份按钮');
     I.store={trips:[{id:'a',updated:1,trip:trip({a:P('A',1,1)},[{date:'',title:'',stops:[{place:'a',time:'',leg:''}]}])}]};W.renderTrips();
     ok(!doc.querySelector('.trip .c-yr'),'没填年份的行程卡片上不挂「＋年份」');
-    I.store.trips[0].trip.year=2026;W.renderTrips();ok(/2026/.test(doc.querySelector('.trip .c-yr')?.textContent||''),'填了年份的卡片显示年份');delete I.store.trips[0].trip.year;W.renderTrips();
+    I.store.trips[0].trip.year=2026;W.renderTrips();ok(/2026/.test(doc.querySelector('.trip .c-yr')?.textContent||''),'填了年份的卡片显示年份');
+    {const t0=I.store.trips[0].trip;t0.days[0].date='12.21';t0.days.push({date:'12.23',title:'',stops:[]});W.renderTrips();
+      eq(doc.querySelector('.trip .c-pill span')?.textContent,'12.21–12.23','没写日期范围、每天有日期的行程，卡片上照样显示日期');t0.days.pop();t0.days[0].date='';}delete I.store.trips[0].trip.year;W.renderTrips();
     doc.querySelector('#newBlank').click();const items=[...doc.querySelectorAll('.menu [data-m]')].map(b=>b.dataset.m);
     ok(items[0]==='blank'&&items[1]==='recv'&&!items.includes('pin')&&!items.includes('scan')&&items.includes('out')&&items.includes('in'),'加号菜单：新建行程、扫码 / 输入代码（一项）、备份、恢复',items.join(','));ok(doc.querySelector('#impDev').hidden,'有行程后导入页不再显示');
     W.closeMenu();

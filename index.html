@@ -935,6 +935,7 @@ li.stop.fresh .st-node i{animation:ring .9s ease-out 2}
 .ygrp h3{margin:0;font:700 var(--fs-m)/1.2 var(--font-sign);letter-spacing:.06em;color:var(--muted)}
 .c-pill{display:inline-flex;align-items:center;gap:7px}
 .c-pill:has(.c-yr){padding-left:3px}
+.c-pill:has(.c-yr):not(:has(>span)){padding-right:3px}
 .c-yr,.e-yr{appearance:none;border:0;cursor:pointer;font:inherit;letter-spacing:inherit;color:var(--accent);background:color-mix(in srgb,var(--accent) 13%,transparent);border-radius:var(--r-xs);padding:1px 6px}
 .c-yr.add,.e-yr.add{color:var(--muted);background:transparent;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 18%,transparent)}
 .c-yr:hover,.e-yr:hover{background:color-mix(in srgb,var(--accent) 22%,transparent);color:var(--accent)}
@@ -3706,7 +3707,7 @@ function renderTrips(){
   {const d=$('#impDev');if(d){d.hidden=!!all.length;d.innerHTML=all.length?'':`<button type="button" class="add-pill" data-gorecv>${recvLabel()}</button>`;}}
   const card=(e,k)=>{
     const t=e.trip,np=Object.keys(t.places).length;
-    return `<li class="trip" data-id="${esc(e.id)}" tabindex="0" role="button" style="--i:${k}">${cardThumb(sketchOf(t),t.dateRange,(y=>y?`<button type="button" class="c-yr" data-year="${esc(e.id)}" aria-label="${tr(`年份 ${yearLabel(y,t)}，点按修改`,`Year ${yearLabel(y,t)}, tap to change`)}">${yearLabel(y,t)}</button>`:'')(tripYear(t)))}<div class="tt">${(w=>w?`<span class="c-when">${esc(w)}</span>`:'')(tripWhen(t))}<b>${esc(t.title)}</b>${cardMeta(t.days.length,np,e.updated)}</div><button type="button" class="tdel glass" data-del="${esc(e.id)}" title="${tr('删除','Delete')}" aria-label="${tr(`删除「${t.title}」`,`Delete "${t.title}"`)}">${ICON.trash}</button></li>`;
+    return `<li class="trip" data-id="${esc(e.id)}" tabindex="0" role="button" style="--i:${k}">${cardThumb(sketchOf(t),t.dateRange||dayRangeOf(t.days),(y=>y?`<button type="button" class="c-yr" data-year="${esc(e.id)}" aria-label="${tr(`年份 ${yearLabel(y,t)}，点按修改`,`Year ${yearLabel(y,t)}, tap to change`)}">${yearLabel(y,t)}</button>`:'')(tripYear(t)))}<div class="tt">${(w=>w?`<span class="c-when">${esc(w)}</span>`:'')(tripWhen(t))}<b>${esc(t.title)}</b>${cardMeta(t.days.length,np,e.updated)}</div><button type="button" class="tdel glass" data-del="${esc(e.id)}" title="${tr('删除','Delete')}" aria-label="${tr(`删除「${t.title}」`,`Delete "${t.title}"`)}">${ICON.trash}</button></li>`;
   };
   /* grouped by year, newest year first; trips with no year yet come last and can be given one */
   const groups=new Map();list.forEach(e=>{const y=tripYear(e.trip)||0;if(!groups.has(y))groups.set(y,[]);groups.get(y).push(e);});
@@ -4316,6 +4317,8 @@ function endTripEdit(save){
 }
 document.addEventListener('pointerdown',e=>{if(editTrip&&!e.target.closest('#headInfo'))endTripEdit(true);},true);
 /* when the trip has no date range of its own but its first and last days have dates: 5.4–5.7 · 4 天 */
+/* a card's dates when the trip has no written range (a trip re-dated on the calendar has none): first to last day */
+const dayRangeOf=days=>{const a=days[0]&&days[0].date,b=days[days.length-1]&&days[days.length-1].date;return a&&b?(a===b?a:`${a}–${b}`):'';};
 function autoRange(days){const a=days[0],b=days[days.length-1];if(!a||!b||!dayDate(a)||!dayDate(b))return '';
   const n=tr(`${days.length} 天`,`${days.length} day${days.length>1?'s':''}`);return days.length>1?`${a.date}–${b.date} · ${n}`:`${a.date} · ${n}`;}
 function setYear(a){yearMenu(a,tripYear(T),v=>commit(()=>{if(v)T.year=v;else delete T.year;},v?tr(`年份：${yearLabel(v,T)}`,`Year: ${yearLabel(v,T)}`):tr('已去掉年份','Year removed')),T);}
