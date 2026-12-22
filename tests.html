@@ -2077,6 +2077,14 @@ async function run(W){
     {const m=mk();I.T=m;const h=W.liveTixHTML(m.days[1]);ok(!/交通票|Transit passes|明天|Tomorrow/.test(h),'门票面板：没有交通票、明天没有票时不写这两栏');}
     {const s={place:'a'};ok(!/tix-row/.test(W.tixRow(s,0,0))&&/tix-add/.test(W.tixRow(s,0,0)),'地点面板：没有票据时不留空的票据行，只有「添加票据」');
       s.tix=[{id:'t',name:'a.pdf',type:'application/pdf',size:1}];ok(/tix-row/.test(W.tixRow(s,0,0)),'有票据时列出票据');}
+    ok(W.eval('LV_I.go').includes('M12 3l7.5 17.5L12 16.5 4.5 20.5z')&&W.eval('DI.nav').includes('M12 3l7.5 17.5L12 16.5 4.5 20.5z')&&W.eval('LV_I.go!==LV_I.loc'),'行程中的导航图标和规划页的一样，和定位按钮不同');
+    ok(!doc.querySelector('#lvEdit')&&!!doc.querySelector('#lvRefresh'),'行程中左上角是刷新，不是修改');
+    eq(W.getComputedStyle(doc.querySelector('#panel')).overflowX,'hidden','列表和地点页面不能左右滑');
+    {const m=mk();I.T=m;const d=m.days[1],el=doc.createElement('button');el.dataset.lvMark='2';const keepDi=W.eval('liveDi');
+      W.eval('liveDi=1');W.liveMarkMenu(el,false);ok(!!d.stops[2].done,'点圆圈：直接标成去过（后面的站也可以）');
+      W.liveMarkMenu(el,false);ok(!d.stops[2].done&&!d.stops[2].skip,'再点一下：取消');W.eval('liveDi='+JSON.stringify(keepDi));}
+    {const m=mk();I.T=m;I.liveFull=true;const h=W.liveActsHTML(m.days[1]);ok(!/data-lv="day"/.test(h)&&(W.eval('lvWide.matches')||/data-lv="tabs"/.test(h)),'上拉到顶：不再有「今天」按钮，底栏收进圆钮');
+      ok(/lv-tline/.test(W.liveMoreHTML(m.days[1]))&&/data-lv="plan"/.test(W.liveMoreHTML(m.days[1])),'上拉到顶：卡片下面是今天的时间线，修改今天的安排也在这里');I.liveFull=false;}
     /* the tab shows up on trip days only */
     I.store={trips:[{id:'lv1',updated:Date.now(),trip:mk()}]};W.liveTabSync();ok(!doc.querySelector('#tabLive').hidden,'日期含今天的行程：首页多一栏「行程中」');
     I.store={trips:[{id:'lv2',updated:Date.now(),trip:trip(pl,[{date:'2001-01-01',stops:[]}])}]};W.liveTabSync();ok(doc.querySelector('#tabLive').hidden,'没有行程日时没有这一栏');
