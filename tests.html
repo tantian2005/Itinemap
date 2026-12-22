@@ -2082,6 +2082,10 @@ async function run(W){
       d.stops[0].leg='08:40–09:00 地铁 1 号线';const h3=W.liveCardHTML(d,W.liveState(d,8*60),8*60);ok(/地铁 1 号线/.test(h3)&&!/08:40–09:00/.test(h3),'卡片上的交通不重复写时间段');}
     {const f=W.localStorage.getItem('itinmap.curFav');W.localStorage.setItem('itinmap.curFav','["TRY","USD"]');const m=mk();I.T=m;
       const h=W.liveSpendHTML(m.days[1]);ok(['TRY','USD','EUR'].every(c=>h.includes(`data-v="${c}"`)),'记一笔直接列出当地币种和设置里的常用币种');ok(/data-lv="curpick"/.test(h),'其他币种用同一个币种选择器');
+      {W.eval('lvSp={};liveGeo=null');const h2=W.liveSpendHTML(m.days[1]),order=[...h2.matchAll(/data-sp="cur" data-v="(\w+)"/g)].map(x=>x[1]);
+        eq(order,['EUR','TRY','USD'],'记一笔：当地货币排第一，后面才是自己加的常用币种');ok(/data-sp="cur" data-v="EUR" aria-pressed="true"/.test(h2),'默认选当地货币');
+        ok(!/data-sp="at"/.test(h2)&&/data-lv="spat"/.test(h2),'算在哪里自己判断，只是一行能改的字，不再占一排按钮');
+        eq((h2.match(/data-sp="cat"/g)||[]).length,6,'类别一排六个图标');W.eval('lvSp={}');}
       if(f==null)W.localStorage.removeItem('itinmap.curFav');else W.localStorage.setItem('itinmap.curFav',f);}
     {const m=mk();I.T=m;const h=W.liveTixHTML(m.days[1]);ok(!/交通票|Transit passes|明天|Tomorrow/.test(h),'门票面板：没有交通票、明天没有票时不写这两栏');}
     {const s={place:'a'};ok(!/tix-row/.test(W.tixRow(s,0,0))&&/tix-add/.test(W.tixRow(s,0,0)),'地点面板：没有票据时不留空的票据行，只有「添加票据」');

@@ -2462,8 +2462,23 @@ body.live .leaflet-marker-icon{pointer-events:none}
 .lv-now{display:flex;align-items:center;gap:var(--sp-2);color:var(--danger);font:600 var(--fs-s)/1 var(--font-sign)}
 .lv-now::after{content:'';flex:1;height:2px;background:var(--danger)}
 .lv-amt{display:flex;align-items:center;gap:var(--sp-2);border-bottom:2px solid var(--accent);padding:var(--sp-1) 0}
+.lv-amtin{flex:1;min-width:0;display:flex;align-items:center;gap:var(--sp-2)}
 .lv-amt b{font:700 var(--fs-xl)/1 var(--font-sign)}
-.lv-amt input{flex:1;min-width:0;border:0;background:none;color:var(--ink);font:700 var(--fs-xl)/1.2 var(--font-sign);outline:none}
+.lv-amt input{flex:1;min-width:0;width:100%;border:0;background:none;color:var(--ink);font:700 var(--fs-xl)/1.2 var(--font-sign);outline:none}
+.lv-cur{flex:none;display:flex;gap:2px;padding:2px;border-radius:var(--r-pill);background:color-mix(in srgb,var(--ink) 7%,transparent)}
+.lv-cur button{appearance:none;min-height:36px;min-width:44px;border:0;border-radius:var(--r-pill);background:none;color:var(--muted);font:600 var(--fs-xs)/1 var(--font-ui);padding:0 var(--sp-2);cursor:pointer}
+.lv-cur button[aria-pressed="true"]{background:var(--panel);color:var(--ink);box-shadow:0 1px 3px rgb(0 0 0 / .14)}
+.lv-cur .lv-more{min-width:36px;padding:0;display:grid;place-items:center}
+.lv-cur .ico{width:18px;height:18px}
+.lv-cats{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
+.lv-cats button{appearance:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:58px;padding:6px 0;border:0;border-radius:var(--r-l);background:none;color:var(--muted);font:600 var(--fs-xs)/1 var(--font-ui);cursor:pointer}
+.lv-cats .ico{width:24px;height:24px}
+.lv-cats button[aria-pressed="true"]{background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent)}
+.lv-spl{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-2);flex-wrap:wrap}
+.lv-spl small{color:var(--muted);font-size:var(--fs-xs)}
+.lv-at{appearance:none;display:inline-flex;align-items:center;gap:6px;min-height:36px;border:0;background:none;padding:0;color:var(--muted);font:500 var(--fs-s)/1.2 var(--font-ui);cursor:pointer;max-width:100%}
+.lv-at b{color:var(--ink);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lv-at .ico{width:16px;height:16px;flex:none}
 .lv-seg{display:flex;gap:6px;flex-wrap:wrap}
 .lv-seg button,.lv-seg select{appearance:none;min-height:40px;border:1px solid var(--line);border-radius:var(--r-pill);background:var(--panel);color:var(--ink);font:600 var(--fs-s)/1 var(--font-ui);padding:0 var(--sp-3);cursor:pointer}
 .lv-seg button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
@@ -2515,7 +2530,6 @@ body.live[data-lvd="d1"] .rt:not(.d1),body.live[data-lvd="d2"] .rt:not(.d2),body
 .lv-here{min-height:44px;border-radius:var(--r-pill)}
 .lv-time .lv-here{margin-left:auto}
 .lv-time .lv-here+.lv-go{margin-left:0}
-.lv-curs .lv-more{color:var(--muted)}
 .lv-tdh{display:flex;align-items:baseline;justify-content:space-between;gap:var(--sp-2);padding:var(--sp-1) 0 var(--sp-2)}
 .lv-tdh b{font-size:var(--fs-m)}
 .lv-tdh small{font-size:var(--fs-xs);color:var(--muted)}
@@ -10983,25 +10997,36 @@ function liveMarkMenu(el,menu){const i=+el.dataset.lvMark,d=T.days[liveDi],s=d&&
   /* a tap marks the stop visited, a second tap takes it back; skipping is in the menu (hold, or right-click) */
   if(!menu){set(s.done||s.skip?'clear':'done');return;}
   openMenu(el,`<button type="button" role="menuitem" data-m="done">${tr('去过','Visited')}</button><button type="button" role="menuitem" data-m="skip">${tr('跳过','Skipped')}</button>${s.done||s.skip?`<button type="button" role="menuitem" data-m="clear">${tr('清除','Clear')}</button>`:''}`,set,true);}
-/* expense: amount; the currency of the place, the trip's, the favourite ones from Settings and the last other one used,
-   with every other currency one tap away; where it counts; kind; note */
+/* expense: amount in the local currency (where you are, else where you are going, else today's places), the favourite
+   currencies from Settings after it, any other one tap away; then the kind as one row of icons; where it counts is worked out
+   and only shown as a line you can change. Type the amount, tap a kind, save. */
 let lvSp={};
-function liveSpendCurs(st,x){const local=x&&st.phase!=='end'?stopCur(x.s):null,cur0=lvCur(),last=lsGet('itinmap.spendCur');
-  const l=[...new Set([local,cur0,...curFav(),last].filter(c=>c&&CURS.includes(c)))].slice(0,6);
+const SPEND_ICO={ticket:'<path d="M4 7.5V6h16v1.5a2.5 2.5 0 0 0 0 5V18H4v-5.5a2.5 2.5 0 0 0 0-5z"/><path d="M14 6v12" stroke-dasharray="2 2"/>',
+  food:'<path d="M7 3v18M4.5 3v5a2.5 2.5 0 0 0 5 0V3M17 21V3c-2.2 1.4-3.5 4-3.5 8.5H17"/>',
+  ride:'<rect x="5" y="3" width="14" height="14" rx="3"/><path d="M5 11h14M8 17v3M16 17v3"/><path d="M8.5 14h.01M15.5 14h.01" stroke-width="2.4"/>',
+  stay:'<path d="M3 19V6M3 15h18v4M21 15v-2.5A3.5 3.5 0 0 0 17.5 9H11v6"/><circle cx="7" cy="11.5" r="1.8"/>',
+  shop:'<path d="M5 8h14l-1.2 12H6.2z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/>',
+  other:'<path d="M6 12h.01M12 12h.01M18 12h.01" stroke-width="3"/>'};
+function liveLocalCur(d,st,x){const g=liveGeo&&Date.now()-liveGeo.at<30*60e3?curAt(liveGeo.lat,liveGeo.lng):null;if(g)return g;
+  if(x&&st.phase!=='end'){const p=T.places[x.s.place];const c=p&&p.lat!=null&&curAt(p.lat,p.lng);if(c)return c;}
+  const n={};d.stops.forEach(s=>{const p=!isMeal(s)&&T.places[s.place],c=p&&p.lat!=null&&curAt(p.lat,p.lng);if(c)n[c]=(n[c]||0)+1;});
+  return Object.keys(n).sort((a,b)=>n[b]-n[a])[0]||lvCur();}
+function liveSpendCurs(st,x){const d=T.days[liveDi],l=[...new Set([liveLocalCur(d,st,x),...curFav()].filter(c=>c&&CURS.includes(c)))].slice(0,3);
   if(lvSp.cur&&!l.includes(lvSp.cur))l.push(lvSp.cur);return l;}
+/* the kind that fits where the money is spent: a ride on the way, a ticket at a sight, a meal at a restaurant… */
+function liveSpendCat(at){if(at==='way')return 'ride';const p=at&&at!=='day'&&T.places[at];return p?({sight:'ticket',food:'food',hotel:'stay',transport:'ride'})[p.kind]||'other':'other';}
+function liveSpendAts(d,st,x){return [...(x&&st.phase!=='end'?[[x.s.place,stopName(x.s)]]:[]),['way',tr('路上','On the way')],['day',tr('今天','Today')]];}
 function liveSpendHTML(d){const now=liveNowMin(),st=liveState(d,now),x=st.k!=null&&st.q?st.q[st.k]:null;
-  if(!lvSp.cur)lvSp.cur=(x&&st.phase!=='end'?stopCur(x.s):null)||lvCur();
+  if(!lvSp.cur)lvSp.cur=liveLocalCur(d,st,x);
   const curs=liveSpendCurs(st,x);
-  if(lvSp.at===undefined)lvSp.at=st.phase==='at'&&x?x.s.place:st.phase==='way'?'way':'day';if(!lvSp.cat)lvSp.cat=lvSp.at==='way'?'ride':'other';
-  const atOpts=[...(x&&st.phase!=='end'?[[x.s.place,stopName(x.s)]]:[]),['way',tr('路上','On the way')],['day',tr('今天','Today')]];
-  const seg=(k,list,v,lab)=>`<div class="lv-seg" role="group" aria-label="${lab}">${list.map(([id,l])=>`<button type="button" data-sp="${k}" data-v="${esc(id)}" aria-pressed="${v===id}">${esc(l)}</button>`).join('')}</div>`;
+  if(lvSp.at===undefined)lvSp.at=st.phase==='at'&&x?x.s.place:st.phase==='way'?'way':'day';if(!lvSp.cat)lvSp.cat=liveSpendCat(lvSp.at);
+  const at=liveSpendAts(d,st,x).find(o=>o[0]===lvSp.at)||['day',tr('今天','Today')];
   const pl=lvSp.at&&lvSp.at!=='way'&&lvSp.at!=='day'?d.stops.find(s=>s.place===lvSp.at):null,ex=pl?liveSpentAt(T,liveDi,pl.place):null;
-  return `<label class="lv-amt"><b>${esc(curSym(lvSp.cur))}</b><input id="lvAmt" inputmode="decimal" autocomplete="off" value="${esc(lvSp.amt||'')}" placeholder="0" aria-label="${tr('金额','Amount')}"></label>
-    <div class="lv-seg lv-curs" role="group" aria-label="${tr('币种','Currency')}">${curs.map(c=>`<button type="button" data-sp="cur" data-v="${c}" aria-pressed="${lvSp.cur===c}">${c}</button>`).join('')}<button type="button" class="lv-more" data-lv="curpick">${tr('更多','More')}</button></div>
-    ${seg('at',atOpts,lvSp.at,tr('算在','Counts for'))}
-    ${seg('cat',SPEND_CATS.map(c=>[c[0],tr(c[1],c[2])]),lvSp.cat,tr('类别','Kind'))}
+  return `<div class="lv-amt"><label class="lv-amtin"><b>${esc(curSym(lvSp.cur))}</b><input id="lvAmt" inputmode="decimal" autocomplete="off" value="${esc(lvSp.amt||'')}" placeholder="0" aria-label="${tr('金额','Amount')}"></label>
+      <div class="lv-cur" role="group" aria-label="${tr('币种','Currency')}">${curs.map(c=>`<button type="button" data-sp="cur" data-v="${c}" aria-pressed="${lvSp.cur===c}">${c}</button>`).join('')}<button type="button" class="lv-more" data-lv="curpick" aria-label="${tr('其他币种','Other currencies')}" title="${tr('其他币种','Other currencies')}"><svg class="ico" viewBox="0 0 24 24"><path d="M6 12h.01M12 12h.01M18 12h.01" stroke-width="3"/></svg></button></div></div>
+    <div class="lv-cats" role="group" aria-label="${tr('类别','Kind')}">${SPEND_CATS.map(c=>`<button type="button" data-sp="cat" data-v="${c[0]}" aria-pressed="${lvSp.cat===c[0]}"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${SPEND_ICO[c[0]]}</svg><span>${esc(tr(c[1],c[2]))}</span></button>`).join('')}</div>
+    <div class="lv-spl"><button type="button" class="lv-at" data-lv="spat" aria-haspopup="menu"><span>${tr('算在','Counts for')}</span><b>${esc(at[1])}</b><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg></button>${pl&&parseFloat(pl.cost)>0?`<small>${esc(tr(`计划 ${money({[pl.cur||stopCur(pl)]:parseFloat(pl.cost)})}${Object.keys(ex).length?' · 已记 '+money(ex):''}`,`Plan ${money({[pl.cur||stopCur(pl)]:parseFloat(pl.cost)})}${Object.keys(ex).length?' · noted '+money(ex):''}`))}</small>`:''}</div>
     <input class="qi lv-sn" id="lvNote" value="${esc(lvSp.note||'')}" placeholder="${tr('备注','Note')}" aria-label="${tr('备注','Note')}" enterkeyhint="done">
-    ${pl&&parseFloat(pl.cost)>0?`<p class="lv-note">${esc(tr(`计划 ${money({[pl.cur||stopCur(pl)]:parseFloat(pl.cost)})}${Object.keys(ex).length?' · 已记 '+money(ex):''}`,`Plan ${money({[pl.cur||stopCur(pl)]:parseFloat(pl.cost)})}${Object.keys(ex).length?' · noted '+money(ex):''}`))}</p>`:''}
     <button type="button" class="btn primary big lv-save" data-lv="spsave">${esc(tr('记下','Save'))}${amt(lvSp.amt)>0?' '+esc(money({[lvSp.cur]:amt(lvSp.amt)})):''}</button>`;}
 function liveSpendSave(){const v=amt(lvSp.amt),D=T.days[liveDi];if(!(v>0)){const a=$('#lvAmt');if(a)a.focus();return;}
   const e={id:uid(),amt:String(Math.round(v*100)/100),cur:lvSp.cur,cat:lvSp.cat||'other',at:Date.now()};
@@ -11052,7 +11077,7 @@ function liveStartToday(){const n=new Date(),c=liveClock(n).day,d0=T.days[0];if(
 {const box=$('#live');
   box.addEventListener('click',e=>{const t=e.target;
     const rf=t.closest('[data-rf]');if(rf){lvRf.pick={...(lvRf.pick||{}),[rf.dataset.rf]:rf.dataset.v};liveSheetOpen('reflow',true);return;}
-    const sp=t.closest('[data-sp]');if(sp){const a=$('#lvAmt'),n=$('#lvNote');if(a)lvSp.amt=a.value;if(n)lvSp.note=n.value;lvSp[sp.dataset.sp]=sp.dataset.v;if(sp.dataset.sp==='at'&&!lvSp.catSet)lvSp.cat=sp.dataset.v==='way'?'ride':lvSp.cat;if(sp.dataset.sp==='cat')lvSp.catSet=1;liveSheetOpen('spend',true);return;}
+    const sp=t.closest('[data-sp]');if(sp){const a=$('#lvAmt'),n=$('#lvNote');if(a)lvSp.amt=a.value;if(n)lvSp.note=n.value;lvSp[sp.dataset.sp]=sp.dataset.v;if(sp.dataset.sp==='cat')lvSp.catSet=1;liveSheetOpen('spend',true);return;}
     const mk=t.closest('[data-lv-mark]');if(mk){liveMarkMenu(mk,false);return;}
     const us=t.closest('[data-lv-unspend]');if(us){liveUnspend(us.dataset.lvUnspend);return;}
     const fl=t.closest('[data-lv-fill]');if(fl){const [di,i]=fl.dataset.lvFill.split(':').map(Number);livePlan(di,i);return;}
@@ -11065,6 +11090,10 @@ function liveStartToday(){const n=new Date(),c=liveClock(n).day,d0=T.days[0];if(
     if(a==='spsave'){liveSpendSave();return;}
     if(a==='curpick'){const am=$('#lvAmt'),n=$('#lvNote');if(am)lvSp.amt=am.value;if(n)lvSp.note=n.value;
       curPicker('pick',{cur:lvSp.cur,pick:c=>{lvSp.cur=c;if(liveSheet==='spend')liveSheetOpen('spend',true);const x=$('#lvAmt');if(x)x.focus();}});return;}
+    if(a==='spat'){const am=$('#lvAmt'),n=$('#lvNote');if(am)lvSp.amt=am.value;if(n)lvSp.note=n.value;
+      const d=T.days[liveDi],st=liveState(d,liveNowMin()),x=st.k!=null&&st.q?st.q[st.k]:null,o=liveSpendAts(d,st,x);
+      openMenu(b,o.map((y,k)=>`<button type="button" role="menuitem" data-m="${k}">${y[0]===lvSp.at?'✓ ':''}${esc(y[1])}</button>`).join(''),m=>{const y=o[+m];if(!y)return;
+        lvSp.at=y[0];if(!lvSp.catSet)lvSp.cat=liveSpendCat(y[0]);if(liveSheet==='spend')liveSheetOpen('spend',true);},true);return;}
     if(a==='rfgo'){const rows=lvRf.rows;lvRf={};liveSheetClose();if(!rows)return;
       if(!rows.some(r=>r.gone||!r.lock&&(r.a!==r.a0||r.l!==r.l0))){toast(tr('时间不用改','No changes needed'),null,null,'ok');return;}
       liveReflowApply(liveDi,rows);return;}
