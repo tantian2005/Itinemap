@@ -3,37 +3,44 @@
    changed, open pages are told so they can offer a reload. Files with fixed content (lib/, fonts/, icons/) come
    straight from the cache. Map tiles that have been looked at are kept (TILES, newest 3000, about 100 MB) so a map seen at home
    still shows with no signal on the trip; nothing is downloaded ahead. Search is not cached. */
+/* Where the app's files are. Normally this folder. The old address /Itinera/ runs this same file with APP_BASE set
+   (tools/old-address): it answers from the new address, so an icon made there keeps working where its trips are. */
+var HERE = new URL('./', location.href).href, HOME = new URL(self.APP_BASE || './', location.href).href;
+/* cache names keep the app's first name: renaming them would drop downloaded offline maps */
 var CACHE = 'itinera-v52';
 var TILES = 'itinera-tiles', TILE_MAX = 3000, TILE_FRESH = 7 * 864e5;
 var TILE_HOST = /(^|\.)tile\.openstreetmap\.(org|fr)$|^server\.arcgisonline\.com$|^webrd0[1-4]\.is\.autonavi\.com$/;
 var ASSETS = ['./', 'index.html', 'manifest.webmanifest', 'icons/favicon-32.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png',
   'lib/leaflet-1.9.4.js', 'lib/leaflet-1.9.4.css', 'lib/maplibre-gl-5.24.2.js', 'lib/leaflet-maplibre-gl-0.1.4.js', 'fonts/barlow-condensed-500.woff2', 'fonts/barlow-condensed-600.woff2', 'fonts/barlow-condensed-700.woff2'];
 self.addEventListener('install', function (e) {
-  e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(ASSETS.map(function (u) { return new Request(u, { cache: 'reload' }); })); }).then(function () { return self.skipWaiting(); }));
+  e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(ASSETS.map(function (u) { return new Request(new URL(u, HOME).href, { cache: 'reload' }); })); }).then(function () { return self.skipWaiting(); }));
 });
 /* only this app's own page caches of older versions: other sites under the same address (user.github.io/…) share this cache
    storage, and the map tiles (itinera-tiles) and downloaded offline maps (itinera-vec) stay from one version to the next */
-function stale(k) { return /^itinera-v\d+$/.test(k) && k !== CACHE; }
+function own(k) { return /^itinera-v\d+$/.test(k); }
+function stale(k) { return own(k) && k !== CACHE; }
 self.addEventListener('activate', function (e) {
   e.waitUntil(caches.keys().then(function (keys) {
     /* the PDF files (versioned names) are fetched only when a ticket needs them: carry them over, or tickets
-       would not open offline after an update */
-    return Promise.all(keys.filter(stale).map(function (k) {
+       would not open offline after an update. Those kept under the app's other address come along too */
+    return Promise.all(keys.filter(own).map(function (k) {
       return Promise.all([caches.open(k), caches.open(CACHE)]).then(function (c) {
         return c[0].keys().then(function (rs) { return Promise.all(rs.filter(function (q) { return /\/lib\/pdf[.-]/.test(q.url); }).map(function (q) {
-          return c[0].match(q).then(function (res) { return res && c[1].put(q, res); }); })); });
+          var to = HOME + q.url.slice(q.url.lastIndexOf('/lib/') + 1);
+          if (k === CACHE && to === q.url) return;
+          return c[0].match(q).then(function (res) { return res && c[1].put(to, res); }); })); });
       }).catch(function () {});
     })).then(function () { return keys; });
   }).then(function (keys) {
     return Promise.all(keys.filter(stale).map(function (k) { return caches.delete(k); }));
   }).then(function () { return self.clients.claim(); }));
 });
-/* the app has one page: every navigation is the cached './' (index.html as a fallback) */
+/* the app has one page: every navigation is the cached folder address (index.html as a fallback) */
 function cached(req, key, mine) {
   /* looked up in this version's cache only, never in another app's */
   return caches.open(CACHE).then(function (c) {
     return c.match(key, { ignoreSearch: mine }).then(function (hit) {
-      return hit || (req.mode === 'navigate' ? c.match('index.html') : undefined);
+      return hit || (req.mode === 'navigate' ? c.match(HOME + 'index.html') : undefined);
     });
   });
 }
@@ -41,6 +48,7 @@ function cached(req, key, mine) {
 function heal() {
   return caches.open(CACHE).then(function (c) {
     return Promise.all(ASSETS.map(function (a) {
+      a = new URL(a, HOME).href;
       return c.match(a).then(function (hit) {
         if (!hit) return fetch(a, { cache: 'no-cache' }).then(function (res) { if (res && res.ok) return c.put(a, res); });
       }).catch(function () {});
@@ -82,6 +90,8 @@ self.addEventListener('fetch', function (e) {
   /* own files (Leaflet and the fonts are served from this site); cdnjs is kept for pages cached by older versions */
   var mine = u.origin === location.origin, lib = u.hostname === 'cdnjs.cloudflare.com';
   if (req.method !== 'GET' || !(mine || lib)) return;
+  /* on the old address: the same file at the new one */
+  if (HOME !== HERE && u.href.indexOf(HERE) === 0 && req.mode !== 'navigate') req = new Request(HOME + u.href.slice(HERE.length), { credentials: 'same-origin' });
   if (lib || /\/(lib|fonts|icons)\//.test(u.pathname)) {
     e.respondWith(cached(req, req, mine).then(function (hit) {
       return hit || fetch(req).then(function (res) {
@@ -94,8 +104,8 @@ self.addEventListener('fetch', function (e) {
   /* another page of this folder (tests.html) is not the app: it must not be answered with it, nor stored in its place */
   if (req.mode === 'navigate' && !/\/(index\.html)?$/.test(u.pathname)) return;
   /* the page: the cached copy right away, a fresh one fetched behind it for the next start */
-  var nav = req.mode === 'navigate', key = nav ? './' : req;
-  var net = fetch(req, { cache: 'no-cache' }).then(function (res) {
+  var nav = req.mode === 'navigate', key = nav ? HOME : req;
+  var net = fetch(nav && HOME !== HERE ? HOME : req, { cache: 'no-cache' }).then(function (res) {
     if (!res || !res.ok || res.redirected) return res;
     var copy = res.clone();
     return caches.open(CACHE).then(function (c) {

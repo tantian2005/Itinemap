@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#F2F3EF" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#12171D" media="(prefers-color-scheme: dark)">
-<title>路书 Itinera</title>
-<meta name="description" content="路书 Itinera：把 AI 整理的旅行攻略变成可以编辑的行程地图。Turn a travel guide into an itinerary map you can edit.">
-<meta property="og:title" content="路书 Itinera">
+<title>路书 Itinemap</title>
+<meta name="description" content="路书 Itinemap：把 AI 整理的旅行攻略变成可以编辑的行程地图。Turn a travel guide into an itinerary map you can edit.">
+<meta property="og:title" content="路书 Itinemap">
 <meta property="og:description" content="把攻略变成路书。From travel guide to route book.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231F4E9E'/%3E%3Cpath d='M8 23c4-1 4-8 8-9s5 4 8-5' fill='none' stroke='%23fff' stroke-width='2.6' stroke-linecap='round'/%3E%3Ccircle cx='8' cy='23' r='2.6' fill='%23fff'/%3E%3Ccircle cx='24' cy='9' r='2.6' fill='%23fff'/%3E%3C/svg%3E">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
@@ -2730,7 +2730,7 @@ body.live.lvwide .toast{max-width:min(560px,calc(100vw - clamp(340px,34vw,420px)
     <div class="brandrow">
       <h1 class="brand">
         <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="var(--accent)"/><path d="M8 23c4-1 4-8 8-9s5 4 8-5" fill="none" stroke="var(--accent-ink)" stroke-width="2.6" stroke-linecap="round"/><circle cx="8" cy="23" r="2.6" fill="var(--accent-ink)"/><circle cx="24" cy="9" r="2.6" fill="var(--accent-ink)"/></svg>
-        <span data-t="路书|Itinera"></span>
+        <span data-t="路书|Itinemap"></span>
       </h1>
       <div class="htabs" role="tablist" data-tal="首页|Home"><i class="htl" aria-hidden="true"></i>
         <button type="button" role="tab" id="tabLive" data-tab="live" aria-selected="false" hidden><svg class="ico" viewBox="0 0 24 24"><circle cx="6" cy="18" r="2"/><path d="M8 18h6.5a3.5 3.5 0 0 0 0-7h-5a3.5 3.5 0 0 1 0-7H18"/><path d="M18 4v5l3-1.6z"/></svg><span data-t="旅行中|On the trip"></span></button>
@@ -2770,7 +2770,7 @@ body.live.lvwide .toast{max-width:min(560px,calc(100vw - clamp(340px,34vw,420px)
         <div class="samples gal" id="samples"></div>
       </section>
     </section>
-    <p class="fine ver"><span data-t="路书 Itinera|Itinera"></span> <span id="ver"></span>　<a href="https://github.com/tantian2005/Itinera" target="_blank" rel="noopener">GitHub</a>　<a href="mailto:tantian0v0@gmail.com" data-t="联系|Contact"></a></p>
+    <p class="fine ver"><span data-t="路书 Itinemap|Itinemap"></span> <span id="ver"></span>　<a href="https://github.com/tantian2005/Itinemap" target="_blank" rel="noopener">GitHub</a>　<a href="mailto:tantian0v0@gmail.com" data-t="联系|Contact"></a></p>
   </div>
 </div>
 
@@ -3041,7 +3041,7 @@ function applyI18n(){
   $('#chips').setAttribute('aria-label',tr('按天筛选','Filter by day'));
   $('#map').setAttribute('aria-label',tr('行程地图','Trip map'));
   if(typeof SHEET_NAME!=='undefined')labelGrab();dockFit();
-  document.title=T&&!$('#app').hidden?`${T.title} | ${tr('路书','Itinera')}`:tr('路书','Itinera');
+  document.title=T&&!$('#app').hidden?`${T.title} | ${tr('路书','Itinemap')}`:tr('路书','Itinemap');
 }
 function setLang(v){
   lang=v;try{localStorage.setItem('itinmap.lang',v);}catch(e){}
@@ -3100,7 +3100,7 @@ if(matchMedia('(hover:hover) and (pointer:fine)').matches){const tip=$('#gtip');
 let lastFail=0;
 function onFail(msg,stack){
   if(Date.now()-lastFail<5000)return;lastFail=Date.now();
-  const info=`Itinera ${VERSION}\n${location.href.split('?')[0]}\n${navigator.userAgent}\n${msg}\n${stack||''}`;
+  const info=`Itinemap ${VERSION}\n${location.href.split('?')[0]}\n${navigator.userAgent}\n${msg}\n${stack||''}`;
   toast(tr('出了点问题，可以复制错误信息','Something went wrong. Copy the details'),
     ()=>copyText(info).then(ok=>ok?toast(tr('错误信息已复制','Details copied'),null,null,'ok'):toast(tr('无法复制','Could not copy'),null,null,'err')),'copy','err');
 }
@@ -3508,7 +3508,7 @@ function idbLoad(){return storeReady=IDB.get(TKEY).then(v=>{
 /* trips in storage that cannot be read any more: keep the text aside before the next save replaces it, and offer it as a file */
 function keepBroken(){let raw=null;try{raw=localStorage.getItem(SKEY);if(!raw)return;JSON.parse(raw);return;}catch(e){}if(!raw)return;
   try{localStorage.removeItem(SKEY);localStorage.setItem(SKEY+'.broken',raw);}catch(e){IDB.set(TKEY+'-broken',raw).catch(()=>{});}
-  setTimeout(()=>toast(tr('无法读取已保存的行程，可以把原始数据存成文件','Could not read the saved trips. Save the raw data as a file'),()=>download(new Blob([raw],{type:'text/plain'}),'itinera-raw.txt'),'save','err'),600);}
+  setTimeout(()=>toast(tr('无法读取已保存的行程，可以把原始数据存成文件','Could not read the saved trips. Save the raw data as a file'),()=>download(new Blob([raw],{type:'text/plain'}),'itinemap-raw.txt'),'save','err'),600);}
 function loadStore(){keepBroken();const x=readLS();storeRev=diskRev();syncAt=Date.now();
   /* no trips in localStorage at all: they may still be in IndexedDB if the marker could not be written */
   if(isMark(x)||!x){storeMode=x?'idb':'ls';store={trips:[]};
@@ -3971,8 +3971,8 @@ function createTrip(t,W,demo){
    failing that, the same title as one of my trips) updates that trip: each changed day is listed and can be taken or left,
    and the whole update is one undo step. */
 function aiEditText(id,t){const o={tripId:id,...exportObj(t)};
-  return tr('下面是我在路书 Itinera 里的行程 JSON。请按最后写的要求修改：没改的部分原样保留，地点的 id 和 tripId 不变，新地点写上坐标，只输出修改后的完整 JSON。',
-    'Below is my trip from Itinera as JSON. Change it as I ask at the end: keep everything else as it is, keep the place ids and tripId, give new places coordinates, and output only the complete changed JSON.')
+  return tr('下面是我在路书 Itinemap 里的行程 JSON。请按最后写的要求修改：没改的部分原样保留，地点的 id 和 tripId 不变，新地点写上坐标，只输出修改后的完整 JSON。',
+    'Below is my trip from Itinemap as JSON. Change it as I ask at the end: keep everything else as it is, keep the place ids and tripId, give new places coordinates, and output only the complete changed JSON.')
     +'\n\n'+JSON.stringify(o)+'\n\n'+tr('我的要求：','What to change: ');}
 async function aiEditCopy(){if(!curId||curId==='demo')return;
   toast(await copyText(aiEditText(curId,T))?tr('已复制，写上要求发给 AI，回复粘贴到导入页','Copied. Add what to change, send it to an AI, then paste the reply on the Import page'):tr('无法复制','Could not copy'),null,null,'ok');}
@@ -4346,7 +4346,7 @@ function renderHomeNote(){
       const msg=last?tr(`上次备份是 ${Math.floor((now-last)/D)} 天前，之后有修改。`,`Last backup ${Math.floor((now-last)/D)} days ago, with changes since.`):tr('行程还没有备份过。','Your trips have never been backed up.');
       html=`<span>${msg}</span><button type="button" class="btn sm" data-hn="backup">${tr('备份','Back up')}</button><button type="button" class="xbtn" data-hn="later" aria-label="${tr('稍后','Later')}">✕</button>`;
     }else if(ios&&now>(+lsGet('itinmap.snoozeIos')||0)){
-      html=`<span>${tr('iPhone 和 iPad 的浏览器可能清理七天没打开的网站数据。添加到主屏幕、从图标打开就不会。','On iPhone and iPad the browser may clear data of sites not opened for seven days. Add Itinera to the Home Screen and open it from there to keep it.')}</span><button type="button" class="xbtn" data-hn="ios" aria-label="${tr('知道了','Got it')}">✕</button>`;
+      html=`<span>${tr('iPhone 和 iPad 的浏览器可能清理七天没打开的网站数据。添加到主屏幕、从图标打开就不会。','On iPhone and iPad the browser may clear data of sites not opened for seven days. Add Itinemap to the Home Screen and open it from there to keep it.')}</span><button type="button" class="xbtn" data-hn="ios" aria-label="${tr('知道了','Got it')}">✕</button>`;
     }
   }
   box.innerHTML=html;box.hidden=!html;
@@ -4357,7 +4357,7 @@ $('#homeNote').addEventListener('click',e=>{const b=e.target.closest('[data-hn]'
 /* all trips in one file: share it (phones) or download it, then open it on the other device to restore */
 const BACKUP_KIND='itinera-backup';
 function backupFile(){const d=new Date(),day=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-  return {txt:JSON.stringify({kind:BACKUP_KIND,version:1,exported:d.toISOString(),trips:store.trips},null,1),name:`itinera-${day}.json`};}
+  return {txt:JSON.stringify({kind:BACKUP_KIND,version:1,exported:d.toISOString(),trips:store.trips},null,1),name:`itinemap-${day}.json`};}
 async function exportAll(withTix){
   if(!store.trips.length){toast(tr('还没有行程','No trips yet'));return;}
   /* trips with tickets: a zip with the files, unless unticked */
@@ -4457,7 +4457,7 @@ function renderAll(){
     clearTimeout(renderAll.vt);renderAll.vt=setTimeout(()=>panel.classList.remove('view-fwd','view-back'),400);}renderAll.view=v;}
   renderMap();
   if(liveOn())liveRender();
-  document.title=`${T.title} | ${tr('路书','Itinera')}`;
+  document.title=`${T.title} | ${tr('路书','Itinemap')}`;
 }
 /* save the title and dates, then show the title again */
 /* a trip with no places yet: after naming it, the next step is finding the first place, so go to the search box */
@@ -4473,7 +4473,7 @@ function endTripEdit(save){
   const t=ti?ti.value.trim():T.title,r=ra?ra.value.trim():T.dateRange;
   editTrip=false;
   if(save&&((t&&t!==T.title)||r!==T.dateRange))commit(()=>{if(t)T.title=t;T.dateRange=r;},null,true);
-  renderHead();document.title=`${T.title} | ${tr('路书','Itinera')}`;
+  renderHead();document.title=`${T.title} | ${tr('路书','Itinemap')}`;
 }
 document.addEventListener('pointerdown',e=>{if(editTrip&&!e.target.closest('#headInfo'))endTripEdit(true);},true);
 /* when the trip has no date range of its own but its first and last days have dates: 5.4–5.7 · 4 天 */
@@ -7992,7 +7992,7 @@ function buildICS(t){
   const p2=n=>String(n).padStart(2,'0'),ymd=x=>`${x.getFullYear()}${p2(x.getMonth()+1)}${p2(x.getDate())}`;
   const esc_=v=>String(v||'').replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\r?\n/g,'\\n');
   const enc=new TextEncoder(),fold=line=>{let out='',cur='',n=0;for(const ch of line){const b=enc.encode(ch).length;if(n+b>73){out+=cur+'\r\n ';cur='';n=1;}cur+=ch;n+=b;}return out+cur;};
-  const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Itinera//Itinera//EN','CALSCALE:GREGORIAN','X-WR-CALNAME:'+esc_(t.title)],stamp=new Date().toISOString().replace(/[-:]|\.\d+/g,'');
+  const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Itinemap//Itinemap//EN','CALSCALE:GREGORIAN','X-WR-CALNAME:'+esc_(t.title)],stamp=new Date().toISOString().replace(/[-:]|\.\d+/g,'');
   t.days.forEach((d,di)=>{const x=days[di];if(!x)return;const nx=new Date(x);nx.setDate(nx.getDate()+1);
     L.push('BEGIN:VEVENT',`UID:itinera-${ymd(x)}-${di}@itinera`,'DTSTAMP:'+stamp,'DTSTART;VALUE=DATE:'+ymd(x),'DTEND;VALUE=DATE:'+ymd(nx),'SUMMARY:'+esc_([dayName(d,di),d.title].filter(Boolean).join(' ')),...(d.notes?['DESCRIPTION:'+esc_(d.notes)]:[]),'TRANSP:TRANSPARENT','END:VEVENT');
     d.stops.forEach((s,i)=>{const a=mins(s.time)??mins(s.end);if(a==null)return;const p=isMeal(s)?{name:mealName(s.meal)+tr('（地点待定）',' (place TBD)'),meal:1}:t.places[s.place];if(!p)return;
@@ -9059,7 +9059,7 @@ function mp4Mux(S,desc,W,H,fps){
   const moov=box('moov',
     full('mvhd',0,0,u32(0),u32(0),u32(1000),u32(ms),u32(0x10000),u16(0x100),z(10),mx,z(24),u32(2)),
     box('trak',full('tkhd',0,3,u32(0),u32(0),u32(1),u32(0),u32(ms),z(8),u16(0),u16(0),u16(0),u16(0),mx,u32(W*65536),u32(H*65536)),
-      box('mdia',full('mdhd',0,0,u32(0),u32(0),u32(fps),u32(n),u16(0x55c4),u16(0)),full('hdlr',0,0,u32(0),str('vide'),z(12),str('Itinera'),[0]),
+      box('mdia',full('mdhd',0,0,u32(0),u32(0),u32(fps),u32(n),u16(0x55c4),u16(0)),full('hdlr',0,0,u32(0),str('vide'),z(12),str('Itinemap'),[0]),
         box('minf',full('vmhd',0,1,z(8)),box('dinf',full('dref',0,0,u32(1),full('url ',0,1))),stbl))));
   return new Blob([ftyp,B(u32(size+8)),B(str('mdat')),...S.map(x=>x.data),moov],{type:'video/mp4'});}
 /* the H.264 codec this browser can encode at this size, or null (then the video is recorded live) */
@@ -9533,7 +9533,7 @@ async function makePoster(){
       });
       y+=40;
     });
-    ctx.font=pfont(500,22);if(draw){ctx.fillStyle='#8A929B';ctx.textAlign='center';ctx.fillText(tr('用「路书 Itinera」制作','Made with Itinera'),W/2,y+20);ctx.textAlign='left';}
+    ctx.font=pfont(500,22);if(draw){ctx.fillStyle='#8A929B';ctx.textAlign='center';ctx.fillText(tr('用「路书 Itinemap」制作','Made with Itinemap'),W/2,y+20);ctx.textAlign='left';}
     return y+60;
   }
   const meas=document.createElement('canvas').getContext('2d');
@@ -9684,7 +9684,19 @@ async function unpackTrip(code){
   if(k==='j')return new TextDecoder().decode(bytes);
   throw new Error('bad link');
 }
-const shareBase=()=>location.href.split('#')[0].replace(/[?&]test\b[^&]*/,'').replace(/\?$/,'');
+/* the app moved from /Itinera/ to /Itinemap/ on the same site, so both addresses see the same storage. A browser tab on the
+   old address goes to the new one, with whatever the link carried. An icon on the Home Screen stays where it is: iOS opens
+   any address outside the icon's own in a separate browser with its own empty storage, which would look like lost trips.
+   The old address serves the same app to it (tools/old-address). Nothing happens until the new address answers. */
+const OLD_HOME='/Itinera/',NEW_HOME='/Itinemap/';let moved=false;
+async function moveHome(l=location,app=navigator.standalone===true||!matchMedia('(display-mode: browser)').matches){
+  if(!l.pathname.startsWith(OLD_HOME)||/[?&]test(&|$)/.test(l.search))return false;
+  const stop=new AbortController(),t=setTimeout(()=>stop.abort(),3000);
+  try{if(!(await fetch(NEW_HOME,{method:'HEAD',cache:'no-store',signal:stop.signal})).ok)return false;}catch(e){return false;}finally{clearTimeout(t);}
+  moved=true;if(app)return false;
+  l.replace(NEW_HOME+l.search+l.hash);return true;}
+const shareBase=(u=location.href)=>{u=u.split('#')[0].replace(/[?&]test\b[^&]*/,'').replace(/\?$/,'');
+  return moved?u.replace(OLD_HOME,NEW_HOME):u;};
 async function shareLink(){
   try{const url=shareBase()+'#trip='+await packTrip(T);
     if(mob.matches&&navigator.share){try{await navigator.share({title:T.title,url});return;}catch(e){if(e&&e.name==='AbortError')return;}}
@@ -9811,7 +9823,7 @@ async function sendToDevice(){
     why.textContent=fail?tr('无法连接中转服务器，先用离线码','Could not reach the relay. Showing offline codes'):'';
     try{loop=loop||qrSame(await qrFrames(id,packed));}catch(e){if(g===gen){close();toast(tr('无法生成二维码','Could not make the QR code'),null,null,'err');}return;}
     if(g!==gen)return;show(loop);
-    p.textContent=tr('在另一台设备上：路书 → + → 扫码','On the other device: Itinera → + → Scan');
+    p.textContent=tr('在另一台设备上：路书 → + → 扫码','On the other device: Itinemap → + → Scan');
     swTo(tr('改用数字代码','Use a number code'),canRelay());};
   /* asked for by a tap, the relay gets longer to answer than on opening */
   const toRelay=async asked=>{const g=++gen;mode='relay';why.hidden=true;clearInterval(qrTimer);cv.style.visibility='hidden';wait.hidden=false;nb.hidden=true;pinEl.hidden=true;
@@ -9820,7 +9832,7 @@ async function sendToDevice(){
     let r;try{r=await(relayP=relayP||relaySend(tripBytes(id,packed),asked?15000:0).then(x=>({f:[qrMatrix(shareBase()+'#rx='+x.code)],pin:x.pin,st:x})));}
     catch(e){relayP=null;if(g===gen)await toLoop(true);return;}
     if(g!==gen)return;show(r.f);pinEl.textContent=r.pin;pinEl.hidden=false;
-    p.textContent=tr('在另一台设备上：路书 → + → 扫码或输入代码 · 保持这个窗口打开','On the other device: Itinera → + → Scan / Enter code · keep this open');};
+    p.textContent=tr('在另一台设备上：路书 → + → 扫码或输入代码 · 保持这个窗口打开','On the other device: Itinemap → + → Scan / Enter code · keep this open');};
   sw.onclick=()=>{if(mode==='relay')toLoop();else toRelay(true);};
   /* the relay keeps offering the trip while the window is open */
   const close=()=>{gen++;clearInterval(qrTimer);if(relayP)relayP.then(x=>x.st.stop(),()=>{});box.remove();document.removeEventListener('keydown',esc,true);};
@@ -9912,7 +9924,7 @@ async function recvOpen(cam){
     const tick=async()=>{if(!live||!stream)return;let text=null;if(!busy)try{text=await detect();}catch(e){}
       if(!live||!stream)return;
       if(text){const r=scanFeed(st,text);
-        if(r.bad){if(Date.now()-badAt>2500){badAt=Date.now();msg.textContent=tr('这不是路书的二维码','This is not an Itinera QR code');}}
+        if(r.bad){if(Date.now()-badAt>2500){badAt=Date.now();msg.textContent=tr('这不是路书的二维码','This is not an Itinemap QR code');}}
         else if(r.rx||r.packed!=null){if(navigator.vibrate)try{navigator.vibrate(20);}catch(_){}camOff();
           if(await take(()=>r.rx?receiveRelay(r.rx):receiveTrip(r.id,r.packed)))return;if(live)startCam();return;}
         else{msg.textContent=tr(`已收到 ${r.got} / ${r.n}`,`Received ${r.got} of ${r.n}`);bar.hidden=false;fill.style.width=(r.got/r.n*100)+'%';}}
@@ -10426,7 +10438,7 @@ function bkState(){const n=store.trips.length;if(!n)return {k:'none',t:tr('还�
   const changed=Math.max(...store.trips.map(e=>+e.updated||0))>last;
   return {k:changed?'warn':'ok',t:when,ch:changed};}
 /* desktop auto backup (Chrome, Edge: File System Access): a folder picked once; a few seconds after each change the trips
-   are written to itinera-YYYY-MM-DD.json there (one file a day, so earlier days stay). The folder is kept in IndexedDB;
+   are written to itinemap-YYYY-MM-DD.json there (one file a day, so earlier days stay). The folder is kept in IndexedDB;
    after a restart the browser may want a tap to allow it again, which the backup card offers. */
 const ABK_OK=typeof showDirectoryPicker==='function'&&window.isSecureContext&&matchMedia('(pointer:fine)').matches,ABK_IDB='bkdir';
 let abkDir=null,abkPerm='';
@@ -10673,7 +10685,7 @@ async function backupZip(){const {txt,name}=backupFile(),files=[['itinera-backup
 async function restoreZip(f){
   let list;try{list=await zipRead(new Uint8Array(await f.arrayBuffer()));}catch(e){toast(tr('无法读取这个 zip 文件','Could not read this zip file'),null,null,'err');return;}
   const j=list.find(x=>/\.json$/i.test(x.name)&&!x.name.includes('/'));let o=null;try{o=j&&JSON.parse(new TextDecoder().decode(j.data));}catch(e){}
-  if(!o||o.kind!==BACKUP_KIND){toast(tr('这个 zip 不是路书的备份','This zip is not an Itinera backup'),null,null,'err');return;}
+  if(!o||o.kind!==BACKUP_KIND){toast(tr('这个 zip 不是路书的备份','This zip is not an Itinemap backup'),null,null,'err');return;}
   const meta=new Map();(o.trips||[]).forEach(e=>(e&&e.trip&&e.trip.days||[]).forEach(d=>(d.stops||[]).forEach(s=>(s.tix||[]).forEach(x=>{if(x&&x.id)meta.set(String(x.id),x);}))));
   let n=0;for(const x of list){const m=x.name.match(/^tickets\/([\w-]+)$/);if(!m||!meta.has(m[1]))continue;const md=meta.get(m[1]);
     try{if(!(await tixGet(m[1]))){await tixPut(m[1],new Blob([x.data]),md.type||'',md.name||m[1]);n++;}}catch(e){}}
@@ -11407,7 +11419,7 @@ function liveStartToday(){const n=new Date(),c=liveClock(n).day,d0=T.days[0];if(
     if(a==='rfgo'){const rows=lvRf.rows;lvRf={};liveSheetClose();if(!rows)return;
       if(!rows.some(r=>r.gone||!r.lock&&(r.a!==r.a0||r.l!==r.l0))){toast(tr('时间不用改','No changes needed'),null,null,'ok');return;}
       liveReflowApply(liveDi,rows);return;}
-    if(a==='howloc'){toast(tr('iPhone：设置 → Safari（或主屏幕上的路书）→ 位置；安卓：点地址栏左边的图标 → 权限 → 位置','iPhone: Settings → Safari (or Itinera on the Home Screen) → Location. Android: tap the icon left of the address → Permissions → Location'),null,null,'hold');return;}
+    if(a==='howloc'){toast(tr('iPhone：设置 → Safari（或主屏幕上的路书）→ 位置；安卓：点地址栏左边的图标 → 权限 → 位置','iPhone: Settings → Safari (or Itinemap on the Home Screen) → Location. Android: tap the icon left of the address → Permissions → Location'),null,null,'hold');return;}
     if(a==='reflow')lvRf={};
     liveAct(a,b);});
   /* phones: the panels (tickets, expense…) follow the finger down by their title row, and close past a short pull */
@@ -11439,7 +11451,7 @@ function liveStartToday(){const n=new Date(),c=liveClock(n).day,d0=T.days[0];if(
 /* ================= start ================= */
 /* for tests.html: the state that lives in let/const */
 window.__itinera={dateBad,get cardOpen(){return cardOpen;},set cardOpen(v){cardOpen=v;},cdToggle,get liveFull(){return liveFull;},set liveFull(v){liveFull=v;},get liveMin(){return liveMin;},set liveMin(v){liveMin=v;},ABK_OK,get abkDir(){return abkDir;},set abkDir(v){abkDir=v;},get abkPerm(){return abkPerm;},set abkPerm(v){abkPerm=v;},get walkFail(){return walkFail;},set walkFail(v){walkFail=v;},updSame,updSim,updDay,get isoOn(){return isoOn;},set isoOn(v){isoOn=v;},isoNow,ringIn,ringMinOf,inPoly,get isoMem(){return isoMem;},set isoMem(v){isoMem=v;},updDiff,updApply,updTarget,aiEditText,get updEl(){return updEl;},storeIdle:()=>idbQ,get storeReady(){return storeReady;},get storeMode(){return storeMode;},get LS_MAX(){return LS_MAX;},set LS_MAX(v){LS_MAX=v;},TKEY,mins,tzOff,sunUTC,daySun,sunHTML,setShow,hidden,TZN,tznSet,get pv(){return pv;},LAB_PT,ptPick,ptxOf,ptxPf,ptxPick,ptxOne,ptxSame,ptxRun,walkPut,walkK,ptDec,ptWhen,ptPf,ptHints,isPt,legRoute,vecOK,vecKey,IDB,WALK_IDB,walkLoad,walkSave,isMeal,cnTileOn,shareName,realStops,catOf,get undoStack(){return undoStack;},get redoStack(){return redoStack;},get issOpen(){return issOpen;},get saveIssue(){return saveIssue;},get map(){initMap();return map;},get T(){return T;},set T(v){T=v;},get store(){return store;},set store(v){store=v;},get issues(){return issues;},get flags(){return flags;},get SAMPLES(){return SAMPLES;},MODE_KEYS,MODE_ICON,MODE_EMOJI,modeName,KINDS,get activeDay(){return activeDay;},isBackup:x=>isBackup(x),untouchedBlank:t=>untouchedBlank(t),defaultAddDay:(...a)=>defaultAddDay(...a),timeProblems:d=>timeProblems(d),shiftDay:(d,m)=>shiftDay(d,m),swapDays:(...a)=>swapDays(...a),insertDayAfter:(...a)=>insertDayAfter(...a),sortByTime:a=>sortByTime(a),removeDay:(...a)=>removeDay(...a),nextDay:d=>nextDay(d),fillDates:(a,b)=>fillDates(a,b),autoRange:d=>autoRange(d),tripPlaceName:t=>tripPlaceName(t),grip:(...a)=>grip(...a),optimizeOrder:(a,b)=>optimizeOrder(a,b),routeKm:(a,b)=>routeKm(a,b),packTrip:t=>packTrip(t),unpackTrip:c=>unpackTrip(c),ownMatches:q=>ownMatches(q),exportObj:t=>exportObj(t)};
-loadStore();keepStorage();walkLoad();abkInit();applyI18n();renderTrips();$('#ver').textContent=VERSION;setHomeTab(store.trips.length?'gallery':'import');applyTheme();openSharedLink();storeReady.then(()=>{liveBoot();vecCheck();setTimeout(tixGC,8000);});
+loadStore();keepStorage();walkLoad();abkInit();applyI18n();renderTrips();$('#ver').textContent=VERSION;setHomeTab(store.trips.length?'gallery':'import');applyTheme();moveHome().then(go=>go||openSharedLink());storeReady.then(()=>{liveBoot();vecCheck();setTimeout(tixGC,8000);});
 /* phones: typing in the sheet opens it fully so the keyboard does not cover the field */
 $('#side').addEventListener('focusin',e=>{
   if(!mob.matches||sheet==='full')return;

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Itinera official guide library: the source of every guide, written once in both languages.
+"""Itinemap official guide library: the source of every guide, written once in both languages.
 
     python tools/guides.py          check the guides and write them into index.html (guide-* blocks and SAMPLES)
     python tools/guides.py --check  only check

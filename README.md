@@ -1,10 +1,10 @@
-# 路书 Itinera
+# 路书 Itinemap
 
 **中文** | [English](README.en.md)
 
 路书是一个免费、开源的旅行规划网页。把旅行攻略或 AI 写的行程放进来，它会生成一张可以编辑的行程地图：每天去哪、几点到、怎么走，都在地图和时间线上。
 
-**打开就能用：<https://tantian2005.github.io/Itinera/>**
+**打开就能用：<https://tantian2005.github.io/Itinemap/>**
 
 不用注册，手机和电脑都能用，界面有中文和英文。
 
@@ -140,4 +140,4 @@ node tools/run_tests.mjs
 
 ## 联系
 
-发现问题或有建议，可以[提 issue](https://github.com/tantian2005/Itinera/issues)，或写信到 [tantian0v0@gmail.com](mailto:tantian0v0@gmail.com)。
+发现问题或有建议，可以[提 issue](https://github.com/tantian2005/Itinemap/issues)，或写信到 [tantian0v0@gmail.com](mailto:tantian0v0@gmail.com)。

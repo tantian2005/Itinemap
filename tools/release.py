@@ -1,16 +1,16 @@
 # -*- coding: utf-8 -*-
-"""Release Itinera in one step.
+"""Release Itinemap in one step.
 
     python tools/release.py 0.4.3            bump, commit, tag, push, then wait until the live site shows it
     python tools/release.py 0.4.3 --no-push  bump, commit and tag only
 
 It runs tools/lint.py and tools/run_tests.mjs (both must pass), raises VERSION in index.html and CACHE in sw.js
-together, commits every change as "Itinera <version>" and tags it v<version>.
+together, commits every change as "Itinemap <version>" and tags it v<version>.
 """
 import io, os, re, subprocess, sys, time, urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SITE = 'https://tantian2005.github.io/Itinera/'
+SITE = 'https://tantian2005.github.io/Itinemap/'
 TRAILER = 'Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>'
 
 
@@ -44,7 +44,7 @@ def main():
 
     git('add', '-A')
     print(git('status', '--short', capture=True))
-    git('commit', '-q', '-m', f'Itinera {v}\n\n{TRAILER}')
+    git('commit', '-q', '-m', f'Itinemap {v}\n\n{TRAILER}')
     git('tag', f'v{v}')
     if not push:
         print('committed and tagged; not pushed'); return
