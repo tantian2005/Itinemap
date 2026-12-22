@@ -10939,7 +10939,7 @@ function liveAct(a,el){
   if(a==='expand'){liveMin=false;liveRender();return;}
   if(a==='local'){const id=el&&el.dataset.p;lvLocOn=lvLocOn===id?null:id;lvForce=true;liveRender();
     const n=$('#lvCard .lv-nm>span');if(n&&lvMo())n.animate([{opacity:0,translate:'0 6px'},{opacity:1,translate:'0 0'}],{duration:200,easing:LV_EASE});
-    const b=$('#lvCard .lv-nm');if(b)b.focus({preventScroll:true});return;}
+    if(el&&el.matches(':focus-visible')){const b=$('#lvCard .lv-nm');if(b)b.focus({preventScroll:true});}return;}
   if(a==='grab'||(a==='day'&&!lvWide.matches)){liveFull=a==='grab'?!liveFull:true;liveMin=false;liveRender();return;}
   if(a==='tabs'){if(liveFull){liveFull=false;liveTabsIn=false;liveRender();lvAuto();return;}liveTabsFold(false);const t=$('#lvTabs [data-tab="live"]');if(t)t.focus({preventScroll:true});return;}
   if(a==='here'&&x){const short=x.l!=null&&x.a!=null&&x.l-now<(x.l-x.a)/2;
