@@ -1830,6 +1830,8 @@ async function run(W){
     doc.querySelector('#trips [data-gorecv]').click();await new Promise(r=>setTimeout(r,0));ok(doc.querySelector('#scan .pin-in'),'点了打开扫码 / 输入代码');doc.querySelector('#scan .scan-x').click();ok(!doc.querySelector('#scan'),'关掉');
     ok(doc.querySelector('#moveAll').hidden,'首页不再单独放备份按钮');
     I.store={trips:[{id:'a',updated:1,trip:trip({a:P('A',1,1)},[{date:'',title:'',stops:[{place:'a',time:'',leg:''}]}])}]};W.renderTrips();
+    ok(!doc.querySelector('.trip .c-yr'),'没填年份的行程卡片上不挂「＋年份」');
+    I.store.trips[0].trip.year=2026;W.renderTrips();ok(/2026/.test(doc.querySelector('.trip .c-yr')?.textContent||''),'填了年份的卡片显示年份');delete I.store.trips[0].trip.year;W.renderTrips();
     doc.querySelector('#newBlank').click();const items=[...doc.querySelectorAll('.menu [data-m]')].map(b=>b.dataset.m);
     ok(items[0]==='blank'&&items[1]==='recv'&&!items.includes('pin')&&!items.includes('scan')&&items.includes('out')&&items.includes('in'),'加号菜单：新建行程、扫码 / 输入代码（一项）、备份、恢复',items.join(','));ok(doc.querySelector('#impDev').hidden,'有行程后导入页不再显示');
     W.closeMenu();
