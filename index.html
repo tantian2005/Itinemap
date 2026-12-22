@@ -2976,7 +2976,7 @@ const tr=(z,e)=>lang==='en'?e:z;
 const KINDS=['sight','food','hotel','transport','backup'];
 const kindName=k=>({sight:tr('景点','Sight'),food:tr('餐饮','Food'),hotel:tr('住宿','Stay'),transport:tr('交通','Transport'),backup:tr('备选','Backup')})[k];
 /* an imported date can be a full 2026-12-24: the year is shown once with the trip, so names, badges and ranges say 12.24 */
-const dShort=s=>String(s||'').replace(/\b\d{4}\s*[-./年]\s*(\d{1,2})\s*[-./月]\s*(\d{1,2})\s*日?/g,(m,a,b)=>`${+a}.${+b}`);
+const dShort=s=>String(s||'').replace(/\b\d{4}\s*[-./年]\s*(\d{1,2})\s*[-./月]\s*(\d{1,2})(?:\s*日)?/g,(m,a,b)=>`${+a}.${+b}`);
 const dayName=(d,i)=>dShort(d.date)||tr(`第 ${i+1} 天`,`Day ${i+1}`);
 // a day's name inside a Chinese sentence: a space between Han and digits or Latin (已加入 12.22, 已加入第 2 天)
 const zl=n=>/^[\w\u00c0-\u024f]/.test(n)?' '+n:n,zr=n=>/[\w\u00c0-\u024f]$/.test(n)?n+' ':n;
