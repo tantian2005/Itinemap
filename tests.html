@@ -1513,6 +1513,12 @@ async function run(W){
     W.setMeas(true);ok(!W.playMode&&$d('playHint').hidden,'和其他工具同一时间只开一个');W.setMeas(false);
     W.setDay(2);W.setPlay(true);ok(!W.playMode,'不到两站的一天不回放');
     W.setDay(0);W.setPlay(true);W.dispatchEvent(new W.KeyboardEvent('keydown',{key:'Escape',bubbles:true}));ok(!W.playMode&&!doc.querySelector('#map .pb-dot'),'Esc 退出并清掉点');
+    {const K=W.matchMedia('(max-width:820px)').matches?'itinmap.dockBtnsM':'itinmap.dockBtns',phone=K.endsWith('M'),keep=W.localStorage.getItem(K),fr=W.frameElement,w0=fr.style.width;
+      W.localStorage.setItem(K,JSON.stringify(['undo','redo','pick','moveBtn','linkBtn','boxBtn','ringBtn','measBtn','stayBtn','playBtn','shareBtn','exportBtn']));
+      if(!phone)fr.style.width='1200px';W.applyDock();
+      const m=(phone?$d('tbar'):$d('mapwrap')).getBoundingClientRect(),u=$d('undo').getBoundingClientRect(),x=$d('exportBtn').getBoundingClientRect();
+      ok(u.left>=m.left-1&&(phone?$d('tbar').scrollWidth+1>=x.right-m.left:x.right<=m.right+1),'底栏按钮全开时，两头的按钮也够得着',[m.left,u.left,x.right,m.right].join());ok(u.width>=32,'按钮全开时每个仍然点得准',u.width);
+      fr.style.width=w0;if(keep==null)W.localStorage.removeItem(K);else W.localStorage.setItem(K,keep);W.applyDock();}
     W.setPlay(true);$d('playPos').dispatchEvent(new W.KeyboardEvent('keydown',{key:'Escape',bubbles:true}));ok(!W.playMode,'刚拖过进度条（焦点还在上面）时 Esc 也退出');
     {const g=doc.querySelector('#panel .stop .grip'),a=I.T.days[0].stops.map(s=>s.place),b=g.getBoundingClientRect(),pe=(k,y)=>g.dispatchEvent(new W.PointerEvent(k,{bubbles:true,pointerId:1,pointerType:'mouse',clientX:b.left+4,clientY:y}));
       pe('pointerdown',b.top+4);pe('pointermove',b.top+260);ok(doc.querySelector('.dnd-tag'),'拖着一站');

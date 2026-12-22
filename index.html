@@ -1013,6 +1013,8 @@ li.stop.fresh .st-node i{animation:ring .9s ease-out 2}
   #app .scroll{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
   body.kb #app .tbar{opacity:0;translate:0 12px;pointer-events:none}
 }
+@media (min-width:821px){#app .tbar.tight button span{display:none}#app .tbar.tight button{padding:9px 11px}}
+@media (max-width:820px){#app .tbar.tight{overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}#app .tbar.tight::-webkit-scrollbar{display:none}#app .tbar.tight button{flex:0 0 42px}}
 @media (prefers-reduced-motion:reduce){#app .tbar button{transition:none}#app .tbar button:active:not(:disabled){scale:none}}
 @media (prefers-reduced-transparency:reduce){#app .tbar{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:var(--panel)!important}#app .tbar::after{display:none}}
 /* ---------- liquid glass on every floating control: one material (fill, blur, rim, specular edge) shared with the dock; capsules and circles */
@@ -3038,7 +3040,7 @@ function applyI18n(){
   $('#side').setAttribute('aria-label',tr('行程和地点','Itinerary and places'));
   $('#chips').setAttribute('aria-label',tr('按天筛选','Filter by day'));
   $('#map').setAttribute('aria-label',tr('行程地图','Trip map'));
-  if(typeof SHEET_NAME!=='undefined')labelGrab();
+  if(typeof SHEET_NAME!=='undefined')labelGrab();dockFit();
   document.title=T&&!$('#app').hidden?`${T.title} | ${tr('路书','Itinera')}`:tr('路书','Itinera');
 }
 function setLang(v){
@@ -8101,7 +8103,12 @@ function applyDock(){const on=dockBtns(),tb=$('#tbar');
   const groups=[[]],seps=[];[...tb.children].forEach(n=>{if(n.classList.contains('tsep')){seps.push(n);groups.push([]);}else groups[groups.length-1].push(n);});
   const vis=groups.map(g=>g.some(b=>!b.hidden));
   seps.forEach((n,j)=>{n.hidden=!(vis[j+1]&&vis.slice(0,j+1).some(Boolean));});
-  tb.classList.toggle('none',!on.length);}
+  tb.classList.toggle('none',!on.length);dockFit();}
+/* more buttons than the map is wide: a computer drops the words, a phone lets the row scroll, so no button ends up out of reach */
+function dockFit(){const tb=$('#tbar'),w=$('#mapwrap').clientWidth;if(!w||!tb.offsetWidth)return;
+  tb.classList.remove('tight');
+  tb.classList.toggle('tight',mob.matches?[...tb.querySelectorAll('button')].filter(b=>!b.hidden).length*38>tb.clientWidth:tb.offsetWidth>w-24);}
+if(window.ResizeObserver)new ResizeObserver(dockFit).observe($('#mapwrap'));if(document.fonts&&document.fonts.ready)document.fonts.ready.then(dockFit);
 applyDock();mob.addEventListener('change',()=>{dockMode();applyDock();renderSettings();});
 
 /* ================= map tools: select several stops, walking reach, search along the plan ================= */
