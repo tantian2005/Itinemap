@@ -2,7 +2,7 @@
 
 [中文](README.md) | **English**
 
-Itinera is a free travel planner that runs in your browser. Give it a travel guide or a trip written by an AI, and it makes an itinerary map you can edit: where you go each day, when you get there and how, on a map and a timeline.
+Itinera is a free, open-source travel planner that runs in your browser. Give it a travel guide or a trip written by an AI, and it makes an itinerary map you can edit: where you go each day, when you get there and how, on a map and a timeline.
 
 **Try it: <https://tantian2005.github.io/Itinera/>**
 
@@ -130,6 +130,13 @@ You rarely need to write this by hand: the prompt on the Import page tells the A
 - Exchange rates: [ExchangeRate-API](https://www.exchangerate-api.com)
 
 The repository includes [Leaflet](https://leafletjs.com) (BSD-2), [MapLibre GL JS](https://maplibre.org) (BSD-3) and its Leaflet plugin (ISC), [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) (MIT), [jsQR](https://github.com/cozmo/jsQR) (Apache-2.0), [pdf.js](https://mozilla.github.io/pdf.js/) (Apache-2.0) and the Barlow Condensed font ([SIL OFL 1.1](fonts/OFL.txt)).
+
+## Licence
+
+Itinera's own code is released under the MIT licence, see [LICENSE](LICENSE). It does not cover the following, which keep their own licences:
+
+- the third-party components in `lib/` and the font in `fonts/`, with licences listed in the section above
+- maps, places, weather and other outside data, including the maps shown in `screenshots/`
 
 ## Contact
 

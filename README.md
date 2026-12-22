@@ -2,7 +2,7 @@
 
 **中文** | [English](README.en.md)
 
-路书是一个免费的旅行规划网页。把旅行攻略或 AI 写的行程放进来，它会生成一张可以编辑的行程地图：每天去哪、几点到、怎么走，都在地图和时间线上。
+路书是一个免费、开源的旅行规划网页。把旅行攻略或 AI 写的行程放进来，它会生成一张可以编辑的行程地图：每天去哪、几点到、怎么走，都在地图和时间线上。
 
 **打开就能用：<https://tantian2005.github.io/Itinera/>**
 
@@ -130,6 +130,13 @@ node tools/run_tests.mjs
 - 汇率：[ExchangeRate-API](https://www.exchangerate-api.com)
 
 仓库里带了这些组件：[Leaflet](https://leafletjs.com)（BSD-2）、[MapLibre GL JS](https://maplibre.org)（BSD-3）和它的 Leaflet 插件（ISC）、[qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator)（MIT）、[jsQR](https://github.com/cozmo/jsQR)（Apache-2.0）、[pdf.js](https://mozilla.github.io/pdf.js/)（Apache-2.0），以及 Barlow Condensed 字体（[SIL OFL 1.1](fonts/OFL.txt)）。
+
+## 许可
+
+路书自己的代码以 MIT 许可发布，见 [LICENSE](LICENSE)。以下内容不在此列，各按原来的许可使用：
+
+- `lib/` 里的第三方组件和 `fonts/` 里的字体，许可见上一节
+- 地图、地点、天气等外部数据，以及 `screenshots/` 截图里的地图
 
 ## 联系
 
