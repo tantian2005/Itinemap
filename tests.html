@@ -2293,6 +2293,55 @@ async function run(W){
     const r=W.keepOwn(old,nw);
     eq([r.days[0].stops[0].note,r.days[0].stops[1].done,r.days[0].spent.map(x=>x.id),r.days[0].stops[2].tix.map(x=>x.id)],['新','10:00',['e1','e2'],['t9']],'收到同一份行程的新版本：这台设备上记的钱、去过的站和票据还在');}
 
+  group('弱网、存储空间、切到后台');
+  {const keepT=I.T,keepF=W.fetch,nap=ms=>new Promise(r=>setTimeout(r,ms)),J=o=>new W.Response(JSON.stringify(o),{status:200});
+    const P=(n,lat,lng)=>({name:n,lat,lng,kind:'sight',desc:'',facts:[]}),mk=()=>W.normalize({title:'弱网',places:{a:P('A',1,1),b:P('B',1,1.01)},days:[{stops:[{place:'a'},{place:'b'}]}]}).t;
+    /* the database connection closed by the system */
+    {const tr0=W.IDBDatabase.prototype.transaction;let dead=null;await I.IDB.set('zz-lost',1);
+      W.IDBDatabase.prototype.transaction=function(...x){dead=dead||this;if(this===dead)throw new W.DOMException('closing','InvalidStateError');return tr0.apply(this,x);};
+      try{await I.IDB.set('zz-lost',2);eq(await I.IDB.get('zz-lost'),2,'数据库连接被系统关掉后，自动重新打开再存');}catch(e){ok(false,'数据库连接被系统关掉后，自动重新打开再存',e.message);}finally{W.IDBDatabase.prototype.transaction=tr0;}
+      let n=0;const put=W.IDBObjectStore.prototype.put;W.IDBObjectStore.prototype.put=()=>{n++;throw new W.DOMException('full','QuotaExceededError');};
+      try{await I.IDB.set('zz-lost',3);ok(false,'存满时报错');}catch(e){eq([e.name,n],['QuotaExceededError',1],'存满时直接报错，不反复重试');}finally{W.IDBObjectStore.prototype.put=put;}
+      await I.IDB.del('zz-lost');}
+    /* trips that could not be read at start are never written over, nor their tickets dropped */
+    {const keepS=JSON.stringify(W.eval('store')),LS=W.localStorage,SK='itinmap.test',RK=SK+'.rev',k0=LS.getItem(SK),r0=LS.getItem(RK),max=I.LS_MAX,get=I.IDB.get,entry=(id,t)=>({id,updated:5,trip:{...mk(),title:t}});
+      try{await I.storeIdle();await I.IDB.set(I.TKEY,{rev:'q1',store:{trips:[entry('q1','原来的')]}});LS.setItem(SK,'{"idb":1}');LS.setItem(RK,'q1');
+        I.IDB.get=k=>k===I.TKEY?Promise.reject(new Error('lost')):get(k);W.eval("store={trips:[]};storeMode='idb';idbRev=null;storeRev='q1';syncAt=Date.now()");
+        eq([await W.idbLoad(),I.idbDown],[false,true],'启动时读不出行程，会记下来');
+        await I.IDB.set('tixt:zz5',{buf:new ArrayBuffer(1),at:1});await W.tixGC();ok(!!(await I.IDB.get('tixt:zz5')),'行程还没读出来时，不清理票据文件');await I.IDB.del('tixt:zz5');
+        W.eval('store').trips.push(entry('q2','新加的'));W.saveIdb();await I.storeIdle();
+        eq((await get(I.TKEY)).store.trips.map(e=>e.trip.title),['原来的'],'读不出来时不会用空的行程盖掉');
+        I.IDB.get=get;I.LS_MAX=10;W.saveIdb();await I.storeIdle();
+        eq([(await get(I.TKEY)).store.trips.map(e=>e.trip.title),I.idbDown],[['原来的','新加的'],false],'能读出来以后，两边的行程都在');
+      }finally{I.IDB.get=get;I.LS_MAX=max;I.idbDown=false;await I.IDB.del(I.TKEY);await I.IDB.del('tixt:zz5');W.eval(`store=${keepS};storeMode='ls';idbRev=null`);
+        if(k0==null)LS.removeItem(SK);else LS.setItem(SK,k0);if(r0==null)LS.removeItem(RK);else LS.setItem(RK,r0);W.eval(`storeRev=${JSON.stringify(r0)};setSaveIssue(null)`);}}
+    /* the day chosen for a new place goes away */
+    eq(W.defaultAddDay({days:[1,2]},5,null,null),'','要加到的那一天已经删掉时，不再选它');
+    try{
+      /* weather: an answer that says no */
+      W.fetch=async()=>J({error:true,reason:'limit'});eq(await W.fetchForecast({lat:-77.7,lng:33.3}),false,'天气服务拒绝时算失败，不会一直显示正在加载');
+      /* places without coordinates on a network that does not answer */
+      {let n=0;W.fetch=async()=>{n++;throw new Error('timeout');};const pl={};for(let i=0;i<20;i++)pl['p'+i]={name:'P'+i,lat:null,lng:null};
+        const t={title:'',places:pl};let last=0;await W.geocodeMissing(t,Object.keys(pl),k=>{last=k;});ok(n<=8&&last===20&&W.geocodeMissing.down,'网络没有回应时，查坐标试几次就停',n+' 次');}
+      /* a map download that finds no room */
+      {const own=Object.getOwnPropertyDescriptor(W,'caches');W.fetch=async()=>new W.Response('x',{status:200});
+        Object.defineProperty(W,'caches',{configurable:true,value:{open:async()=>({match:async()=>undefined,put:async()=>{throw new Error('full');}}),has:async()=>false}});
+        try{const info={};let e1=null;try{await W.vecGet('https://tiles.openfreemap.org/vt/1/1/1.pbf',0,info);}catch(e){e1=e;}
+          eq([!!e1,info.full],[true,true],'离线地图存不下时不算下载成功');eq((await W.vecGet('https://tiles.openfreemap.org/vt/1/1/2.pbf',0)).byteLength,1,'只是看地图时，存不下也照样显示');}
+        finally{if(own)Object.defineProperty(W,'caches',own);else delete W.caches;}}
+      /* tickets picked while the trip changes */
+      {const t=mk();I.T=t;const f=new W.File([new Uint8Array([37,80,68,70])],'a.pdf',{type:'application/pdf'}),p=W.tixAdd(0,1,[f]);t.days[0].stops.reverse();await p;
+        eq(I.T.days[0].stops.map(s=>[s.place,(s.tix||[]).length]),[['b',1],['a',0]],'选票据时站的顺序变了，票据仍然放进原来那一站');for(const x of W.tixIds([{trip:I.T}]))await I.IDB.del('tixt:'+x);}
+    }finally{W.fetch=keepF;I.T=keepT;W.renderAll();}
+    /* sw.js: the signpost left at the old address does not take the app's place */
+    {const src=await(await fetch('sw.js')).text(),on={},O='https://x.test/Itinera/',b={[O]:'app'};let w,body='';
+      const cs={open:async()=>({match:async q=>{const v=b[q.url||q];return v&&{text:async()=>v};},put:async(q,v)=>{b[q.url||q]=await v.text();}})};
+      new Function('self','caches','location','fetch',src)({addEventListener:(k,f)=>{on[k]=f;},clients:{matchAll:async()=>[]}},cs,new URL(O+'sw.js'),async()=>{const t=body;return {ok:true,clone(){return this;},text:async()=>t};});
+      const go=async x=>{body=x;on.fetch({request:{url:O,method:'GET',mode:'navigate'},respondWith(){},waitUntil:p=>{w=p;}});await w;return b[O];};
+      const sign=await(await fetch('tools/old-address/Itinera/index.html')).text();
+      eq([await go(sign),await go('<div id="app"></div>')],['app','<div id="app"></div>'],'搬家后旧图标存着的应用不会被指路页换掉，新版本照常换');
+      ok(/qrcode-generator/.test(src)&&/jsqr/.test(src),'二维码的两个文件随应用存好，第一次用就断网也行');}}
+
   group('改名 Itinemap');
   {/* a tab on the old address moves on with the whole link; an icon stays; without the new address nothing moves */
     const keepF=W.fetch,L=(p,s='',h='')=>({pathname:p,search:s,hash:h,to:null,replace(u){this.to=u;}});let up=true,asked=[];

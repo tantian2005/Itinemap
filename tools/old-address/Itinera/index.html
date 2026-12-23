@@ -33,6 +33,8 @@ p{margin:4px 0}a{color:#1F4E9E}
   function fail() { try { sessionStorage.removeItem(K); } catch (e) {} document.getElementById('msg').hidden = false; }
   try { n = +sessionStorage.getItem(K) || 0; } catch (e) {}
   if (!('serviceWorker' in navigator) || n >= 3) { fail(); return; }
+  /* a weak network can keep this waiting: say so, and go on trying */
+  setTimeout(function () { document.getElementById('msg').hidden = false; }, 10000);
   navigator.serviceWorker.register('sw.js').then(function (reg) {
     return reg.update().then(function () {
       var t0 = Date.now();

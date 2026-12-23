@@ -10,7 +10,9 @@ var HERE = new URL('./', location.href).href, HOME = new URL(self.APP_BASE || '.
 var CACHE = 'itinera-v52';
 var TILES = 'itinera-tiles', TILE_MAX = 3000, TILE_FRESH = 7 * 864e5;
 var TILE_HOST = /(^|\.)tile\.openstreetmap\.(org|fr)$|^server\.arcgisonline\.com$|^webrd0[1-4]\.is\.autonavi\.com$/;
+/* the QR libraries too: codes between devices must work offline, also the first time */
 var ASSETS = ['./', 'index.html', 'manifest.webmanifest', 'icons/favicon-32.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png',
+  'lib/qrcode-generator-2.0.4.js', 'lib/jsqr-1.4.0.js',
   'lib/leaflet-1.9.4.js', 'lib/leaflet-1.9.4.css', 'lib/maplibre-gl-5.24.2.js', 'lib/leaflet-maplibre-gl-0.1.4.js', 'fonts/barlow-condensed-500.woff2', 'fonts/barlow-condensed-600.woff2', 'fonts/barlow-condensed-700.woff2'];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(ASSETS.map(function (u) { return new Request(new URL(u, HOME).href, { cache: 'reload' }); })); }).then(function () { return self.skipWaiting(); }));
@@ -42,7 +44,7 @@ function cached(req, key, mine) {
     return c.match(key, { ignoreSearch: mine }).then(function (hit) {
       return hit || (req.mode === 'navigate' ? c.match(HOME + 'index.html') : undefined);
     });
-  });
+  }).catch(function () {}); /* cache storage out of order: the network answers */
 }
 /* another site under the same address may have emptied the cache storage: fetch what is missing, so the next start works offline */
 function heal() {
@@ -114,6 +116,8 @@ self.addEventListener('fetch', function (e) {
     return caches.open(CACHE).then(function (c) {
       return c.match(key, { ignoreSearch: true }).then(function (old) {
         return Promise.all([old ? old.text() : '', copy.clone().text()]).then(function (t) {
+          /* not the app (the signpost left at the old address): the app stays, so it opens offline while its new worker is still loading */
+          if (nav && t[1].indexOf('id="app"') < 0) return;
           return c.put(key, copy).then(function () {
             if (nav && old && t[0] !== t[1])
               return self.clients.matchAll({ type: 'window' }).then(function (cs) { cs.forEach(function (w) { w.postMessage('itinera-update'); }); });

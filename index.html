@@ -3501,10 +3501,12 @@ const isMark=x=>!!(x&&x.idb===1&&!Array.isArray(x.trips));
 function readLS(){try{return JSON.parse(localStorage.getItem(SKEY)||'null');}catch(e){return null;}}
 function readDisk(){const x=readLS();return x&&Array.isArray(x.trips)?x:null;}
 /* trips added in this tab before IndexedDB answered (a share link opened at start) are kept next to the loaded ones */
-function idbLoad(){return storeReady=IDB.get(TKEY).then(v=>{
+/* idbDown: the trips are in IndexedDB but could not be read. Until they are, nothing here may count as deleted */
+let idbDown=false;
+function idbLoad(){return storeReady=IDB.get(TKEY).then(v=>{idbDown=false;
     if(!v||!v.store||!Array.isArray(v.store.trips))return false;
     const mem=store.trips;store=v.store;idbRev=v.rev;syncAt=Date.now();
-    mem.forEach(e=>{if(!store.trips.some(x=>x.id===e.id))store.trips.push(e);});return true;}).catch(()=>false);}
+    mem.forEach(e=>{if(!store.trips.some(x=>x.id===e.id))store.trips.push(e);});return true;}).catch(()=>{idbDown=true;return false;});}
 /* trips in storage that cannot be read any more: keep the text aside before the next save replaces it, and offer it as a file */
 function keepBroken(){let raw=null;try{raw=localStorage.getItem(SKEY);if(!raw)return;JSON.parse(raw);return;}catch(e){}if(!raw)return;
   try{localStorage.removeItem(SKEY);localStorage.setItem(SKEY+'.broken',raw);}catch(e){IDB.set(TKEY+'-broken',raw).catch(()=>{});}
@@ -3512,9 +3514,13 @@ function keepBroken(){let raw=null;try{raw=localStorage.getItem(SKEY);if(!raw)re
 function loadStore(){keepBroken();const x=readLS();storeRev=diskRev();syncAt=Date.now();
   /* no trips in localStorage at all: they may still be in IndexedDB if the marker could not be written */
   if(isMark(x)||!x){storeMode=x?'idb':'ls';store={trips:[]};
-    idbLoad().then(ok=>{if(!ok)return;storeMode='idb';if(!document.body.classList.contains('in-app')){renderTrips();if(store.trips.length)setHomeTab('gallery');}
+    const read=n=>idbLoad().then(ok=>{
+      if(!ok){if(!idbDown||!isMark(x))return;if(!n)toast(tr('暂时无法读取行程，正在重试…','Could not read your trips. Trying again…'),null,null,'busy');
+        if(n<4)setTimeout(()=>{if(idbDown)read(n+1);},[500,2000,5000,1e4][n]);
+        else toast(tr('无法读取行程，请关掉路书再打开。行程还在','Could not read your trips. Close Itinemap and open it again: they are still there'),null,null,'err');return;}
+      if(n){liveTabSync();toast(tr('行程已读取','Trips loaded'),null,null,'ok');}storeMode='idb';if(!document.body.classList.contains('in-app')){renderTrips();if(store.trips.length)setHomeTab('gallery');}
       if(typeof renderSettings==='function')renderSettings();if(typeof abkSoon==='function')abkSoon(0);});
-    return;}
+    read(0);return;}
   storeMode='ls';if(x&&Array.isArray(x.trips))store=x;}
 /* a save that finds another tab's revision: per trip, the one changed last wins; a trip on one side only was added
    there after the last sync (keep) or deleted on the other side (drop) */
@@ -3538,8 +3544,10 @@ function saveStore(){
 /* writes run one after another; each first takes another tab's newer copy into account, like the localStorage path */
 function saveIdb(){const first=storeMode!=='idb';storeMode='idb';
   idbQ=idbQ.then(()=>storeReady).then(async()=>{
-    let v=null;try{v=await IDB.get(TKEY);}catch(e){}
-    if(!first&&v&&v.store&&v.rev!==idbRev)store.trips=mergeTrips(store.trips,v.store.trips,syncAt);
+    /* a copy that cannot be read is never written over */
+    let v=null;try{v=await IDB.get(TKEY);}catch(e){if(!first||idbDown)throw e;}
+    if((!first||idbDown)&&v&&v.store&&v.rev!==idbRev)store.trips=mergeTrips(store.trips,v.store.trips,idbDown?-1:syncAt);
+    idbDown=false;
     if(!first){const j=JSON.stringify(store);if(j.length<LS_MAX*.6)try{
       localStorage.setItem(SKEY,j);const v=newRev();localStorage.setItem(RKEY,v);storeRev=v;syncAt=Date.now();storeMode='ls';idbRev=null;
       await IDB.del(TKEY).catch(()=>{});return setSaveIssue(null);}catch(e){}}
@@ -3897,8 +3905,8 @@ function showErrors(list,pending){
 /* AIs sometimes leave out coordinates. Look those places up by name near the rest of the trip. */
 let nomQ=Promise.resolve();
 /* (not nomSearch: that is the place search further down, with another signature, and a second declaration replaces the first) */
-function nomFind(q,c){
-  const run=async()=>{const w=Math.max(0,1100-(Date.now()-lastNom));if(w)await new Promise(r=>setTimeout(r,w));lastNom=Date.now();
+function nomFind(q,c,live=()=>true){
+  const run=async()=>{if(!live())throw new Error('stale');const w=Math.max(0,1100-(Date.now()-lastNom));if(w)await new Promise(r=>setTimeout(r,w));lastNom=Date.now();
     const vb=c?`&viewbox=${c.lng-1.5},${c.lat+1.5},${c.lng+1.5},${c.lat-1.5}`:'';
     const r=await tfetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&accept-language=${lang==='en'?'en':'zh-CN,zh,en'}&q=${encodeURIComponent(q)}${vb}`);
     return (await r.json()).map(x=>({lat:+x.lat,lng:+x.lon}));};
@@ -3910,15 +3918,17 @@ async function geocodeMissing(t,ids,onProg){
   if(!c){const city=t.title.replace(/[（(].*?[)）]/g,'').replace(/\d+\s*(日|天|晚|days?|nights?)|in\s+\d+.*$/ig,'').trim();
     if(city)try{const j=await (await tfetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(city)}&limit=1`)).json();if(j.features[0]){const f=fromPhoton(j.features[0]);c={lat:f.lat,lng:f.lng};}}catch(e){}}
   const pickNear=list=>{if(!list.length)return null;if(!c)return list[0];return list.find(x=>km(c,x)<=400)||null;};
-  let done=0,ok=0;const queue=[...ids];
+  /* down: requests in a row without an answer. After four the network is taken as gone and the rest is not asked for */
+  let done=0,ok=0,down=0;const queue=[...ids],ask=async f=>{if(down>=4)return null;try{const x=await f();down=0;return x;}catch(e){down++;return null;}};
   async function one(id){
     const p=t.places[id],qs=[...new Set([p.nameLocal,p.name].filter(Boolean))];let hit=null;
-    for(const q of qs){try{const j=await (await tfetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=6${c?`&lat=${c.lat.toFixed(4)}&lon=${c.lng.toFixed(4)}`:''}${photonLang()}`)).json();hit=pickNear(j.features.map(fromPhoton));}catch(e){}if(hit)break;}
-    if(!hit)for(const q of qs){try{hit=pickNear(await nomFind(q,c));}catch(e){}if(hit)break;}
+    for(const q of qs){const l=await ask(async()=>(await (await tfetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=6${c?`&lat=${c.lat.toFixed(4)}&lon=${c.lng.toFixed(4)}`:''}${photonLang()}`)).json()).features.map(fromPhoton));hit=l&&pickNear(l);if(hit)break;}
+    if(!hit)for(const q of qs){const l=await ask(()=>nomFind(q,c,()=>down<4));hit=l&&pickNear(l);if(hit)break;}
     if(hit){p.lat=+hit.lat.toFixed(6);p.lng=+hit.lng.toFixed(6);p.approx=true;ok++;}
     onProg(++done);
   }
   await Promise.all([0,1,2].map(async()=>{while(queue.length)await one(queue.shift());}));
+  geocodeMissing.down=down>=4;
   return ok;
 }
 let importing=false;
@@ -3944,6 +3954,7 @@ async function importText(text,source){
     lost.forEach(id=>{const nm=r.t.places[id].name;delete r.t.places[id];
       r.t.days.forEach(d=>{d.stops=d.stops.filter(x=>x.place!==id);});r.t.backups=r.t.backups.filter(x=>x!==id);
       r.E.push(tr(`地点「${nm}」（${id}）没有坐标，按名称也没有找到。引用它的站会被跳过。`,`Place “${nm}” (${id}) has no coordinates and could not be found by name. Stops that use it will be skipped.`));});
+    if(lost.length&&geocodeMissing.down)r.E.unshift(tr('网络没有回应，坐标没有查完。网络好了再导入一次就行。','The network did not answer, so the lookup stopped early. Import again when the connection is better.'));
     if(found)r.W.unshift(tr(`${found} 个地点没有坐标，已按名称自动查到并标为大致位置，请在地图上核对。`,`${found} place${found>1?'s':''} had no coordinates and ${found>1?'were':'was'} looked up by name. They are marked approximate, so check them on the map.`));
   }
   if(r.E.length){back();showErrors(r.E,r);return;}
@@ -4455,6 +4466,8 @@ function renderAll(){
     panel.classList.remove('view-fwd','view-back');void panel.offsetWidth;panel.classList.add(v==='list'?'view-back':'view-fwd');
     /* only this change of view slides: an edit that draws the list again later must not play it once more */
     clearTimeout(renderAll.vt);renderAll.vt=setTimeout(()=>panel.classList.remove('view-fwd','view-back'),400);}renderAll.view=v;}
+  /* undo or a deleted day while a new place waits to be added: the day it was meant for may be gone */
+  if(pv&&pv.day!==''&&pv.day!=='b'&&!T.days[+pv.day]){pv.day='';renderCard();}
   renderMap();
   if(liveOn())liveRender();
   document.title=`${T.title} | ${tr('路书','Itinemap')}`;
@@ -5254,6 +5267,8 @@ async function transitLookup(di,i,btn,quiet){
   try{const u=`${TQ_API}?fromPlace=${p.lat},${p.lng}&toPlace=${q.lat},${q.lng}&time=${encodeURIComponent(tqWhen(D,S,p))}&numItineraries=5`;
     const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),12000);j0=await fetch(u,{signal:ctl.signal}).then(r=>r.ok?r.json():null).finally(()=>clearTimeout(tm));}
   catch(_){j0=null;}finally{btn&&btn.removeAttribute('aria-busy');}
+  /* the trip or the stop changed while waiting: the answer has nowhere to go */
+  if(!T||T.days[di]!==D||D.stops[i]!==S||T.places[S.place]!==p)return false;
   if(!j0){toast(tr('无法查询线路，请稍后再试','Could not look up the route. Try again later'),null,null,'err');return false;}
   const its=(j0.itineraries||[]).filter(x=>(x.legs||[]).some(l=>TQ_MODE[l.mode]&&TQ_MODE[l.mode]!=='walk'));
   if(!its.length){toast(tr('没有找到公共交通线路，继续用估算','No public transport found here; the estimate stays'),null,null,'off');return false;}
@@ -6068,7 +6083,9 @@ function addDay(){
 }
 let lastNom=0,lastFound=[];
 async function lookup(){
-  const p=T.places[selected];if(!p)return;
+  const id=selected,p=T.places[id];if(!p)return;
+  /* another place opened while waiting: the answer is not for its panel */
+  const gone=()=>selected!==id||!T||T.places[id]!==p;
   const q=[p.name,p.nameLocal].filter(Boolean).join(' ');
   $('#found').innerHTML=`<small>${tr('正在查找…','Searching…')}</small>`;
   const wait=Math.max(0,1100-(Date.now()-lastNom));if(wait)await new Promise(r=>setTimeout(r,wait));lastNom=Date.now();
@@ -6078,11 +6095,11 @@ async function lookup(){
   try{
     const r=await tfetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&accept-language=${lang==='en'?'en':'zh-CN,zh,en'}&q=${encodeURIComponent(q)}${vb}`);
     if(!r.ok)throw new Error(r.status);
-    lastFound=await r.json();
+    const got=await r.json();if(gone())return;lastFound=got;
     const box=$('#found');if(!box)return;
     box.innerHTML=lastFound.length?lastFound.map((x,i)=>`<button type="button" data-found="${i}">${esc(x.display_name)}</button>`).join('')
       :`<small>${tr('没有找到。可以把名称改成英文或当地名称再试，或者在 Google 地图上右键复制坐标。','Nothing found. Try the English or local name, or right-click in Google Maps to copy the coordinates.')}</small>`;
-  }catch(e){const box=$('#found');if(box)box.innerHTML=`<small>${tr('无法查找，请检查网络后再试','Could not search. Check the connection and try again')}</small>`;}
+  }catch(e){const box=!gone()&&$('#found');if(box)box.innerHTML=`<small>${tr('无法查找，请检查网络后再试','Could not search. Check the connection and try again')}</small>`;}
 }
 
 /* ================= map ================= */
@@ -6142,13 +6159,15 @@ let vecGL=null;
 const vecOK=()=>!vecBad&&(vecGL??=(()=>{try{const c=document.createElement('canvas');return !!(c.getContext('webgl2')||c.getContext('webgl'));}catch(e){return false;}})());
 /* one cache key per file, whatever OpenFreeMap's weekly data version in the tile address */
 const vecKey=u=>{const m=/\/planet\/[^/]+\/(\d+\/\d+\/\d+\.pbf)$/.exec(u);return m?OFM+'/vt/'+m[1]:u;};
+/* info: a download (vecDownload), which counts only what was really kept: info.full when the storage has no room */
 async function vecGet(u,fresh=VEC_FRESH,info){
   let c=null,hit=null;try{c=await caches.open(VEC_CACHE);hit=await c.match(vecKey(u));}catch(e){}
   if(hit&&(navigator.onLine===false||Date.now()-(+hit.headers.get('x-at')||0)<fresh))return hit.arrayBuffer();
-  try{const r=await fetch(u,{credentials:'omit'});if(!r.ok)throw new Error(r.status);const b=await r.arrayBuffer();if(info)info.net=b.byteLength;
-    if(c)c.put(vecKey(u),new Response(b,{headers:{'content-type':r.headers.get('content-type')||'application/octet-stream','x-at':String(Date.now()),'x-n':String(b.byteLength)}})).catch(()=>{});
+  try{const r=await fetch(u,{credentials:'omit',signal:timeUp(info?3e4:6e4)});if(!r.ok)throw new Error(r.status);const b=await r.arrayBuffer();if(info)info.net=b.byteLength;
+    const kept=c?c.put(vecKey(u),new Response(b,{headers:{'content-type':r.headers.get('content-type')||'application/octet-stream','x-at':String(Date.now()),'x-n':String(b.byteLength)}})):Promise.reject(new Error('no cache'));
+    if(info)await kept.catch(e=>{info.full=true;throw e;});else kept.catch(()=>{});
     return b;}
-  catch(e){if(hit)return hit.arrayBuffer();throw e;}}
+  catch(e){if(hit&&!(info&&info.full))return hit.arrayBuffer();throw e;}}
 const vecJSON=async(u,fresh)=>JSON.parse(new TextDecoder().decode(await vecGet(u,fresh)));
 /* What the map draws comes through vecView: a kept file at once, however old (renewed behind it), because on a weak network the phone
    says it is online while requests hang for a minute. A file that is not kept is waited for 6 s, or 1 s while the network is known to be
@@ -6268,22 +6287,23 @@ async function vecDownload(){
   /* the download is for the offline base map: switch to it (the 4th base map) */
   if(baseMode!=='vec'){baseMode='vec';tileSrc=0;lsSet('itinmap.base','vec');setTiles();}
   const job=left[0],id=curId,n=job.tiles.length,days=[...new Set(job.areas.flatMap(a=>a.days))].sort((a,b)=>a-b);
-  const legs=vecLegs(days);let i=0,done=0,bytes=0,fail=0,stop=false,rd=0;const pc=()=>Math.round((done+rd)/(n+legs.length)*100),said=()=>tr(`正在下载离线地图 ${pc()}%…`,`Downloading the offline map ${pc()}%…`);
+  const legs=vecLegs(days);let i=0,done=0,bytes=0,fail=0,stop=false,rd=0,full=false,miss=0;const pc=()=>Math.round((done+rd)/(n+legs.length)*100),said=()=>tr(`正在下载离线地图 ${pc()}%…`,`Downloading the offline map ${pc()}%…`);
   vecRun=true;toast(said());const tick=setInterval(()=>{if(!stop)toast(said());},700);
   try{await vecLoad();
     /* the style's own files: sprites and the Latin glyphs of its fonts */
     const st=await vecJSON(OFM+'/styles/liberty',7*864e5),fonts=new Set();(st.layers||[]).forEach(l=>{const f=l.layout&&l.layout['text-font'];if(Array.isArray(f))f.forEach(x=>fonts.add(x));});
     const extra=[st.sprite+'.json',st.sprite+'.png',st.sprite+'@2x.json',st.sprite+'@2x.png',...[...fonts].flatMap(f=>['0-255','256-511','8192-8447'].map(r=>st.glyphs.replace('{fontstack}',encodeURIComponent(f)).replace('{range}',r)))];
-    await Promise.all(extra.map(u=>vecGet(u).catch(()=>{})));
+    await Promise.all(extra.map(async u=>{const info={};try{await vecGet(u,VEC_FRESH,info);}catch(e){if(info.full)full=stop=true;/* a font without this range (404) is no loss */else if(!/^4\d\d$/.test(e.message))miss++;}}));
     const work=async()=>{while(!stop&&i<n){const [z,x,y]=job.tiles[i++];
-      const info={};try{await vecGet(await vecTile(z,x,y),VEC_FRESH,info);bytes+=info.net||0;fail=0;done++;}catch(e){if(++fail>=8)stop=true;}
+      const info={};try{await vecGet(await vecTile(z,x,y),VEC_FRESH,info);bytes+=info.net||0;fail=0;done++;}catch(e){if(info.full)full=stop=true;else if(++fail>=8)stop=true;}
       if(bytes>48*1048576)stop=true;}};
     await Promise.all([work(),work(),work(),work(),vecRoutes(legs,()=>rd++)]);if(legs.length&&T)renderMap();}
   catch(e){stop=true;fail=8;}
   finally{clearInterval(tick);vecRun=null;}
+  if(full){toast(tr('存储空间不足，离线地图没有下载完','Not enough storage: the offline map did not finish downloading'),null,null,'err');return;}
   if(fail>=8){toast(tr('离线地图没有下载完，联网后再试','The offline map did not finish downloading. Try again online.'),null,null,'err');return;}
   /* stopped at the 50 MB limit: the next tap goes on from here (tiles already kept are not fetched again) */
-  if(done<n){toast(tr(`已下载 ${Math.round(done/n*100)}%（${(bytes/1048576).toFixed(1)} MB），再点一次继续`,`${Math.round(done/n*100)}% downloaded (${(bytes/1048576).toFixed(1)} MB); tap again to go on`),null,null,'ok');return;}
+  if(done<n||miss){const pd=Math.min(99,Math.round(done/n*100));toast(tr(`已下载 ${pd}%（${(bytes/1048576).toFixed(1)} MB），再点一次继续`,`${pd}% downloaded (${(bytes/1048576).toFixed(1)} MB); tap again to go on`),null,null,'ok');return;}
   const all=vecDone(),mine=new Set(all[id]||[]);job.areas.forEach(a=>mine.add(a.key));all[id]=[...mine];lsSet(VEC_DL,JSON.stringify(all));
   vecRedraw();
   const mb=bytes/1048576,rest=vecState().left.length,dn=days.map(d=>d+1),dl=dn.length>1&&dn[dn.length-1]-dn[0]===dn.length-1?`${dn[0]}–${dn[dn.length-1]}`:dn.join(', ');
@@ -6395,10 +6415,14 @@ const BUS_ROAD_KM=20,roadPf=(m,dk)=>m==='walk'?'foot':m==='car'||m==='bus'&&dk>=
 /* a small key-value store in IndexedDB for caches that grow (road routes): kept out of localStorage, whose ~5 MB
    the trips need, so a full cache can never stop a trip from saving. Without IndexedDB the cache lives in memory only. */
 const IDB=(()=>{let db=null;
-  const open=()=>db||(db=new Promise((res,rej)=>{try{const r=indexedDB.open('itinera',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');
-    r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);r.onblocked=()=>rej(new Error('blocked'));}catch(e){rej(e);}}));
-  const run=(mode,f)=>open().then(d=>new Promise((res,rej)=>{const t=d.transaction('kv',mode),q=f(t.objectStore('kv'));
-    t.oncomplete=()=>res(q.result);t.onerror=t.onabort=()=>rej(t.error);}));
+  /* iOS closes the database of an app that was in the background, and an opening can fail or never answer: then it is opened anew */
+  const open=()=>db||(db=new Promise((res,rej)=>{const t=setTimeout(()=>rej(new Error('slow')),10000),no=e=>{clearTimeout(t);rej(e);};
+    try{const r=indexedDB.open('itinera',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');
+      r.onsuccess=()=>{clearTimeout(t);r.result.onclose=()=>{db=null;};res(r.result);};r.onerror=()=>no(r.error);r.onblocked=()=>no(new Error('blocked'));}catch(e){no(e);}}));
+  const once=(mode,f)=>open().then(d=>new Promise((res,rej)=>{const t=d.transaction('kv',mode),q=f(t.objectStore('kv'));
+    t.oncomplete=()=>res(q.result);t.onerror=t.onabort=()=>rej(t.error||new Error('aborted'));}));
+  const run=async(mode,f)=>{for(let k=0;;k++){const at=db;try{return await once(mode,f);}
+    catch(e){/* no room, or a value that cannot be kept: a new connection would not help */if(e&&/Quota|DataClone/.test(e.name))throw e;if(!at||db===at)db=null;if(k)throw e;}}};
   return {get:k=>run('readonly',s=>s.get(k)),set:(k,v)=>run('readwrite',s=>s.put(v,k)),del:k=>run('readwrite',s=>s.delete(k)),keys:()=>run('readonly',s=>s.getAllKeys())};})();
 /* routes: in memory while the page is open, in IndexedDB between visits (tests.html uses its own key and starts empty);
    routes kept in localStorage by 0.8.6 and earlier move over once and leave localStorage */
@@ -6428,7 +6452,7 @@ function walkFetch1(p,q,pf){
     if(!r.ok)throw new Error(r.status);const j=await r.json(),g=j&&j.code==='Ok'&&j.routes&&j.routes[0];walkFail=0;
     if(!g||!g.geometry||g.distance>(pf==='car'?km(p,q)*3000+3000:km(p,q)*4000+300))return null;
     walkPut(k,{c:walkThin(g.geometry.coordinates.map(([x,y])=>[+y.toFixed(5),+x.toFixed(5)]),Math.max(4,km(p,q)*.5))});return walkGet(p,q,pf);};
-  const pr=walkQ.then(run,run);walkQ=pr.catch(()=>{walkFail++;});return pr.catch(()=>null);
+  const pr=walkQ.then(run,run);walkQ=pr.catch(()=>{/* three failures in a row: no more questions for two minutes */if(++walkFail>=3)setTimeout(()=>{walkFail=0;},12e4);});return pr.catch(()=>null);
 }
 /* drop points that sit within tol metres (~4 m; half a metre per km on long drives) of the line through their neighbours (Douglas–Peucker) */
 function walkThin(c,tol=4){if(c.length<3)return c;const C=L.CRS.EPSG3857,P=c.map(([a,b])=>C.project(L.latLng(a,b))),keep=L.LineUtil.simplify(P,tol);
@@ -6720,7 +6744,7 @@ const ms={q:$('#msq'),res:$('#msres'),x:$('#msx'),t:0,seq:0,items:[],active:-1};
 let pv=null,pvMarker=null,pendingDay=null,pickMode=false,lastAddDay=null;
 /* which day a new place goes to: the day asked for, else the day on screen, else the day the last place went to, else the only day */
 function defaultAddDay(t,pending,active,last){
-  if(pending!=null)return String(pending);if(typeof active==='number')return String(active);
+  if(pending!=null&&t.days[+pending])return String(pending);if(typeof active==='number')return String(active);
   if(last!=null&&(last==='b'||t.days[+last]))return String(last);return t.days.length===1?'0':'';
 }
 const RING_ICO='<svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" stroke-dasharray="2.4 2.6"/><circle cx="12" cy="7.6" r="1.5"/><path d="M12 10.2v4.2l-2 3.2M12 14.4l2 3.2M9.6 12.2h4.8"/></svg>',LASSO_ICO='<svg class="ico" viewBox="0 0 24 24"><path d="M14.5 15.8c3.6-.9 6-3 6-5.6 0-3.6-3.8-6.2-8.5-6.2S3.5 6.6 3.5 10.2c0 2.2 1.6 4.1 4 5.2" stroke-dasharray="2.6 2.3"/><path d="M11 12.5l8.5 3.4-3.6 1.4-1.4 3.6z"/></svg>';
@@ -6768,7 +6792,8 @@ async function zhNames(items,live=()=>true){
   return apply();
 }
 /* a request that gives up after a while, so a slow or blocked service falls back instead of hanging */
-const tfetch=(u,ms=8000)=>fetch(u,typeof AbortSignal!=='undefined'&&AbortSignal.timeout?{signal:AbortSignal.timeout(ms)}:undefined);
+const timeUp=ms=>{if(typeof AbortSignal!=='undefined'&&AbortSignal.timeout)return AbortSignal.timeout(ms);const c=new AbortController();setTimeout(()=>c.abort(),ms);return c.signal;};
+const tfetch=(u,ms=8000)=>fetch(u,{signal:timeUp(ms)});
 const photonLang=()=>lang==='en'?'&lang=en':'';
 /* Photon knows names in the local language and English; Nominatim also knows Chinese and other names
    (卢浮宫, 清水寺, Kiyomizu-dera, 清水寺 in Japanese all find the same temple). Queries that are not in Latin
@@ -8161,7 +8186,7 @@ const ringSteps=()=>RING_STEPS.filter(m=>m<=ringMin()).slice(-3);
    OSRM routes (at most one request a second, shared with them; OpenStreetMap credit and a fix-the-map link). Asked once
    per centre and minutes (its own queue, spaced from the route requests by walkLast), kept (newest ISO_MAX) in IndexedDB. Until it answers, offline or when it fails, the rings are
    circles of the straight-line estimate (a failed centre is asked again only when the rings are next opened; three failures
-   in a row stop asking until reload). Which places are inside follows whatever is drawn. */
+   in a row stop asking for two minutes). Which places are inside follows whatever is drawn. */
 const ISO_API='https://valhalla1.openstreetmap.de/isochrone?json=',ISO_IDB=SKEY==='itinmap.test'?'iso-test':'iso',ISO_MAX=60;
 var isoMem=null,isoReady=null,isoFail=0,isoKey=null,isoQ=Promise.resolve(),isoOn=SKEY!=='itinmap.test';
 const isoK=(c,st)=>(+c.lat).toFixed(4)+','+(+c.lng).toFixed(4)+'|'+st.join(',');
@@ -8183,7 +8208,7 @@ function isoFetch(){if(!isoOn||!ringMode||!ringC)return;const st=ringSteps(),k=i
       if(!st.every(m=>pl[m]))return;
       isoMem[k]={p:pl,t:Date.now()};const ks=Object.keys(isoMem);if(ks.length>ISO_MAX)ks.sort((a,b)=>isoMem[a].t-isoMem[b].t).slice(0,ks.length-ISO_MAX).forEach(x=>delete isoMem[x]);
       isoSave();if(ringMode&&isoKey===k)ringDraw();};
-    const pr=isoQ.then(run,run);isoQ=pr.catch(()=>{isoFail++;});});}
+    const pr=isoQ.then(run,run);isoQ=pr.catch(()=>{if(++isoFail>=3)setTimeout(()=>{isoFail=0;},12e4);});});}
 const inPoly=(pt,poly)=>{let o=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const [ya,xa]=poly[i],[yb,xb]=poly[j];
   if((ya>pt.lat)!==(yb>pt.lat)&&pt.lng<(xb-xa)*(pt.lat-ya)/(yb-ya)+xa)o=!o;}return o;};
 /* inside the walk of m minutes (the drawn reach, else the straight-line estimate); slack widens the estimate a little */
@@ -9994,7 +10019,8 @@ function markNow(){
     l.innerHTML=`<span>${String(n.getHours()).padStart(2,'0')}:${String(n.getMinutes()).padStart(2,'0')}</span>${''}`;mark.before(l);mark.before(nextCard);}
 }
 setInterval(()=>{if(!document.hidden)markNow();},60000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)markNow();});
+/* back from the background (a Home Screen app can stay in memory for days): the time line, and a forecast that has grown old */
+document.addEventListener('visibilitychange',()=>{if(document.hidden)return;markNow();if(T&&!$('#app').hidden)loadWeather();});
 
 /* ================= keyboard (computers): days, search, fit, location ================= */
 function stepDay(k){const n=T.days.length;if(!n)return;const cur=typeof activeDay==='number'?activeDay:-1;let x=cur+k;if(x<-1)x=n-1;if(x>=n)x=-1;setDay(x<0?null:x);}
@@ -10133,7 +10159,7 @@ let wxState='';
 async function fetchForecast(c){
   const k=`${c.lat.toFixed(1)},${c.lng.toFixed(1)}`;if(WX[k]&&Date.now()-WX[k].at<WX_TTL)return true;
   try{const j=await (await tfetch(`https://api.open-meteo.com/v1/forecast?latitude=${c.lat.toFixed(3)}&longitude=${c.lng.toFixed(3)}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&past_days=1&forecast_days=16`)).json();
-    if(j)tznSet(c,j.timezone);const D=j&&j.daily;if(!D||!D.time)return;const data={};
+    if(j)tznSet(c,j.timezone);const D=j&&j.daily;if(!D||!D.time)return false;const data={};
     D.time.forEach((t,i)=>{if(D.temperature_2m_max[i]==null)return;data[t]={code:D.weather_code[i],max:Math.round(D.temperature_2m_max[i]),min:Math.round(D.temperature_2m_min[i]),pp:D.precipitation_probability_max?D.precipitation_probability_max[i]:null};});
     WX[k]={at:Date.now(),data};saveWx();return true;}catch(e){return false;}
 }
@@ -10167,7 +10193,7 @@ function drawWeather(){
   if(card&&tab&&tc){const c=wxCardOf(tc),t=cdTab(c);if(tab._h!==t){tab._h=t;tab.innerHTML=t;tab.setAttribute('aria-label',c.label);}
     if(card._h!==c.body){card._h=c.body;cdHold(()=>{card.innerHTML=c.body;});}}
 }
-addEventListener('online',()=>{if(T&&!$('#app').hidden)loadWeather();});
+addEventListener('online',()=>{walkFail=isoFail=photonSlow=0;if(!T||$('#app').hidden)return;loadWeather();if(map)renderMap();});
 addEventListener('offline',()=>drawWeather());
 document.addEventListener('click',e=>{const b=e.target.closest('[data-retry]');if(!b)return;e.stopPropagation();const k=b.dataset.retry;
   if(k==='wx'){wxState='load';drawWeather();loadWeather();}else if(k==='search'){runSearch(ms.near);}else if(k==='look'){lookup();}});
@@ -10616,13 +10642,16 @@ async function tixPrep(f){
   return {blob:b,type:'image/jpeg',name:(f.name||'ticket').replace(/\.[^.]+$/,'')+'.jpg'};}
 let tixAsked=false;
 async function tixAdd(di,i,files){
-  const s=T.days[di]&&T.days[di].stops[i];if(!s||!files.length)return;const add=[],bad=[];
+  const s=T.days[di]&&T.days[di].stops[i],trip=curId;if(!s||!files.length)return;const add=[],bad=[];
   for(const f of files){const r=await tixPrep(f);if(r.err){bad.push(r.err);continue;}
     const id=uid();try{await tixPut(id,r.blob,r.type,r.name);}catch(e){bad.push(tr('存储空间不足，无法保存票据','Could not keep the ticket: not enough storage'));continue;}
-    add.push({id,name:r.name,type:r.type,size:r.blob.size});if(r.type==='application/pdf')pdfLib().catch(()=>{});}
+    add.push({id,name:r.name,type:r.type,size:r.blob.size});if(r.type==='application/pdf')pdfWarm();}
   /* Safari clears an unused site's storage after a week: tickets are worth asking the browser to keep it */
   if(add.length&&!tixAsked){tixAsked=true;try{const st=navigator.storage;if(st&&st.persist)st.persisted().then(p=>p||st.persist()).catch(()=>{});}catch(e){}}
-  if(add.length){const S=T.days[di].stops[i];commit(()=>{S.tix=[...(S.tix||[]),...add];},tr(`添加了 ${add.length} 份票据`,`Added ${add.length} ticket${add.length>1?'s':''}`),true);if(selected)renderDetail(selected);}
+  /* the trip may have changed meanwhile (moved stops, undo, another trip open): the tickets go to the same stop, wherever it is now */
+  if(add.length){const now=T&&curId===trip?T.days.flatMap(d=>d.stops):[],S=now.includes(s)?s:now.find(x=>x.place===s.place);
+    if(!S){toast(tr('票据没有添加：这一站已经不在打开的行程里','Ticket not added: that stop is no longer in the open trip'),null,null,'err');return;}
+    commit(()=>{S.tix=[...(S.tix||[]),...add];},tr(`添加了 ${add.length} 份票据`,`Added ${add.length} ticket${add.length>1?'s':''}`),true);if(selected)renderDetail(selected);}
   if(bad.length)toast(bad.join(tr('；','; ')),null,null,'err');}
 function tixDel(di,i,id){const S=T.days[di]&&T.days[di].stops[i];if(!S||!S.tix)return;
   /* the file stays until nothing names it any more (tixGC), so undo brings the ticket back */
@@ -10654,6 +10683,8 @@ async function tixThumbs(el,s,edit){
 /* pdf.js, from lib/, once (it needs a web address: a page opened from a file shows the PDF in the browser's own viewer) */
 let pdfMod=null;
 function pdfLib(){return pdfMod||(pdfMod=import(new URL(PDF_LIB,location.href).href).then(m=>{m.GlobalWorkerOptions.workerSrc=new URL(PDF_WORKER,location.href).href;return m;}).catch(e=>{pdfMod=null;throw e;}));}
+/* both files of pdf.js, so that the first look at a PDF also works without a network */
+function pdfWarm(){return pdfLib().then(()=>fetch(new URL(PDF_WORKER,location.href).href)).catch(()=>{});}
 async function pdfOpen(blob){const m=await pdfLib();return m.getDocument({data:new Uint8Array(await blob.arrayBuffer()),isEvalSupported:false,
   /* character maps for Chinese, Japanese and Korean text whose font is not in the file, and the JPEG 2000 decoder */
   cMapUrl:new URL(PDF_DATA+'cmaps/',location.href).href,cMapPacked:true,wasmUrl:new URL(PDF_DATA+'wasm/',location.href).href}).promise;}
@@ -10695,7 +10726,7 @@ addEventListener('keydown',e=>{const v=$('#tixv');if(!v||v.hidden)return;if(e.ke
 function tixFill(root){root.querySelectorAll('.tix-list[data-tix-di]').forEach(el=>{const s=T.days[+el.dataset.tixDi]&&T.days[+el.dataset.tixDi].stops[+el.dataset.tixI];if(s)tixThumbs(el,s,!readOnly&&el.dataset.tixEdit==='1');else el.hidden=true;});}
 /* every ticket named by some trip, and the files no trip names any more (kept a day for undo, then dropped) */
 function tixIds(trips){const ids=new Set();trips.forEach(e=>(e.trip&&e.trip.days||[]).forEach(d=>d.stops.forEach(s=>(s.tix||[]).forEach(x=>x&&x.id&&ids.add(String(x.id))))));return ids;}
-async function tixGC(){try{const keep=tixIds(store.trips);if(T)tixIds([{trip:T}]).forEach(x=>keep.add(x));
+async function tixGC(){/* trips not read yet: their tickets would look unused */if(idbDown)return;try{const keep=tixIds(store.trips);if(T)tixIds([{trip:T}]).forEach(x=>keep.add(x));
   const ks=await IDB.keys();for(const k of ks){if(typeof k!=='string'||!k.startsWith(TIX_P))continue;const id=k.slice(TIX_P.length);if(keep.has(id))continue;
     const v=await IDB.get(k);if(!v||Date.now()-(v.at||0)>864e5)await IDB.del(k);}}catch(e){}}
 
@@ -10724,9 +10755,11 @@ async function restoreZip(f){
   const j=list.find(x=>/\.json$/i.test(x.name)&&!x.name.includes('/'));let o=null;try{o=j&&JSON.parse(new TextDecoder().decode(j.data));}catch(e){}
   if(!o||o.kind!==BACKUP_KIND){toast(tr('这个 zip 不是路书的备份','This zip is not an Itinemap backup'),null,null,'err');return;}
   const meta=new Map();(o.trips||[]).forEach(e=>(e&&e.trip&&e.trip.days||[]).forEach(d=>(d.stops||[]).forEach(s=>(s.tix||[]).forEach(x=>{if(x&&x.id)meta.set(String(x.id),x);}))));
-  let n=0;for(const x of list){const m=x.name.match(/^tickets\/([\w-]+)$/);if(!m||!meta.has(m[1]))continue;const md=meta.get(m[1]);
-    try{if(!(await tixGet(m[1]))){await tixPut(m[1],new Blob([x.data]),md.type||'',md.name||m[1]);n++;}}catch(e){}}
-  restoreAll(o);if(n)setTimeout(()=>toast(tr(`票据 ${n} 份也恢复了`,`${n} ticket${n>1?'s':''} restored too`),null,null,'ok'),2200);}
+  let n=0,bad=0,pdf=false;for(const x of list){const m=x.name.match(/^tickets\/([\w-]+)$/);if(!m||!meta.has(m[1]))continue;const md=meta.get(m[1]);
+    try{if(!(await tixGet(m[1]))){await tixPut(m[1],new Blob([x.data]),md.type||'',md.name||m[1]);n++;}if(isPdf(md))pdf=true;}catch(e){bad++;}}
+  if(pdf)pdfWarm();
+  restoreAll(o);if(bad)setTimeout(()=>toast(tr(`${bad} 份票据没有恢复：存储空间不足`,`${bad} ticket${bad>1?'s':''} not restored: not enough storage`),null,null,'err'),2200);
+  else if(n)setTimeout(()=>toast(tr(`票据 ${n} 份也恢复了`,`${n} ticket${n>1?'s':''} restored too`),null,null,'ok'),2200);}
 /* ================= on the trip (旅行中): today's plan, by the clock ================= */
 /* A trip whose dates include today gets a fourth tab. Progress follows the planned times and the phone's clock; the
    position is read once when the page comes to the front (only where permission was already given) and the traveller
@@ -10852,7 +10885,7 @@ function liveSpentAt(t,di,place){const o={};((t.days[di]||{}).spent||[]).forEach
 const SPEND_CATS=[['ticket','门票','Tickets'],['food','餐饮','Food'],['ride','交通','Transport'],['stay','住宿','Stay'],['shop','购物','Shopping'],['other','其他','Other']];
 
 /* ---------- state of the tab ---------- */
-let liveId=null,liveDi=null,liveGeo=null,liveDenied=false,liveMin=false,liveFull=false,liveSheet=null,liveBack=false,liveTick=null,liveSnoozeAt={};
+let liveId=null,liveDi=null,liveDay='',liveGeo=null,liveDenied=false,liveMin=false,liveFull=false,liveSheet=null,liveBack=false,liveTick=null,liveSnoozeAt={};
 function liveOn(){return document.body.classList.contains('live');}
 const liveNowMin=()=>liveClock().min,lvP2=n=>String(n).padStart(2,'0');
 const liveHM=m=>hm(m);
@@ -10867,14 +10900,18 @@ function liveBoot(){liveTabSync();const L=liveTrips();if(!L.length||location.has
 function openLive(id,di){
   const L=liveTrips();if(!L.length){liveTabSync();return;}
   const pick=L.find(x=>x.id===(id||lsGet('itinmap.liveTrip')))||L[0];
-  liveId=pick.id;liveDi=di??pick.di;liveBack=false;
+  liveId=pick.id;liveDi=di??pick.di;liveDay=ymd(liveClock().day);liveBack=false;
   if(curId!==liveId||$('#app').hidden||readOnly)openTrip(liveId);
   lvSettle();liveMin=false;liveFull=false;liveTabsIn=false;liveSheet=null;lvKey=null;lvLegK=null;lvSeen=null;lvEnter=true;
   document.body.classList.add('live');liveView('live');
   activeDay=liveDi;selected=null;renderAll();
   requestAnimationFrame(()=>{if(map){map.invalidateSize();liveFit();}});setTimeout(()=>{if(map&&liveOn()){map.invalidateSize();liveFit();}},350);
   if(map&&!map._lv){map._lv=1;map.on('dragstart',()=>{lvMoved=Date.now();if(lvAllOn){lvAllOn=false;const ab=$('#lvAll');if(ab)ab.setAttribute('aria-pressed','false');}if(liveOn()&&!liveSheet&&!lvWide.matches&&!liveMin&&!lvG){liveMin=true;liveFull=false;liveRender();}});}
-  lvAuto();setTimeout(liveLocalFetch,1500);liveFix(false);clearInterval(liveTick);liveTick=setInterval(()=>{if(!document.hidden&&liveOn())liveRender();},30e3);}
+  lvAuto();setTimeout(liveLocalFetch,1500);liveFix(false);clearInterval(liveTick);liveTick=setInterval(()=>{if(!document.hidden&&liveOn()&&!liveRoll())liveRender();},30e3);}
+/* a new day began (04:00) with this tab open or in the background: on to today's plan, or home when the trip is over.
+   Not under an open form: once it is closed */
+function liveRoll(){if(!liveOn()||liveSheet||lvStg||liveDay===ymd(liveClock().day))return false;
+  const L=liveTrips();if(L.length)openLive((L.find(x=>x.id===liveId)||L[0]).id);else{liveTabSync();showHome('gallery');}return true;}
 function leaveLive(){if(!liveOn())return;lvSettle();clearTimeout(lvAutoT);lvLocOn=null;document.body.classList.remove('live','lvwide');clearInterval(liveTick);liveSheetClose();
   $('#live').hidden=true;if(mob.matches)setSheet('half');requestAnimationFrame(()=>{if(map)map.invalidateSize();});}
 /* the planning view of the same trip; its home button comes back here */
@@ -10915,7 +10952,7 @@ function liveRefresh(){const b=$('#lvRefresh');if(!b||b.classList.contains('spin
     err=>{stop();if(err.code===1){liveDenied=true;if(liveOn()){liveRender();liveSheetOpen('noloc');}return;}if(liveOn()){liveRender();toast(tr('无法获取位置','Could not get your location'),null,null,'err');}},
     {enableHighAccuracy:true,maximumAge:0,timeout:10000});}
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(liveOn())liveView('live');return;}
-  liveTabSync();if(liveOn()){liveFix(false);liveRender();}});
+  liveTabSync();if(liveOn()&&!liveRoll()){liveFix(false);liveRender();}});
 const liveAgo=at=>{const m=Math.floor((Date.now()-at)/60e3);return m<1?tr('刚刚','Just now'):m<60?tr(`${m} 分钟前`,`${m} min ago`):tr(`${Math.floor(m/60)} 小时前`,`${Math.floor(m/60)} h ago`);};
 function liveNear(p){if(!liveGeo||!p||p.lat==null||Date.now()-liveGeo.at>15*60e3)return false;
   return km({lat:liveGeo.ll[0],lng:liveGeo.ll[1]},p)*1000<=Math.min(LIVE_NEAR_MAX,Math.max(LIVE_NEAR,liveGeo.acc||0));}
@@ -11174,7 +11211,8 @@ function liveTabsFold(fold){
   const bar=$('#lvTabs'),still=matchMedia('(prefers-reduced-motion:reduce)').matches||!bar.animate;
   const set=()=>{liveTabsIn=fold;lvHush=true;try{liveRender();}finally{lvHush=false;}if(!fold)lvAuto();};
   const focus=()=>{const t=!fold&&$('#lvTabs [data-tab="live"]');if(t)t.focus({preventScroll:true});};
-  lvSettle();if(still||lvWide.matches||liveMin){set();focus();return;}
+  /* a card without a row of buttons (a day with nothing planned) has no round button: the bar stays, nothing flies */
+  lvSettle();if(still||lvWide.matches||liveMin||(liveTabsIn&&!$('#lvCard [data-lv="tabs"]'))){set();focus();return;}
   const moving=[$('#lvCard'),$('.lv-btns')],before=moving.map(e=>e.getBoundingClientRect().top);
   const from=fold?bar.getBoundingClientRect():null,fromB=fold?null:$('#lvCard [data-lv="tabs"]');
   const r0=from||(fromB&&fromB.getBoundingClientRect()),cs0=getComputedStyle(fold?bar:fromB||bar),rad0=cs0.borderRadius,bg0=cs0.backgroundColor;
@@ -11233,7 +11271,9 @@ async function liveLocalFetch(){
       if(!r.ok)throw new Error(r.status);return r.json();};
     const pr=nomQ.then(run,run);nomQ=pr.catch(()=>{});
     try{const hit=(await pr).find(x=>{const nd=x.namedetails||{};return nd.name&&km(p,{lat:+x.lat,lng:+x.lon})<=.3&&Object.entries(nd).some(([k,v])=>/^(name|official_name|alt_name)(:|$)/.test(k)&&own.includes(lvNorm(oneName(v))));});
-      if(hit&&!p.nameLocal){p.nameLocal=oneName(hit.namedetails.name);got++;}}catch(e){}
+      if(hit&&!p.nameLocal){p.nameLocal=oneName(hit.namedetails.name);got++;}}
+    /* weak network: stop here, so a search by hand need not wait behind these, and try again next time */
+    catch(e){lvLocTried.delete(curId+':'+id);break;}
     if(T!==t)break;}
   if(got&&T===t){persist();if(liveOn())liveRender();}}
 function liveCardHTML(d,st,now){
@@ -11487,7 +11527,7 @@ function liveStartToday(){const n=new Date(),c=liveClock(n).day,d0=T.days[0];if(
 
 /* ================= start ================= */
 /* for tests.html: the state that lives in let/const */
-window.__itinera={vecMiss,setVecWait:(a,b)=>{VEC_WAIT=a;VEC_WAIT_SLOW=b;vecSlow=0;},dateBad,get cardOpen(){return cardOpen;},set cardOpen(v){cardOpen=v;},cdToggle,get liveFull(){return liveFull;},set liveFull(v){liveFull=v;},get liveMin(){return liveMin;},set liveMin(v){liveMin=v;},ABK_OK,get abkDir(){return abkDir;},set abkDir(v){abkDir=v;},get abkPerm(){return abkPerm;},set abkPerm(v){abkPerm=v;},get walkFail(){return walkFail;},set walkFail(v){walkFail=v;},updSame,updSim,updDay,get isoOn(){return isoOn;},set isoOn(v){isoOn=v;},isoNow,ringIn,ringMinOf,inPoly,get isoMem(){return isoMem;},set isoMem(v){isoMem=v;},updDiff,updApply,updTarget,aiEditText,get updEl(){return updEl;},storeIdle:()=>idbQ,get storeReady(){return storeReady;},get storeMode(){return storeMode;},get LS_MAX(){return LS_MAX;},set LS_MAX(v){LS_MAX=v;},TKEY,mins,tzOff,sunUTC,daySun,sunHTML,setShow,hidden,TZN,tznSet,get pv(){return pv;},LAB_PT,ptPick,ptxOf,ptxPf,ptxPick,ptxOne,ptxSame,ptxRun,walkPut,walkK,ptDec,ptWhen,ptPf,ptHints,isPt,legRoute,vecOK,vecKey,IDB,WALK_IDB,walkLoad,walkSave,isMeal,cnTileOn,shareName,realStops,catOf,get undoStack(){return undoStack;},get redoStack(){return redoStack;},get issOpen(){return issOpen;},get saveIssue(){return saveIssue;},get map(){initMap();return map;},get T(){return T;},set T(v){T=v;},get store(){return store;},set store(v){store=v;},get issues(){return issues;},get flags(){return flags;},get SAMPLES(){return SAMPLES;},MODE_KEYS,MODE_ICON,MODE_EMOJI,modeName,KINDS,get activeDay(){return activeDay;},isBackup:x=>isBackup(x),untouchedBlank:t=>untouchedBlank(t),defaultAddDay:(...a)=>defaultAddDay(...a),timeProblems:d=>timeProblems(d),shiftDay:(d,m)=>shiftDay(d,m),swapDays:(...a)=>swapDays(...a),insertDayAfter:(...a)=>insertDayAfter(...a),sortByTime:a=>sortByTime(a),removeDay:(...a)=>removeDay(...a),nextDay:d=>nextDay(d),fillDates:(a,b)=>fillDates(a,b),autoRange:d=>autoRange(d),tripPlaceName:t=>tripPlaceName(t),grip:(...a)=>grip(...a),optimizeOrder:(a,b)=>optimizeOrder(a,b),routeKm:(a,b)=>routeKm(a,b),packTrip:t=>packTrip(t),unpackTrip:c=>unpackTrip(c),ownMatches:q=>ownMatches(q),exportObj:t=>exportObj(t)};
+window.__itinera={vecMiss,get idbDown(){return idbDown;},set idbDown(v){idbDown=v;},liveRoll,get liveDay(){return liveDay;},set liveDay(v){liveDay=v;},setVecWait:(a,b)=>{VEC_WAIT=a;VEC_WAIT_SLOW=b;vecSlow=0;},dateBad,get cardOpen(){return cardOpen;},set cardOpen(v){cardOpen=v;},cdToggle,get liveFull(){return liveFull;},set liveFull(v){liveFull=v;},get liveMin(){return liveMin;},set liveMin(v){liveMin=v;},ABK_OK,get abkDir(){return abkDir;},set abkDir(v){abkDir=v;},get abkPerm(){return abkPerm;},set abkPerm(v){abkPerm=v;},get walkFail(){return walkFail;},set walkFail(v){walkFail=v;},updSame,updSim,updDay,get isoOn(){return isoOn;},set isoOn(v){isoOn=v;},isoNow,ringIn,ringMinOf,inPoly,get isoMem(){return isoMem;},set isoMem(v){isoMem=v;},updDiff,updApply,updTarget,aiEditText,get updEl(){return updEl;},storeIdle:()=>idbQ,get storeReady(){return storeReady;},get storeMode(){return storeMode;},get LS_MAX(){return LS_MAX;},set LS_MAX(v){LS_MAX=v;},TKEY,mins,tzOff,sunUTC,daySun,sunHTML,setShow,hidden,TZN,tznSet,get pv(){return pv;},LAB_PT,ptPick,ptxOf,ptxPf,ptxPick,ptxOne,ptxSame,ptxRun,walkPut,walkK,ptDec,ptWhen,ptPf,ptHints,isPt,legRoute,vecOK,vecKey,IDB,WALK_IDB,walkLoad,walkSave,isMeal,cnTileOn,shareName,realStops,catOf,get undoStack(){return undoStack;},get redoStack(){return redoStack;},get issOpen(){return issOpen;},get saveIssue(){return saveIssue;},get map(){initMap();return map;},get T(){return T;},set T(v){T=v;},get store(){return store;},set store(v){store=v;},get issues(){return issues;},get flags(){return flags;},get SAMPLES(){return SAMPLES;},MODE_KEYS,MODE_ICON,MODE_EMOJI,modeName,KINDS,get activeDay(){return activeDay;},isBackup:x=>isBackup(x),untouchedBlank:t=>untouchedBlank(t),defaultAddDay:(...a)=>defaultAddDay(...a),timeProblems:d=>timeProblems(d),shiftDay:(d,m)=>shiftDay(d,m),swapDays:(...a)=>swapDays(...a),insertDayAfter:(...a)=>insertDayAfter(...a),sortByTime:a=>sortByTime(a),removeDay:(...a)=>removeDay(...a),nextDay:d=>nextDay(d),fillDates:(a,b)=>fillDates(a,b),autoRange:d=>autoRange(d),tripPlaceName:t=>tripPlaceName(t),grip:(...a)=>grip(...a),optimizeOrder:(a,b)=>optimizeOrder(a,b),routeKm:(a,b)=>routeKm(a,b),packTrip:t=>packTrip(t),unpackTrip:c=>unpackTrip(c),ownMatches:q=>ownMatches(q),exportObj:t=>exportObj(t)};
 loadStore();keepStorage();walkLoad();abkInit();applyI18n();renderTrips();$('#ver').textContent=VERSION;setHomeTab(store.trips.length?'gallery':'import');applyTheme();moveHome().then(go=>go||openSharedLink());storeReady.then(()=>{liveBoot();vecCheck();setTimeout(tixGC,8000);});
 /* phones: typing in the sheet opens it fully so the keyboard does not cover the field */
 $('#side').addEventListener('focusin',e=>{
