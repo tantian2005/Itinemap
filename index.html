@@ -6133,7 +6133,7 @@ const CnLayer=window.L?L.TileLayer.extend({
    markers and lines (lib/, loaded with the first map). Every file it needs (style, tiles, glyphs, sprites) goes through
    the ofm:// protocol, which keeps it in the Cache API (VEC_CACHE), so a map seen once, or downloaded for the trip, shows
    with no signal; Chinese characters are drawn with the system font, so they need no download. Labels follow the app
-   language. Without WebGL, or when the library or the style does not load, the raster OSM France map is used as before.
+   language. Without WebGL the raster OSM France map is used; until the library and the style have loaded, it stands in.
    OpenFreeMap allows downloads for offline use started by the user: at most 3000 tiles and 50 MB, 4 requests at a time. */
 const OFM='https://tiles.openfreemap.org',VEC_CACHE='itinera-vec',VEC_FRESH=30*864e5,VEC_DL='itinmap.vecdl';
 const VEC_A='<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> '+OSM_A;
@@ -6150,10 +6150,24 @@ async function vecGet(u,fresh=VEC_FRESH,info){
     return b;}
   catch(e){if(hit)return hit.arrayBuffer();throw e;}}
 const vecJSON=async(u,fresh)=>JSON.parse(new TextDecoder().decode(await vecGet(u,fresh)));
+/* What the map draws comes through vecView: a kept file at once, however old (renewed behind it), because on a weak network the phone
+   says it is online while requests hang for a minute. A file that is not kept is waited for 6 s, or 1 s while the network is known to be
+   slow; then it counts as missing (vecMiss, from 1.5 s on for vecUnderCheck), so the map goes on with the closer or wider tiles it has, and it is drawn when it does arrive. */
+const vecMiss=new Set(),vecBusy=new Map();
+let vecSlow=0,VEC_WAIT=6000,VEC_WAIT_SLOW=1000;
+async function vecView(key,url=()=>key){
+  let hit=null;try{hit=await(await caches.open(VEC_CACHE)).match(key);}catch(e){}
+  const net=()=>{let p=vecBusy.get(key);if(!p){p=(async()=>vecGet(await url(),0))();vecBusy.set(key,p);const end=()=>vecBusy.delete(key);p.then(end,end);}return p;};
+  if(hit){vecMiss.delete(key);if(navigator.onLine!==false&&Date.now()-(+hit.headers.get('x-at')||0)>=VEC_FRESH)net().catch(()=>{});return hit.arrayBuffer();}
+  const p=net();let t,late=false;const early=setTimeout(()=>{vecMiss.add(key);vecUnderSoon();},1500);
+  p.then(()=>{vecSlow=0;if(late||vecMiss.has(key)){vecMiss.delete(key);vecRedraw([key]);}},()=>{});
+  try{return await Promise.race([p,new Promise((_,no)=>{t=setTimeout(()=>{late=true;vecSlow=Date.now();no(new Error('slow'));},Date.now()-vecSlow<30000?VEC_WAIT_SLOW:VEC_WAIT);})]);}
+  catch(e){vecMiss.add(key);vecUnderSoon();throw e;}
+  finally{clearTimeout(t);clearTimeout(early);}}
 /* the address of a vector tile in this week's data (the tile list is checked once a day) */
 async function vecTile(z,x,y){if(!vecTpl){const j=await vecJSON(OFM+'/planet',864e5);vecTpl=j.tiles[0];}return vecTpl.replace('{z}',z).replace('{x}',x).replace('{y}',y);}
 /* ofm://vt/z/x/y is a vector tile, ofm://p/<path> any other file of OpenFreeMap */
-function vecURL(u){const m=/^ofm:\/\/vt\/(\d+)\/(\d+)\/(\d+)/.exec(u);return m?vecTile(m[1],m[2],m[3]):Promise.resolve(OFM+'/'+u.replace(/^ofm:\/\/p\//,''));}
+function vecFile(u){const m=/^ofm:\/\/vt\/(\d+)\/(\d+)\/(\d+)/.exec(u);return m?vecView(`${OFM}/vt/${m[1]}/${m[2]}/${m[3]}.pbf`,()=>vecTile(m[1],m[2],m[3])):vecView(OFM+'/'+u.replace(/^ofm:\/\/p\//,''));}
 /* labels in the app language: Chinese names in Chinese, English names in English, the local name otherwise */
 const vecName=()=>lang==='en'?['coalesce',['get','name:en'],['get','name_en'],['get','name:latin'],['get','name']]:['coalesce',['get','name:zh-Hans'],['get','name:zh'],['get','name']];
 function vecStyle(st){const s=JSON.parse(JSON.stringify(st)),own=u=>typeof u==='string'&&u.startsWith(OFM)?'ofm://p/'+u.slice(OFM.length+1):u;
@@ -6166,11 +6180,29 @@ function vecStyle(st){const s=JSON.parse(JSON.stringify(st)),own=u=>typeof u==='
 let vecLib=null;
 function vecLoad(){return vecLib||(vecLib=(async()=>{
   await loadLib('lib/maplibre-gl-5.24.2.js');await loadLib('lib/leaflet-maplibre-gl-0.1.4.js');
-  if(!vecLoad.proto){vecLoad.proto=1;maplibregl.addProtocol('ofm',async p=>({data:p.type==='json'?await vecJSON(await vecURL(p.url)):await vecGet(await vecURL(p.url))}));}
-  return vecStyle(await vecJSON(OFM+'/styles/liberty',7*864e5));})().catch(e=>{vecLib=null;throw e;}));}
+  if(!vecLoad.proto){vecLoad.proto=1;maplibregl.addProtocol('ofm',async p=>{const b=await vecFile(p.url);return {data:p.type==='json'?JSON.parse(new TextDecoder().decode(b)):b};});}
+  return vecStyle(JSON.parse(new TextDecoder().decode(await vecView(OFM+'/styles/liberty'))));})().catch(e=>{vecLib=null;throw e;}));}
 /* the vector map as a Leaflet layer; in mainland China Amap's raster map is laid over it (CnOver) */
 async function vecMake(){const st=await vecLoad();const lay=L.maplibreGL({style:st,interactive:false,padding:.1,updateInterval:16,attribution:VEC_A,fadeDuration:0});
   lay.getAttribution=function(){const m=this._map,c=m&&m.getCenter();return c&&!cnOff&&m.getZoom()>=5&&inMainland(c.lat,c.lng)?AMAP_A:VEC_A;};return lay;}
+/* the vector map cannot start yet (its style is not kept and the network is weak): the 清晰 map is shown (vecWait) and this tries again */
+let vecWait=false;
+function vecTry(){if(vecTry.on)return;vecTry.on=true;
+  vecLoad().then(()=>{vecTry.on=false;vecWait=false;if(baseMode==='vec')setTiles();},
+    ()=>{setTimeout(()=>{vecTry.on=false;if(vecWait&&baseMode==='vec')vecTry();},15000);});}
+/* tiles that were missing: ask for them again (all of them, or these that just arrived) */
+function vecRedraw(keys=[...vecMiss]){const gl=tileLayer&&tileLayer.getMaplibreMap&&tileLayer.getMaplibreMap();if(!gl)return;
+  const ts=keys.map(k=>/\/vt\/(\d+)\/(\d+)\/(\d+)\.pbf$/.exec(k)).filter(Boolean).map(m=>({z:+m[1],x:+m[2],y:+m[3]}));
+  if(ts.length)try{gl.refreshTiles('openmaptiles',ts);}catch(e){}}
+/* nothing of the vector map is kept for this place: the 清晰 map, whose tiles may be kept, shows through until there is something to draw */
+let vecUnder=null,vecUnderT=0;
+function vecUnderSoon(){clearTimeout(vecUnderT);vecUnderT=setTimeout(vecUnderCheck,200);}
+function vecUnderCheck(){const gl=tileLayer&&tileLayer.getMaplibreMap&&tileLayer.getMaplibreMap();
+  if(!gl||!map||!vecMiss.size&&!vecUnder)return;
+  let bare=false;try{bare=!!vecMiss.size&&!gl.queryRenderedFeatures().length;gl.setLayoutProperty('background','visibility',bare?'none':'visible');}catch(e){return;}
+  if(bare&&!vecUnder){const s=BASES.clear[0];vecUnder=(CnLayer?new CnLayer(s.url,{...s.opt,zIndex:-1}):L.tileLayer(s.url,{...s.opt,zIndex:-1})).addTo(map);placeAttr();}
+  else if(!bare&&vecUnder){vecUnder.remove();vecUnder=null;placeAttr();}}
+addEventListener('online',()=>{vecSlow=0;vecRedraw();if(vecWait&&baseMode==='vec'){vecTry.on=false;vecTry();}});
 const CnOver=window.L?L.GridLayer.extend({createTile(c,done){const cv=document.createElement('canvas');cv.width=cv.height=256;cv.setAttribute('role','presentation');
   if(cnTileOn(c.z,c.x,c.y))cnTile(c.z,c.x,c.y,cv).then(()=>done(null,cv),()=>done(null,cv));else setTimeout(()=>done(null,cv));return cv;}}):null;
 document.addEventListener('langchange',()=>{const m=tileLayer&&tileLayer.getMaplibreMap&&tileLayer.getMaplibreMap();if(!m||!m.getStyle())return;
@@ -6253,6 +6285,7 @@ async function vecDownload(){
   /* stopped at the 50 MB limit: the next tap goes on from here (tiles already kept are not fetched again) */
   if(done<n){toast(tr(`已下载 ${Math.round(done/n*100)}%（${(bytes/1048576).toFixed(1)} MB），再点一次继续`,`${Math.round(done/n*100)}% downloaded (${(bytes/1048576).toFixed(1)} MB); tap again to go on`),null,null,'ok');return;}
   const all=vecDone(),mine=new Set(all[id]||[]);job.areas.forEach(a=>mine.add(a.key));all[id]=[...mine];lsSet(VEC_DL,JSON.stringify(all));
+  vecRedraw();
   const mb=bytes/1048576,rest=vecState().left.length,dn=days.map(d=>d+1),dl=dn.length>1&&dn[dn.length-1]-dn[0]===dn.length-1?`${dn[0]}–${dn[dn.length-1]}`:dn.join(', ');
   toast(rest?tr(`已下载第 ${dl} 天的地图（${mb.toFixed(1)} MB），再点一次下载其余 ${rest} 部分`,`Map for day ${dl} downloaded (${mb.toFixed(1)} MB); tap again for the other ${rest} part${rest>1?'s':''}`)
     :tr(`离线地图已下载（${mb.toFixed(1)} MB）`,`Offline map downloaded (${mb.toFixed(1)} MB)`),null,null,'ok');}
@@ -6262,16 +6295,20 @@ function setTiles(){
   /* the old base map stays under the new one until the new one has drawn, so switching shows no blank map and no fade */
   const old=tileLayer,my=setTiles.n=(setTiles.n||0)+1;tileLayer=null;if(overlayLayer){overlayLayer.remove();overlayLayer=null;}
   const drop=()=>{if(old&&map.hasLayer(old))old.remove();};
+  if(vecUnder){vecUnder.remove();vecUnder=null;}
   $('#map').classList.toggle('sat',baseMode==='sat');
   $$('#laymenu [data-base]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.base===baseMode));
   if(baseMode==='sat'){
     tileLayer=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
       {maxZoom:19,maxNativeZoom:18,attribution:'Imagery © <a href="https://www.esri.com" target="_blank" rel="noopener">Esri</a>, Maxar, Earthstar Geographics'}).once('load',drop).addTo(map);
     overlayLayer=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,maxNativeZoom:18}).addTo(map);
-  }else if(baseMode==='vec'&&vecOK()){
-    vecMake().then(lay=>{if(my!==setTiles.n||!map)return;tileLayer=lay.addTo(map);overlayLayer=new CnOver({pane:'tilePane',zIndex:2}).addTo(map);
-      const gl=lay.getMaplibreMap();if(gl)gl.once('idle',drop);placeAttr();},
-      ()=>{if(my!==setTiles.n)return;vecBad=true;setTiles();});
+  }else if(baseMode==='vec'&&vecOK()&&!vecWait){
+    /* no style after 1.5 s (weak network), or none to be had: the 清晰 map stands in until the vector map can start */
+    const wait=()=>{if(my!==setTiles.n||vecWait)return;vecWait=true;setTiles();vecTry();},t=setTimeout(wait,1500);
+    vecMake().then(lay=>{clearTimeout(t);if(my!==setTiles.n||!map)return;tileLayer=lay.addTo(map);overlayLayer=new CnOver({pane:'tilePane',zIndex:2}).addTo(map);
+      const gl=lay.getMaplibreMap();if(gl){gl.once('idle',drop);gl.on('idle',vecUnderCheck);}placeAttr();},()=>{clearTimeout(t);wait();})
+      /* the layer itself failed (WebGL): the raster map from now on */
+      .catch(()=>{if(my!==setTiles.n)return;vecBad=true;setTiles();});
   }else{
     const list=BASES[baseMode]||BASES.clear,src=list[Math.min(tileSrc,list.length-1)];let ok=0,bad=0;
     const next=()=>{if(!ok&&tileSrc<list.length-1&&tileLayer===layer){tileSrc++;setTiles();}};
@@ -11450,7 +11487,7 @@ function liveStartToday(){const n=new Date(),c=liveClock(n).day,d0=T.days[0];if(
 
 /* ================= start ================= */
 /* for tests.html: the state that lives in let/const */
-window.__itinera={dateBad,get cardOpen(){return cardOpen;},set cardOpen(v){cardOpen=v;},cdToggle,get liveFull(){return liveFull;},set liveFull(v){liveFull=v;},get liveMin(){return liveMin;},set liveMin(v){liveMin=v;},ABK_OK,get abkDir(){return abkDir;},set abkDir(v){abkDir=v;},get abkPerm(){return abkPerm;},set abkPerm(v){abkPerm=v;},get walkFail(){return walkFail;},set walkFail(v){walkFail=v;},updSame,updSim,updDay,get isoOn(){return isoOn;},set isoOn(v){isoOn=v;},isoNow,ringIn,ringMinOf,inPoly,get isoMem(){return isoMem;},set isoMem(v){isoMem=v;},updDiff,updApply,updTarget,aiEditText,get updEl(){return updEl;},storeIdle:()=>idbQ,get storeReady(){return storeReady;},get storeMode(){return storeMode;},get LS_MAX(){return LS_MAX;},set LS_MAX(v){LS_MAX=v;},TKEY,mins,tzOff,sunUTC,daySun,sunHTML,setShow,hidden,TZN,tznSet,get pv(){return pv;},LAB_PT,ptPick,ptxOf,ptxPf,ptxPick,ptxOne,ptxSame,ptxRun,walkPut,walkK,ptDec,ptWhen,ptPf,ptHints,isPt,legRoute,vecOK,vecKey,IDB,WALK_IDB,walkLoad,walkSave,isMeal,cnTileOn,shareName,realStops,catOf,get undoStack(){return undoStack;},get redoStack(){return redoStack;},get issOpen(){return issOpen;},get saveIssue(){return saveIssue;},get map(){initMap();return map;},get T(){return T;},set T(v){T=v;},get store(){return store;},set store(v){store=v;},get issues(){return issues;},get flags(){return flags;},get SAMPLES(){return SAMPLES;},MODE_KEYS,MODE_ICON,MODE_EMOJI,modeName,KINDS,get activeDay(){return activeDay;},isBackup:x=>isBackup(x),untouchedBlank:t=>untouchedBlank(t),defaultAddDay:(...a)=>defaultAddDay(...a),timeProblems:d=>timeProblems(d),shiftDay:(d,m)=>shiftDay(d,m),swapDays:(...a)=>swapDays(...a),insertDayAfter:(...a)=>insertDayAfter(...a),sortByTime:a=>sortByTime(a),removeDay:(...a)=>removeDay(...a),nextDay:d=>nextDay(d),fillDates:(a,b)=>fillDates(a,b),autoRange:d=>autoRange(d),tripPlaceName:t=>tripPlaceName(t),grip:(...a)=>grip(...a),optimizeOrder:(a,b)=>optimizeOrder(a,b),routeKm:(a,b)=>routeKm(a,b),packTrip:t=>packTrip(t),unpackTrip:c=>unpackTrip(c),ownMatches:q=>ownMatches(q),exportObj:t=>exportObj(t)};
+window.__itinera={vecMiss,setVecWait:(a,b)=>{VEC_WAIT=a;VEC_WAIT_SLOW=b;vecSlow=0;},dateBad,get cardOpen(){return cardOpen;},set cardOpen(v){cardOpen=v;},cdToggle,get liveFull(){return liveFull;},set liveFull(v){liveFull=v;},get liveMin(){return liveMin;},set liveMin(v){liveMin=v;},ABK_OK,get abkDir(){return abkDir;},set abkDir(v){abkDir=v;},get abkPerm(){return abkPerm;},set abkPerm(v){abkPerm=v;},get walkFail(){return walkFail;},set walkFail(v){walkFail=v;},updSame,updSim,updDay,get isoOn(){return isoOn;},set isoOn(v){isoOn=v;},isoNow,ringIn,ringMinOf,inPoly,get isoMem(){return isoMem;},set isoMem(v){isoMem=v;},updDiff,updApply,updTarget,aiEditText,get updEl(){return updEl;},storeIdle:()=>idbQ,get storeReady(){return storeReady;},get storeMode(){return storeMode;},get LS_MAX(){return LS_MAX;},set LS_MAX(v){LS_MAX=v;},TKEY,mins,tzOff,sunUTC,daySun,sunHTML,setShow,hidden,TZN,tznSet,get pv(){return pv;},LAB_PT,ptPick,ptxOf,ptxPf,ptxPick,ptxOne,ptxSame,ptxRun,walkPut,walkK,ptDec,ptWhen,ptPf,ptHints,isPt,legRoute,vecOK,vecKey,IDB,WALK_IDB,walkLoad,walkSave,isMeal,cnTileOn,shareName,realStops,catOf,get undoStack(){return undoStack;},get redoStack(){return redoStack;},get issOpen(){return issOpen;},get saveIssue(){return saveIssue;},get map(){initMap();return map;},get T(){return T;},set T(v){T=v;},get store(){return store;},set store(v){store=v;},get issues(){return issues;},get flags(){return flags;},get SAMPLES(){return SAMPLES;},MODE_KEYS,MODE_ICON,MODE_EMOJI,modeName,KINDS,get activeDay(){return activeDay;},isBackup:x=>isBackup(x),untouchedBlank:t=>untouchedBlank(t),defaultAddDay:(...a)=>defaultAddDay(...a),timeProblems:d=>timeProblems(d),shiftDay:(d,m)=>shiftDay(d,m),swapDays:(...a)=>swapDays(...a),insertDayAfter:(...a)=>insertDayAfter(...a),sortByTime:a=>sortByTime(a),removeDay:(...a)=>removeDay(...a),nextDay:d=>nextDay(d),fillDates:(a,b)=>fillDates(a,b),autoRange:d=>autoRange(d),tripPlaceName:t=>tripPlaceName(t),grip:(...a)=>grip(...a),optimizeOrder:(a,b)=>optimizeOrder(a,b),routeKm:(a,b)=>routeKm(a,b),packTrip:t=>packTrip(t),unpackTrip:c=>unpackTrip(c),ownMatches:q=>ownMatches(q),exportObj:t=>exportObj(t)};
 loadStore();keepStorage();walkLoad();abkInit();applyI18n();renderTrips();$('#ver').textContent=VERSION;setHomeTab(store.trips.length?'gallery':'import');applyTheme();moveHome().then(go=>go||openSharedLink());storeReady.then(()=>{liveBoot();vecCheck();setTimeout(tixGC,8000);});
 /* phones: typing in the sheet opens it fully so the keyboard does not cover the field */
 $('#side').addEventListener('focusin',e=>{

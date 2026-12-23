@@ -55,8 +55,8 @@ function heal() {
     }));
   });
 }
-/* a tile: from the cache while it is under a week old; otherwise from the network (kept for next time), and the
-   cached one, however old, when there is no network. Tiles are fetched with CORS so the cache stores real sizes
+/* a tile: the cached one at once, however old (over a week: a new one is fetched behind it for next time, so a weak
+   network never holds up a tile that is here); otherwise from the network, and kept. Tiles are fetched with CORS so the cache stores real sizes
    (an opaque response counts as megabytes against the quota); a server that refuses CORS is used directly, uncached. */
 var noCors = {}, puts = 0;
 function trimTiles(c) {
@@ -68,8 +68,8 @@ function tile(e, req, host) {
   return caches.open(TILES).then(function (c) {
     return c.match(req.url).then(function (hit) {
       if (hit && Date.now() - (+hit.headers.get('x-at') || 0) < TILE_FRESH) return hit;
-      return fetch(req.url, { mode: 'cors', credentials: 'omit' }).then(function (res) {
-        if (!res.ok) return hit || res;
+      var net = fetch(req.url, { mode: 'cors', credentials: 'omit' }).then(function (res) {
+        if (!res.ok) return res;
         return res.blob().then(function (b) {
           var h = new Headers(); h.set('content-type', res.headers.get('content-type') || 'image/png'); h.set('x-at', String(Date.now())); h.set('x-n', String(b.size));
           var keep = new Response(b, { status: 200, headers: h });
@@ -81,6 +81,9 @@ function tile(e, req, host) {
         /* no CORS from this server (or no network): the plain request still shows the tile when online */
         return fetch(req).then(function (res) { if (res.type === 'opaque') noCors[host] = true; return res; });
       });
+      if (!hit) return net;
+      e.waitUntil(net.catch(function () {}));
+      return hit;
     });
   });
 }

@@ -1985,6 +1985,30 @@ async function run(W){
       ok(!W.vecWanted({year:2026,days:[D('11.1'),D('11.5')],places:{}},now),'已经过去的行程不提供');
       ok(!W.vecWanted({days:[D(''),D('')],places:{}},now),'没有日期的行程（比如样例）不提供');}
     ok(!I.vecOK||!I.vecOK(),'测试页不用矢量底图（不联网）');}
+  {/* weak network: the phone says it is online, requests hang */
+    const kf=W.fetch,own=Object.getOwnPropertyDescriptor(W,'caches'),O='https://tiles.openfreemap.org',box={},asked=[];let answer=[];
+    const txt=b=>new TextDecoder().decode(b),wait=ms=>new Promise(r=>setTimeout(r,ms));
+    Object.defineProperty(W,'caches',{configurable:true,value:{open:async()=>({match:async k=>box[k]&&box[k].clone(),put:async(k,v)=>{box[k]=v;}})}});
+    W.fetch=u=>{asked.push(String(u));return new Promise(r=>answer.push(()=>r(new Response(/planet$/.test(u)?JSON.stringify({tiles:[O+'/planet/w1/{z}/{x}/{y}.pbf']}):'net'))));};
+    try{I.setVecWait(60,20);
+      box[O+'/vt/14/1/2.pbf']=new Response('kept',{headers:{'x-at':String(Date.now()-90*864e5)}});
+      const got=await Promise.race([W.vecFile('ofm://vt/14/1/2').then(txt),wait(1500).then(()=>'blank')]);
+      eq(got,'kept','弱网：下载过的图块再旧也马上显示，不等网络');
+      box[O+'/styles/liberty']=new Response('{}',{headers:{'x-at':String(Date.now()-60*864e5)}});
+      eq(await Promise.race([W.vecView(O+'/styles/liberty').then(txt),wait(1500).then(()=>'blank')]),'{}','弱网：地图样式过期了也先用存着的');
+      const miss=await Promise.race([W.vecFile('ofm://p/fonts/A/0-255.pbf').then(()=>'ok',()=>'gave up'),wait(1500).then(()=>'hangs')]);
+      eq([miss,I.vecMiss.has(O+'/fonts/A/0-255.pbf')],['gave up',true],'弱网：没存过的文件等一会儿就算缺，地图先画别的');
+      answer.splice(0).forEach(f=>f());await wait(60);answer.splice(0).forEach(f=>f());await wait(60);
+      eq([I.vecMiss.size,!!box[O+'/fonts/A/0-255.pbf']],[0,true],'晚到的文件照样存下来，不再算缺');
+      eq(txt(await box[O+'/vt/14/1/2.pbf'].clone().arrayBuffer()),'net','旧图块在后台换成新的');
+    }finally{W.fetch=kf;I.vecMiss.clear();I.setVecWait(6000,1000);if(own)Object.defineProperty(W,'caches',own);else delete W.caches;}}
+  {/* sw.js: a kept raster tile over a week old, network hanging */
+    const src=await(await fetch('sw.js')).text(),on={},u='https://a.tile.openstreetmap.fr/osmfr/1/0/0.png',old=new Response('old',{headers:{'x-at':String(Date.now()-30*864e5)}});let asked=0;
+    const cs={open:async()=>({match:async()=>old.clone(),put:async()=>{},keys:async()=>[]})};
+    new Function('self','caches','location','fetch',src)({addEventListener:(k,f)=>{on[k]=f;},clients:{},skipWaiting(){}},cs,location,()=>{asked++;return new Promise(()=>{});});
+    let r;on.fetch({request:{url:u,method:'GET',mode:'cors'},respondWith:p=>{r=p;},waitUntil(){}});
+    const res=await Promise.race([Promise.resolve(r).then(x=>x.text()),new Promise(k=>setTimeout(()=>k('blank'),1500))]);
+    eq([res,asked],['old',1],'弱网：看过的图块超过一周也马上显示，后台再更新');}
   group('实验室：公交地铁火车按真实线路');
   {const p={lat:48.86,lng:2.34},q={lat:48.8702,lng:2.3605},t0=Date.parse('2027-01-05T09:00:00Z'),T_=m=>new Date(t0+m*60000).toISOString();
     const lg=(mode,a,b,pts,n)=>({mode,startTime:T_(a),endTime:T_(b),routeShortName:n||'',legGeometry:{points:pts,precision:6}});
