@@ -10413,7 +10413,11 @@ const OFF_FONT=()=>tr('Microsoft YaHei','Calibri');
 const XMLH='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n',OOX='http://schemas.openxmlformats.org/',OREL=OOX+'officeDocument/2006/relationships';
 const relsXml=list=>`${XMLH}<Relationships xmlns="${OOX}package/2006/relationships">${list.map(([id,type,target,ext])=>`<Relationship Id="${id}" Type="${type}" Target="${xe(target)}"${ext?' TargetMode="External"':''}/>`).join('')}</Relationships>`;
 /* a link Office accepts: a broken or endless address would make it call the whole file damaged */
-const offLink=u=>{const h=safeLink(u);return h&&h.length<2000?h:'';};
+const offLink=u=>{let x;try{x=new URL(safeLink(u));}catch(e){return '';}
+  /* Excel refuses the file over a host like x%20y, which browsers let through */
+  if(x.username||x.password||!/^(?:[a-z0-9_](?:[a-z0-9_-]*[a-z0-9_])?\.)*[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/i.test(x.hostname))return '';
+  const enc=v=>v.replace(/%(?![0-9a-f]{2})/gi,'%25').replace(/[\[\]{}|\\^`"<>#\s]/g,c=>encodeURIComponent(c)),h=x.origin+enc(x.pathname)+(x.search?'?'+enc(x.search.slice(1)):'')+(x.hash?'#'+enc(x.hash.slice(1)):'');
+  return h.length<2000?h:'';};
 /* title and maker of the file; Office shows the title in its file list */
 const coreXml=t=>`${XMLH}<cp:coreProperties xmlns:cp="${OOX}package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>${xe(t.title)}</dc:title><dc:creator>Itinemap</dc:creator></cp:coreProperties>`;
 const CORE_REL=['rIdCore',OOX+'package/2006/relationships/metadata/core-properties','docProps/core.xml'],CORE_TYPE='<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>';
