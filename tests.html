@@ -177,7 +177,30 @@ async function run(W){
     ok(/DTSTART:20260501T084500/.test(ics),'只有离开时间的一站也在日历里');
     ok(/GEO:48\.8611;2\.3358/.test(ics)&&/LOCATION:卢浮宫\\, Musée du Louvre/.test(ics),'地点和坐标',ics);
     ok(ics.split('\r\n').every(l=>new TextEncoder().encode(l).length<=75),'每行不超过 75 字节');
-    eq(W.buildICS(trip({},[{date:'',weekday:'',title:'',notes:'',stops:[]}])),null,'没有日期时不导出');}
+    eq(W.buildICS(trip({},[{date:'',weekday:'',title:'',notes:'',stops:[]}])),null,'没有日期时不导出');
+    const n=trip({a:P('餐厅',48.86,2.33),b:P('酒吧',48.861,2.331),h:P('H',48.87,2.34,'hotel')},
+      [{date:'2026-12-31',weekday:'',title:'',notes:'',stops:[{place:'a',time:'19:00',end:'21:00',leg:''},{place:'b',time:'22:00',end:'02:00',leg:''},{place:'h',time:'02:20',end:'',leg:''}]}]);
+    const x=W.buildICS(n);
+    ok(/DTSTART:20261231T220000\r\nDTEND:20270101T020000/.test(x),'22:00 到次日 02:00 的一站跨过零点');
+    ok(/DTSTART:20270101T022000\r\nDTEND:20270101T032000/.test(x),'零点以后的一站算在第二天');}
+
+  group('原样收下别的设备发来的行程');
+  {const raw=()=>({title:'T',places:{a:{name:'A',lat:48.86,lng:2.33},b:{name:'B',lat:48.88,lng:2.36},constructor:{name:'C',lat:48.87,lng:2.35}},
+      days:[{date:'5.1',stops:[{place:'a',time:'09:00',end:'',leg:'10:00 出发，步行 20 分钟'},{meal:'lunch',time:'12:00'},{place:'b',time:'',end:'',leg:''},{place:'constructor',time:'15:00'}]}]});
+    const o=W.normalize(raw(),true).t.days[0].stops,f=W.normalize(raw()).t.days[0].stops;
+    eq([o[0].end||'',o[2].time||''],['',''],'分享来的行程不自动补时间');
+    ok(f[0].end||f[2].time,'从文字导入时仍会补时间');
+    const t=W.normalize(raw()).t,id=t.days[0].stops[3].place;
+    ok(id!=='constructor'&&t.places[id].name==='C','编号叫 constructor 的地点也能用');}
+
+  group('恢复被改坏的备份');
+  {const good=trip({a:P('A',48.86,2.33)},[{date:'5.1',weekday:'五',title:'',notes:'',stops:[{place:'a',time:'09:00',leg:''}]}]),g=JSON.stringify(good);
+    W.mendTrip(good);eq(JSON.stringify(good),g,'没改过的行程一字不变');
+    const t=JSON.parse(g);Object.assign(t.places.a,{name:12,desc:{x:1},facts:[null,'x',['开放',0]],kind:'?'});t.places.b={name:'B',lat:'48',lng:2};t.todo=[null,{text:3}];t.backups=['b','constructor'];
+    Object.assign(t.days[0],{title:null,stops:[{place:'a',time:900,leg:{}, mode:'x'},{place:'constructor',time:'10:00'},null]});
+    W.mendTrip(t);const s=t.days[0].stops;
+    eq([t.places.a.name,t.places.a.desc,t.places.a.kind,'b' in t.places,t.backups.length,t.todo.length,t.todo[0].text],['12','','sight',false,0,1,'3'],'地点和清单里的错误类型被纠正');
+    eq([s.length,s[0].time,s[0].leg,'mode' in s[0],t.days[0].title],[1,'900','',false,''],'每一站里的错误类型被纠正');}
 
   group('营业时间');
   {const P2=(facts)=>({facts,desc:''});

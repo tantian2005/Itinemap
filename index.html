@@ -3345,7 +3345,9 @@ function unwrap(o){
   }
   return o;
 }
-function normalize(raw){
+/* own: a trip exactly as another copy of this app sent it (share link, code): nothing is worked out for it, a time left
+   empty or a meal put after its ride stays that way */
+function normalize(raw,own=false){
   const E=[],W=[];
   if(!raw||typeof raw!=='object')throw new Error(tr('JSON 的最外层应该是一个对象，包含 places 和 days。','The outer part of the JSON should be an object with places and days.'));
   const o=unwrap(raw);
@@ -3378,19 +3380,21 @@ function normalize(raw){
       approx:ap===true||/^(true|yes|1|是|对)$/i.test(str(ap)),kind:kd.k,desc:str(pick(p,A.desc)),facts:factsFrom(pick(p,A.facts)),link:str(pick(p,A.link))};
     return true;
   };
-  for(const [id,p] of Object.entries(places)){
+  /* an id such as constructor is a name every JavaScript object already has */
+  const sid=id=>id in {}?id+'_':id;
+  for(const [id0,p] of Object.entries(places)){const id=sid(id0);
     if(Array.isArray(p)&&p.length>=2&&numLoose(p[0])!=null){addPlace(id,{name:id,coords:p});continue;}
     if(!p||typeof p!=='object'||Array.isArray(p)){E.push(tr(`地点「${id}」的内容不是对象。`,`Place “${id}” is not an object.`));bad.add(id);continue;}
     addPlace(id,p);
   }
-  const byName={};for(const [id,p] of Object.entries(t.places)){byName[p.name.toLowerCase()]=id;[p.nameLocal,p.nameEn,p.nameZh].forEach(x=>{if(x)byName[x.toLowerCase()]=id;});byName[nk(id)]=id;}
+  const byName=Object.create(null);for(const [id,p] of Object.entries(t.places)){byName[p.name.toLowerCase()]=id;[p.nameLocal,p.nameEn,p.nameZh].forEach(x=>{if(x)byName[x.toLowerCase()]=id;});byName[nk(id)]=id;}
   const resolve=(ref,label,j)=>{
     if(ref&&typeof ref==='object'){
       const nm=str(pick(ref,A.pname));const ex=nm&&byName[nm.toLowerCase()];if(ex)return ex;
-      const id=str(pick(ref,['id','key']))||slug(nm||'place',t.places);
+      const id=sid(str(pick(ref,['id','key']))||slug(nm||'place',t.places));
       if(t.places[id])return id;
       if(addPlace(id,ref)){byName[(nm||id).toLowerCase()]=id;return id;}return null;}
-    const r=str(ref);if(!r)return null;
+    const r=sid(str(ref));if(!r)return null;
     if(t.places[r])return r;
     if(bad.has(r))return null;
     const hit=byName[r.toLowerCase()]||byName[nk(r)];
@@ -3408,7 +3412,7 @@ function normalize(raw){
     const mealFrom=x=>{if(typeof x==='string')x={meal:x};if(!x||typeof x!=='object')return null;
       const [t0,t1]=splitTime(pick(x,A.time)),m=normMeal(pick(x,['meal','type','kind','name','餐','类型']),t0);if(!m)return null;
       const end=clockIn(pick(x,A.end))||t1,note=str(pick(x,A.snote)),cost=amt(pick(x,A.scost)),cur=(str(pick(x,A.scur))||amtCur(pick(x,A.scost))).toUpperCase();
-      return {meal:m,time:t0,...(x.here===undefined?{_auto:1}:x.here&&x.here!=='false'?{here:1}:{}),...(end?{end}:{}),leg:str(pick(x,A.leg)),...(note?{note}:{}),...(cost>0?{cost:String(cost)}:{}),...(cost>0&&/^[A-Z]{3}$/.test(cur)?{cur}:{}),...(+x.stay>0&&+x.stay<=1440?{stay:Math.round(+x.stay)}:{}),...(x.ta?{ta:1}:{}),...(x.ea?{ea:1}:{})};};
+      return {meal:m,time:t0,...(x.here===undefined?(own?{}:{_auto:1}):x.here&&x.here!=='false'?{here:1}:{}),...(end?{end}:{}),leg:str(pick(x,A.leg)),...(note?{note}:{}),...(cost>0?{cost:String(cost)}:{}),...(cost>0&&/^[A-Z]{3}$/.test(cur)?{cur}:{}),...(+x.stay>0&&+x.stay<=1440?{stay:Math.round(+x.stay)}:{}),...(x.ta?{ta:1}:{}),...(x.ea?{ea:1}:{})};};
     const stops=(Array.isArray(ss)?ss:[]).map((s,j)=>{
       if(typeof s==='string')s={place:s};else if(Array.isArray(s))s={place:s[0],time:s[1],leg:s[2]};
       if(!s||typeof s!=='object')return null;
@@ -3433,7 +3437,7 @@ function normalize(raw){
     {const ms=pick(d,['meals','用餐']);(Array.isArray(ms)?ms:ms&&typeof ms==='object'?[ms]:[]).forEach(x=>{const m=mealFrom(x);if(m)stops.splice(mealSlot(stops,m.meal,m.time,t.places),0,m);});}
     /* the way on from a meal belongs on the stop before it */
     stops.forEach((x,k)=>{if(!isMeal(x)||!x.leg)return;let j=k-1;while(j>=0&&isMeal(stops[j]))j--;const pv=stops[j];if(pv&&!pv.leg){pv.leg=x.leg;}x.leg='';});
-    const nt=inferTimes(stops.filter(x=>!isMeal(x)));if(nt)inferred+=nt;
+    const nt=own?0:inferTimes(stops.filter(x=>!isMeal(x)));if(nt)inferred+=nt;
     {const dd={stops};stops.forEach((x,k)=>{if(x._auto){delete x._auto;autoHere(dd,k);}});}
     t.days.push({date,weekday:typeof wd==='string'?wd.trim():'',title:str(pick(d,A.dtitle)),notes:str(pick(d,A.notes)),stops});
   });
@@ -3933,15 +3937,15 @@ async function geocodeMissing(t,ids,onProg){
 }
 let importing=false;
 async function importText(text,source){
-  if(importing)return;
+  if(importing)return;let own=source==='shared';
   /* a share link pasted into the import box */
-  {const m=String(text).trim().match(/^\S*#trip=([A-Za-z0-9_-]+)\s*$/);if(m){try{text=await unpackTrip(m[1]);}catch(e){showErrors([tr('分享链接不完整','This share link is incomplete')]);return;}}}
+  {const m=String(text).trim().match(/^\S*#trip=([A-Za-z0-9_-]+)\s*$/);if(m){try{text=await unpackTrip(m[1]);own=true;}catch(e){showErrors([tr('分享链接不完整','This share link is incomplete')]);return;}}}
   {const b=isBackup(String(text).trim());if(b){restoreAll(b);return;}}
   $('#errs').hidden=true;
   let r,notes=[];
   const back=()=>{if(!$('#app').hidden)showHome();if(source==='file')$('#paste').value=String(text).slice(0,200000);};
   let raw=null;
-  try{const x=extractJSON(text);notes=x.notes;raw=x.o;r=normalize(x.o);}
+  try{const x=extractJSON(text);notes=x.notes;raw=x.o;r=normalize(x.o,own);}
   catch(e){back();showErrors([e.message]);return;}
   if(notes.length)r.W.unshift(tr('JSON 有格式问题，已自动修复：','The JSON had format problems that were fixed: ')+notes.map(k=>tr(...NOTE_TEXT[k])).join(tr('，',', '))+tr('。','.'));
   const miss=Object.keys(r.t.places).filter(id=>r.t.places[id].lat==null);
@@ -4384,14 +4388,25 @@ function backupAsk(tx){const mb=tixMB(tx.reduce((a,x)=>a+(+x.size||0),0)),q=docu
   document.body.append(q);const go=q.querySelector('[data-b="go"]');go.focus();
   q.addEventListener('click',e=>{const b=e.target.closest('[data-b]');if(e.target===q||b&&b.dataset.b==='x'){q.remove();return;}if(b&&b.dataset.b==='go'){const w=q.querySelector('#bkTix').checked;q.remove();exportAll(w);}});
   q.addEventListener('keydown',e=>{if(e.key==='Escape')q.remove();});}
-/* a backup changed by hand may lack parts every screen counts on: fill them in, so one such trip cannot stop the app */
+/* a backup changed by hand may lack parts every screen counts on, or hold a number where text belongs: put them right, so
+   one such trip cannot stop the app. A backup nobody touched comes out exactly as it went in */
 function mendTrip(t){
-  t.title=String(t.title||'');if(!Array.isArray(t.backups))t.backups=[];
-  for(const [id,p] of Object.entries(t.places)){if(!p||typeof p!=='object'||!Number.isFinite(p.lat)||!Number.isFinite(p.lng)){delete t.places[id];continue;}if(!p.name)p.name=id;if(!p.kind)p.kind='sight';if(!Array.isArray(p.facts))p.facts=[];}
-  t.backups=t.backups.filter(id=>t.places[id]);
-  t.days=t.days.filter(d=>d&&typeof d==='object');
-  t.days.forEach(d=>{['date','weekday','title','notes'].forEach(k=>{if(d[k]==null)d[k]='';});
-    d.stops=(Array.isArray(d.stops)?d.stops:[]).filter(s=>s&&(t.places[s.place]||s.meal&&!s.place));d.stops.forEach(s=>{if(s.time==null)s.time='';if(s.leg==null)s.leg='';});});
+  const obj=x=>x&&typeof x==='object'&&!Array.isArray(x),txt=v=>typeof v==='string'?v:typeof v==='number'?String(v):'',own=id=>Object.prototype.hasOwnProperty.call(t.places,id)&&!(id in {});
+  /* text that must be there, and text that may be missing */
+  const fix=(o,must,may)=>{must.forEach(k=>{if(typeof o[k]!=='string')o[k]=txt(o[k]);});may.forEach(k=>{if(o[k]!==undefined&&typeof o[k]!=='string')o[k]=txt(o[k]);});};
+  const objs=(o,k)=>{if(o[k]!==undefined)o[k]=(Array.isArray(o[k])?o[k]:[]).filter(obj);};
+  fix(t,['title'],['dateRange','cur']);if(!Array.isArray(t.backups))t.backups=[];
+  if(!obj(t.places))t.places={};
+  for(const [id,p] of Object.entries(t.places)){if(!obj(p)||id in {}||!Number.isFinite(p.lat)||!Number.isFinite(p.lng)||Math.abs(p.lat)>90||Math.abs(p.lng)>180){delete t.places[id];continue;}
+    fix(p,[],['name','nameLocal','nameEn','nameZh','desc','link']);if(!p.name)p.name=id;if(!KINDS.includes(p.kind))p.kind='sight';
+    p.facts=(Array.isArray(p.facts)?p.facts:[]).filter(Array.isArray).map(f=>f.length===2&&f.every(x=>typeof x==='string')?f:[txt(f[0]),txt(f[1])]);}
+  t.backups=t.backups.filter(own);
+  if(t.ignore!==undefined&&!Array.isArray(t.ignore))delete t.ignore;
+  objs(t,'todo');if(t.todo)t.todo.forEach(x=>fix(x,['text'],[]));
+  t.days=t.days.filter(obj);
+  t.days.forEach(d=>{fix(d,['date','weekday','title','notes'],[]);objs(d,'passes');
+    d.stops=(Array.isArray(d.stops)?d.stops:[]).filter(s=>obj(s)&&(own(s.place)||s.meal&&!s.place));
+    d.stops.forEach(s=>{fix(s,['time','leg'],['end','note','ref','cost','cur','legCost','legCur']);if(s.mode!==undefined&&!MODE_KEYS.includes(s.mode))delete s.mode;});});
   return t;}
 /* a backup file restores every trip in it; a trip that is already here keeps whichever copy was edited last */
 function restoreAll(o){
@@ -4585,7 +4600,7 @@ function normMode(v){
   const s=str(v).toLowerCase();if(!s)return '';
   if(MODE_KEYS.includes(s))return s;
   const al={bicycle:'bike',bicycling:'bike',cycling:'bike',cycle:'bike',streetcar:'tram',trolley:'tram',lrt:'tram',gondola:'cable',cablecar:'cable',cableway:'cable',ropeway:'cable',funicular:'cable',chairlift:'cable',aerialway:'cable',缆车:'cable',索道:'cable',vehicle:'motor',metro:'subway',tube:'subway',underground:'subway',rail:'train',hst:'hsr',highspeed:'hsr','high-speed':'hsr',intercity:'hsr',tgv:'hsr',ice:'hsr',shinkansen:'hsr',高铁:'hsr',动车:'hsr',plane:'flight',air:'flight',fly:'flight',ferry:'boat',ship:'boat',taxi:'car',drive:'car',driving:'car',foot:'walk',walking:'walk',coach:'bus'};
-  return al[s]||kwMode(s)||'';
+  return typeof al[s]==='string'?al[s]:kwMode(s)||'';
 }
 const dur=(a,b)=>{const x=mins(a),y=mins(b);if(x==null||y==null)return null;let d=y-x;if(d<0)d+=1440;return d;};
 /* A mode picked by hand wins. Otherwise words in the text decide; otherwise the speed (or the distance) over the
@@ -8052,14 +8067,17 @@ function tripMenu(e){
 function buildICS(t){
   const days=t.days.map(dayDate);if(!days.some(Boolean))return null;
   const p2=n=>String(n).padStart(2,'0'),ymd=x=>`${x.getFullYear()}${p2(x.getMonth()+1)}${p2(x.getDate())}`;
-  const esc_=v=>String(v||'').replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\r?\n/g,'\\n');
+  const esc_=v=>String(v||'').replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/g,'').replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\r?\n/g,'\\n');
   const enc=new TextEncoder(),fold=line=>{let out='',cur='',n=0;for(const ch of line){const b=enc.encode(ch).length;if(n+b>73){out+=cur+'\r\n ';cur='';n=1;}cur+=ch;n+=b;}return out+cur;};
   const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Itinemap//Itinemap//EN','CALSCALE:GREGORIAN','X-WR-CALNAME:'+esc_(t.title)],stamp=new Date().toISOString().replace(/[-:]|\.\d+/g,'');
   t.days.forEach((d,di)=>{const x=days[di];if(!x)return;const nx=new Date(x);nx.setDate(nx.getDate()+1);
     L.push('BEGIN:VEVENT',`UID:itinera-${ymd(x)}-${di}@itinera`,'DTSTAMP:'+stamp,'DTSTART;VALUE=DATE:'+ymd(x),'DTEND;VALUE=DATE:'+ymd(nx),'SUMMARY:'+esc_([dayName(d,di),d.title].filter(Boolean).join(' ')),...(d.notes?['DESCRIPTION:'+esc_(d.notes)]:[]),'TRANSP:TRANSPARENT','END:VEVENT');
-    d.stops.forEach((s,i)=>{const a=mins(s.time)??mins(s.end);if(a==null)return;const p=isMeal(s)?{name:mealName(s.meal)+tr('（地点待定）',' (place TBD)'),meal:1}:t.places[s.place];if(!p)return;
-      let b=s.time&&s.end?mins(s.end):a+60;if(b<=a)b=a+60;
-      const at=m=>{const y=new Date(x);y.setMinutes(m);return `${ymd(y)}T${p2(y.getHours())}${p2(y.getMinutes())}00`;};
+    let last=null;
+    /* before five in the morning, after a stop from noon on, midnight has passed: the bar at 00:30 comes after dinner, not before breakfast */
+    d.stops.forEach((s,i)=>{let a=mins(s.time)??mins(s.end);if(a==null)return;if((a<300&&last>=720)||last>=1440)a+=1440;last=a;const p=isMeal(s)?{name:mealName(s.meal)+tr('（地点待定）',' (place TBD)'),meal:1}:t.places[s.place];if(!p)return;
+      let b=mins(s.time)!=null&&mins(s.end)!=null?mins(s.end)+Math.floor(a/1440)*1440:a+60;if(b<=a)b+=1440;if(b<=a||b-a>1080)b=a+60;
+      /* clock time, not minutes since midnight: in Cairo or Santiago the clock goes forward at midnight */
+      const at=m=>{const y=new Date(x);y.setDate(y.getDate()+Math.floor(m/1440));return `${ymd(y)}T${p2(Math.floor(m%1440/60))}${p2(m%60)}00`;};
       L.push('BEGIN:VEVENT',`UID:itinera-${ymd(x)}-${di}-${i}@itinera`,'DTSTAMP:'+stamp,'DTSTART:'+at(a),'DTEND:'+at(b),'SUMMARY:'+esc_(p.name),
         ...(p.meal?[]:['LOCATION:'+esc_([p.name,p.nameLocal].filter(Boolean).join(', ')),`GEO:${p.lat};${p.lng}`]),
         ...([s.note,s.ref&&tr('预订号 ','Booking ')+s.ref,s.leg].filter(Boolean).length?['DESCRIPTION:'+esc_([s.note,s.ref&&tr('预订号 ','Booking ')+s.ref,s.leg].filter(Boolean).join('\n'))]:[]),'END:VEVENT');});
@@ -9932,7 +9950,7 @@ function keepOwn(old,nw){
   return nw;}
 /* a trip that came in: the copy with the same id is updated (one tap undoes it), otherwise it is added */
 async function receiveTrip(id,packed){
-  let r;try{const x=extractJSON(await unpackTrip(packed));r=normalize(x.o);}catch(e){r=null;}
+  let r;try{const x=extractJSON(await unpackTrip(packed));r=normalize(x.o,true);}catch(e){r=null;}
   if(!r||r.E.length){toast(tr('二维码里的行程不完整','The trip in the QR code is incomplete'),null,null,'err');return false;}
   const e=id&&store.trips.find(x=>x.id===id);
   if(e){const prev=e.trip,pu=e.updated;e.trip=keepOwn(prev,r.t);e.updated=Date.now();saveStore();openTrip(e.id);
@@ -10383,7 +10401,7 @@ function officeRows(t){
 const xlCol=n=>{let s='';for(n++;n>0;n=Math.floor((n-1)/26))s=String.fromCharCode(65+(n-1)%26)+s;return s;};
 function xlSheet(head,rows,widths){
   const cell=(v,r,c,st)=>{const ref=xlCol(c)+(r+1);if(v===''||v==null)return st?`<c r="${ref}" s="${st}"/>`:'';
-    return typeof v==='number'?`<c r="${ref}"${st?` s="${st}"`:''}><v>${v}</v></c>`:`<c r="${ref}" t="inlineStr"${st?` s="${st}"`:''}><is><t xml:space="preserve">${xe(v)}</t></is></c>`;};
+    return typeof v==='number'?`<c r="${ref}"${st?` s="${st}"`:''}><v>${v}</v></c>`:`<c r="${ref}" t="inlineStr"${st?` s="${st}"`:''}><is><t xml:space="preserve">${xe(String(v??'').slice(0,32000))}</t></is></c>`;};
   const all=[head,...rows],last=xlCol(head.length-1)+all.length;
   return {last,xml:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><dimension ref="A1:${last}"/><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/><cols>${widths.map((w,k)=>`<col min="${k+1}" max="${k+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${all.map((r,ri)=>`<row r="${ri+1}">${r.map((v,c)=>cell(v,ri,c,ri?2:1)).join('')}</row>`).join('')}</sheetData><autoFilter ref="A1:${last}"/></worksheet>`};
 }
