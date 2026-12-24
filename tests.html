@@ -2169,7 +2169,7 @@ async function run(W){
     c.open=true;await new Promise(r=>setTimeout(r,50));W.renderSettings();ok(doc.querySelector('#paneSettings .pt-cov').open,'改别的设置时列表保持打开');c.open=false;await new Promise(r=>setTimeout(r,50));}
   group('地图：远看每段一条干净的线，细看才有步行和上下车站');
   {const p={lat:48.86,lng:2.34},q={lat:48.8702,lng:2.3605},info={dk:2,items:[{text:'',mode:'subway'}],long:false},o=W.localStorage.getItem(I.PT_KEY),k0=Object.keys(W.walkStore());
-    const leg=(mode,pts)=>[mode,pts],mk=ls=>{const c=[];c.parts=[];ls.forEach(([m,pts])=>{c.parts.push([m,c.length,c.length+pts.length-1]);c.push(...pts);});return c;},put=v=>I.walkPut(I.walkK(p,q,'pt-subway'),v);
+    const leg=(mode,pts)=>[mode,pts],mk=(ls,bare)=>{const c=[];c.parts=[];ls.forEach(([m,pts],i)=>{c.parts.push([m,c.length,c.length+pts.length-1,...(bare||m==='walk'?[]:i===1?['M2','f8b322']:['','7A0603'.toLowerCase()])]);c.push(...pts);});return c;},put=v=>I.walkPut(I.walkK(p,q,'pt-subway'),v);
     /* the stop lies 600 m south, the metro then runs north past the start again */
     const A=[48.8546,2.34],P1=[48.8601,2.3402],B=[48.868,2.35],C=[48.8682,2.35],D=[48.8695,2.359];
     try{W.localStorage.setItem(I.PT_KEY,'1');
@@ -2188,6 +2188,11 @@ async function run(W){
       put({c:v.c});l=W.legLine(p,q,info,.16);eq([l.parts.length,l.stops.length,l.old],[1,0,true],'以前存的线路没有分段：照旧画，再查一次');
       const kf=W.fetch;let n=0;W.fetch=async()=>{n++;return {ok:true,status:200,json:async()=>({itineraries:[]})};};
       try{const w=await W.walkFetch(p,q,'pt-subway');ok(n===1&&w&&w.length>4,'再查没有结果，以前的线路还在');ok(!W.legRoute(p,q,info).old,'只再查一次');}finally{W.fetch=kf;}
+      put(v);eq(W.legLine(p,q,info,.16).parts.map(x=>x.ln&&[x.ln.n,x.ln.c]||null),[null,['M2','f8b322'],['','7a0603'],null],'每一段车带着自己的线路号和颜色，走路没有');
+      {const v3={c:v.c,s:v.s.map(x=>x.slice(0,3))};put(v3);l=W.legLine(p,q,info,.16);ok(l.old&&l.parts.length===4,'存过分段、没有线路号的：照旧画，再查一次');
+        W.fetch=async()=>({ok:true,status:200,json:async()=>({itineraries:[]})});try{await W.walkFetch(p,q,'pt-subway');l=W.legLine(p,q,info,.16);ok(!l.old&&l.parts.length===4&&l.stops.length===3,'没查到新的：分段留着，不再查');}finally{W.fetch=kf;}}
+      eq([{routeShortName:'A',routeColor:'00A562'},{routeShortName:'',routeLongName:'Thameslink',routeColor:'#ff5aa4'},{routeLongName:'Nemocnice Motol - Petřiny - Skalka',routeColor:'ffffff',routeTextColor:'000000'},{}].map(x=>W.lineOf(x)),[['A','00a562'],['Thameslink','ff5aa4'],['',''],['','']],'线路号和颜色只用数据里有的，没有就空着');
+      eq(['f8b322','7a0603','0055c8'].map(c=>[W.eval('lineTone')(c),/color:(#\w+)/.exec(W.eval('tagHTML')({n:'B',c}).replace('background',''))[1]]),[[' ln-lt','#11151f'],[' ln-dk','#fff'],['','#fff']],'浅色线描深边、配深色字，深色线配白字');
       eq(W.legLine(p,q,{dk:2,items:[{text:'',mode:'walk'}],long:false},.16).parts.map(x=>x.walk),[false],'整段步行仍是一条实线');
       eq(W.legLine(p,q,{dk:2,items:[{text:'',mode:'car'}],long:false},.16).parts.map(x=>x.walk),[false],'开车一段不是步行');}
     finally{const st=W.walkStore();Object.keys(st).forEach(x=>{if(!k0.includes(x))delete st[x];});if(o==null)W.localStorage.removeItem(I.PT_KEY);else W.localStorage.setItem(I.PT_KEY,o);}}
@@ -2222,6 +2227,7 @@ async function run(W){
           :calls.length===1?{itineraries:[fast]}:/fromPlace=47\.050200/.test(u)?{itineraries:[{duration:3600,legs:[ride('FERRY','3600','Luzern Bahnhofquai','Vitznau',LU,VI)]}]}:{itineraries:[]};
         return {ok:true,status:200,json:async()=>js};};
       const c=await I.ptxRun(p,q,S);ok(c&&[BS,LU,VI].every(z=>c.some(x=>x[0]===z[0]&&x[1]===z[1])),'整段查不到就一段一段查，经过写下的每个车站',JSON.stringify(c));
+      ok(c&&c.parts.every(x=>x[0]==='walk'||x.length===5)&&c.parts.some(x=>x[3]==='3600'),'一段一段查的也带线路号',JSON.stringify(c&&c.parts));
       ok(calls.some(u=>/geocode\?text=Luzern&type=STOP/.test(u))&&/time=\d{4}-\d\d-\d\dT0[56]%3A27%3A00Z/.test(calls[0]),'按 07:27 查，车站用 Transitous 的站名搜索',calls.slice(0,3).join(' | '));}
     finally{W.fetch=kf;const st=W.walkStore();Object.keys(st).forEach(x=>{if(!k0.includes(x))delete st[x];});if(o==null)W.localStorage.removeItem(I.PT_KEY);else W.localStorage.setItem(I.PT_KEY,o);}}
   group('中文里的日期、名字和时长');
