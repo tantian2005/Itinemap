@@ -91,8 +91,9 @@ NAME = {
     'tao': {'8快速': None, '蓝谷快': '蓝谷快线', '西海岸快': '西海岸快线'}, 'she': {'Line 4': '4', 'line 4': '4'},
     'foc': {'二': '2', 'F1': '滨海快线'}, 'tna': {'济阳': None}, 'cgq': {'氢春号': None},
 }
-# through trains recorded as one line: what line 8 shares with line 2 stays line 2's
-SHARED = {'szx': (('subway', '8'), ('subway', '2'))}
+# Shenzhen: the trains of lines 2 and 8 run through and are recorded as "2;8", the only record of the west end of line 2
+# and of the joint between the two. Pieces between two stations of line 2 are dropped, the part with this station is line 8, the rest line 2
+SHARED = {'szx': (('subway', '8'), ('subway', '2'), '大梅沙')}
 # the lines' relations lack a few pieces of track here (Dalian tram 201): all rails in the box are asked for as well, to fill the gaps
 MORE = {'dlc'}
 QUERY = '''[out:json][timeout:180];
@@ -295,8 +296,12 @@ def build(d, c):
                     else: notes.append(f"gap: {label}: {S[prev[0]]['name']} – {S[i]['name']}, {far:.0f} m")
             prev = (i, at)
     if c in SHARED:
-        a, b = SHARED[c]
-        for k in lines[b]['e']: lines[a]['e'].pop(k, None)
+        a, b, name = SHARED[c]; one, two = lines[a]['e'], lines[b]['e']
+        known = {x for k in two for x in k}
+        for k in [k for k in one if known.issuperset(k)]: del one[k]
+        part = {i for i, x in enumerate(S) if x['name'] == name}
+        while more := {x for k in one if part & set(k) for x in k} - part: part |= more
+        for k in [k for k in one if not part & set(k)]: two[k] = one.pop(k)
     out = []
     for (m, ref), L in sorted(lines.items()):
         kept = {}  # a train that skips stops adds nothing to the line it runs along

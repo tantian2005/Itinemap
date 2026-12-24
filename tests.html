@@ -2150,6 +2150,11 @@ async function run(W){
     eq(way('ist',TAK,LEV,'pt-bus'),null,'坐公交的一段不用地铁线路');
     eq(way('ist',TAK,LEV,'pt-subway-m3'),null,'写明的线路到不了，就不画别的线');
     eq(way('bjs',P(39.9087,116.3975),P(39.999,116.275),'pt-subway'),'1 天安门东→西单；4 西单→北宫门','北京：天安门到颐和园');
+    eq(way('rom',P(41.901,12.501),P(41.906,12.482),'pt-subway'),'A Termini→Spagna','罗马：特米尼到西班牙广场');
+    eq(way('osa',P(34.7335,135.5002),P(34.666,135.501),'pt-subway'),'M 新大阪→なんば','大阪：新大阪到难波');
+    eq(way('szx',P(22.532,114.119),P(22.595,114.306),'pt-subway'),'1 罗湖→大剧院；2 大剧院→仙湖路；8 仙湖路→大梅沙','深圳：2 号线和 8 号线接得上');
+    eq(way('can',P(23.1066,113.3245),P(23.031,113.112),'pt-subway'),'3 广州塔→客村；8 客村→沙园；广佛 沙园→普君北路','广州：坐到佛山');
+    eq(W.metroFor(P(31.39,120.95),P(31.32,120.61),'pt-subway').id,'szv','昆山到苏州用苏州的文件，不用上海的');
     eq(way('mad',P(40.4169,-3.7035),P(40.453,-3.6883),'pt-subway'),'L1 Sol→Tribunal；L10 Tribunal→Santiago Bernabéu','马德里：太阳门到伯纳乌');
     {const st=[{place:'a',leg:'地铁 M2 Taksim → Levent 站 15 分钟'}],x={dk:4,items:[{text:st[0].leg,mode:'subway'}],long:false},pf=I.ptxPf(x);ok(/^pt-x/.test(pf),'写明起终站的一段按写的站找');
       eq(way('ist',TAK,LEV,pf),'M2 Taksim→Levent','写了车站名就从那些站上下车');
