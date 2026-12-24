@@ -23,11 +23,11 @@ function own(k) { return /^itinera-v\d+$/.test(k); }
 function stale(k) { return own(k) && k !== CACHE; }
 self.addEventListener('activate', function (e) {
   e.waitUntil(caches.keys().then(function (keys) {
-    /* the PDF files (versioned names) are fetched only when a ticket needs them: carry them over, or tickets
-       would not open offline after an update. Those kept under the app's other address come along too */
+    /* the PDF files and the cities' metro lines (versioned names) are fetched only when needed: carry them over, or tickets
+       and lines would not open offline after an update. Those kept under the app's other address come along too */
     return Promise.all(keys.filter(own).map(function (k) {
       return Promise.all([caches.open(k), caches.open(CACHE)]).then(function (c) {
-        return c[0].keys().then(function (rs) { return Promise.all(rs.filter(function (q) { return /\/lib\/pdf[.-]/.test(q.url); }).map(function (q) {
+        return c[0].keys().then(function (rs) { return Promise.all(rs.filter(function (q) { return /\/lib\/(pdf[.-]|metro\/)/.test(q.url); }).map(function (q) {
           var to = HOME + q.url.slice(q.url.lastIndexOf('/lib/') + 1);
           if (k === CACHE && to === q.url) return;
           return c[0].match(q).then(function (res) { return res && c[1].put(to, res); }); })); });
