@@ -10173,11 +10173,13 @@ async function shareImage(){
 };
 /* share the file alone: on iPhone a title next to a video makes some apps (and Save Video) refuse it; if the sheet fails, download instead */
 $('#pvShare').onclick=()=>pvShareFile(posterBlob?new File([posterBlob],fileBase()+'.png',{type:'image/png'}):pbFile());
-async function pvShareFile(f){
+async function pvShareFile(f){const e=await shareOnly(f);if(!e)return;download(f,f.name);
+  toast(tr('无法打开分享，已改为下载','Could not open sharing, downloaded instead')+(e.name&&e.name!=='AbortError'?` (${e.name})`:''),null,null,'err');}
+/* opens the share sheet for one file; gives back the error when the sheet did not open, null when shared or cancelled */
+async function shareOnly(f){
   /* some phones turn the sheet down at once and call it a cancel (AbortError): a "cancel" faster than a person could tap counts as a failure */
   const t0=performance.now();
-  try{await navigator.share({files:[f]});}catch(e){if(e&&e.name==='AbortError'&&performance.now()-t0>700)return;download(f,f.name);
-    toast(tr('无法打开分享，已改为下载','Could not open sharing, downloaded instead')+(e&&e.name&&e.name!=='AbortError'?` (${e.name})`:''),null,null,'err');}}
+  try{await navigator.share({files:[f]});return null;}catch(e){return e&&e.name==='AbortError'&&performance.now()-t0>700?null:e||new Error('share');}}
 /* phones and tablets: the share sheet saves too (Save Video / Save Image), so no separate save button when it can share */
 function pvSaveSync(){$('#pvSave').hidden=matchMedia('(pointer:coarse)').matches&&!$('#pvShare').hidden;}
 $('#pvSave').onclick=()=>{if(posterBlob)download(posterBlob,fileBase()+'.png');else if(pbBlob){const f=pbFile();download(f,f.name);}};
@@ -11059,8 +11061,14 @@ function buildDocx(t){
   ],'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
 }
 function exportOffice(kind){
-  try{download(kind==='xlsx'?buildXlsx(T):buildDocx(T),fileBase()+'.'+kind);toast(tr('已下载','Downloaded'),null,null,'ok');}
-  catch(e){toast(tr('无法导出','Could not export'),null,null,'err');}
+  let f;
+  try{const b=kind==='xlsx'?buildXlsx(T):buildDocx(T);f=new File([b],fileBase()+'.'+kind,{type:b.type});}
+  catch(e){toast(tr('无法导出','Could not export'),null,null,'err');return;}
+  const save=()=>{download(f,f.name);toast(tr('已下载','Downloaded'),null,null,'ok');};
+  /* phones and tablets: straight to the share sheet. No await before share(): iOS only allows it within the tap.
+     Android Chrome does not share Office files (it refuses at once), so that ends in a download */
+  if(matchMedia('(pointer:coarse)').matches&&navigator.canShare&&navigator.canShare({files:[f]}))return shareOnly(f).then(e=>{if(e)save();});
+  save();
 }
 
 /* an element between the finger and the list that scrolls sideways itself (the 16-day weather) keeps the swipe */
