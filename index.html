@@ -2400,9 +2400,12 @@ body.live .leaflet-marker-icon{pointer-events:none}
 .lv-name>span{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .lv-nm>.ico{flex:none;width:18px;height:18px;margin-inline-start:auto;color:var(--muted)}
 .lv-nm.loc{flex-wrap:wrap;white-space:normal;row-gap:2px}
-.lv-nm.loc>span{flex:1 1 0;line-height:1.3;overflow-wrap:anywhere}
+.lv-nm.loc>span{flex:1 1 0;overflow:visible;line-height:1.3;overflow-wrap:anywhere;text-wrap:balance}
+.lv-nm.loc.l>span{font-size:var(--fs-l)}
+.lv-nm.loc.m>span{font-size:var(--fs-m)}
+.lv-nm.fit>span{overflow-wrap:normal}
 .lv-nm.loc>.ico{color:var(--accent);order:1}
-.lv-nm.loc>small{order:2;flex-basis:100%;font:400 var(--fs-s)/1.3 var(--font-ui);color:var(--muted)}
+.lv-nm.loc>small{order:2;flex-basis:100%;font:400 var(--fs-s)/1.3 var(--font-ui);color:var(--muted);overflow-wrap:anywhere}
 .lv-time{display:flex;align-items:center;gap:var(--sp-3);flex-wrap:wrap}
 .lv-time b{font:700 var(--fs-xl)/1 var(--font-sign)}
 .lv-time span{font-size:var(--fs-s);color:var(--muted)}
@@ -6029,7 +6032,7 @@ const SCRIPT_HL=[[/[\u3040-\u30ff]/,'ja'],[/[\uac00-\ud7af]/,'ko'],[/[\u0e00-\u0
 function gmapLinks(p){
   const g=wgs2gcj(p.lat,p.lng),at=`/@${g[0].toFixed(6)},${g[1].toFixed(6)},17z`;
   const u=(q,hl)=>`https://www.google.com/maps/search/${encodeURIComponent(q)}${at}${hl?'?hl='+hl:''}`;
-  const loc=p.nameLocal&&!/[,，]/.test(p.nameLocal)?p.nameLocal:'',zh=lang==='en'?p.nameZh:p.name,en=lang==='en'?p.name:p.nameEn,any=loc||p.name;
+  const loc=p.nameLocal&&!/[,，]/.test(p.nameLocal)&&!isAddr(p.nameLocal)?p.nameLocal:'',zh=lang==='en'?p.nameZh:p.name,en=lang==='en'?p.name:p.nameEn,any=loc||p.name;
   let lh=(SCRIPT_HL.find(([re])=>re.test(loc))||[])[1]||'';
   /* names in Chinese characters are also Japanese (清水寺) or Traditional Chinese */
   if(lh==='zh-CN'&&p.lat>24&&p.lat<46&&p.lng>122.9&&p.lng<146)lh='ja';
@@ -6785,6 +6788,12 @@ function fromPhoton(f){
    local, English and Chinese names (one request, spaced like other Nominatim calls). */
 const NOM_LANG=()=>lang==='en'?'en':'zh-Hans,zh-CN,zh,en';
 const oneName=v=>String(v||'').split(';')[0].trim();
+/* nameLocal holds a local name or an address (searches and imports fill in either). An address: a comma with a number or
+   another comma (not "Royal Botanic Gardens, Kew"), a street with its number, a postcode */
+const ADDR_RE=[/[,，].*[,，]/,/\d.*[,，]|[,，].*\d/,/〒|\d丁目|\d番地|\d+-\d+-\d+/,/[路街道巷弄]\s*\d+\s*[号號]/,/[로길]\s*\d+/,/(^|\s)\d{4} ?[A-Z]{2}(\s|$)/,
+  /(stra(ß|ss)e|str\.|straat|gracht|laan|weg|plein|platz|allee|gasse|kade)\s+\d+\s?[a-z]?$/i,/^\d+\s?[a-z]?\s+(rue|avenue|av\.|boulevard|bd|place|quai|chemin)\s/i,
+  /^(via|viale|piazza|corso|calle|avenida|carrer|plaza|rua)\s.*\s\d+\s?[a-z]?$/i,/^\d+\s?[a-z]?\s.+\s(street|st|road|rd|avenue|ave|lane|ln|drive|dr|boulevard|blvd)\.?$/i];
+const isAddr=v=>{const l=oneName(v);return ADDR_RE.some(re=>re.test(l));};
 function nomItem(x){
   const ref=String(x.osm_type||'')[0].toUpperCase()+x.osm_id,parts=String(x.display_name||'').split(', ').map(oneName),nd=x.namedetails||{};
   const ap=[...new Set(parts.slice(1).filter(v=>v&&(!/\d/.test(v)||!/^[A-Z0-9 -]{3,10}$/i.test(v))))],addr=(ap.length>4?[ap[0],...ap.slice(-3)]:ap).join(', ');
@@ -9510,7 +9519,7 @@ function posterMap(ctx,x0,y0,v,tl,o){
   ctx.strokeStyle='#D9DDD5';ctx.lineWidth=2;rr(ctx,x0,y0,w,h,R);ctx.stroke();
 }
 /* an address is not worth a line under the name */
-const posterLocal=p=>p.nameLocal&&p.nameLocal!==p.name&&(p.nameLocal.match(/,/g)||[]).length<2?p.nameLocal:'';
+const posterLocal=p=>p.nameLocal&&p.nameLocal!==p.name&&!isAddr(p.nameLocal)?p.nameLocal:'';
 async function makePoster(){
   const one=typeof activeDay==='number',days=one?[activeDay]:T.days.map((_,i)=>i);
   const W=1080,P=60,MW=W-2*P;
@@ -11283,7 +11292,7 @@ function liveRender(){
   const tabs0=mo&&!$('#lvTabs').hidden?$('#lvTabs').getBoundingClientRect():null;
   $('.lv-bot').classList.toggle('min',liveMin&&!wide);
   /* nothing new to say: what is on screen stays, with whatever is moving in it */
-  if(html!==lvHTML){card.innerHTML=html;lvHTML=html;}card.classList.toggle('min',liveMin&&!wide);card.classList.toggle('full',full);$('.lv-bot').classList.toggle('full',full);
+  if(html!==lvHTML){card.innerHTML=html;lvHTML=html;}lvFit(card);card.classList.toggle('min',liveMin&&!wide);card.classList.toggle('full',full);$('.lv-bot').classList.toggle('full',full);
   if(full){card.style.setProperty('--lvfh',lvAvail()+'px');if(key===lvKey)card.scrollTop=sc0;lvPop(card);}
   /* phones: the tabs folded into the card's row of buttons, where the card has one */
   $('#lvTabs').hidden=!wide&&!liveMin&&(full||!!card.querySelector('[data-lv="tabs"]'));
@@ -11361,13 +11370,18 @@ const lvGo=(x,label)=>{const h=liveNavHref(x);return h?`<a class="lv-go" href="$
    name shown: a plain title, nothing to tap. */
 let lvLocOn=null;
 const lvNorm=v=>String(v||'').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]|[\s\p{P}\p{S}]/gu,'');
-function lvLocal(p){const l=p&&oneName(p.nameLocal);if(!l||l.length>60||(l.match(/,/g)||[]).length>1)return '';return lvNorm(l)===lvNorm(p.name)?'':l;}
+function lvLocal(p){const l=p&&oneName(p.nameLocal);if(!l||l.length>160||isAddr(l))return '';return lvNorm(l)===lvNorm(p.name)?'':l;}
 /* the language of the name, so that kanji are drawn the Japanese way and so on */
 function lvLang(l,p){if(/[\u3040-\u30ff]/.test(l))return 'ja';if(/[\uac00-\ud7af]/.test(l))return 'ko';if(/[\u0e00-\u0e7f]/.test(l))return 'th';
   if(/\p{Script=Han}/u.test(l))return p&&p.lat>24&&p.lat<46&&p.lng>123&&p.lng<146?'ja':p&&p.lat>21.8&&p.lat<25.4&&p.lng>119.9&&p.lng<122.1?'zh-Hant':'zh';return '';}
 function lvNameHTML(x,nm){const id=x&&!isMeal(x.s)?x.s.place:null,p=id&&T.places[id],l=lvLocal(p);
   if(!l)return `<div class="lv-name"><span>${esc(nm)}</span></div>`;const on=lvLocOn===id,lg=lvLang(l,p);
   return `<button type="button" class="lv-name lv-nm${on?' loc':''}" data-lv="local" data-p="${esc(id)}" aria-pressed="${on}" title="${on?tr('换回','Back to')+' '+esc(nm):tr('当地语言','Local language')}">${on?`<span${lg?` lang="${lg}"`:''}>${esc(l)}</span><small>${esc(nm)}</small>`:`<span>${esc(nm)}</span>`}${LV_I.lang}</button>`;}
+/* held up to someone, it is never cut short: two lines at the largest size that takes it without breaking a word, and at
+   the smallest size as many lines as it needs */
+function lvFit(root){const b=root.querySelector('.lv-nm.loc'),e=b&&b.firstElementChild;if(!e)return;
+  b.classList.add('fit');for(const c of ['','l','m']){b.classList.remove('l','m');if(c)b.classList.add(c);
+    if(e.offsetHeight<=2.5*parseFloat(getComputedStyle(e).lineHeight)&&e.scrollWidth<=e.clientWidth)break;}b.classList.remove('fit');}
 /* places without a local name (typed in or imported without one): today's and tomorrow's are looked up once, online, by
    name right around their pin. Only a match within 300 m that carries one of the place's own names counts; its local name
    is kept in the trip, so it is there offline too. */

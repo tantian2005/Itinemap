@@ -2166,6 +2166,10 @@ async function run(W){
      const hush=st=>{W.eval(`liveMin=${st==='min'};liveFull=${st==='full'};lvHush=true;liveRender();lvHush=false`);return look();};
      for(const tin of [false,true])for(const st of ['mid','full','min']){W.eval('liveTabsIn='+tin);const plain=hush(st);W.lvStage();W.eval(`lvPaint(lvStg.${st})`);const last=look();W.eval(`lvStg.to='${st}'`);W.lvSettle();
        ok(plain.every((v,i)=>!v&&!last[i]||near(v,last[i])),`动画最后一帧和停下后的样子一样：${st}${tin?'，底栏已收起':''}`,JSON.stringify([plain,last]));}
+     {const ps=Object.values(I.T.places),kl=ps.map(p=>p.nameLocal),sz=[];ps.forEach(p=>p.nameLocal='浅草寺');hush('mid');const id=card.querySelector('[data-lv="local"]').dataset.p,b=I.T.places[id];
+       for(const n of ['浅草寺','วัดพระเชตุพนวิมลมังคลารามราชวรมหาวิหาร แขวงพระบรมมหาราชวัง','Donaudampfschifffahrtselektrizitätenhauptbetriebswerkbauunterbeamtengesellschaft']){b.nameLocal=n;W.eval(`lvLocOn=${JSON.stringify(id)}`);hush('mid');
+         const e=card.querySelector('.lv-nm.loc>span');sz.push(e?parseFloat(W.getComputedStyle(e).fontSize):0);ok(e&&e.textContent===n&&e.scrollWidth<=e.clientWidth&&card.scrollWidth<=card.clientWidth&&e.scrollHeight<=e.offsetHeight+4,'当地名再长也不截断、不撑出卡片：'+n.slice(0,8),e&&[e.scrollWidth,e.clientWidth,e.scrollHeight,e.offsetHeight].join());}
+       ok(sz[0]===24&&sz[1]<24&&sz[1]>=16&&sz[2]===16,'放不进两行才缩小字号，最小 16',sz.join());ps.forEach((p,i)=>p.nameLocal=kl[i]);W.eval('lvLocOn=null');hush('mid');}
      {const tb=doc.querySelector('#lvTabs');W.eval('liveTabsIn=false');hush('mid');const ls=v=>tb.querySelectorAll('button').forEach(b=>b.style.letterSpacing=v);ls('2px');ok(tb.offsetHeight===60&&tb.scrollWidth<=tb.clientWidth,'底栏的字再宽也只占一行，底栏不变高',[tb.offsetHeight,tb.scrollWidth,tb.clientWidth].join());ls('');}
      {W.eval('liveTabsIn=false');hush('mid');W.lvStage();const off=[.35,.5,.65,.8].map(k=>{W.eval(`lvPaint(lvStg.mid+(lvStg.min-lvStg.mid)*${k})`);return card.querySelector('.lv-bar').getBoundingClientRect().top-card.getBoundingClientRect().top;});
        ok(off.every((v,i)=>v>=0&&(!i||v<=off[i-1])),'收成小条时地点名从卡片里往上滑到位，不跑出卡片',off.map(Math.round).join());W.eval("lvStg.to='mid'");W.lvSettle();}
@@ -2277,7 +2281,11 @@ async function run(W){
         p.nameLocal='浅草寺';let h=W.liveCardHTML(d,st,9*60+20);ok(/data-lv="local"/.test(h)&&!h.includes('浅草寺'),'有当地名字：标题能点，先显示平常的名字');
         W.eval(`lvLocOn=${JSON.stringify(x.s.place)}`);h=W.liveCardHTML(d,st,9*60+20);ok(h.includes('浅草寺')&&/aria-pressed="true"/.test(h)&&h.includes(`<small>${p.name}</small>`),'点一下：大字显示当地名字，原来的名字小字在下面');
         p.lat=35.71;p.lng=139.79;ok(W.liveCardHTML(d,st,9*60+20).includes('lang="ja"'),'日本的汉字名按日文字形显示');W.eval('lvLocOn=null');
-        p.nameLocal='12, Rue X, 75001 Paris, France';ok(!/data-lv="local"/.test(W.liveCardHTML(d,st,9*60+20)),'像地址的不当名字用');}}
+        p.nameLocal='12, Rue X, 75001 Paris, France';ok(!/data-lv="local"/.test(W.liveCardHTML(d,st,9*60+20)),'像地址的不当名字用');
+        p.nameLocal='Hoofdweg 9, 1000 AB Amsterdam';ok(!/data-lv="local"/.test(W.liveCardHTML(d,st,9*60+20)),'只有一个逗号的地址也不当名字用');
+        const ad=['Hoofdweg 9, 1000 AB Amsterdam','Damrak, Amsterdam, Nederland','Hauptstraße 12','Prinsengracht 263a','12 Rue de Rivoli','Via Roma 5','10 Example Street','東京都台東区浅草2-3-1','浅草2丁目3','南京东路20号','세종대로 175'];
+        const nm=['浅草寺','Royal Botanic Gardens, Kew','Musée du Louvre','Rue Cler','5th Avenue','9/11 Memorial','21_21 DESIGN SIGHT','Pier 39','Route 66','798艺术区','Terminal 5','Straße des 17. Juni','Unter den Linden','Café 1900','Hotel 1000 & Co','세종대로','四条河原町'];
+        eq([ad.filter(x=>!W.eval('isAddr')(x)),nm.filter(x=>W.eval('isAddr')(x))],[[],[]],'分得清地址和名字');}}
     {const pl2={a:P('Louvre',48.8606,2.3376),b:P('Café Inconnu',48.87,2.35)};pl2.a.nameEn='Louvre Museum';const t=trip(pl2,[{date:'',stops:[{place:'a',time:'',leg:''},{place:'b',time:'',leg:''}]}]);
       const kf=W.fetch,kT=I.T,kc=W.eval('curId'),asked=[];I.T=t;W.eval('liveDi=0;curId="lvloc";lastNom=0');
       W.fetch=async u=>{asked.push(u);return {ok:true,json:async()=>/Louvre/.test(decodeURIComponent(u))?[{lat:'48.8611',lon:'2.3364',namedetails:{name:'Musée du Louvre','name:en':'Louvre Museum'}}]:[{lat:'48.8701',lon:'2.3501',namedetails:{name:'Chez Paul','name:en':'Chez Paul'}}]};};
