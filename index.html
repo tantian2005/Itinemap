@@ -10628,7 +10628,7 @@ async function loadWeather(){
   const r=await Promise.all([...[...cs.values()].map(fetchForecast),tc?fetchClimate(tc):null]);
   wxState=r.some(x=>x===false)?'err':'ok';
   if(id!==curId||$('#app').hidden)return;
-  drawWeather();
+  drawWeather();if(liveOn())liveRender();
 }
 function drawWeather(){
   if(!T||$('#app').hidden)return;const tc=tripCenter(T);
