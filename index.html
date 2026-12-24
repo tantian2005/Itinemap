@@ -6401,8 +6401,9 @@ function initMap(){
     if(mob.matches&&sheet!=='peek')setSheet('peek');
   });
   map.on('contextmenu',e=>{if(measMode){if(!COARSE)measPop();return;}if(stayMode)return;setPick(false);previewAt([e.latlng.lat,e.latlng.lng]);});
-  map.on('zoomend',()=>{if(mapBand()!==lastBand)renderMap();else{labelsLay();stopsLay();}});
+  map.on('zoomend',()=>{if(mapBand()!==lastBand)renderMap();else{stopsLay();labelsLay();}});
   if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>labelsLay());
+  map.on('moveend',()=>{if(lblPut.length&&T){const v=lblView();if(lblPut.some(([c,b])=>lblCut(c,b,v)))labelsLay();}});
   map.on('moveend',()=>{if(typeof areaSync==='function')areaSync();});
   /* the credit follows the map in and out of mainland China (Amap's tiles there) */
   let cnAttr=null;map.on('moveend',()=>{const a=tileLayer&&tileLayer.getAttribution&&tileLayer.getAttribution();if(a!==cnAttr){const first=cnAttr==null;cnAttr=a;if(!first)placeAttr();}});
@@ -6507,7 +6508,14 @@ function legSplit(a,b,r,line){const v=r.real&&isPt(r.pf)?walkStore()[walkK(a,b,r
   R.forEach((p,i)=>{if(i){const e=last(R[i-1]);if(e.distanceTo(p[0])>=60){foot([e,...way[i],p[0]],0);stops.push(p[0]);}else p=[e,...p];}
     parts.push({walk:false,pts:p});stops.push(last(p));});
   foot(w1,15);
-  const out={plain:P.flat(),parts,stops};legMemo.set(v,out);return out;}
+  const out={plain:lineTidy(P.flat()),parts,stops};legMemo.set(v,out);return out;}
+/* the plain line near its two places: short turns out and back are cut off and corners rounded */
+function lineTidy(pts){const end=pts=>{if(pts.length<3)return pts;const kx=Math.cos(pts[0].lat*Math.PI/180)*111320,dist=(p,q)=>Math.hypot((p.lat-q.lat)*111320,(p.lng-q.lng)*kx),mix=(p,q,t)=>L.latLng(p.lat+(q.lat-p.lat)*t,p.lng+(q.lng-p.lng)*t);
+    const max=Math.min(700,lineLen(pts)/2),S=[];let d=0,i=1;for(;i<pts.length&&d<max;i++){const l=dist(pts[i-1],pts[i]),k=Math.max(1,Math.ceil(l/12));for(let j=0;j<k;j++)S.push({x:mix(pts[i-1],pts[i],j/k),d:d+l*j/k,v:j===0});d+=l;}
+    const out=[];for(let a=0;a<S.length;a++){out.push(S[a]);for(let b=S.length-1;b>a;b--){const w=S[b].d-S[a].d;if(w<50)break;if(w<=600&&dist(S[a].x,S[b].x)<Math.min(45,w*.3)){a=b-1;break;}}}
+    const c=walkThin(out.map(o=>[o.x.lat,o.x.lng]),12).map(([x,y])=>L.latLng(x,y)),rest=pts.slice(i-1),all=[...c,...rest],m=c.length;
+    return all.flatMap((p,k)=>{if(!k||k>=m||k===all.length-1)return [p];const u=all[k-1],v=all[k+1],du=dist(p,u),dv=dist(p,v);if(!du||!dv)return [p];const g=Math.min(45,du/2.5,dv/2.5);return [mix(p,u,g/du),mix(mix(p,u,g/du/3),mix(p,v,g/dv/3),.5),mix(p,v,g/dv)];});};
+  return end(end(pts).reverse()).reverse();}
 /* a ride with the walk to it (from the place to the stop) as one line, without the way there and back between the stop and where
    the ride passes the walk again. A short walk is left out: the line runs from the place straight to where the ride passes it. */
 function rideFrom(ride,walk){const kx=Math.cos(ride[0].lat*Math.PI/180)*111320,dist=(p,q)=>Math.hypot((p.lat-q.lat)*111320,(p.lng-q.lng)*kx);
@@ -6543,7 +6551,9 @@ const WALK_SRC=()=>`${tr('道路路线','Road routes')} <a href="https://routing
    Transitous' terms (transitous.org/api): open source, non-commercial, a link to its sources, a contact on the site; more than 720
    lookups a day in all need word with them first, so a device asks at most PT_DAY times a day, one at a time. */
 const PT_KEY='itinmap.lab.pt',ptOn=()=>lsGet(PT_KEY)!=='0',PT_RETRY=7*864e5;
-const PT_REL={subway:{subway:1,train:.6,tram:.6},train:{train:1,hsr:.8,subway:.6},hsr:{hsr:1,train:.7},bus:{bus:1,tram:.7},tram:{tram:1,bus:.6,subway:.6},cable:{cable:1},boat:{boat:1}};
+/* asked for by itself when the free answer has rides, but none in the leg's mode (a bus where the metro is quicker) */
+const PT_ONLY={subway:'SUBWAY',tram:'TRAM',bus:'BUS',boat:'FERRY'};
+const PT_REL={subway:{subway:1,train:.6,tram:.6},train:{train:1,hsr:.8,subway:.6,/* rack railways come as FUNICULAR */cable:.7},hsr:{hsr:1,train:.7},bus:{bus:1,tram:.7},tram:{tram:1,bus:.6,subway:.6},cable:{cable:1},boat:{boat:1}};
 const isPt=pf=>/^pt-/.test(pf||'');
 /* line names in the leg's text (U5, RER A, 2 号线, 333) help pick the itinerary that rides them */
 function ptHints(info){const t=info.items.map(x=>x.text||'').join(' ').replace(/\d{1,2}[:：]\d{2}/g,' ');
@@ -6578,7 +6588,8 @@ function ptFetch1(p,q,pf){
   if(navigator.onLine===false||ptFail>=3||ptDay()>=PT_DAY||!walkOK(p,q,pf))return Promise.resolve(null);
   const run=async()=>{const v=walkStore()[k];if(v&&v.s)return walkGet(p,q,pf);if(walkWant&&!walkWant.has(k)||ptDay()>=PT_DAY)return null;
     let c;if(/^pt-x/.test(pf)){const S=ptxSpec.get(pf);if(!S)return null;c=await ptxRun(p,q,S);}
-    else{ptDay(1);const r=await tfetch(ptxQ(p,q,ptWhen(p),5),12000);if(!r.ok)throw new Error(r.status);c=ptPick(await r.json(),pf,p,q);}ptFail=0;
+    else{const u=ptxQ(p,q,ptWhen(p),5),ask=async u=>{ptDay(1);const r=await tfetch(u,12000);if(!r.ok)throw new Error(r.status);return r.json();},j=await ask(u),only=PT_ONLY[pf.split('-')[1]];
+      c=ptPick(j,pf,p,q);if(!c&&only&&(j.itineraries||[]).length&&ptDay()<PT_DAY)c=ptPick(await ask(u+'&transitModes='+only),pf,p,q);}ptFail=0;
     /* a line kept before 1.0.1 without its parts stays when nothing better comes back */
     walkPut(k,c?ptThin(c,Math.max(4,km(p,q)*.5)):v&&v.c?{c:v.c,s:[]}:{n:1});return walkGet(p,q,pf);};
   const pr=ptQ.then(run,run);ptQ=pr.catch(()=>{ptFail++;});return pr.catch(()=>null);}
@@ -6687,22 +6698,35 @@ function dimmed(id){
 }
 /* names next to markers: from city level when one day is shown, from street level otherwise */
 const labelsOn=()=>!!map&&map.getZoom()>=(typeof activeDay==='number'||activeDay==='b'?11:14);
-/* names never cover a marker or each other: each takes the first free side (right, left, below, above) and
-   hides when none is free, until zooming in makes room. The place that is open chooses first, then the day's stops, backups last.
-   Places move together while the map is dragged, so this only runs after a zoom or a redraw. */
+/* names never cover a marker or each other. Of the free sides (right, left, below, above) each takes the one that covers least of
+   the day's lines, dots and stops and stays whole on the screen (above or below, it slides sideways for that), and hides when none is free, until zooming in makes room. The place that is open chooses first,
+   then the day's stops, backups last. Places move together while the map is dragged, so this runs after a zoom or a redraw, and after a drag that left a name cut off (lblCut). */
+let lblLines=[],lblPut=[];
+/* the part of the map in sight, as a box of layer points */
+const lblView=()=>{const z=map.getSize(),a=map.containerPointToLayerPoint([0,0]);return {x0:a.x,y0:a.y,x1:a.x+z.x,y1:a.y+Math.max(40,z.y-sheetOffset())};};
+/* a name runs over the edge while its marker is in sight */
+const lblCut=(c,b,v)=>c.x>v.x0&&c.x<v.x1&&c.y>v.y0&&c.y<v.y1&&(b.x0<v.x0||b.x1>v.x1||b.y0<v.y0||b.y1>v.y1);
+/* does a line from p to q touch the box */
+function segHits(p,q,b){let t0=0,t1=1;const dx=q.x-p.x,dy=q.y-p.y;
+  for(const [d,e] of [[-dx,p.x-b.x0],[dx,b.x1-p.x],[-dy,p.y-b.y0],[dy,b.y1-p.y]]){if(!d){if(e<0)return false;continue;}const t=e/d;if(d<0){if(t>t1)return false;if(t>t0)t0=t;}else{if(t<t0)return false;if(t<t1)t1=t;}}
+  return true;}
 const LBL_GAP=11;
 function labelsLay(){if(!map||!T)return;const L0=[],hit=(a,b)=>a.x0<b.x1&&a.x1>b.x0&&a.y0<b.y1&&a.y1>b.y0,solid=[],faint=[];
   Object.keys(markers).filter(id=>T.places[id]).forEach(id=>{const m=markers[id],c=map.latLngToLayerPoint(m.getLatLng()),r=T.places[id].kind==='transport'?10:14,tt=m.getTooltip(),el=tt&&tt.options.permanent&&tt.getElement();
     (dimmed(id)?faint:solid).push({id,x0:c.x-r,y0:c.y-r,x1:c.x+r,y1:c.y+r});if(el)L0.push({id,tt,el,c,w:el.offsetWidth,h:el.offsetHeight});});
   const pr=id=>selected===id?0:(pdays[id]||[]).length?T.places[id].kind==='transport'?2:1:3,put=[];
+  const wire=L0.length?lblLines.map(l=>({n:l.n,p:l.pts.map(x=>map.latLngToLayerPoint(x))})):[],rings=stopDots.map(o=>map.latLngToLayerPoint(o.ll)),view=lblView();lblPut=[];
+  /* the buttons and the search box over the map */
+  const o0=map.getContainer().getBoundingClientRect(),btns=L0.length?[...document.querySelectorAll('#mapwrap .ctl .cg,#mapwrap .ms-box,#homeBtn')].map(e=>e.getBoundingClientRect()).filter(r=>r.width).map(r=>({x0:view.x0+r.left-o0.left,y0:view.y0+r.top-o0.top,x1:view.x0+r.right-o0.left,y1:view.y0+r.bottom-o0.top})):[];
   L0.map((l,i)=>({...l,i})).sort((a,b)=>pr(a.id)-pr(b.id)||a.i-b.i).forEach(({id,tt,el,c,w,h})=>{const g=LBL_GAP+6;
-    const box={right:[c.x+g,c.y-h/2],left:[c.x-g-w,c.y-h/2],bottom:[c.x-w/2,c.y+g],top:[c.x-w/2,c.y-g-h]};
+    const inX=c.x>view.x0&&c.x<view.x1,midX=inX?c.x-w/2+Math.max(-(w/2-14),Math.min(w/2-14,Math.max(0,view.x0+6-(c.x-w/2))-Math.max(0,c.x+w/2-(view.x1-6)))):c.x-w/2;
+    const box={right:[c.x+g,c.y-h/2],left:[c.x-g-w,c.y-h/2],bottom:[midX,c.y+g],top:[midX,c.y-g-h]};
     const free=d=>{const [x,y]=box[d],b={x0:x-1,y0:y-1,x1:x+w+1,y1:y+h+1};return !solid.some(o=>o.id!==id&&hit(b,o))&&!put.some(o=>hit(b,o))&&b;};
-    let side=null,b=null;const pick=ok=>['right','left','bottom','top'].some(d=>{const x=free(d);if(!x||!ok(x))return false;side=d;b=x;return true;});
-    /* rather not over the faded stops of other days either */
-    pick(x=>!faint.some(o=>hit(x,o)))||pick(()=>true);
-    el.classList.toggle('lbl-off',!side);if(!side)return;put.push(b);
-    if(tt.options.direction!==side){tt.options.direction=side;tt.options.offset=L.point(side==='right'?LBL_GAP:side==='left'?-LBL_GAP:0,side==='bottom'?LBL_GAP:side==='top'?-LBL_GAP:0);tt.update();}});}
+    let side=null,b=null,least=Infinity;['right','left','bottom','top'].forEach(d=>{const x=free(d);if(!x)return;
+      const n=(faint.some(o=>hit(x,o))?4:0)+wire.reduce((a,l)=>a+(l.p.some((p,k)=>k&&segHits(l.p[k-1],p,x))?l.n:0),0)+(rings.some(p=>p.x>x.x0-5&&p.x<x.x1+5&&p.y>x.y0-5&&p.y<x.y1+5)?3:0)+(btns.some(o=>hit(x,o))?4:0)+(lblCut(c,x,view)?20:0);
+      if(n<least){least=n;side=d;b=x;}});
+    el.classList.toggle('lbl-off',!side);if(!side)return;put.push(b);lblPut.push([c,b]);
+    const dx=side==='right'?LBL_GAP:side==='left'?-LBL_GAP:Math.round(midX-(c.x-w/2));if(tt.options.direction!==side||tt.options.offset.x!==dx){tt.options.direction=side;tt.options.offset=L.point(dx,side==='bottom'?LBL_GAP:side==='top'?-LBL_GAP:0);tt.update();}});}
 /* what a screen reader hears on a marker: its name, kind, and each day it is on with its number that day */
 function markerLabel(id){
   const p=T.places[id],ds=pdays[id]||[],parts=[p.name,kindName(p.kind)];
@@ -6768,8 +6792,8 @@ function renderMap(){
   syncHint();if(ringMode)ringDraw();else toolMarks();if(measMode)measDraw();if(stayMode)stayDraw(false);playCheck();
   if(liveOn()&&T.days[liveDi])liveMarks(liveState(T.days[liveDi],liveNowMin()));
 }
-/* what changes with the zoom: the names, and from which zoom on a day (15) or a picked leg (12) shows its walks and stops */
-const mapBand=()=>map?[labelsOn(),map.getZoom()>=15,map.getZoom()>=12].join():'';
+/* what changes with the zoom: the names, and from which zoom on a day (15), a picked leg (12) or the whole trip (16) shows its walks and stops */
+const mapBand=()=>map?[labelsOn(),...[12,15,16].map(z=>map.getZoom()>=z)].join():'';
 /* stops that would touch on the screen (two platforms of a station) show as one ring between them */
 let stopDots=[];
 function stopsLay(){const G=[];stopDots.forEach(o=>{const c=map.latLngToLayerPoint(o.ll),g=G.find(g=>g.k===o.k&&g.c.distanceTo(c)<14);if(g)g.o.push(o);else G.push({k:o.k,c,o:[o]});});
@@ -6786,7 +6810,7 @@ function drawRoutesAndMarkers(refocus){
   lastLabels=labelsOn();lastBand=mapBand();
   /* the picked leg is gone (undone, deleted, another trip) */
   if(legSel&&!T.days.some(d=>d.stops.includes(legSel)))legSel=null;
-  const order=T.days.map((_,i)=>i),wantW=[],dots=[],one=typeof activeDay==='number';let nWalk=0;const zoom=map.getZoom(),live=liveOn(),going=liveGoing();
+  const order=T.days.map((_,i)=>i),wantW=[],dots=[],one=typeof activeDay==='number';let nWalk=0;lblLines=[];const zoom=map.getZoom(),live=liveOn(),going=liveGoing();
   if(typeof activeDay==='number'){order.splice(activeDay,1);order.push(activeDay);}
   order.forEach(di=>{
     const d={stops:realStops(T.days[di])},faded=activeDay!=null&&activeDay!==di;
@@ -6795,13 +6819,14 @@ function drawRoutesAndMarkers(refocus){
       if(!a||!b||(a.lat===b.lat&&a.lng===b.lng))continue;
       const long=isLong(a,b,d.stops[i-1].leg)||d.stops[i-1].mode==='flight',info=legInfo(d,i-1),lw=legLine(a,b,info,long?.2:.16),pts=lw.line;
       if(lw.real)nWalk++;if(lw.real?lw.old:lw.walk)wantW.push([a,b,di===activeDay,lw.pf]);
-      const road=!long||lw.real,stop=d.stops[i-1],on=stop===legSel||stop===going,pale=faded&&!on||legSel&&!on,fine=on?zoom>=12:one&&!live&&!faded&&zoom>=15,cls='rt '+dcls(di)+' lg'+(i-1);
-      const parts=fine?lw.parts:[{walk:false,pts:lw.plain}],attribution=lw.real?(isPt(lw.pf)?PT_SRC():WALK_SRC()):undefined;
+      const road=!long||lw.real,stop=d.stops[i-1],on=stop===legSel||stop===going,pale=faded&&!on||legSel&&!on,fine=on?zoom>=12:!live&&!pale&&zoom>=(one?15:16),cls='rt '+dcls(di)+' lg'+(i-1);
+      /* close in, a line in the background keeps to the streets as well, only without dots and stops */
+      const parts=fine?lw.parts:zoom>=15?lw.parts.map(x=>({walk:false,pts:x.pts})):[{walk:false,pts:lw.plain}],attribution=lw.real?(isPt(lw.pf)?PT_SRC():WALK_SRC()):undefined;
       /* the walks to and from a ride are rows of dots */
       const wt=x=>!road?2.5:on&&!x.walk?5:4;
       if(!pale&&road)parts.forEach(x=>L.polyline(x.pts,{className:'rt-case',weight:wt(x)+3,opacity:x.walk?.6:.75,interactive:false}).addTo(routeLayer));
       parts.forEach(x=>L.polyline(x.pts,{className:cls+(x.walk?' rt-w':''),weight:wt(x),dashArray:!road?'7 7':x.walk?'.1 7':null,opacity:faded&&!on?.14:pale?.3:.92,interactive:false,attribution}).addTo(routeLayer));
-      if(!pale&&fine)lw.stops.forEach(ll=>dots.push([ll,cls]));
+      if(!pale){parts.forEach(x=>lblLines.push({pts:x.pts,n:x.walk?3:1}));if(fine)lw.stops.forEach(ll=>dots.push([ll,cls]));}
       /* a wide unseen line to tap */
       if((!faded||on)&&!live)L.polyline(lw.plain,{className:'rt-hit',weight:20,opacity:0}).on('click',e=>legTap(e,stop)).addTo(routeLayer);
       /* which way it goes; the whole trip has the numbers for that */
@@ -6821,7 +6846,7 @@ function drawRoutesAndMarkers(refocus){
       keyboard:true,alt:p.name,riseOnHover:true,zIndexOffset:rank(id)*100,draggable:moveMode&&!dim});
     m._z0=rank(id)*100;
     m.on('click',e=>{L.DomEvent.stopPropagation(e);if(e.originalEvent&&e.originalEvent.shiftKey&&!readOnly){selTap(id);return;}activateMarker(id,[e.latlng.lat,e.latlng.lng]);});
-    if(lastLabels&&!dim)m.bindTooltip(esc(p.name),{permanent:true,direction:'right',offset:[LBL_GAP,0],className:'lbl',interactive:false});
+    if(lastLabels&&!dim)m.bindTooltip(esc(p.name),{permanent:true,direction:'right',offset:L.point(LBL_GAP,0),className:'lbl',interactive:false});
     else if(!mob.matches)m.bindTooltip(esc(p.name),{direction:'top',offset:[0,-14]});
     m.on('mouseover',()=>panel.querySelectorAll('.place,.bk').forEach(x=>x.classList.toggle('hl',x.dataset.id===id)));
     m.on('mouseout',()=>panel.querySelectorAll('.hl').forEach(x=>x.classList.remove('hl')));

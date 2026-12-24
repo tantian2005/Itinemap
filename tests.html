@@ -1061,6 +1061,12 @@ async function run(W){
         L.forEach(([i,p],n)=>{K.forEach(([j,q])=>{if(hit(p,q))bad.push(i+'×'+j);});L.slice(n+1).forEach(([j,q])=>{if(hit(p,q))bad.push(i+'~'+j);});});return {bad,ids:L.map(x=>x[0])};};
       if(m.getContainer().getBoundingClientRect().width){const x=look();eq(x.bad,[],'地名不压住点，也不压住别的地名');ok(x.ids.includes('c')&&x.ids.length>=2,'放得下的照样显示',x.ids.join());
         m.setZoom(18,{animate:false});const y=look();eq([y.bad,y.ids.length],[[],5],'放大后地名都出现');}
+      {/* a line to the right of a lone place: its name goes to the left */
+        const keep=[I.T.places,I.T.days,I.T.backups];I.T.places={c:pl('布拉格广场',50.0875,14.4213),z:pl('远',50.0875,14.5)};I.T.backups=[];I.T.days=[{date:'1.5',stops:[{place:'c'},{place:'z',mode:'car'}]}];
+        m.setView([50.0875,14.4213],15,{animate:false});W.renderMap();if(m.getContainer().getBoundingClientRect().width)ok(W.eval('markers').c.getTooltip().options.direction!=='right','地名避开线路',W.eval('markers').c.getTooltip().options.direction);
+        {/* close to the left edge: the name stays whole on the screen */const z=m.getSize(),c=m.latLngToContainerPoint([50.0875,14.4213]);m.panBy([c.x-24,0],{animate:false});
+          const r=m.getContainer().getBoundingClientRect(),e=W.eval('markers').c.getTooltip().getElement().getBoundingClientRect();if(r.width)ok(e.left>=r.left-1&&e.right<=r.right+1&&!W.eval('markers').c.getTooltip().getElement().classList.contains('lbl-off'),'靠近屏幕边缘的地名不被切掉',JSON.stringify([e.left-r.left,z.x]));}
+        [I.T.places,I.T.days,I.T.backups]=keep;m.setView([50.0866,14.411],18,{animate:false});W.renderAll();}
       const e=W.eval('markers').k.getElement();ok(e.querySelector('.mk.backup .bkm')&&!e.textContent.trim(),'备选的点画书签，不写「备」字');
       ok(doc.querySelector('#panel .bk .ring .bkm'),'列表里的备选也是书签');W.eval('activeDay='+JSON.stringify(d));
       /* a picked leg shows its walks and stops, the rest fades; from afar every leg is one line */
@@ -2087,6 +2093,7 @@ async function run(W){
     ok(I.ptPick({itineraries:[A,B]},'pt-bus',p,q).some(x=>x[0]===48.858),'坐公交的一段挑公交方案');
     ok(I.ptPick({itineraries:[B,B2]},'pt-subway-4',p,q).some(x=>x[0]===48.858),'交通里写了线路号就挑坐这条线的方案');
     eq(I.ptPick({itineraries:[A]},'pt-subway',p,q),null,'只有别的交通方式时不画（保持弧线）');
+    eq(I.ptPick({itineraries:[{...A,legs:[lg('FUNICULAR',2,9,bus,'R82')]}]},'pt-train',p,q)!=null,true,'齿轨火车在数据里是缆车，火车也认（瑞吉）');
     eq(I.ptPick({itineraries:[{...A,legs:[lg('TRAM',2,9,bus,'741')]}]},'pt-bus',p,q)!=null,true,'数据把公交标成电车也认（首尔）');
     eq(I.ptPick({itineraries:[]},'pt-train',p,q),null,'查不到就不画');
     eq(I.ptHints({items:[{text:'08:10–08:40 U5 Alexanderplatz'}]}),['u5'],'从交通说明里认出线路号，不把时间当线路');
@@ -2110,6 +2117,7 @@ async function run(W){
         await W.walkFetch(p,q,'pt-subway');eq(calls.length,1,'存下来，下次不再请求');
         ans={itineraries:[]};const q2={lat:48.88,lng:2.37};eq(await W.walkFetch(p,q2,'pt-subway'),null,'查不到就留着弧线');
         await W.walkFetch(p,q2,'pt-subway');eq(calls.length,2,'查不到也记下，几天内不再问');
+        {ans={itineraries:[A]};const q3={lat:48.8702,lng:2.3606};await W.walkFetch(p,q3,A.legs.some(l=>l.mode==='SUBWAY')?'pt-tram':'pt-subway');ok(calls.length===4&&/&transitModes=(TRAM|SUBWAY)$/.test(calls[3])&&!/transitModes/.test(calls[2]),'有别的交通方式、没有这一种时，再单独问一次这一种',calls.slice(2).join(' '));}
         ok(I.legRoute(p,q,info).real,'地图上直接用存下的线路');}
       finally{W.fetch=kf;const st=W.walkStore();Object.keys(st).forEach(x=>{if(!k.includes(x))delete st[x];});}}
     finally{if(o==null)W.localStorage.removeItem(I.PT_KEY);else W.localStorage.setItem(I.PT_KEY,o);}}
@@ -2123,13 +2131,13 @@ async function run(W){
       eq(v.s.map(x=>x[0]),['walk','subway','walk','subway','walk'],'存下每一段是走路还是坐车');ok(v.c.length===11,'每段分开精简，车站的位置不变',JSON.stringify(v));
       put(v);let l=W.legLine(p,q,info,.16);const e=l.plain[l.plain.length-1];
       ok(l.plain.every(x=>x.lat>=48.8599),'远看：不画走去车站再折回来的小尾巴',JSON.stringify(l.plain));
-      ok(l.plain.some(x=>x.lat===B[0]&&x.lng===B[1])&&l.plain[0].lat===p.lat&&e.lat===q.lat,'远看：中间还是真实线路，两头接到地点');
+      ok(l.plain.some(x=>Math.abs(x.lat-B[0])<4e-4&&Math.abs(x.lng-B[1])<6e-4)&&l.plain[0].lat===p.lat&&e.lat===q.lat,'远看：中间还是真实线路，两头接到地点');
       eq(l.parts.map(x=>x.walk),[true,false,false,true],'细看：走去车站、坐车、换车、走到终点，再短的步行也画');
       eq(l.stops.map(x=>[x.lat,x.lng]),[A,B,D],'上车、换车、下车各一个圆圈，换乘只画一个');
       {const z=l.parts[3].pts;eq([l.parts[0].pts[0].lat,l.parts[2].pts[0].lat,z[z.length-1].lat],[p.lat,B[0],q.lat],'各段首尾相接，一直连到两头的地点');}
       {/* a long walk to a stop the ride does not come back past: the plain line follows it */
         const S=[48.8565,2.335],v2=W.ptThin(mk([leg('walk',[[48.86,2.34],[48.86,2.335],S]),leg('subway',[S,[48.8565,2.36],D]),leg('walk',[D,[48.8702,2.3605]])]),4);
-        put(v2);const pl=W.legLine(p,q,info,.16).plain;ok(pl.some(x=>Math.abs(x.lat-48.86)<2e-4&&Math.abs(x.lng-2.335)<2e-4),'远看：较长的步行沿真实路线画，不拉直线',JSON.stringify(pl));put(v);}
+        put(v2);const pl=W.legLine(p,q,info,.16).plain;ok(pl.some(x=>Math.abs(x.lat-48.86)<4e-4&&Math.abs(x.lng-2.335)<6e-4),'远看：较长的步行沿真实路线画，不拉直线',JSON.stringify(pl));put(v);}
       ok(!W.legRoute(p,q,info).old,'分好段的线路不再查');
       put({c:v.c});l=W.legLine(p,q,info,.16);eq([l.parts.length,l.stops.length,l.old],[1,0,true],'以前存的线路没有分段：照旧画，再查一次');
       const kf=W.fetch;let n=0;W.fetch=async()=>{n++;return {ok:true,status:200,json:async()=>({itineraries:[]})};};
