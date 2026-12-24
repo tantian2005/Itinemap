@@ -2224,6 +2224,18 @@ async function run(W){
     {const r={mode:'boat',hs:['bat3600'],fr:'Luzern',to:'Vitznau'},viaB={duration:3660,legs:[ride('REGIONAL_RAIL','IR32','Luzern','Küssnacht am Rigi',LU,[47.08,8.44]),ride('BUS','508','Küssnacht','Vitznau, Station',[47.08,8.44],VI)]};
       const c=I.ptxOne({itineraries:[viaB,{duration:3660,legs:[ride('FERRY','3600','Luzern Bahnhofquai','Vitznau',LU,VI)]}]},r);ok(c&&c.length===2&&c[0][0]===LU[0],'单段：挑写下的游船，不挑火车换公交',JSON.stringify(c));
       eq(I.ptxOne({itineraries:[viaB]},r),null,'单段没有对得上的就画直线');}
+    {/* 120 空中花园 → 大英博物馆: stop search answers Bank with East Bank in Stratford first */
+      const P1={lat:51.513,lng:-.08},Q1={lat:51.5194,lng:-.127},st=(name,lat,lon)=>({name,lat,lon}),L1=[st('East Bank',51.5419,-.0128),st('Bank Hall',53.437,-2.988),st('Bank',54.8235,-1.5955)],good=st('Bank Underground Station',51.5133,-.0887);
+      eq([W.ptxStop('Bank',L1,P1,Q1),W.ptxStop('Bank',[...L1,good],P1,Q1).name,W.ptxStop('Schifflände',[st('Basel, Schifflände',47.5592,7.5872)],p,q).name],[null,good.name,'Basel, Schifflände'],'站名对得上、又不绕远的才算，不拿搜索的第一个');
+      const S1=I.ptxOf({dk:3,long:false,items:[{text:'Central line Bank→Tottenham Court Road',mode:'subway'}]}),HO=[51.5177,-.1194],BA=[good.lat,good.lon],TC=[51.5163,-.1306];
+      const eliz={...ride('REGIONAL_RAIL','','London Liverpool Street','Tottenham Court Road (Elizabeth line)',BA,TC),routeLongName:'Elizabeth line'},cen=ride('SUBWAY','Central',good.name,'Holborn Underground Station',BA,HO);
+      eq(I.ptxOne({itineraries:[{duration:900,legs:[eliz]},{duration:1000,legs:[cen]}]},S1.R[0]).parts[0][3],'Central','写了线路名（Central）就挑那条线');
+      const kf=W.fetch,asked=[],k1=Object.keys(W.walkStore());W.fetch=async u=>{u=String(u);asked.push(u);return {ok:true,status:200,json:async()=>/geocode/.test(u)?(/station/.test(u)?[good]:L1):/routing/.test(u)?{code:'NoRoute'}:{itineraries:[{duration:1000,legs:[cen]}]}};};
+      try{const c=await W.ptxChain(P1,Q1,S1,{itineraries:[]});ok(c&&c.every(x=>x[1]<-.07),'伦敦：不绕去 Stratford',JSON.stringify(c));ok(asked.some(u=>/text=Bank%20station/.test(u)),'没有同名的站，再加 station 搜一次');
+        const n=asked.filter(u=>/geocode/.test(u)).length;await W.ptxChain(P1,Q1,S1,{itineraries:[{legs:[{...cen,from:good}]}]});eq(asked.filter(u=>/geocode/.test(u)).length,n,'整段的答案里有这个站，就不用搜');}
+      finally{W.fetch=kf;const st=W.walkStore();Object.keys(st).forEach(x=>{if(!k1.includes(x))delete st[x];});}
+      const K=n=>'pt-x'+n+'|51.51300,-0.08000,51.51940,-0.12700',m={[K('a')]:{c:[[51.5419,-.0128],TC]},[K('b')]:{c:[BA,HO]},[K('c')]:{c:[[51.5419,-.0128],TC],k:1}};
+      ok(W.ptxMend(m)&&!m[K('a')]&&m[K('b')]&&m[K('c')],'以前存错的绕远线路丢掉重查，别的留着');}
     {const info2={...info,items:info.items.map(x=>({...x,text:x.text.replace(/\d\d:\d\d/g,m=>m==='07:27'?'07:57':m)}))};eq(I.ptxPf(info2),I.ptxPf(info),'只改时间，存下的线路照用');}
     const o=W.localStorage.getItem(I.PT_KEY),kf=W.fetch,k0=Object.keys(W.walkStore());
     try{W.localStorage.setItem(I.PT_KEY,'0');ok(!I.legRoute(p,q,info).walk,'关掉、没存过：保持弧线');
