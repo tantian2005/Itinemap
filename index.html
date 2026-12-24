@@ -1257,7 +1257,7 @@ body.pb-solo #mapwrap .ctl{visibility:hidden;opacity:0;pointer-events:none}
 @media (max-width:820px){
   body.pb-solo #side{transform:translateY(calc(100% + 24px));pointer-events:none}
   body.pb-solo #tbar,body.pb-solo #dockX{display:none}
-  #side{transition:height .32s var(--ease-out),--shp var(--dur-3) var(--ease-out),transform var(--dur-3) var(--ease-out)}
+  #side{transition:height .32s var(--ease-out),transform var(--dur-3) var(--ease-out)}
   /* under the finger nothing may ease: this must win over the line above */
   #side.dragging{transition:none}
   .pick-hint.play-hint{display:grid;grid-template-columns:124px minmax(0,1fr) 32px 32px;grid-template-areas:"clk txt txt txt" "clk go go go" "pos pos pos pos";column-gap:8px;row-gap:12px;align-items:center;width:calc(100% - 20px);max-width:none;padding:18px 18px 4px;border-radius:var(--r-3xl);background:color-mix(in srgb,var(--panel) 96%,transparent)}
@@ -2592,7 +2592,8 @@ body.live[data-lvd="d1"] .rt:not(.d1),body.live[data-lvd="d2"] .rt:not(.d2),body
 /* the planning sheet does the same, as Apple Maps does: up to the middle height it is glass, in from the edges; from there
    to the top (--shp 0→1, set by sheetPaint) it turns solid, then reaches the sides and the foot of the screen, and the map
    behind it dims. Only the surface (.side-bg) grows: the text keeps its width, so no line breaks anew on the way.
-   --shp is not inherited, only the parts below ask for it: the list has no need to be worked out again each frame */
+   --shp is not inherited but set on the four parts that use it: the list has no need to be worked out again each frame
+   (and Safari does not pass on a change through --shp:inherit) */
 @property --shp{syntax:'<number>';inherits:false;initial-value:0}
 @property --sh-out{syntax:'<length>';inherits:false;initial-value:0px}
 @property --sh-rb{syntax:'<length>';inherits:false;initial-value:0px}
@@ -2606,14 +2607,15 @@ body.live[data-lvd="d1"] .rt:not(.d1),body.live[data-lvd="d2"] .rt:not(.d2),body
   body.live #sheetDim,body.pb-solo #sheetDim{display:none}
   :root{--sh-gap:0px;--sh-glass:54%}
   #app:has(#map.sat){--sh-glass:86%}
-  #app .side{--shp:0;background:none;box-shadow:none;overflow:visible}
-  .side>.side-bg,.side>.side-head,.side>.scroll,.side-head>.chips{--shp:inherit;--sh-out:calc(var(--sh-gap) * var(--shp))}
+  #app .side{background:none;box-shadow:none;overflow:visible}
+  .side>.side-bg,.side>.side-head,.side>.scroll,.side-head>.chips{--shp:0;transition:--shp var(--dur-3) var(--ease-out);--sh-out:calc(var(--sh-gap) * var(--shp))}
   .side>.side-bg{display:block;position:absolute;z-index:-1;inset:0 calc(var(--sh-out) * -1) calc(var(--sh-out) * -1);
     border-radius:var(--r-2xl) var(--r-2xl) 0 0;box-shadow:0 0 0 .5px var(--lg-r),0 2px 24px rgba(10,20,30,.18);
     background:color-mix(in srgb,var(--panel) calc(var(--sh-glass) + (100% - var(--sh-glass)) * min(1,var(--shp) * 1.7)),transparent);
     -webkit-backdrop-filter:var(--sh-mat);backdrop-filter:var(--sh-mat)}
   :root{--sh-mat:blur(28px) saturate(1.8) brightness(var(--lg-tbr))}
   .side.solid>.side-bg{-webkit-backdrop-filter:none;backdrop-filter:none}
+  .side.dragging :is(.side-bg,.side-head,.scroll,.chips){transition:none}
   .side>.side-head,.side>.scroll{margin-inline:calc(var(--sh-out) * -1)}
   .side>.side-head{padding-inline:calc(18px + var(--sh-out))}
   .side-head>.chips{margin-inline:calc(-18px - var(--sh-out));padding-inline:calc(18px + var(--sh-out))}
@@ -7785,7 +7787,8 @@ function sheetPx(st){const h=VH();return st==='peek'?Math.max(150,Math.round(h*.
 const sheetNow=()=>side.getBoundingClientRect().height;
 /* how far the sheet is on its way from the middle height (0) to the top (1) */
 let sheetSolidT=0;
-function sheetPaint(p,now){side.style.setProperty('--shp',p.toFixed(3));const d=$('#sheetDim');d.classList.toggle('now',!!now);d.style.opacity=p.toFixed(3);
+const SH_PARTS=side.querySelectorAll(':scope>.side-bg,:scope>.side-head,:scope>.scroll,:scope>.side-head>.chips');
+function sheetPaint(p,now){SH_PARTS.forEach(e=>e.style.setProperty('--shp',p.toFixed(3)));const d=$('#sheetDim');d.classList.toggle('now',!!now);d.style.opacity=p.toFixed(3);
   /* at rest at the top nothing shows through: no blur to work out */
   clearTimeout(sheetSolidT);if(p<1)side.classList.remove('solid');else sheetSolidT=setTimeout(()=>{if(sheet==='full'&&!drag&&!sheetT)side.classList.add('solid');},400);}
 const sheetUp=h=>{const a=sheetPx('half');return Math.max(0,Math.min(1,(h-a)/Math.max(1,sheetPx('full')-a)));};
