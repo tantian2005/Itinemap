@@ -2674,10 +2674,10 @@ input.t24.tpk-on{background:var(--field);outline:1px solid var(--accent)}
 /* phones: on its way from the middle to the top the card goes from glass to solid with the finger (--lvp 0→1 mixes the
    panel colour into the glass, cheaper than changing the blur each frame); let go, it settles the rest of the way */
 @property --lvp{syntax:'<number>';inherits:false;initial-value:0}
-/* the planning sheet does the same, as Apple Maps does: up to the middle height it is glass, in from the edges; from there
-   to the top (--shp 0→1, set by sheetPaint) it turns solid, then reaches the sides and the foot of the screen, and the map
-   behind it dims. Only the surface (.side-bg) grows: the text keeps its width, so no line breaks anew on the way.
-   --shp is not inherited but set on the four parts that use it: the list has no need to be worked out again each frame
+/* the planning sheet is solid at every height (Tian: too many layers in it for glass). From the middle to the top (--shp
+   0→1, set by sheetPaint) it reaches the sides and the foot of the screen, and the map behind it dims, as Apple Maps does. The text goes along and stays 18 px
+   from the edge (it stood 26 px in at the top before, and looked shrunk).
+   --shp is not inherited but set on the three parts that use it: the list has no need to be worked out again each frame
    (and Safari does not pass on a change through --shp:inherit) */
 @property --shp{syntax:'<number>';inherits:false;initial-value:0}
 @property --sh-out{syntax:'<length>';inherits:false;initial-value:0px}
@@ -2690,28 +2690,17 @@ input.t24.tpk-on{background:var(--field);outline:1px solid var(--accent)}
   .lv-dim{z-index:0}
   .live:has(.lv-bot.full) .lv-dim{opacity:1}
   body.live #sheetDim,body.pb-solo #sheetDim{display:none}
-  :root{--sh-gap:0px;--sh-glass:54%}
-  #app:has(#map.sat){--sh-glass:86%}
+  :root{--sh-gap:0px}
   #app .side{background:none;box-shadow:none;overflow:visible}
-  .side>.side-bg,.side>.side-head,.side>.scroll,.side-head>.chips{--shp:0;transition:--shp var(--dur-3) var(--ease-out);--sh-out:calc(var(--sh-gap) * var(--shp))}
+  .side>.side-bg,.side>.side-head,.side>.scroll{--shp:0;transition:--shp var(--dur-3) var(--ease-out);--sh-out:calc(var(--sh-gap) * var(--shp))}
   .side>.side-bg{display:block;position:absolute;z-index:-1;inset:0 calc(var(--sh-out) * -1) calc(var(--sh-out) * -1);
     border-radius:var(--r-2xl) var(--r-2xl) 0 0;box-shadow:0 0 0 .5px var(--lg-r),0 2px 24px rgba(10,20,30,.18);
-    background:color-mix(in srgb,var(--panel) calc(var(--sh-glass) + (100% - var(--sh-glass)) * min(1,var(--shp) * 1.7)),transparent);
-    -webkit-backdrop-filter:var(--sh-mat);backdrop-filter:var(--sh-mat)}
-  :root{--sh-mat:blur(28px) saturate(1.8) brightness(var(--lg-tbr))}
-  .side.solid>.side-bg{-webkit-backdrop-filter:none;backdrop-filter:none}
-  .side.dragging :is(.side-bg,.side-head,.scroll,.chips){transition:none}
+    background:var(--panel)}
+  .side.dragging :is(.side-bg,.side-head,.scroll){transition:none}
   .side>.side-head,.side>.scroll{margin-inline:calc(var(--sh-out) * -1)}
-  .side>.side-head{padding-inline:calc(18px + var(--sh-out))}
-  .side-head>.chips{margin-inline:calc(-18px - var(--sh-out));padding-inline:calc(18px + var(--sh-out))}
-  .side>.scroll{margin-bottom:calc(var(--sh-out) * -1);padding-inline:var(--sh-out)}
-  .side .day{background:none}
-  /* a day's header that the list has scrolled under */
-  .side .day-h::after{opacity:0;transition:opacity var(--dur-1)}.side.solid .day-h::after{opacity:1}
-  .side .day-h.stuck{margin-inline:-18px;padding-inline:18px;background:color-mix(in srgb,var(--panel) 70%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+  .side>.scroll{margin-bottom:calc(var(--sh-out) * -1)}
 }
-@media (max-width:600px) and (prefers-reduced-transparency:reduce){:root,#app:has(#map.sat){--sh-glass:100%;--sh-mat:none}}
-.live:not(.wide) .lv-card{--lvp:0;background:color-mix(in srgb,var(--panel) calc(var(--lvp) * 100%),var(--lg-ctl));transition:--lvp var(--dur-3) var(--ease-out)}
+.live:not(.wide) .lv-card{--lvp:0;padding-inline:18px;background:color-mix(in srgb,var(--panel) calc(var(--lvp) * 100%),var(--lg-ctl));transition:--lvp var(--dur-3) var(--ease-out)}
 .live:not(.wide) .lv-card.full{--lvp:1}
 /* iPhone (html.iosr, see --scr-r): sheets in from the edges with corners around the screen's */
 :root{--ios-gap:8px;--ios-top:30px}
@@ -2730,9 +2719,10 @@ html.iosr .live:not(.wide) .lv-card{border-radius:var(--ios-top) var(--ios-top) 
 html.iosr .live:not(.wide) .lv-card.min{border-radius:var(--r-iosc)}
 html.iosr .live:not(.wide) .lv-sheet{left:var(--ios-gap);right:var(--ios-gap);bottom:var(--ios-gap);border-radius:var(--ios-top) var(--ios-top) var(--r-iosb) var(--r-iosb);padding-bottom:max(var(--sp-4),calc(env(safe-area-inset-bottom) - var(--ios-gap) + var(--sp-2)))}
 .lv-card.full{height:var(--lvfh,70vh);max-height:none;overscroll-behavior:contain}
-.live:not(.wide) .lv-bot.full>.lv-card.full{margin:0 calc(var(--lvm) * -1) calc(var(--lvb) * -1);padding-inline:calc(var(--sp-5) + var(--lvm));border-bottom-left-radius:0;border-bottom-right-radius:0;padding-bottom:max(var(--sp-6),env(safe-area-inset-bottom))}
+.live:not(.wide) .lv-bot.full>.lv-card.full{margin:0 calc(var(--lvm) * -1) calc(var(--lvb) * -1);padding-inline:max(18px,env(safe-area-inset-left));border-bottom-left-radius:0;border-bottom-right-radius:0;padding-bottom:max(var(--sp-6),env(safe-area-inset-bottom))}
 .lv-card>*{flex-shrink:0}
 .lv-bot.full>.lv-btns{display:none}
+.lv-plus>.lv-note{margin-top:var(--sp-4)}.lv-plus>.lv-row{margin-top:var(--sp-3)}
 .lv-plus{margin-top:var(--sp-3);padding-top:var(--sp-2);border-top:1px solid var(--line)}
 .live:not(.wide) .lv-card:not(.full){touch-action:none}
 .stage>.lv-card{user-select:none;-webkit-user-select:none}
@@ -7064,12 +7054,7 @@ function activateMarker(id,ll){
 const FOLLOW_KEY='itinmap.follow';let followHold=0,followT=0,userScrollAt=0;
 const followOn=()=>lsGet(FOLLOW_KEY)!=='0';
 ['wheel','touchmove','keydown'].forEach(k=>panel.addEventListener(k,()=>{userScrollAt=Date.now();},{passive:true}));
-/* on glass the list would show through a day's header once it runs under it: that one header gets a backing */
-let stuckH=null;
-function stickDay(){let hit=null;if(mob.matches&&panel.scrollTop>1){const t=panel.getBoundingClientRect().top;
-  for(const h of panel.querySelectorAll('.day-h')){const r=h.getBoundingClientRect();if(r.top>t+1)break;hit=h.parentElement.getBoundingClientRect().top<t-1?h:null;}}
-  if(hit===stuckH)return;if(stuckH)stuckH.classList.remove('stuck');if(hit)hit.classList.add('stuck');stuckH=hit;}
-panel.addEventListener('scroll',()=>{stickDay();
+panel.addEventListener('scroll',()=>{
   if(!followOn()||selected||dnd||rdrag||Date.now()<followHold||Date.now()-userScrollAt>1500)return;
   clearTimeout(followT);followT=setTimeout(followList,220);},{passive:true});
 function followList(){
@@ -8189,13 +8174,21 @@ const side=$('#side');let sheet='half';
 function sheetPx(st){const h=VH();return st==='peek'?Math.max(150,Math.round(h*.27))+40:st==='full'?h-64:Math.round(h*.5);}
 const sheetNow=()=>side.getBoundingClientRect().height;
 /* how far the sheet is on its way from the middle height (0) to the top (1) */
-let sheetSolidT=0;
-const SH_PARTS=side.querySelectorAll(':scope>.side-bg,:scope>.side-head,:scope>.scroll,:scope>.side-head>.chips');
-function sheetPaint(p,now){SH_PARTS.forEach(e=>e.style.setProperty('--shp',p.toFixed(3)));const d=$('#sheetDim');d.classList.toggle('now',!!now);d.style.opacity=p.toFixed(3);
-  /* at rest at the top nothing shows through: no blur to work out */
-  clearTimeout(sheetSolidT);if(p<1)side.classList.remove('solid');else sheetSolidT=setTimeout(()=>{if(sheet==='full'&&!drag&&!sheetT)side.classList.add('solid');},400);}
+const SH_PARTS=side.querySelectorAll(':scope>.side-bg,:scope>.side-head,:scope>.scroll');
+/* the list gets a little wider on the way up and may need fewer lines: what is at its top edge stays there (Safari does not
+   see to that itself). Days that stay out of sight meanwhile keep their size and are not laid out, or a two-week trip lags */
+let shTop=null,shIce=[],shFreeT=0;
+function sheetKeep(){if(!shTop||!shTop.e.isConnected)return;const o=shTop.e.getBoundingClientRect().top-panel.getBoundingClientRect().top-shTop.y;if(Math.abs(o)>.5)panel.scrollTop+=o;}
+function sheetFree(){clearTimeout(shFreeT);shIce.forEach(e=>{e.style.height=e.style.boxSizing=e.style.contentVisibility='';});shIce=[];sheetKeep();shTop=null;}
+function sheetHold(){sheetFree();const t=panel.getBoundingClientRect().top;
+  if(panel.scrollTop>=1)for(const e of panel.querySelectorAll('.stop,.sect,.visit')){const r=e.getBoundingClientRect();if(r.height&&r.bottom>t+60){shTop={e,y:r.top-t};break;}}
+  const far=[...panel.children].map(e=>[e,e.getBoundingClientRect()]).filter(([e,r])=>r.height&&(r.bottom<t-80||r.top>t+innerHeight));
+  far.forEach(([e,r])=>{e.style.boxSizing='border-box';e.style.height=r.height+'px';e.style.contentVisibility='hidden';});shIce=far.map(x=>x[0]);sheetKeep();}
+function sheetPaint(p,now){SH_PARTS.forEach(e=>e.style.setProperty('--shp',p.toFixed(3)));
+  if(now)sheetKeep();
+  const d=$('#sheetDim');d.classList.toggle('now',!!now);d.style.opacity=p.toFixed(3);}
 const sheetUp=h=>{const a=sheetPx('half');return Math.max(0,Math.min(1,(h-a)/Math.max(1,sheetPx('full')-a)));};
-function setSheet(st){sheet=st;labelGrab();sheetSettle();sheetPaint(mob.matches&&st==='full'?1:0);if(typeof ringPlace==="function"&&(ringMode||selMode||measMode||stayMode||playMode))setTimeout(ringPlace,0);if(!mob.matches){side.style.removeProperty('--sh');return;}side.style.setProperty('--sh',sheetPx(st)+'px');document.documentElement.style.setProperty('--sh',sheetPx(st)+'px');}
+function setSheet(st){const held=!!side.style.height,wide=st==='full'!==(sheet==='full');sheet=st;if(!held&&wide&&mob.matches){sheetHold();shFreeT=setTimeout(sheetFree,360);}labelGrab();sheetSettle();sheetPaint(mob.matches&&st==='full'?1:0);if(held)sheetFree();if(typeof ringPlace==="function"&&(ringMode||selMode||measMode||stayMode||playMode))setTimeout(ringPlace,0);if(!mob.matches){side.style.removeProperty('--sh');return;}side.style.setProperty('--sh',sheetPx(st)+'px');document.documentElement.style.setProperty('--sh',sheetPx(st)+'px');}
 /* the handle is a button too: a tap or Enter cycles low → middle → high, the arrow keys raise and lower, and a screen reader hears the height */
 var SHEET_NAME={peek:['低','low'],half:['中','middle'],full:['高','high']};
 const grabEl=$('#grab');
@@ -8224,7 +8217,7 @@ function glide(x,goal,v,step,done){let raf=0,last=0,over=false;v=Math.max(-4000,
   raf=requestAnimationFrame(f);return stop;}
 function dragSpeed(p){const a=p[0],b=p[p.length-1];return performance.now()-b[1]>90?0:(a[0]-b[0])/Math.max(16,b[1]-a[1]);}
 function sheetStart(y,id){const h0=sheetNow();if(sheetT)sheetT();sheetT=null;
-  drag={y0:y,h0,full:sheetPx('full'),moved:true,id,pts:[[y,performance.now()]],h:h0};
+  sheetHold();drag={y0:y,h0,full:sheetPx('full'),moved:true,id,pts:[[y,performance.now()]],h:h0};
   side.classList.add('dragging');side.style.transition='';side.style.height=h0+'px';sheetPaint(sheetUp(h0),true);}
 function sheetMove(y){const d=drag;if(!d)return;d.pts.push([y,performance.now()]);if(d.pts.length>6)d.pts.shift();
   let h=d.h0+(d.y0-y);const lo=sheetPx('peek')-40,hi=d.full;
@@ -11667,11 +11660,11 @@ function lvStage(){
   const R=e=>e.getBoundingClientRect(),B=R(bot),C=R(card),F=B.bottom,cs=getComputedStyle(card),g={t,sc,F,W:B.width,h:C.height,midB:F-C.bottom,mid:C.top,full:F-lvAvail(),min:F-60,m:parseFloat(getComputedStyle(bot).left)||0,ft:innerHeight-F,pl:parseFloat(cs.paddingLeft)||0,tabs:tb.hidden?null:R(tb),rt:parseFloat(cs.borderTopLeftRadius)||0,rb:parseFloat(cs.borderBottomLeftRadius)||0};
   /* the row of buttons: where each one is at the middle height and at the top */
   const row=card.querySelector('.lv-acts'),A=row&&R(row),bs=row?[...row.querySelectorAll('.lv-a:not(.lv-tabsbtn)')]:[];
-  if(row){const day=row.querySelector('[data-lv="day"]'),stay=bs.filter(b=>b!==day),n=stay.length,w=(A.width-52-8*(n-1))/Math.max(1,n);
-    g.row={el:row,W:A.width,H:A.height,n,day,at:bs.map(b=>{const r=R(b),k=stay.indexOf(b);return {el:b,x:r.left-A.left,w:r.width,x1:k<0?null:52+k*(w+8),w1:w};})};
+  if(row){const day=row.querySelector('[data-lv="day"]'),stay=bs.filter(b=>b!==day),n=stay.length,x0=row.querySelector('.lv-tabsbtn')?52:0;
+    g.row={el:row,W:A.width,H:A.height,n,x0,at:bs.map(b=>{const r=R(b),k=stay.indexOf(b);return {el:b,x:r.left-A.left,w:r.width,k:k<0?null:k};})};
     const top=R(bs[0]).top-A.top-row.clientTop;let round=row.querySelector('.lv-tabsbtn');g.row.had=!!round;
     if(!round&&n){row.insertAdjacentHTML('afterbegin',`<span class="lv-a lv-tabsbtn">${LV_I.route}</span>`);round=row.firstElementChild;}g.row.round=round;
-    row.insertAdjacentHTML('afterbegin',`<svg class="lv-drops" style="top:${top}px;width:${A.width}px" aria-hidden="true"><path/><path/><path class="ac"/></svg>`);g.row.p=[...row.querySelectorAll('.lv-drops path')];
+    row.insertAdjacentHTML('afterbegin',`<svg class="lv-drops" style="top:${top}px" aria-hidden="true"><path/><path/><path class="ac"/></svg>`);g.row.p=[...row.querySelectorAll('.lv-drops path')];
     row.style.height=A.height+'px';row.style.setProperty('--ty',top+'px');}
   /* measured before anything is added: the card stands on its lower edge and would grow upwards */
   {const n=card.querySelector('.lv-name');g.nmY=n?(R(n).top+Math.min(R(n).height,31)/2)-C.top-30:8;}
@@ -11681,28 +11674,30 @@ function lvStage(){
   if(g.tabs){const w=[...tb.querySelectorAll('button')].map(b=>[b,b.offsetWidth]);g.selW=g.sel.offsetWidth;w.forEach(([b,x])=>b.style.width=x+'px');}else{tb.hidden=false;g.selW=52;g.sel.style.width='52px';g.others.forEach(b=>b.style.display='none');}
   /* the icon alone sits in the middle of the round button; above its label it sits higher */
   g.icoY=0;{const i=g.sel.querySelector('.ico'),s=g.sel.querySelector('span');if(g.tabs)g.icoY=R(g.sel).top+R(g.sel).height/2-(R(i).top+R(i).height/2);else if(s)s.style.display='none';}
-  bot.classList.add('stage');g.plus.style.width=g.W-40+'px';g.bar.style.width=g.W-76+'px';
+  bot.classList.add('stage');g.bar.style.width=g.W-76+'px';
   lvStg=g;lvPaint(t);return g;}
 function lvPaint(t){const g=lvStg,card=$('#lvCard'),tb=$('#lvTabs'),btns=$('.lv-btns');g.t=t;
   const up=Math.max(0,Math.min(1,(g.mid-t)/Math.max(1,g.mid-g.full))),dn=Math.max(0,Math.min(1,(t-g.mid)/Math.max(1,g.min-g.mid)));
   /* the card. Going down over the tab bar it waits until the bar has closed into its round button */
   const b=g.midB*(1-(up?up:g.tabs?lvStep(.3,1,dn):dn))-g.ft*up,cut=68*lvStep(.08,.55,dn),out=g.m*up;
-  /* going up it reaches out to the sides and the foot of the screen; what it says keeps its place and width */
-  Object.assign(card.style,{left:cut-out+'px',width:g.W-cut+2*out+'px',paddingInline:g.pl+out+'px',bottom:b+'px',height:Math.max(40,g.F-b-t)+'px'});
+  /* going up it reaches out to the sides and the foot of the screen, and what it says goes along: 18 px from the edge at
+     every height, or clear of the notch with the phone on its side */
+  Object.assign(card.style,{left:cut-out+'px',width:g.W-cut+2*out+'px',paddingInline:lvMix(g.pl,g.m>12?Math.max(g.pl,g.m):g.pl,up)+'px',bottom:b+'px',height:Math.max(40,g.F-b-t)+'px'});
   card.style.setProperty('--lvp',Math.min(1,up*1.7).toFixed(3));{const r=lvMix(g.rb+(g.rb>22?g.ft*up:0),0,1-Math.min(1,(1-up)*6));card.style.borderBottomLeftRadius=card.style.borderBottomRightRadius=r+'px';}
   {const o=$('.lv-dim');o.classList.add('now');o.style.opacity=up.toFixed(3);}card.style.borderTopLeftRadius=card.style.borderTopRightRadius=lvMix(g.rt,g.rb,dn)+'px';card.scrollTop=g.sc*up;
-  const face=1-lvStep(.12,.5,dn);if(cut||g.cut)g.top.forEach(o=>{if(!o.e.matches('.lv-grab'))o.e.style.width=o.w-cut+'px';});g.cut=cut;g.top.forEach(o=>o.e.style.opacity=face);g.plus.style.opacity=dn?0:1;
+  const face=1-lvStep(.12,.5,dn);if(cut||g.cut)g.top.forEach(o=>{if(!o.e.matches('.lv-grab'))o.e.style.width=cut?o.w-cut+'px':'';});g.cut=cut;g.plus.style.width=dn?g.W-2*g.pl+'px':'';g.top.forEach(o=>o.e.style.opacity=face);g.plus.style.opacity=dn?0:1;
   /* the name slides up from where it stands on the card into the one line */
   g.bar.style.opacity=lvStep(.3,.6,dn);g.bar.style.translate=`0 ${(1-lvStep(.1,.75,dn))*g.nmY}px`;
   btns.style.translate=`0 ${-(g.F-t+12)}px`;btns.style.opacity=1-lvStep(0,.4,up);
   /* the row: 今天 flows into 记一笔, the round button buds off at the start */
-  const w=g.row;if(w){const q=Math.max(0,Math.min(1,(up-.04)/.66)),qj=lvStep(0,.55,q),qm=lvStep(.2,.85,q),qb=lvStep(.35,1,q),J=[];/* 今天 joins, the labels move over, the round button parts */
+  const w=g.row;if(w){const q=Math.max(0,Math.min(1,(up-.04)/.66)),qj=lvStep(0,.55,q),qm=lvStep(.2,.85,q),qb=lvStep(.35,1,q),J=[],/* 今天 joins, the labels move over, the round button parts */
+      W=w.el.clientWidth,z=(W-w.x0)/Math.max(1,w.W-w.x0),ww=(W-52-8*(w.n-1))/Math.max(1,w.n),px=x=>w.x0+(x-w.x0)*z;/* the row widens with the card */
     if(!w.n){w.el.style.opacity=face*(1-q);w.el.style.marginBottom=-(w.H+12)*q+'px';}
-    w.at.forEach(o=>{if(o.x1==null){o.el.style.left=o.x+'px';o.el.style.width=o.w+'px';o.el.style.opacity=1-lvStep(0,.4,q);o.el.style.scale=1-.15*q;}
-      else{o.cx=lvMix(o.x,o.x1,qm);o.cw=lvMix(o.w,o.w1,qm);o.el.style.left=o.cx+'px';o.el.style.width=o.cw+'px';}});
+    w.at.forEach(o=>{if(o.k==null){o.el.style.left=px(o.x)+'px';o.el.style.width=o.w*z+'px';o.el.style.opacity=1-lvStep(0,.4,q);o.el.style.scale=1-.15*q;}
+      else{o.cx=lvMix(px(o.x),52+o.k*(ww+8),qm);o.cw=lvMix(o.w*z,ww,qm);o.el.style.left=o.cx+'px';o.el.style.width=o.cw+'px';}});
     if(w.round){const s=w.had?1:qb;J.push({x:48,s});w.round.style.opacity=w.had?1:lvStep(.45,1,q);w.round.style.scale=w.had?1:.6+.4*lvStep(.45,1,q);}
-    w.at.forEach((o,k)=>{const p=w.at[k-1];if(!p)return;J.push(o.x1==null?{x:o.x-4,s:w.n?1-qj:1}:{x:o.cx-4,s:1});});
-    const P=lvDrops(0,w.W,J),apart=w.round&&J[0].s>.6,k=apart?(J[0].s-.6)/.4:0;
+    w.at.forEach((o,k)=>{const p=w.at[k-1];if(!p)return;J.push(o.k==null?{x:px(o.x)-4,s:w.n?1-qj:1}:{x:o.cx-4,s:1});});
+    const P=lvDrops(0,W,J),apart=w.round&&J[0].s>.6,k=apart?(J[0].s-.6)/.4:0;
     w.p[0].setAttribute('d',(apart?P.slice(1):P).join(''));w.p[1].setAttribute('d',apart?P[0]:'');w.p[2].setAttribute('d',apart?P[0]:'');w.p[1].style.opacity=1-k;w.p[2].style.opacity=k;}
   /* the tab bar: fades under the rising card, closes into the round button beside the folded one */
   if(g.tabs){const k=lvStep(0,.4,dn);tb.style.left=10*(1-k)+'px';tb.style.width=lvMix(g.W-20,60,k)+'px';tb.style.opacity=1-lvStep(0,.5,up);tb.style.scale=1-.06*up;
