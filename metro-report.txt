@@ -1,0 +1,1469 @@
+== rom 2026-12-24: 205 stations, 18984 bytes
+subway  A           27 stations   18.5 km  26 pieces  #F68B1F relations 2
+         Metro A (Anagnina) | ATAC | ATAC | 27 stops
+         Metro A (Battistini) | ATAC | ATAC | 27 stops
+subway  B           26 stations   22.7 km  25 pieces  #3783C6 relations 4
+         Metro B (Jonio) | ATAC | ATAC | 19 stops
+         Metro B (Laurentina) | ATAC | ATAC | 19 stops
+         Metro B (Laurentina) | ATAC | ATAC | 22 stops
+         Metro B (Rebibbia) | ATAC | ATAC | 22 stops
+subway  C           24 stations   20.5 km  23 pieces  #008751 relations 2
+         Metro C (Colosseo → Monte Compatri - Pantano) |  | ATAC | 24 stops
+         Metro C (Monte Compatri - Pantano → Colosseo) |  | ATAC | 24 stops
+subway  Metromare   14 stations   28.3 km  13 pieces  #7EB9E6 relations 2
+         Metromare (Cristoforo Colombo) | COTRAL | COTRAL | 14 stops
+         Metromare (Porta San Paolo) | COTRAL | COTRAL | 14 stops
+subway  Viterbo     15 stations   12.5 km  14 pieces  #7e7bb4 relations 2
+         Roma Viterbo (Urbana) (Flaminio) | COTRAL | COTRAL | 15 stops
+         Roma Viterbo (Urbana) (Montebello) | COTRAL | COTRAL | 15 stops
+tram    14          23 stations    8.4 km  24 pieces  #00adef relations 2
+         14 (Termini (MA-MB-FS)) | ATAC | ATAC | 20 stops
+         14 (Togliatti) | ATAC | ATAC | 21 stops
+tram    19          30 stations   41.5 km  34 pieces  #f89c0e relations 2
+         19 (Gerani) | ATAC | ATAC | 23 stops
+         19 (Risorgimento/San Pietro) | ATAC | ATAC | 20 stops
+  ! long way round: Gerani – Castani/Gardenie, 662 m for 80 m
+tram    2           11 stations    4.4 km  12 pieces  #1c63b7 relations 2
+         2 (Flaminio (MA)) | ATAC | ATAC | 8 stops
+         2 (Mancini) | ATAC | ATAC | 8 stops
+tram    3           49 stations   17.4 km  52 pieces  green relations 2
+         3 (Staz.ne Trastevere (FS)) | ATAC | ATAC | 41 stops
+         3 (Valle Giulia) | ATAC | ATAC | 42 stops
+tram    5           27 stations   10.3 km  30 pieces  #ed1c24 relations 2
+         5 (Gerani) | ATAC | ATAC | 24 stops
+         5 (Termini (MA-MB-FS)) | ATAC | ATAC | 21 stops
+tram    8           38 stations   15.1 km  40 pieces  #bfdf14 relations 4
+         8 (Casaletto) | ATAC | ATAC | 16 stops
+         8 (Venezia) | ATAC | ATAC | 16 stops
+         8 prolungato (Casaletto) | ATAC | ATAC | 27 stops
+         8 prolungato (Labicano/Porta Maggiore) | ATAC | ATAC | 26 stops
+  - no stops or no track (0 stops, 10 ways): subway Metro D [Metro D] r2703073 
+  - no stops or no track (0 stops, 5 ways): subway Line C construction [Line C construction] r21943687 
+== mil 2026-12-24: 483 stations, 43277 bytes
+subway  M1          38 stations   25.4 km  37 pieces  #EE333E relations 4
+         Metropolitana M1: Bisceglie → Sesto 1º Maggio FS | STIBM | Azienda Trasporti Milanesi | 27 stops
+         Metropolitana M1: Rho Fieramilano → Sesto 1° Maggio FS | STIBM | Azienda Trasporti Milanesi | 31 stops
+         Metropolitana M1: Sesto 1° Maggio FS → Rho Fieramilano | STIBM | Azienda Trasporti Milanesi | 31 stops
+         Metropolitana M1: Sesto 1º Maggio FS → Bisceglie | STIBM | Azienda Trasporti Milanesi | 27 stops
+subway  M2          35 stations   38.0 km  34 pieces  #5D9842 relations 6
+         Metropolitana M2: Abbiategrasso → Cologno Nord | STIBM | Azienda Trasporti Milanesi | 23 stops
+         Metropolitana M2: Abbiategrasso → Gessate | STIBM | Azienda Trasporti Milanesi | 30 stops
+         Metropolitana M2: Assago Milanofiori Forum → Cologno Nord | STIBM | Azienda Trasporti Milanesi | 24 stops
+         Metropolitana M2: Cologno Nord → Abbiategrasso | STIBM | Azienda Trasporti Milanesi | 23 stops
+         Metropolitana M2: Cologno Nord → Assago Milanofiori Forum | STIBM | Azienda Trasporti Milanesi | 24 stops
+         Metropolitana M2: Gessate → Abbiategrasso | STIBM | Azienda Trasporti Milanesi | 30 stops
+subway  M3          21 stations   15.6 km  20 pieces  #FEBF2E relations 2
+         Metropolitana M3: Comasina → San Donato | STIBM | Azienda Trasporti Milanesi | 21 stops
+         Metropolitana M3: San Donato → Comasina | STIBM | Azienda Trasporti Milanesi | 21 stops
+subway  M4          21 stations   14.3 km  20 pieces  #224981 relations 2
+         Metropolitana M4: Linate Aeroporto → San Cristoforo | STIBM | Azienda Trasporti Milanesi | 21 stops
+         Metropolitana M4: San Cristoforo → Linate Aeroporto | STIBM | Azienda Trasporti Milanesi | 21 stops
+subway  M5          19 stations   12.2 km  18 pieces  #9D91C5 relations 2
+         Metropolitana M5: Bignami → San Siro Stadio | STIBM | Azienda Trasporti Milanesi | 19 stops
+         Metropolitana M5: San Siro Stadio → Bignami | STIBM | Azienda Trasporti Milanesi | 19 stops
+tram    1           49 stations   15.1 km  51 pieces   relations 2
+         Tram 1 Roserio (Ospedale Sacco) → Greco | STIBM | ATM | 48 stops
+         Tram 1: Greco Rovereto => Roserio (Ospedale Sacco) | STIBM | ATM | 47 stops
+tram    10          39 stations   11.1 km  41 pieces   relations 2
+         Tram 10 Piazza 24 Maggio => Viale Lunigiana | STIBM | ATM | 35 stops
+         Tram 10 Viale Lunigiana => Piazza 24 Maggio | STIBM | ATM | 35 stops
+tram    12          44 stations   14.6 km  46 pieces   relations 2
+         Tram 12: Roserio Ospedale Sacco => Viale Molise | STIBM | ATM | 41 stops
+         Tram 12: Viale Molise => Roserio Ospedale Sacco | STIBM | ATM | 42 stops
+tram    14          50 stations   17.4 km  54 pieces   relations 2
+         Tram 14: Cimitero Maggiore → Lorenteggio | STIBM | ATM | 43 stops
+         Tram 14: Lorenteggio → Cimitero Maggiore | STIBM | ATM | 46 stops
+tram    15          34 stations   12.8 km  35 pieces   relations 2
+         Tram 15: Duomo => Rozzano | STIBM | ATM | 32 stops
+         Tram 15: Rozzano => Duomo | STIBM | ATM | 32 stops
+tram    16          38 stations   11.6 km  40 pieces   relations 2
+         Tram 16: San Siro Stadio M5 => Via Monte Velino | STIBM | ATM | 35 stops
+         Tram 16: Via Monte Velino => San Siro Stadio M5 | STIBM | ATM | 35 stops
+tram    19          44 stations   12.7 km  44 pieces   relations 2
+         Tram 19: Lambrate FS M2 => P.zza Castelli | STIBM | ATM | 43 stops
+         Tram 19: P.zza Castelli => Lambrate FS M2 | STIBM | ATM | 43 stops
+tram    2           35 stations   12.3 km  37 pieces   relations 2
+         Tram 2 Bausan → P.le Negrelli | STIBM | ATM | 34 stops
+         Tram 2 Piazzale Negrelli → Bausan | STIBM | ATM | 33 stops
+tram    24          18 stations    6.1 km  18 pieces   relations 2
+         Tram 24: Piazza Fontana => Vigentino | STIBM | ATM | 17 stops
+         Tram 24: Vigentino => Piazza Fontana | STIBM | ATM | 18 stops
+tram    27          24 stations    7.5 km  25 pieces   relations 2
+         Tram 27: Piazza Fontana => Viale Ungheria | STIBM | ATM | 23 stops
+         Tram 27: Viale Ungheria => Piazza Fontana | STIBM | ATM | 23 stops
+tram    3           25 stations    8.4 km  27 pieces   relations 2
+         Tram 3 Duomo M1 M3 => Gratosoglio | STIBM | ATM | 23 stops
+         Tram 3 Gratosoglio => Duomo M1 M3 | STIBM | ATM | 25 stops
+tram    31          16 stations    6.0 km  15 pieces   relations 2
+         Tram 31: Bicocca M5 → Cinisello Balsamo | STIBM | ATM | 15 stops
+         Tram 31: Cinisello Balsamo → Bicocca M5 | STIBM | ATM | 18 stops
+tram    31/         24 stations    8.5 km  23 pieces   relations 2
+         Tram 31/: Cinisello Balsamo → Piazzale Lagosta | STIBM | ATM | 25 stops
+         Tram 31/: Piazzale Lagosta → Cinisello Balsamo | STIBM | ATM | 23 stops
+tram    33          25 stations    7.8 km  25 pieces   relations 2
+         Tram 33: Piazzale Lagosta => Rimembranze di Lambrate | STIBM | ATM | 25 stops
+         Tram 33: Rimembranze di Lambrate => Piazzale Lagosta | STIBM | ATM | 23 stops
+tram    4           23 stations    8.8 km  23 pieces   relations 2
+         Tram 4: Cairoli M1 => Piazzale Lagosta | STIBM | ATM | 24 stops
+         Tram 4: Piazzale Lagosta => Cairoli M1 | STIBM | ATM | 22 stops
+tram    5           29 stations    8.1 km  28 pieces   relations 2
+         Tram 5: Ortica => Ospedale Maggiore | STIBM | ATM | 30 stops
+         Tram 5: Ospedale Maggiore => Ortica | STIBM | ATM | 29 stops
+tram    7           12 stations    4.9 km  12 pieces   relations 2
+         Tram 7: Bicocca M5 => Precotto | STIBM | ATM | 10 stops
+         Tram 7: Precotto => Bicocca M5 | STIBM | ATM | 11 stops
+tram    9           28 stations    8.1 km  28 pieces   relations 2
+         Tram 9: Centrale FS M2 M3 => Porta Genova FS M2 | STIBM | ATM | 27 stops
+         Tram 9: Porta Genova FS M2 => Centrale FS M2 M3 | STIBM | ATM | 26 stops
+== bcn 2026-12-24: 205 stations, 18110 bytes
+cable   FM           2 stations    0.8 km  1 pieces  #006847 relations 2
+         FM: Paral·lel => Parc de Montjuïc | Metro de Barcelona | Transports Metropolitans de Barcelona | 2 stops
+         FM: Parc de Montjuïc => Paral·lel | Metro de Barcelona | Transports Metropolitans de Barcelona | 2 stops
+cable   FT           2 stations    1.1 km  1 pieces  #d82037 relations 2
+         FT: Plaça del Funicular => Tibidabo |  | Barcelona de Serveis Municipals | 2 stops
+         FT: Tibidabo => Plaça del Funicular |  | Barcelona de Serveis Municipals | 2 stops
+cable   FV           2 stations    0.7 km  1 pieces  #0c2340 relations 2
+         FV: Vallvidrera Inferior => Vallvidrera Superior | Metro del Vallès | Ferrocarrils de la Generalitat de Catalunya | 2 stops
+         FV: Vallvidrera Superior => Vallvidrera Inferior | Metro del Vallès | Ferrocarrils de la Generalitat de Catalunya | 2 stops
+subway  L1          30 stations   20.1 km  29 pieces  #C8102E relations 2
+         L1: Fondo => Hospital de Bellvitge | Metro de Barcelona | Transports Metropolitans de Barcelona | 30 stops
+         L1: Hospital de Bellvitge => Fondo | Metro de Barcelona | Transports Metropolitans de Barcelona | 30 stops
+subway  L10N         6 stations    5.7 km  5 pieces  #02AEEC relations 2
+         L10N: Gorg => La Sagrera | Metro de Barcelona | Transports Metropolitans de Barcelona | 6 stops
+         L10N: La Sagrera => Gorg | Metro de Barcelona | Transports Metropolitans de Barcelona | 6 stops
+subway  L10S        11 stations    8.4 km  10 pieces  #02AEEC relations 2
+         L10S: Collblanc => ZAL | Riu Vell | Metro de Barcelona | Transports Metropolitans de Barcelona | 11 stops
+         L10S: ZAL | Riu Vell => Collblanc | Metro de Barcelona | Transports Metropolitans de Barcelona | 11 stops
+subway  L11          5 stations    2.2 km  4 pieces  #97D700 relations 2
+         L11: Can Cuiàs => Trinitat Nova | Metro de Barcelona | Transports Metropolitans de Barcelona | 5 stops
+         L11: Trinitat Nova => Can Cuiàs | Metro de Barcelona | Transports Metropolitans de Barcelona | 5 stops
+subway  L12          2 stations    0.6 km  1 pieces  #B2AED3 relations 2
+         L12: Reina Elisenda => Sarrià | Metro de Barcelona | Ferrocarrils de la Generalitat de Catalunya | 2 stops
+         L12: Sarrià => Reina Elisenda | Metro de Barcelona | Ferrocarrils de la Generalitat de Catalunya | 2 stops
+subway  L2          18 stations   12.7 km  17 pieces  #93328E relations 2
+         L2: Badalona Pompeu Fabra => Paral·lel | Metro de Barcelona | Transports Metropolitans de Barcelona | 18 stops
+         L2: Paral·lel => Badalona Pompeu Fabra | Metro de Barcelona | Transports Metropolitans de Barcelona | 18 stops
+subway  L3          26 stations   17.7 km  25 pieces  #43B02A relations 2
+         L3: Trinitat Nova => Zona Universitària | Metro de Barcelona | Transports Metropolitans de Barcelona | 26 stops
+         L3: Zona Universitària => Trinitat Nova | Metro de Barcelona | Transports Metropolitans de Barcelona | 26 stops
+subway  L4          22 stations   16.4 km  21 pieces  #F2A900 relations 2
+         L4: La Pau => Trinitat Nova | Metro de Barcelona | Transports Metropolitans de Barcelona | 22 stops
+         L4: Trinitat Nova => La Pau | Metro de Barcelona | Transports Metropolitans de Barcelona | 22 stops
+subway  L5          27 stations   18.4 km  26 pieces  #0072CE relations 2
+         L5: Cornellà Centre => Vall d'Hebron | Metro de Barcelona | Transports Metropolitans de Barcelona | 27 stops
+         L5: Vall d'Hebron => Cornellà Centre | Metro de Barcelona | Transports Metropolitans de Barcelona | 27 stops
+subway  L6           8 stations    4.5 km  7 pieces  #797FBC relations 2
+         L6: Barcelona-Plaça Catalunya => Sarrià | Metro de Barcelona | Ferrocarrils de la Generalitat de Catalunya | 8 stops
+         L6: Sarrià => Barcelona-Plaça Catalunya | Metro de Barcelona | Ferrocarrils de la Generalitat de Catalunya | 8 stops
+subway  L7           7 stations    3.8 km  6 pieces  #B2600B relations 2
+         L7: Avinguda Tibidabo => Barcelona-Plaça Catalunya | Metro de Barcelona | Ferrocarrils de la Generalitat de Catalunya | 7 stops
+         L7: Barcelona-Plaça Catalunya => Avinguda Tibidabo | Metro de Barcelona | Ferrocarrils de la Generalitat de Catalunya | 7 stops
+subway  L8          11 stations   11.8 km  10 pieces  #E274AA relations 2
+         L8: Barcelona-Plaça Espanya => Molí Nou | Ciutat Cooperativa | Metro de Barcelona | Ferrocarrils de la Generalitat de Catalunya | 11 stops
+         L8: Molí Nou | Ciutat Cooperativa => Barcelona-Plaça Espanya | Metro de Barcelona | Ferrocarrils de la Generalitat de Catalunya | 11 stops
+subway  L9N          9 stations    7.9 km  8 pieces  #FE5000 relations 2
+         L9N: Can Zam => La Sagrera | Metro de Barcelona | Transports Metropolitans de Barcelona | 9 stops
+         L9N: La Sagrera => Can Zam | Metro de Barcelona | Transports Metropolitans de Barcelona | 9 stops
+subway  L9S         15 stations   19.6 km  14 pieces  #FE5000 relations 2
+         L9S: Aeroport T1 => Zona Universitària | Metro de Barcelona | Transports Metropolitans de Barcelona | 15 stops
+         L9S: Zona Universitària => Aeroport T1 | Metro de Barcelona | Transports Metropolitans de Barcelona | 15 stops
+tram    T1          21 stations    9.7 km  20 pieces  #007165 relations 2
+         T1: Bon Viatge => Francesc Macià | Trambaix | TRAM | 21 stops
+         T1: Francesc Macià => Bon Viatge | Trambaix | TRAM | 21 stops
+tram    T2          24 stations   11.4 km  23 pieces  #007165 relations 2
+         T2: Francesc Macià => Llevant | Les Planes | Trambaix | TRAM | 24 stops
+         T2: Llevant | Les Planes => Francesc Macià | Trambaix | TRAM | 24 stops
+tram    T3          20 stations   10.0 km  19 pieces  #007165 relations 2
+         T3: Francesc Macià => Sant Feliu | Consell Comarcal | Trambaix | TRAM | 20 stops
+         T3: Sant Feliu | Consell Comarcal => Francesc Macià | Trambaix | TRAM | 20 stops
+tram    T4          13 stations    6.3 km  12 pieces  #007165 relations 2
+         T4: Estació de Sant Adrià => Verdaguer | Trambesòs | TRAM | 13 stops
+         T4: Verdaguer => Estació de Sant Adrià | Trambesòs | TRAM | 13 stops
+tram    T5           9 stations    4.8 km  8 pieces  #007165 relations 2
+         T5: Gorg => Sant Martí de Provençals | Trambesòs | TRAM | 9 stops
+         T5: Sant Martí de Provençals => Gorg | Trambesòs | TRAM | 9 stops
+tram    T6           7 stations    3.4 km  6 pieces  #007165 relations 2
+         T6: Estació de Sant Adrià => Sant Martí de Provençals | Trambesòs | TRAM | 7 stops
+         T6: Sant Martí de Provençals => Estació de Sant Adrià | Trambesòs | TRAM | 7 stops
+  - not open: tram T5 [T5: Ciutadella | Vila Olímpica => Gorg] r4665783 
+  - not open: tram T5 [T5: Gorg => Ciutadella | Vila Olímpica] r4665784 
+  - not open: tram T6 [T6: Estació de Sant Adrià => Ciutadella | Vila Olímpica] r4665785 
+  - not open: tram T6 [T6: Ciutadella | Vila Olímpica => Estació de Sant Adrià] r4665786 
+  - not open: tram T6 [T6: Glòries => Ciutadella | Vila Olímpica] r21094971 
+  - not open: tram T6 [T6: Ciutadella | Vila Olímpica => Glòries] r21094973 
+  - not open: tram T5 [T5: Ciutadella | Vila Olímpica => Glòries] r21094976 
+  - not open: tram T5 [T5: Glòries => Ciutadella | Vila Olímpica] r21094977 
+== lis 2026-12-24: 189 stations, 17007 bytes
+cable   51E          2 stations    0.3 km  1 pieces  #FF7E00 relations 2
+         Funicular 51E: Restauradores → São Pedro de Alcântara | Carris | Carris | 2 stops
+         Funicular 51E: São Pedro de Alcântara → Restauradores | Carris | Carris | 2 stops
+cable   52E          2 stations    0.2 km  1 pieces  #FF7E00 relations 2
+         Funicular 52E: Largo da Anunciada → Rua Câmara Pestana | Carris | Carris | 2 stops
+         Funicular 52E: Rua Câmara Pestana → Largo da Anunciada | Carris | Carris | 2 stops
+cable   53E          2 stations    0.3 km  1 pieces  #FF7E00 relations 2
+         Funicular 53E: Largo do Calhariz → Rua de São Paulo | Carris | Carris | 2 stops
+         Funicular 53E: Rua de São Paulo → Largo do Calhariz | Carris | Carris | 2 stops
+cable   55E          2 stations    0.1 km  1 pieces  #FF7E00 relations 2
+         Funicular 55E: Miradouro da Graça → Rua dos Lagares | Carris | Carris | 2 stops
+         Funicular 55E: Rua dos Lagares → Miradouro da Graça | Carris | Carris | 2 stops
+subway  Amarela     13 stations   11.0 km  12 pieces  #F4BC18 relations 2
+         Linha Amarela: Odivelas → Rato | Metropolitano de Lisboa | Metropolitano de Lisboa | 13 stops
+         Linha Amarela: Rato → Odivelas | Metropolitano de Lisboa | Metropolitano de Lisboa | 13 stops
+subway  Azul        18 stations   13.8 km  17 pieces  #4E84C4 relations 2
+         Linha Azul: Reboleira → Santa Apolónia | Metropolitano de Lisboa | Metropolitano de Lisboa | 18 stops
+         Linha Azul: Santa Apolónia → Reboleira | Metropolitano de Lisboa | Metropolitano de Lisboa | 18 stops
+subway  MST1        13 stations    7.1 km  12 pieces  #01A3E1 relations 2
+         Linha 1: Cacilhas → Corroios | Metropolitano Sul do Tejo | Metro Transportes do Sul | 13 stops
+         Linha 1: Corroios → Cacilhas | Metropolitano Sul do Tejo | Metro Transportes do Sul | 13 stops
+subway  MST2         9 stations    5.5 km  8 pieces  #FFCC01 relations 2
+         Linha 2: Corroios → Pragal | Metropolitano Sul do Tejo | Metro Transportes do Sul | 9 stops
+         Linha 2: Pragal → Corroios | Metropolitano Sul do Tejo | Metro Transportes do Sul | 9 stops
+subway  MST3        12 stations    6.7 km  11 pieces  #BCD019 relations 2
+         Linha 3: Cacilhas → Universidade | Metropolitano Sul do Tejo | Metro Transportes do Sul | 12 stops
+         Linha 3: Universidade → Cacilhas | Metropolitano Sul do Tejo | Metro Transportes do Sul | 12 stops
+subway  Verde       13 stations    9.0 km  12 pieces  #00AAA6 relations 2
+         Linha Verde: Cais do Sodré → Telheiras | Metropolitano de Lisboa | Metropolitano de Lisboa | 13 stops
+         Linha Verde: Telheiras → Cais do Sodré | Metropolitano de Lisboa | Metropolitano de Lisboa | 13 stops
+subway  Vermelha    12 stations   10.5 km  11 pieces  #DF096F relations 2
+         Linha Vermelha: Aeroporto → São Sebastião | Metropolitano de Lisboa | Metropolitano de Lisboa | 12 stops
+         Linha Vermelha: São Sebastião → Aeroporto | Metropolitano de Lisboa | Metropolitano de Lisboa | 12 stops
+tram    12E         11 stations    2.4 km  11 pieces  #FF7E00 relations 1
+         Tram 12E: Martim Moniz (Circulação) (via São Tomé) | Carris | Carris | 12 stops
+tram    15E         23 stations   10.6 km  23 pieces  #FF0077 relations 2
+         Tram 15E: Algés (Jardim) → Praça do Comércio | Carris | Carris | 22 stops
+         Tram 15E: Praça do Comércio → Algés (Jardim) | Carris | Carris | 24 stops
+tram    18E         22 stations    6.3 km  22 pieces  #FF0077 relations 2
+         Tram 18E: Cais do Sodré → Cemitério da Ajuda | Carris | Carris | 21 stops
+         Tram 18E: Cemitério da Ajuda → Cais do Sodré | Carris | Carris | 21 stops
+tram    24E         14 stations    3.9 km  15 pieces  #FF7E00 relations 2
+         Tram 24E: Campolide → Praça Luís Camões | Carris | Carris | 11 stops
+         Tram 24E: Praça Luís de Camões → Campolide | Carris | Carris | 12 stops
+tram    25E         21 stations    5.2 km  21 pieces  #FF7E00 relations 2
+         Tram 25E: Campo de Ourique (Prazeres) → Praça do Comércio | Carris | Carris | 20 stops
+         Tram 25E: Praça do Comércio → Campo de Ourique (Prazeres) | Carris | Carris | 21 stops
+tram    28E         41 stations    9.7 km  47 pieces  #FF7E00 relations 2
+         Tram 28E: Campo de Ourique (Prazeres) → Martim Moniz | Carris | Carris | 37 stops
+         Tram 28E: Martim Moniz → Campo de Ourique (Prazeres) | Carris | Carris | 34 stops
+tram    Sintra       8 stations   11.0 km  7 pieces   relations 2
+         Elétrico de Sintra: Praia das Maçãs → Sintra | Elétricos de Sintra | Câmara Municipal de Sintra | 8 stops
+         Elétrico de Sintra: Sintra → Praia das Maçãs | Elétricos de Sintra | Câmara Municipal de Sintra | 8 stops
+== osa 2026-12-24: 169 stations, 16002 bytes
+subway  C           22 stations   39.9 km  21 pieces  #019A66 relations 6
+         Osaka Metro中央線 (夢洲 => 森ノ宮) | 大阪市高速電気軌道 | 大阪市高速電気軌道 | 11 stops
+         Osaka Metro中央線 (夢洲 => 長田) | 大阪市高速電気軌道 | 大阪市高速電気軌道 | 15 stops
+         Osaka Metro中央線 (森ノ宮 => 夢洲) | 大阪市高速電気軌道 | 大阪市高速電気軌道 | 11 stops
+         Osaka Metro中央線 (長田 => 夢洲) | 大阪市高速電気軌道 | 大阪市高速電気軌道 | 15 stops
+         近畿日本鉄道けいはんな線 普通 (学研奈良登美ヶ丘 => 長田) | 大阪市営地下鉄 | 近畿日本鉄道 | 7 stops
+         近畿日本鉄道けいはんな線 普通 (長田 => 学研奈良登美ヶ丘) | 大阪市営地下鉄 | 近畿日本鉄道 | 8 stops
+subway  I           11 stations   12.0 km  10 pieces  #EE7B1A relations 2
+         Osaka Metro今里筋線 | 大阪市高速電気軌道 | 大阪市高速電気軌道 | 11 stops
+subway  K           10 stations    8.4 km  9 pieces  #814721 relations 2
+         Osaka Metro堺筋線 | 大阪市高速電気軌道 | 大阪市高速電気軌道 | 10 stops
+subway  M           20 stations   24.6 km  19 pieces  #E5171F relations 2
+         Osaka Metro御堂筋線 (中百舌鳥 => 江坂) | 大阪市高速電気軌道 | 大阪市高速電気軌道 | 20 stops
+         Osaka Metro御堂筋線 (江坂 => 中百舌鳥) | 大阪市高速電気軌道 | 大阪市高速電気軌道 | 20 stops
+subway  Monorail    19 stations   31.5 km  19 pieces  #2e4fb5 relations 4
+         大阪モノレール国際文化公園都市モノレール線 (万博記念公園 => 彩都西) |  | 大阪モノレール | 5 stops
+         大阪モノレール国際文化公園都市モノレール線 (彩都西 => 万博記念公園) |  | 大阪モノレール | 5 stops
+         大阪モノレール本線 (大阪空港 => 門真市) |  | 大阪モノレール | 14 stops
+         大阪モノレール本線 (門真市 => 大阪空港) |  | 大阪モノレール | 14 stops
+subway  N           17 stations   15.0 km  16 pieces  #A9CC51 relations 2
+         Osaka Metro長堀鶴見緑地線 | 大阪市高速電気軌道 | 大阪市高速電気軌道 | 17 stops
+subway  P           10 stations    7.9 km  9 pieces  #00A0DE relations 2
+         Osaka Metro南港ポートタウン線 | 大阪市高速電気軌道 | 大阪市高速電気軌道 | 10 stops
+subway  S           14 stations   12.7 km  13 pieces  #E44D93 relations 2
+         Osaka Metro千日前線 (南巽 => 野田阪神) | 大阪市高速電気軌道 | 大阪市高速電気軌道 | 14 stops
+         Osaka Metro千日前線 (野田阪神 => 南巽) | 大阪市高速電気軌道 | 大阪市高速電気軌道 | 14 stops
+subway  T           26 stations   28.0 km  25 pieces  #522886 relations 2
+         Osaka Metor谷町線 | 大阪市高速電気軌道 | 大阪市高速電気軌道 | 26 stops
+subway  Y           11 stations   11.4 km  10 pieces  #0078BE relations 2
+         Osaka Metro四つ橋線 | 大阪市高速電気軌道 | 大阪市高速電気軌道 | 11 stops
+tram    Hankai      37 stations   18.3 km  36 pieces   relations 4
+         阪堺電気軌道上町線 (住吉 => 天王寺駅前) | 阪堺電車 | 阪堺電気軌道 | 10 stops
+         阪堺電気軌道上町線 (天王寺駅前 => 住吉) | 阪堺電車 | 阪堺電気軌道 | 10 stops
+         阪堺電気軌道阪堺線 (恵美須町 => 浜寺駅前) | 阪堺電車 | 阪堺電車 | 32 stops
+         阪堺電気軌道阪堺線 (浜寺駅前 => 恵美須町) | 阪堺電車 | 阪堺電気軌道 | 32 stops
+  - stop without a name, passed over: tram HN [阪堺電気軌道阪堺線 (恵美須町 => 浜寺駅前)] r6028430 node 7045946293 
+  - stop without a name, passed over: tram HN [阪堺電気軌道阪堺線 (恵美須町 => 浜寺駅前)] r6028430 node 7046009195 
+  - stop without a name, passed over: tram HN [阪堺電気軌道阪堺線 (浜寺駅前 => 恵美須町)] r9603732 node 7046009195 
+  - stop without a name, passed over: tram HN [阪堺電気軌道阪堺線 (浜寺駅前 => 恵美須町)] r9603732 node 7045946293 
+  - left out: funicular Z [西信貴ケーブル (高安山 => 信貴山口)] r18911308 
+  - left out: funicular Z [西信貴ケーブル (信貴山口 => 高安山)] r18911309 
+  - no stops or no track (0 stops, 16 ways): subway M [北大阪急行電鉄南北線 (江坂 => 箕面萱野)] r21371798 
+  - no stops or no track (0 stops, 16 ways): subway M [北大阪急行電鉄南北線 (箕面萱野 => 江坂)] r21371799 
+== can 2026-12-24: 420 stations, 44729 bytes
+subway  1           16 stations   18.1 km  15 pieces  #F3D03E relations 2
+         地铁 1号线：广州东站 -> 西塱 | 广州地铁 | 广州地铁运营集团有限公司 | 16 stops
+         地铁 1号线：西塱 -> 广州东站 | 广州地铁 | 广州地铁运营集团有限公司 | 16 stops
+subway  10          12 stations   16.4 km  11 pieces  #7389B2 relations 2
+         地铁 10号线：杨箕东 → 西塱 | 广州地铁 |  | 12 stops
+         地铁 10号线：西塱 → 杨箕东 | 广州地铁 |  | 12 stops
+subway  11          30 stations   44.4 km  30 pieces  #fac525 relations 2
+         地铁 11号线：内环 | 广州地铁 |  | 31 stops
+         地铁 11号线：外环 | 广州地铁 |  | 31 stops
+subway  12          18 stations   26.3 km  16 pieces  #435428 relations 4
+         地铁 12号线东段：二沙岛 → 大学城南 | 广州地铁 |  | 9 stops
+         地铁 12号线东段：大学城南 → 二沙岛 | 广州地铁 |  | 9 stops
+         地铁 12号线西段：广州体育馆 → 浔峰岗 | 广州地铁 |  | 9 stops
+         地铁 12号线西段：浔峰岗 → 广州体育馆 | 广州地铁 |  | 9 stops
+  ! not connected: 2 parts
+subway  13          15 stations   34.3 km  14 pieces  #8E8C13 relations 2
+         地铁 13号线：天河公园 → 新沙 | 广州地铁 | 广州地铁集团有限公司 | 15 stops
+         地铁 13号线：新沙 → 天河公园 | 广州地铁 | 广州地铁集团有限公司 | 15 stops
+subway  14          29 stations   83.7 km  28 pieces  #81312F relations 6
+         地铁 14号线快车：东风 → 乐嘉路 | 广州地铁 | 广州地铁集团有限公司 | 13 stops
+         地铁 14号线快车：乐嘉路 → 东风 | 广州地铁 | 广州地铁集团有限公司 | 13 stops
+         地铁 14号线：东风 → 乐嘉路 | 广州地铁 | 广州地铁集团有限公司 | 20 stops
+         地铁 14号线：乐嘉路 → 东风 | 广州地铁 | 广州地铁集团有限公司 | 20 stops
+         地铁 14号线：新和 -> 镇龙 | 广州地铁 | 广州地铁集团有限公司 | 10 stops
+         地铁 14号线：镇龙 -> 新和 | 广州地铁 | 广州地铁集团有限公司 | 10 stops
+subway  18           8 stations   57.9 km  7 pieces  #0047BA relations 4
+         地铁 18号线快车：万顷沙 -> 冼村 | 广州地铁 | 广东城际铁路运营有限公司 | 6 stops
+         地铁 18号线快车：冼村 -> 万顷沙 | 广州地铁 | 广东城际铁路运营有限公司 | 6 stops
+         地铁 18号线：万顷沙 -> 冼村 | 广州地铁 | 广东城际铁路运营有限公司 | 8 stops
+         地铁 18号线：冼村 -> 万顷沙 | 广州地铁 | 广东城际铁路运营有限公司 | 8 stops
+subway  2           24 stations   30.9 km  23 pieces  #00629B relations 2
+         地铁 2号线：嘉禾望岗 -> 广州南站 | 广州地铁 | 广州地铁运营集团有限公司 | 24 stops
+         地铁 2号线：广州南站 -> 嘉禾望岗 | 广州地铁 | 广州地铁运营集团有限公司 | 24 stops
+subway  21          20 stations   59.3 km  19 pieces  #201747 relations 4
+         地铁 21号线快车：增城广场 → 天河公园 | 广州地铁 | 广州地铁集团有限公司 | 10 stops
+         地铁 21号线快车：天河公园 → 增城广场 | 广州地铁 | 广州地铁集团有限公司 | 10 stops
+         地铁 21号线：增城广场 → 天河公园 | 广州地铁 | 广州地铁集团有限公司 | 20 stops
+         地铁 21号线：天河公园 → 增城广场 | 广州地铁 | 广州地铁集团有限公司 | 20 stops
+subway  22           8 stations   29.1 km  7 pieces  #CD5228 relations 2
+         地铁 22号线：番禺广场 → 芳村 | 广州地铁 | 广东城际铁路运营有限公司 | 8 stops
+         地铁 22号线：芳村 → 番禺广场 | 广州地铁 | 广东城际铁路运营有限公司 | 8 stops
+subway  3           33 stations   75.7 km  32 pieces  #ECA154 relations 25
+         地铁 3号线：体育西路 → 同和 | 广州地铁 | 广州地铁集团有限公司 | 7 stops
+         地铁 3号线：体育西路 → 嘉禾望岗 | 广州地铁 | 广州地铁集团有限公司 | 10 stops
+         地铁 3号线：体育西路 → 机场北 | 广州地铁 | 广州地铁集团有限公司 | 14 stops
+         地铁 3号线：体育西路 → 永泰 | 广州地铁 | 广州地铁集团有限公司 | 8 stops
+         地铁 3号线：厦滘 → 天河客运站 | 广州地铁 | 广州地铁集团有限公司 | 12 stops
+         地铁 3号线：厦滘 → 机场北 | 广州地铁 | 广州地铁集团有限公司 | 20 stops
+         地铁 3号线：同和 → 体育西路 | 广州地铁 | 广州地铁集团有限公司 | 7 stops
+         地铁 3号线：嘉禾望岗 → 体育西路 | 广州地铁 | 广州地铁集团有限公司 | 10 stops
+         地铁 3号线：嘉禾望岗 → 海傍 | 广州地铁 | 广州地铁集团有限公司 | 24 stops
+         地铁 3号线：嘉禾望岗 → 番禺广场 | 广州地铁 | 广州地铁集团有限公司 | 20 stops
+         地铁 3号线：大石 → 天河客运站 | 广州地铁 | 广州地铁集团有限公司 | 13 stops
+         地铁 3号线：大石 → 机场北 | 广州地铁 | 广州地铁集团有限公司 | 21 stops
+         地铁 3号线：天河客运站 → 大石 | 广州地铁 | 广州地铁集团有限公司 | 13 stops
+         地铁 3号线：天河客运站 → 海傍 | 广州地铁 | 广州地铁集团有限公司 | 20 stops
+         地铁 3号线：天河客运站 → 番禺广场 | 广州地铁 | 广州地铁集团有限公司 | 16 stops
+         地铁 3号线：机场北 → 体育西路 | 广州地铁 | 广州地铁集团有限公司 | 14 stops
+         地铁 3号线：机场北 → 大石 | 广州地铁 | 广州地铁集团有限公司 | 21 stops
+         地铁 3号线：机场北 → 海傍 | 广州地铁 | 广州地铁集团有限公司 | 28 stops
+         地铁 3号线：机场北 → 番禺广场 | 广州地铁 | 广州地铁集团有限公司 | 24 stops
+         地铁 3号线：永泰 → 体育西路 | 广州地铁 | 广州地铁集团有限公司 | 8 stops
+         地铁 3号线：海傍 → 天河客运站 | 广州地铁 | 广州地铁集团有限公司 | 20 stops
+         地铁 3号线：海傍 → 机场北 | 广州地铁 | 广州地铁集团有限公司 | 28 stops
+         地铁 3号线：番禺广场 → 天河客运站 | 广州地铁 | 广州地铁集团有限公司 | 16 stops
+         地铁 3号线：番禺广场 → 机场北 | 广州地铁 | 广州地铁集团有限公司 | 24 stops
+         地铁 3号线：白云大道北 → 体育西路 | 广州地铁 | 广州地铁集团有限公司 | 9 stops
+subway  4           23 stations   58.5 km  22 pieces  #00843D relations 4
+         地铁 4号线：南沙客运港 -> 黄村 | 广州地铁 | 广州地铁集团有限公司 | 23 stops
+         地铁 4号线：新造 -> 黄村 | 广州地铁 | 广州地铁集团有限公司 | 8 stops
+         地铁 4号线：黄村 -> 南沙客运港 | 广州地铁 | 广州地铁集团有限公司 | 23 stops
+         地铁 4号线：黄村 -> 新造 | 广州地铁 | 广州地铁集团有限公司 | 8 stops
+subway  5           30 stations   41.4 km  29 pieces  #C5003E relations 2
+         地铁 5号线：滘口 → 黄埔新港 | 广州地铁 | 广州地铁集团有限公司 | 30 stops
+         地铁 5号线：黄埔新港 → 滘口 | 广州地铁 | 广州地铁集团有限公司 | 30 stops
+subway  6           32 stations   41.3 km  31 pieces  #80225F relations 2
+         地铁 6号线：浔峰岗 → 香雪 | 广州地铁 | 广州地铁运营集团有限公司 | 32 stops
+         地铁 6号线：香雪 → 浔峰岗 | 广州地铁 | 广州地铁运营集团有限公司 | 32 stops
+subway  7           27 stations   53.5 km  26 pieces  #97D700 relations 2
+         地铁 7号线：燕山 → 美的大道 | 广州地铁 | 广州地铁运营集团有限公司 | 27 stops
+         地铁 7号线：美的大道 → 燕山 | 广州地铁 | 广州地铁运营集团有限公司 | 27 stops
+subway  8           28 stations   32.0 km  27 pieces  #008C95 relations 4
+         地铁 8号线：万胜围 → 滘心 | 广州地铁 | 广州地铁运营集团有限公司 | 28 stops
+         地铁 8号线：万胜围 → 聚龙 | 广州地铁 | 广州地铁运营集团有限公司 | 23 stops
+         地铁 8号线：滘心 → 万胜围 | 广州地铁 | 广州地铁运营集团有限公司 | 28 stops
+         地铁 8号线：聚龙 → 万胜围 | 广州地铁 | 广州地铁运营集团有限公司 | 23 stops
+subway  9           11 stations   19.3 km  10 pieces  #71cc98 relations 2
+         地铁 9号线：飞鹅岭 -> 高增 | 广州地铁 | 广州地铁集团有限公司 | 11 stops
+         地铁 9号线：高增 -> 飞鹅岭 | 广州地铁 | 广州地铁集团有限公司 | 11 stops
+subway  APM          9 stations    3.8 km  8 pieces  #00B5E2 relations 2
+         地铁 APM线：广州塔 → 林和西 | 广州地铁 | 广州地铁集团有限公司 | 9 stops
+         地铁 APM线：林和西 → 广州塔 | 广州地铁 | 广州地铁集团有限公司 | 9 stops
+subway  佛山2         17 stations   32.1 km  16 pieces  #C10230 relations 2
+         地铁 2号线：南庄 → 广州南站 | 佛山地铁 | 佛山市地铁运营有限公司 | 17 stops
+         地铁 2号线：广州南站 → 南庄 | 佛山地铁 | 佛山市地铁运营有限公司 | 17 stops
+subway  佛山3         37 stations   66.5 km  36 pieces  #002F87 relations 4
+         地铁 3号线：佛山大学 → 顺德学院站 | 佛山地铁 | 佛山市轨道交通发展有限公司 | 37 stops
+         地铁 3号线：佛山西站 → 顺德学院站 | 佛山地铁 | 佛山市轨道交通发展有限公司 | 32 stops
+         地铁 3号线：顺德学院站 → 佛山大学 | 佛山地铁 | 佛山市轨道交通发展有限公司 | 37 stops
+         地铁 3号线：顺德学院站 → 佛山西站 | 佛山地铁 | 佛山市轨道交通发展有限公司 | 32 stops
+subway  南海1         15 stations   14.2 km  14 pieces  #5EB3E4 relations 2
+         轻轨 南海有轨电车1号线：林岳东 → 𧒽岗 | 佛山有轨电车 | 佛山市轨道交通发展有限公司 | 15 stops
+         轻轨 南海有轨电车1号线：𧒽岗 → 林岳东 | 佛山有轨电车 | 佛山市轨道交通发展有限公司 | 15 stops
+subway  广佛          25 stations   38.4 km  24 pieces  #C4D600 relations 2
+         地铁 广佛线：新城东 → 沥滘 | 广州地铁 | 广州地铁集团有限公司 | 25 stops
+         地铁 广佛线：沥滘 → 新城东 | 广州地铁 | 广州地铁集团有限公司 | 25 stops
+subway  海珠1          9 stations    6.8 km  8 pieces  #43B02A relations 2
+         海珠有轨1号线：万胜围 -> 广州塔 | 广州地铁 | 广州有轨电车有限责任公司 | 9 stops
+         海珠有轨1号线：广州塔 -> 万胜围 | 广州地铁 | 广州有轨电车有限责任公司 | 9 stops
+subway  黄埔1         19 stations   14.3 km  18 pieces  #D42D1B relations 2
+         黄埔有轨电车1号线：地铁香雪站 → 新丰路 | 广州地铁 | 广州有轨电车有限责任公司 | 19 stops
+         黄埔有轨电车1号线：新丰路 → 地铁香雪站 | 广州地铁 | 广州有轨电车有限责任公司 | 19 stops
+subway  黄埔2          8 stations    4.8 km  7 pieces  #DC143C relations 2
+         黄埔有轨电车2号线：地铁香雪站 → 开源大道东 | 广州地铁 | 广州有轨电车有限责任公司 | 8 stops
+         黄埔有轨电车2号线：开源大道东 → 地铁香雪站 | 广州地铁 | 广州有轨电车有限责任公司 | 8 stops
+tram    高明1         10 stations    6.5 km  9 pieces  #4CA585 relations 2
+         有轨 高明区现代有轨电车示范线：智湖 -> 沧江路 |  | 佛山市轨道交通发展有限公司运营事业总部 | 10 stops
+         有轨 高明区现代有轨电车示范线：沧江路 -> 智湖 |  | 佛山市轨道交通发展有限公司运营事业总部 | 10 stops
+  - other city: subway 4 [地铁 4号线：福田口岸 -> 牛湖] r2287563 
+  - other city: subway 11 [地铁 11号线: 红岭南 → 碧头] r6450277 
+  - other city: subway 2 [地铁 2号线：东莞火车站 → 虎门火车站] r6502861 
+  - other city: subway 4 [地铁 4号线：牛湖 → 福田口岸] r7713527 
+  - other city: subway 2 [地铁 2号线：虎门火车站 → 东莞火车站] r7986214 
+  - other city: subway 11 [地铁 11号线: 碧头 → 红岭南] r9318441 
+  - other city: subway 6 [地铁 6号线：松岗 → 科学馆] r11583141 
+  - other city: subway 6 [地铁 6号线：科学馆 → 松岗] r11583148 
+  - other city: subway 20 [地铁 20号线: 会展城 → 机场北] r13620409 
+  - other city: subway 20 [地铁 20号线: 机场北 → 会展城] r13620410 
+  - other city: light_rail 2 [深圳有轨电车：清湖 → 新澜] r14594829 
+  - other city: light_rail 2 [深圳有轨电车：新澜 → 清湖] r14594830 
+  - other city: light_rail 1 [深圳有轨电车：清湖 → 下围] r14594831 
+  - other city: light_rail 1 [深圳有轨电车：下围 → 清湖] r14594832 
+  - other city: subway 12 [地铁 12号线: 松岗 → 左炮台东] r14944727 
+  - other city: subway 12 [地铁 12号线: 左炮台东 → 松岗] r14944728 
+  - other city: subway 6B [地铁 6号线支线：深理工 -> 光明城] r14953715 
+  - other city: subway 6B [地铁 6号线支线：光明城 -> 深理工] r14953716 
+  - other city: light_rail 1 [华为松山湖有轨电车1号线] r17814455 
+  - other city: light_rail 3 [华为松山湖有轨电车3号线] r17814719 
+  - other city: light_rail 2 [华为松山湖有轨电车2号线] r17814720 
+  - other city: subway 13 [深圳地铁13号线: 深圳湾口岸 → 李松蓢] r18470804 
+  - other city: subway 13 [深圳地铁13号线: 李松蓢 → 深圳湾口岸] r18470805 
+  - left out: monorail QY [清远长隆磁浮旅游专线: 长隆森林王国 → 清远长隆] r18610083 
+  - left out: monorail QY [清远长隆磁浮旅游专线: 清远长隆 → 长隆森林王国] r18610084 
+  - other city: subway 1 [地铁 1号线：梅塘 → 东莞西站] r19902978 
+  - other city: subway 1 [地铁 1号线：东莞西站 → 梅塘] r19902979 
+  - other city: subway 13 [深圳地铁13号线: 后海 → 德雅路] r21045037 
+  - other city: subway 13 [深圳地铁13号线: 德雅路 → 后海] r21045038 
+  - other city: subway 11 [地铁 11号线: 碧头 → 红岭南] r21395022 
+  - no stops or no track (0 stops, 20 ways): subway 22 [广州地铁22号线（番禺广场方向）] r18523160 
+  - no stops or no track (0 stops, 19 ways): subway 22 [广州地铁22号线（白云机场方向）] r18523161 
+== szx 2026-12-24: 373 stations, 37641 bytes
+subway  1           42 stations   47.1 km  40 pieces  #00AB39 relations 4
+         地铁 1号线：机场东 → 罗湖 | 深圳地铁 | 深圳市地铁集团有限公司 | 30 stops
+         地铁 1号线：罗湖 → 机场东 | 深圳地铁 | 深圳市地铁集团有限公司 | 30 stops
+         深圳有轨电车：下围 → 清湖 |  |  | 12 stops
+         深圳有轨电车：清湖 → 下围 | 深圳有轨电车 | 深圳市现代有轨电车有限公司 | 12 stops
+  ! not connected: 2 parts
+subway  10          24 stations   28.9 km  23 pieces  #F8779E relations 2
+         地铁 10号线：双拥街 → 福田口岸 | 深圳地铁 | 深圳市地铁集团有限公司 | 24 stops
+         地铁 10号线：福田口岸 → 双拥街 | 深圳地铁 | 深圳市地铁集团有限公司 | 24 stops
+subway  11          22 stations   56.8 km  21 pieces  #6A1D44 relations 3
+         地铁 11号线: 碧头 → 红岭南 | 深圳地铁 | 深圳地铁集团有限公司 | 17 stops
+         地铁 11号线: 碧头 → 红岭南 | 深圳地铁 | 深圳地铁集团有限公司 | 22 stops
+         地铁 11号线: 红岭南 → 碧头 | 深圳地铁 | 深圳地铁集团有限公司 | 22 stops
+subway  12          39 stations   48.2 km  38 pieces  #A192B2 relations 2
+         地铁 12号线: 左炮台东 → 松岗 | 深圳地铁 | 深圳市地铁集团 | 39 stops
+         地铁 12号线: 松岗 → 左炮台东 | 深圳地铁 | 深圳市地铁集团 | 39 stops
+subway  13          26 stations   41.1 km  25 pieces  #DE7C00 relations 4
+         深圳地铁13号线: 后海 → 德雅路 | 深圳地铁 | 港铁中铁电化轨道交通（深圳）有限公司 | 16 stops
+         深圳地铁13号线: 德雅路 → 后海 | 深圳地铁 | 港铁中铁电化轨道交通（深圳）有限公司 | 16 stops
+         深圳地铁13号线: 李松蓢 → 深圳湾口岸 | 深圳地铁 | 港铁中铁电化轨道交通（深圳）有限公司 | 26 stops
+         深圳地铁13号线: 深圳湾口岸 → 李松蓢 | 深圳地铁 | 港铁中铁电化轨道交通（深圳）有限公司 | 26 stops
+subway  14          18 stations   49.9 km  17 pieces  #f2c75c relations 2
+         地铁 14号线: 岗厦北 -> 沙田 | 深圳地铁 | 深圳地铁集团有限公司 | 18 stops
+         地铁 14号线: 沙田 -> 岗厦北 | 深圳地铁 | 深圳地铁集团有限公司 | 18 stops
+subway  16          32 stations   38.3 km  31 pieces  #1E22AA relations 2
+         地铁 16号线: 园山西坑 → 田心 | 深圳地铁 | 深圳地铁集团有限公司 | 32 stops
+         地铁 16号线: 田心 → 园山西坑 | 深圳地铁 | 深圳地铁集团有限公司 | 32 stops
+subway  2           42 stations   41.2 km  40 pieces  #DB6D1C relations 4
+         地铁 2号线：湾厦 → 莲塘 | 深圳地铁 | 深圳地铁集团有限公司 | 27 stops
+         地铁 2号线：莲塘 → 湾厦 | 深圳地铁 | 深圳地铁集团有限公司 | 27 stops
+         深圳有轨电车：新澜 → 清湖 | 深圳有轨电车 | 深圳市现代有轨电车有限公司 | 14 stops
+         深圳有轨电车：清湖 → 新澜 | 深圳有轨电车 | 深圳市现代有轨电车有限公司 | 15 stops
+  ! not connected: 2 parts
+subway  20           5 stations    8.1 km  4 pieces  #88dbdf relations 2
+         地铁 20号线: 会展城 → 机场北 | 深圳地铁 | 深圳地铁集团有限公司运营分公司 | 5 stops
+         地铁 20号线: 机场北 → 会展城 | 深圳地铁 | 深圳地铁集团运营分公司 | 5 stops
+subway  3           38 stations   52.2 km  37 pieces  #00A2E1 relations 2
+         地铁 3号线: 坪地六联 → 福保 | 深圳地铁 | 深圳地铁集团有限公司 | 38 stops
+         地铁 3号线: 福保 → 坪地六联 | 深圳地铁 | 深圳地铁集团有限公司 | 38 stops
+subway  4           23 stations   30.3 km  22 pieces  #DC241F relations 2
+         地铁 4号线：牛湖 → 福田口岸 | 深圳地铁 | 港铁轨道交通（深圳）有限公司 | 23 stops
+         地铁 4号线：福田口岸 -> 牛湖 | 深圳地铁 | 港铁轨道交通（深圳）有限公司 | 23 stops
+subway  5           37 stations   49.8 km  36 pieces  #9950B2 relations 2
+         地铁 5号线：大剧院 → 赤湾 | 深圳地铁 | 深圳地铁集团有限公司 | 37 stops
+         地铁 5号线：赤湾 → 大剧院 | 深圳地铁 | 深圳地铁集团有限公司 | 37 stops
+subway  6           27 stations   48.6 km  26 pieces  #3ABCA8 relations 2
+         地铁 6号线：松岗 → 科学馆 | 深圳地铁 | 深圳市地铁集团有限公司 | 27 stops
+         地铁 6号线：科学馆 → 松岗 | 深圳地铁 | 深圳市地铁集团有限公司 | 27 stops
+subway  6B           7 stations   10.2 km  6 pieces  #428D89 relations 2
+         地铁 6号线支线：光明城 -> 深理工 | 深圳地铁 | 深圳市地铁集团 | 7 stops
+         地铁 6号线支线：深理工 -> 光明城 | 深圳地铁 | 深圳市地铁集团 | 7 stops
+subway  7           29 stations   32.1 km  28 pieces  #0035AD relations 2
+         地铁 7号线: 太安 → 深大丽湖 | 深圳地铁 | 深圳地铁集团有限公司 | 29 stops
+         地铁 7号线: 深大丽湖 → 太安 | 深圳地铁 | 深圳地铁集团有限公司 | 29 stops
+subway  8            7 stations   13.1 km  6 pieces  #DB6D1C relations 2
+         地铁 8号线：深外高中 → 溪涌 | 深圳地铁 | 深圳地铁集团有限公司 | 7 stops
+         地铁 8号线：溪涌 → 深外高中 | 深圳地铁 | 深圳地铁集团有限公司 | 7 stops
+subway  9           32 stations   35.4 km  31 pieces  #846E74 relations 2
+         地铁 9号线：前湾 → 文锦 | 深圳地铁 | 深圳市地铁集团有限公司 | 32 stops
+         地铁 9号线：文锦 → 前湾 | 深圳地铁 | 深圳市地铁集团有限公司 | 32 stops
+subway  云巴          11 stations    8.2 km  10 pieces  #1974D2 relations 2
+         轻轨 坪山云巴1号线: 坪山高铁站 -> 比亚迪北 | 坪山云巴 | 深圳市东部城市轨道交通投资建设有限公司 | 11 stops
+         轻轨 坪山云巴1号线: 比亚迪北 -> 坪山高铁站 | 坪山云巴 | 深圳市东部城市轨道交通投资建设有限公司 | 11 stops
+  - other city: light_rail 751 [輕鐵751綫 Light Rail 751 (天逸 Tin Yat → 友愛 Yau Oi)] r2926506 
+  - other city: light_rail 751P [輕鐵751P綫 Light Rail 751P (天逸 Tin Yat → 天水圍 Tin Shui Wai)] r2929802 
+  - other city: light_rail 705 [輕鐵705綫 Light Rail 705 (天水圍循環綫 Tin Shui Wai Circular)] r2941692 
+  - other city: light_rail 706 [Light Rail 706 輕鐵706綫 (天水圍循環綫 Tin Shui Wai Circular)] r2941790 
+  - other city: light_rail 761P [輕鐵761P綫 Light Rail 761P (元朗 Yuen Long → 天逸 Tin Yat)] r2942633 
+  - other city: subway EAL [港鐵東鐵綫 MTR East Rail Line] r4248589 
+  - other city: subway EAL [港鐵東鐵綫 MTR East Rail Line] r4248590 
+  - other city: subway EAL [港鐵東鐵綫 MTR East Rail Line] r4248591 
+  - other city: subway EAL [港鐵東鐵綫 MTR East Rail Line] r4248592 
+  - other city: subway EAL [港鐵東鐵綫 MTR East Rail Line] r4250432 
+  - other city: subway EAL [港鐵東鐵綫 MTR East Rail Line] r4250433 
+  - other city: subway EAL [港鐵東鐵綫 MTR East Rail Line] r4250434 
+  - other city: subway EAL [港鐵東鐵綫 MTR East Rail Line] r4250435 
+  - other city: subway TML [港鐵屯馬綫 MTR Tuen Ma Line] r6102298 
+  - other city: subway TML [港鐵屯馬綫 MTR Tuen Ma Line] r6102299 
+  - other city: light_rail 751 [輕鐵751綫 Light Rail 751 (友愛 Yau Oi → 天逸 Tin Yat)] r6485218 
+  - other city: light_rail 751P [輕鐵751P綫 Light Rail 751P (天水圍 Tin Shui Wai → 天逸 Tin Yat)] r6485219 
+  - other city: light_rail 761P [輕鐵761P綫 Light Rail 761P (天逸 Tin Yat → 元朗 Yuen Long)] r6485221 
+  - other city: subway TML [港鐵屯馬綫 MTR Tuen Ma Line] r6582965 
+  - other city: subway TML [港鐵屯馬綫 MTR Tuen Ma Line] r6582966 
+  - other city: subway EAL [港鐵東鐵綫 MTR East Rail Line] r6587827 
+  - other city: subway EAL [港鐵東鐵綫 MTR East Rail Line] r6587828 
+  - other city: subway EAL [港鐵東鐵綫 MTR East Rail Line] r6587831 
+  - other city: subway EAL [港鐵東鐵綫 MTR East Rail Line] r6587832 
+  - other city: light_rail 751P [輕鐵751P綫 Light Rail 751P (天逸 Tin Yat → 兆康 Siu Hong)] r12619403 
+  - stop without a name, passed over: monorail  [] r13042022 node 8969346373 
+  - stop without a name, passed over: monorail  [] r13042022 node 8969346374 
+  - stop without a name, passed over: monorail  [] r13042022 node 8587187085 
+  - left out: subway 2;8 [地铁 2&8号线：溪涌 → 赤湾] r13176925 
+  - left out: subway 2;8 [地铁 2&8号线：赤湾 → 溪涌] r13176926 
+  - other city: light_rail 1 [华为松山湖有轨电车1号线] r17814455 
+  - other city: light_rail 3 [华为松山湖有轨电车3号线] r17814719 
+  - other city: light_rail 2 [华为松山湖有轨电车2号线] r17814720 
+  - other city: subway 1 [地铁 1号线：梅塘 → 东莞西站] r19902978 
+  - other city: subway 1 [地铁 1号线：东莞西站 → 梅塘] r19902979 
+  - other city: subway EAL [東鐵綫 East Rail Line (旺角東 Mong Kok East → 落馬洲 Lok Ma Chau)] r20401317 
+  - left out: subway 2;8 [地铁 2&8号线：赤湾 → 溪涌] r21381271 
+  - left out: subway 2;8 [地铁 2&8号线：赤湾 → 溪涌] r21381272 
+  - left out: subway 2;8 [晨曦特快：湾厦 → 溪涌] r21381273 
+  - no stops or no track (0 stops, 3 ways): light_rail  [] r13386796 
+== ckg 2026-12-24: 298 stations, 32332 bytes
+subway  1           25 stations   43.7 km  24 pieces  #E4002B relations 2
+         重庆轨道交通1号线：朝天门 → 璧山 | 重庆轨道交通 | 重庆轨道交通运营 | 25 stops
+         重庆轨道交通1号线：璧山 → 朝天门 | 重庆轨道交通 | 重庆轨道交通运营 | 25 stops
+subway  10          26 stations   43.3 km  25 pieces  #3C1053 relations 4
+         重庆轨道交通10号线快速：兰花路 → 王家庄 | 重庆轨道交通 | 重庆轨道交通运营 | 13 stops
+         重庆轨道交通10号线快速：王家庄 → 兰花路 | 重庆轨道交通 | 重庆轨道交通运营 | 13 stops
+         重庆轨道交通10号线：兰花路 → 王家庄 | 重庆轨道交通 | 重庆轨道交通运营 | 26 stops
+         重庆轨道交通10号线：王家庄 → 兰花路 | 重庆轨道交通 | 重庆轨道交通运营 | 26 stops
+subway  15          19 stations   52.4 km  19 pieces  #0057B8 relations 2
+         重庆轨道交通15号线：两江影视城 → 曾家 | 重庆轨道交通 | 重庆轨道交通运营 | 18 stops
+         重庆轨道交通15号线：曾家 → 两江影视城 | 重庆轨道交通 | 重庆轨道交通运营 | 18 stops
+subway  18          19 stations   28.2 km  18 pieces  #2CD5C4 relations 2
+         重庆轨道交通18号线：富华路 → 跳磴南 | 重庆轨道交通 | 重庆轨道十八号线建设运营 | 19 stops
+         重庆轨道交通18号线：跳磴南 → 富华路 | 重庆轨道交通 | 重庆轨道十八号线建设运营 | 19 stops
+subway  2           25 stations   30.2 km  24 pieces  #007A33 relations 4
+         重庆轨道交通2号线：天堂堡 → 较场口 | 重庆轨道交通 | 重庆轨道交通运营 | 19 stops
+         重庆轨道交通2号线：较场口→天堂堡 | 重庆轨道交通 | 重庆轨道交通运营 | 19 stops
+         重庆轨道交通2号线：较场口→鱼洞 | 重庆轨道交通 | 重庆轨道交通运营 | 25 stops
+         重庆轨道交通2号线：鱼洞 → 较场口 | 重庆轨道交通 | 重庆轨道交通运营 | 25 stops
+subway  3           45 stations   64.6 km  44 pieces  #003DA5 relations 4
+         重庆轨道交通3号线空港支线：举人坝 → 碧津 | 重庆轨道交通 | 重庆轨道交通运营 | 7 stops
+         重庆轨道交通3号线空港支线：碧津 → 举人坝 | 重庆轨道交通 | 重庆轨道交通运营 | 7 stops
+         重庆轨道交通3号线：江北机场T2航站楼 → 鱼洞 | 重庆轨道交通 | 重庆轨道交通运营 | 39 stops
+         重庆轨道交通3号线：鱼洞 → 江北机场T2航站楼 | 重庆轨道交通 | 重庆轨道交通运营 | 39 stops
+subway  4           32 stations   58.1 km  31 pieces  #DC8633 relations 2
+         重庆轨道交通4号线：石马河立交→ 黄岭 | 重庆轨道交通 | 重庆轨道四号线建设运营 | 32 stops
+         重庆轨道交通4号线：黄岭 → 石马河立交 | 重庆轨道交通 | 重庆轨道四号线建设运营 | 32 stops
+subway  5           32 stations   48.0 km  31 pieces  #00A3E0 relations 2
+         重庆轨道交通5号线：悦港北路 → 跳磴 | 重庆轨道交通 | 重庆轨道交通运营 | 32 stops
+         重庆轨道交通5号线：跳磴 → 悦港北路 | 重庆轨道交通 | 重庆轨道交通运营 | 32 stops
+subway  6           43 stations   92.3 km  42 pieces  #F67599 relations 6
+         重庆轨道交通6号线国博支线：悦来 → 礼嘉 | 重庆轨道交通 | 重庆轨道交通运营 | 13 stops
+         重庆轨道交通6号线国博支线：礼嘉 → 悦来 | 重庆轨道交通 | 重庆轨道交通运营 | 13 stops
+         重庆轨道交通6号线：刘家坪 → 重庆东站 | 重庆轨道交通 | 重庆轨道交通运营 | 4 stops
+         重庆轨道交通6号线：北碚 → 茶园 | 重庆轨道交通 | 重庆轨道交通运营 | 28 stops
+         重庆轨道交通6号线：茶园 → 北碚 | 重庆轨道交通 | 重庆轨道交通运营 | 28 stops
+         重庆轨道交通6号线：重庆东站 → 刘家坪 | 重庆轨道交通 | 重庆轨道交通运营 | 4 stops
+subway  9           29 stations   39.7 km  28 pieces  #862041 relations 2
+         重庆轨道交通9号线：花石沟 → 高滩岩 | 重庆轨道交通 | 重庆轨道交通运营 | 29 stops
+         重庆轨道交通9号线：高滩岩 → 花石沟 | 重庆轨道交通 | 重庆轨道交通运营 | 29 stops
+subway  云巴          15 stations   15.3 km  14 pieces  #1974D2 relations 2
+         璧山云巴1号线（北向） | 重庆云巴 | 重庆云巴轨道交通运营管理 | 15 stops
+         璧山云巴1号线（南向） | 重庆云巴 | 重庆云巴轨道交通运营管理 | 15 stops
+subway  江跳           7 stations   26.4 km  6 pieces   relations 2
+         重庆市郊铁路江跳线: 圣泉寺 → 跳磴 | 重庆轨道交通 |  | 7 stops
+         重庆市郊铁路江跳线: 跳磴 → 圣泉寺 | 重庆轨道交通 |  | 7 stops
+subway  环           33 stations   50.8 km  33 pieces  #F2A900 relations 2
+         重庆轨道交通环线：逆时针 | 重庆轨道交通 | 重庆轨道交通运营 | 34 stops
+         重庆轨道交通环线：顺时针 | 重庆轨道交通 | 重庆轨道交通运营 | 34 stops
+subway  璧铜           8 stations   36.7 km  7 pieces  #0057B8 relations 2
+         重庆市郊铁路璧铜线: 璧山 → 铜梁西 | 重庆轨道交通 | 重庆璧铜线轨道交通运营管理 | 8 stops
+         重庆市郊铁路璧铜线: 铜梁西 → 璧山 | 重庆轨道交通 | 重庆璧铜线轨道交通运营管理 | 8 stops
+  - left out: subway 4–环–5 [重庆轨道交通4–环–5直通快速：唐家沱 → 跳磴] r11353824 
+  - left out: subway 4–环–5 [重庆轨道交通4–环–5直通快速：跳磴 → 唐家沱] r11665747 
+== hgh 2026-12-24: 308 stations, 30469 bytes
+subway  1           33 stations   51.6 km  32 pieces  #df4661 relations 2
+         1号线：湘湖 -> 萧山国际机场 | 杭州地铁 | 杭州杭港地铁有限公司 | 33 stops
+         1号线：萧山国际机场 -> 湘湖 | 杭州地铁 | 杭州杭港地铁有限公司 | 33 stops
+subway  10          12 stations   13.5 km  11 pieces  #DAA520 relations 2
+         10号线：逸盛路 -> 黄龙体育中心 | 杭州地铁 | 杭州地铁运营有限公司客运三分公司 | 12 stops
+         10号线：黄龙体育中心 -> 逸盛路 | 杭州地铁 | 杭州地铁集团运营第三分公司 | 12 stops
+subway  16          12 stations   34.7 km  11 pieces  #ffb25b relations 2
+         16号线：九州街 -> 绿汀路 | 杭州地铁 | 杭州地铁集团运营分公司 | 12 stops
+         16号线：绿汀路 -> 九州街 | 杭州地铁 | 杭州地铁集团运营分公司 | 12 stops
+subway  19          17 stations   53.6 km  16 pieces  #05C3DE relations 2
+         19号线：永盛路 -> 火车西站 | 杭州地铁 | 杭州杭港地铁五号线有限公司 | 17 stops
+         19号线：火车西站 -> 永盛路 | 杭州地铁 | 杭州杭港地铁五号线有限公司 | 17 stops
+subway  2           33 stations   42.4 km  32 pieces  #ff7300 relations 2
+         2号线：朝阳 -> 良渚 | 杭州地铁 | 杭州地铁集团责任有限公司 | 33 stops
+         2号线：良渚 -> 朝阳 | 杭州地铁 |  | 33 stops
+subway  3           37 stations   56.1 km  36 pieces  #FFD700 relations 4
+         3号线：吴山前村 -> 星桥 | 杭州地铁 | 杭州地铁集团运营第二分公司 | 33 stops
+         3号线：星桥 -> 吴山前村 | 杭州地铁 | 杭州地铁集团运营第二分公司 | 33 stops
+         3号线：星桥 -> 石马 | 杭州地铁 | 杭州地铁运营有限公司客运三分公司 | 28 stops
+         3号线：石马 -> 星桥 | 杭州地铁 | 杭州地铁运营有限公司客运二分公司 | 28 stops
+subway  4           32 stations   44.4 km  31 pieces  #6bc349 relations 2
+         4号线：池华街 -> 浦沿 | 杭州地铁 | 杭州地铁集团运营分公司 | 32 stops
+         4号线：浦沿 -> 池华街 | 杭州地铁 |  | 32 stops
+subway  5           40 stations   55.9 km  39 pieces  #0db0c8 relations 2
+         5号线：南湖东 -> 姑娘桥 | 杭州地铁 | 杭州杭港地铁五号线有限公司 | 40 stops
+         5号线：姑娘桥 -> 南湖东 | 杭州地铁 | 杭州杭港地铁五号线有限公司 | 40 stops
+subway  6           36 stations   57.4 km  35 pieces  #0072ce relations 4
+         6号线：双浦 -> 枸桔弄 | 杭州地铁 | 杭州地铁集团运营分公司 | 25 stops
+         6号线：枸桔弄 -> 双浦 | 杭州地铁 | 杭州地铁集团运营分公司 | 25 stops
+         6号线：枸桔弄 -> 双浦 | 杭州地铁 | 杭州地铁集团运营分公司 | 33 stops
+         6号线：桂花西路 -> 枸桔弄 | 杭州地铁 | 杭州地铁集团运营分公司 | 33 stops
+subway  7           24 stations   46.9 km  23 pieces  #88129e relations 2
+         7号线：吴山广场 -> 江东二路 | 杭州地铁 | 杭州市地铁集团有限责任公司 | 24 stops
+         7号线：江东二路 -> 吴山广场 | 杭州地铁 | 杭州地铁 | 24 stops
+subway  8            9 stations   16.2 km  8 pieces  #ac145a relations 2
+         8号线：文海南路 -> 新湾路 | 杭州地铁 |  | 9 stops
+         8号线：新湾路 -> 文海南路 | 杭州地铁 | 杭州地铁运营有限公司客运三公司 | 9 stops
+subway  9           21 stations   29.3 km  20 pieces  #be4d00 relations 2
+         9号线：观音塘 -> 龙安 | 杭州地铁 | 杭州地铁 | 21 stops
+         9号线：龙安 -> 观音塘 | 杭州地铁 | 杭州地铁 | 21 stops
+subway  杭海          12 stations   45.7 km  11 pieces  #0077c8 relations 4
+         杭海城际铁路大站车：临平南高铁站 -> 浙大国际校区 | 杭州地铁 | 浙江轨道交通运营集团海宁分公司 | 5 stops
+         杭海城际铁路大站车：浙大国际校区 -> 临平南高铁站 | 杭州地铁 | 浙江轨道交通运营集团海宁分公司 | 5 stops
+         杭海城际铁路：临平南高铁站 -> 浙大国际校区 | 杭州地铁 | 浙江轨道交通运营集团海宁分公司 | 12 stops
+         杭海城际铁路：浙大国际校区 -> 临平南高铁站 | 杭州地铁 | 浙江轨道交通运营集团海宁分公司 | 12 stops
+subway  绍兴1         33 stations   52.8 km  32 pieces  #c5003e relations 4
+         1号线：会展中心 -> 芳泉 | 绍兴轨道交通 | 绍兴京越地铁有限公司 | 20 stops
+         1号线：姑娘桥 -> 芳泉 | 绍兴轨道交通 | 绍兴京越地铁有限公司 | 28 stops
+         1号线：芳泉 -> 会展中心 | 绍兴轨道交通 | 绍兴京越地铁有限公司 | 20 stops
+         1号线：芳泉 -> 姑娘桥 | 绍兴轨道交通 | 绍兴京越地铁有限公司 | 28 stops
+subway  绍兴2          9 stations   10.2 km  8 pieces  #307FE2 relations 2
+         2号线： 檀渎 -> 人民医院总院 | 绍兴轨道交通 | 绍兴京越地铁有限公司 | 9 stops
+         2号线：人民医院总院 -> 檀渎 | 绍兴轨道交通 | 绍兴京越地铁有限公司 | 9 stops
+== nkg 2026-12-24: 272 stations, 27966 bytes
+subway  1           32 stations   44.8 km  31 pieces  #00a2df relations 2
+         南京地铁1号线: 中国药科大学→八卦洲大桥南 | 南京地铁 |  | 32 stops
+         南京地铁1号线: 八卦洲大桥南→中国药科大学 | 南京地铁 |  | 32 stops
+subway  10          23 stations   34.5 km  22 pieces  #eac384 relations 2
+         南京地铁10号线: 东麒路→雨山路 |  |  | 24 stops
+         南京地铁10号线: 雨山路→东麒路 | 南京地铁 |  | 24 stops
+subway  2           30 stations   42.4 km  29 pieces  #c7003f relations 2
+         南京地铁2号线: 经天路→鱼嘴 |  |  | 30 stops
+         南京地铁2号线: 鱼嘴→经天路 |  |  | 30 stops
+subway  3           31 stations   47.5 km  30 pieces  #009651 relations 2
+         南京地铁3号线: 林场→秣陵 | 南京地铁 |  | 31 stops
+         南京地铁3号线: 秣陵→林场 | 南京地铁 |  | 31 stops
+subway  4           18 stations   32.7 km  17 pieces  #a513c0 relations 2
+         南京地铁4号线: 仙林湖→龙江 | 南京地铁 |  | 18 stops
+         南京地铁4号线: 龙江→仙林湖 | 南京地铁 |  | 18 stops
+subway  5           30 stations   36.5 km  29 pieces  #f2da51 relations 2
+         南京地铁5号线: 吉印大道→方家营 | 南京地铁 |  | 30 stops
+         南京地铁5号线: 方家营→吉印大道 | 南京地铁 |  | 30 stops
+subway  6           20 stations   32.6 km  19 pieces  #4BBBB4 relations 2
+         南京地铁6号线: 南京南站→栖霞山 | 南京地铁 |  | 20 stops
+         南京地铁6号线: 栖霞山→南京南站 | 南京地铁 |  | 20 stops
+subway  7           27 stations   35.2 km  26 pieces  #4A7729 relations 2
+         南京地铁7号线: 仙新路→西善桥 | 南京地铁 |  | 27 stops
+         南京地铁7号线: 西善桥→仙新路 | 南京地铁 |  | 27 stops
+subway  S1           9 stations   36.6 km  8 pieces  #4BBBB4 relations 2
+         南京地铁S1号线: 南京南站→空港新城江宁 | 南京地铁 |  | 9 stops
+         南京地铁S1号线: 空港新城江宁→南京南站 | 南京地铁 |  | 9 stops
+subway  S2          16 stations   53.5 km  15 pieces  #92282b relations 2
+         南京地铁S2号线/宁马线: 太白 → 西善桥 | 南京地铁 |  | 16 stops
+         南京地铁S2号线/宁马线: 西善桥 → 太白 | 南京地铁 |  | 16 stops
+subway  S3          19 stations   35.7 km  18 pieces  #BA84AC relations 2
+         南京地铁S3号线: 南京南站→高家冲 |  |  | 19 stops
+         南京地铁S3号线: 高家冲→南京南站 |  |  | 19 stops
+subway  S6          13 stations   42.8 km  12 pieces  #b58bd7 relations 2
+         南京地铁S6号线: 句容→马群 | 南京地铁 | 南京地铁 | 13 stops
+         南京地铁S6号线: 马群→句容 | 南京地铁 | 南京地铁 | 13 stops
+subway  S7           9 stations   28.6 km  8 pieces  #ca8687 relations 2
+         南京地铁S7号线: 无想山→空港新城江宁 | 南京地铁 |  | 9 stops
+         南京地铁S7号线: 空港新城江宁→无想山 | 南京地铁 |  | 9 stops
+subway  S8          19 stations   46.9 km  18 pieces  #eca153 relations 2
+         南京地铁S8号线: 金牛湖→长江大桥北 | 南京地铁 |  | 19 stops
+         南京地铁S8号线: 长江大桥北→金牛湖 | 南京地铁 |  | 19 stops
+subway  S9           6 stations   52.0 km  5 pieces  #f1bc1a relations 2
+         南京地铁S9号线: 翔宇路南→高淳 | 南京地铁 |  | 6 stops
+         南京地铁S9号线: 高淳→翔宇路南 | 南京地铁 |  | 5 stops
+subway  宁滁          10 stations   44.4 km  9 pieces  #FF631B relations 2
+         宁滁线: 汊河→滁州高铁站 | 滁州轨道交通 |  | 10 stops
+         宁滁线: 滁州高铁站→汊河 | 滁州轨道交通 |  | 10 stops
+  - stop without a name, passed over: subway 10 [南京地铁10号线: 东麒路→雨山路] r1529760 node 8044345334 
+  - stop without a name, passed over: subway 10 [南京地铁10号线: 雨山路→东麒路] r3400215 node 8044345335 
+  - other city: monorail 1 [芜湖轨道交通1号线: 白马山→保顺路] r13401846 
+  - other city: monorail 1 [芜湖轨道交通1号线: 保顺路→白马山] r13401847 
+  - other city: monorail 2 [芜湖轨道交通2号线: 鸠兹广场→万春湖路] r13601036 
+  - other city: monorail 2 [芜湖轨道交通2号线: 万春湖路→鸠兹广场] r13601037 
+  - left out: light_rail HEXI [南京河西有轨电车 奥体中心→鱼嘴] r16159336 
+  - left out: light_rail HEXI [南京河西有轨电车 鱼嘴→奥体中心] r16159337 
+  - left out: light_rail QILIN [南京麒麟有轨电车 马群→石杨路] r16159338 
+  - left out: light_rail QILIN [南京麒麟有轨电车 石杨路→马群] r16159339 
+  - left out: subway S1-S7 Exp [南京地铁S1-S7贯通特快: 南京南站→无想山] r19572431 
+  - left out: subway S1-S7 Exp [南京地铁S1-S7贯通特快: 无想山→南京南站] r19574135 
+  - no stops or no track (0 stops, 1 ways): subway 南京地铁18号线 [南京地铁18号线: 北斗产业园→禄口机场T1T2] r23132764 
+  - no stops or no track (0 stops, 1 ways): subway 南京地铁18号线 [南京地铁18号线: 禄口机场T1T2→北斗产业园] r23133273 
+== wuh 2026-12-24: 355 stations, 37669 bytes
+subway  1           32 stations   37.9 km  31 pieces  #0067A1 relations 2
+         武汉地铁1号线 | 武汉地铁 |  | 32 stops
+subway  11          23 stations   39.5 km  22 pieces  #F6D300 relations 2
+         武汉地铁11号线: 江安路 -> 葛店南站 | 武汉地铁 |  | 23 stops
+         武汉地铁11号线: 葛店南站 -> 江安路 | 武汉地铁 |  | 23 stops
+subway  12          37 stations   59.4 km  36 pieces  #00A3E9 relations 2
+         武汉地铁12号线 | 武汉地铁 |  | 37 stops
+subway  16          14 stations   36.5 km  13 pieces  #c24c6d relations 2
+         武汉地铁16号线 | 武汉地铁 |  | 14 stops
+subway  19           7 stations   23.0 km  6 pieces  #5ac1a7 relations 2
+         武汉地铁19号线: 新月溪公园 → 武汉站西广场 | 武汉地铁 |  | 7 stops
+         武汉地铁19号线: 武汉站西广场 → 新月溪公园 | 武汉地铁 |  | 7 stops
+subway  2           38 stations   60.4 km  37 pieces  #EC9CBB relations 2
+         武汉地铁2号线 : 佛祖岭 → 天河机场 | 武汉地铁 |  | 38 stops
+         武汉地铁2号线 : 天河机场 → 佛祖岭 | 武汉地铁 |  | 38 stops
+subway  21          18 stations   37.6 km  17 pieces  #B2007B relations 2
+         武汉地铁阳逻线: 中一路 → 金台 | 武汉地铁 |  | 18 stops
+         武汉地铁阳逻线: 金台 → 中一路 | 武汉地铁 |  | 18 stops
+subway  3           24 stations   29.7 km  23 pieces  #D3B466 relations 2
+         武汉地铁3号线 | 武汉地铁 |  | 24 stops
+subway  4           37 stations   49.7 km  36 pieces  #A6D30B relations 2
+         武汉地铁4号线: 柏林 -> 武汉火车站 | 武汉地铁 | 武汉地铁 | 37 stops
+         武汉地铁4号线: 武汉火车站 -> 柏林 | 武汉地铁 |  | 37 stops
+subway  5           27 stations   37.3 km  26 pieces  #a43034 relations 2
+         武汉地铁5号线 | 武汉地铁 |  | 27 stops
+subway  6           32 stations   42.6 km  31 pieces  #007128 relations 2
+         武汉地铁6号线 | 武汉地铁 |  | 32 stops
+subway  7           36 stations   83.7 km  35 pieces  #EB7C16 relations 2
+         武汉地铁7号线: 青龙山地铁小镇 → 黄陂广场 | 武汉地铁 |  | 36 stops
+         武汉地铁7号线: 黄陂广场 → 青龙山地铁小镇 | 武汉地铁 |  | 36 stops
+subway  8           26 stations   38.3 km  25 pieces  #9DABAA relations 2
+         武汉地铁8号线: 军运村 -> 金潭路 | 武汉地铁 | 武汉地铁 | 26 stops
+         武汉地铁8号线: 金潭路 -> 军运村 | 武汉地铁 |  | 26 stops
+tram    L1          17 stations   12.2 km  17 pieces  #0000CD relations 2
+         光谷有轨电车L1线 佛祖岭=>华中大 |  |  | 15 stops
+         光谷有轨电车L1路 华中大=>佛祖岭 |  |  | 17 stops
+tram    L2          25 stations   19.2 km  24 pieces  #FF0000 relations 2
+         光谷有轨电车L2线 城铁汤逊湖=>光谷植物园 |  |  | 25 stops
+         光谷有轨电车L2路 光谷植物园=>城铁汤逊湖 |  |  | 25 stops
+tram    L3          15 stations   26.2 km  15 pieces  #00BFFF relations 2
+         光谷有轨电车L3路 华中大->城铁汤逊湖 |  |  | 14 stops
+         光谷有轨电车L3路 城铁汤逊湖->华中大 |  |  | 10 stops
+tram    T1          22 stations   16.8 km  21 pieces  #CC5923 relations 2
+         Auto City T1 Line |  |  | 22 stops
+  - no stops or no track (0 stops, 3 ways): monorail 光谷空轨旅游线 九峰山->龙泉山 [光谷空轨旅游线 九峰山->龙泉山] r16384663 
+  - no stops or no track (0 stops, 3 ways): monorail 光谷空轨旅游线 龙泉山->九峰山 [光谷空轨旅游线 龙泉山->九峰山] r16384664 
+== sia 2026-12-24: 262 stations, 25083 bytes
+subway  1           30 stations   41.6 km  29 pieces  #0077C8 relations 2
+         西安地铁1号线：咸阳西站 → 纺织城 | 西安地铁 | 西安市轨道交通集团有限公司 | 30 stops
+         西安地铁1号线：纺织城 → 咸阳西站 | 西安地铁 | 西安市轨道交通集团有限公司 | 30 stops
+subway  10          17 stations   33.5 km  16 pieces  #009F4D relations 2
+         西安地铁10号线：井上村→昭慧广场 | 西安地铁 | 西安市轨道交通集团有限公司 | 17 stops
+         西安地铁10号线：昭慧广场→井上村 | 西安地铁 | 西安市轨道交通集团有限公司 | 17 stops
+subway  14          18 stations   42.2 km  17 pieces  #00C1D5 relations 2
+         西安地铁14号线：机场西（T1、T2、T3）→贺韶 | 西安地铁 | 西安市轨道交通集团有限公司 | 18 stops
+         西安地铁14号线：贺韶→机场西（T1、T2、T3） | 西安地铁 | 西安市轨道交通集团有限公司 | 18 stops
+subway  15          13 stations   18.9 km  12 pieces  #E06287 relations 2
+         西安地铁15号线：东兆余→细柳 | 西安地铁 | 西安市轨道交通集团有限公司 | 13 stops
+         西安地铁15号线：细柳→东兆余 | 西安地铁 | 西安市轨道交通集团有限公司 | 13 stops
+subway  16           9 stations   14.5 km  8 pieces  #EA8464 relations 2
+         西安地铁16号线：秦创原中心 → 诗经里 | 西安地铁 | 西安市轨道交通集团有限公司 | 9 stops
+         西安地铁16号线：诗经里 → 秦创原中心 | 西安地铁 | 西安市轨道交通集团有限公司 | 9 stops
+subway  2           25 stations   33.5 km  24 pieces  #EF3340 relations 2
+         西安地铁2号线：常宁宫 → 草滩 | 西安地铁 | 西安市轨道交通集团有限公司 | 25 stops
+         西安地铁2号线：草滩 → 常宁宫 | 西安地铁 | 西安市轨道交通集团有限公司 | 25 stops
+subway  3           26 stations   38.1 km  25 pieces  #B688A9 relations 2
+         西安地铁3号线：保税区→鱼化寨 | 西安地铁 | 西安市轨道交通集团有限公司 | 26 stops
+         西安地铁3号线：鱼化寨→保税区 | 西安地铁 | 西安市轨道交通集团有限公司 | 26 stops
+subway  4           29 stations   34.4 km  28 pieces  #39B09E relations 2
+         西安地铁4号线：航天新城→西安北站 | 西安地铁 | 西安市轨道交通集团有限公司 | 29 stops
+         西安地铁4号线：西安北站→航天新城 | 西安地铁 | 西安市轨道交通集团有限公司 | 29 stops
+subway  5           34 stations   45.6 km  33 pieces  #A6E35F relations 2
+         西安地铁5号线：创新港→西安东站 | 西安地铁 | 西安市轨道交通集团有限公司 | 34 stops
+         西安地铁5号线：西安东站→创新港 | 西安地铁 | 西安市轨道交通集团有限公司 | 34 stops
+subway  6           32 stations   39.0 km  31 pieces  #485CC7 relations 2
+         西安地铁6号线：纺织城 → 西安南站 | 西安地铁 | 西安市轨道交通集团有限公司 | 32 stops
+         西安地铁6号线：西安南站 → 纺织城 | 西安地铁 | 西安市轨道交通集团有限公司 | 32 stops
+subway  8           37 stations   49.8 km  37 pieces  #E6B10B relations 2
+         西安地铁8号线：东等驾坡→东等驾坡（内环） | 西安地铁 | 西安市轨道交通集团有限公司 | 38 stops
+         西安地铁8号线：北辰东路→北辰东路（外环） | 西安地铁 | 西安市轨道交通集团有限公司 | 38 stops
+subway  9           15 stations   24.4 km  14 pieces  #FF9E1B relations 2
+         西安地铁9号线：秦陵西 → 纺织城 | 西安地铁 | 西安中铁轨道交通有限公司 | 14 stops
+         西安地铁9号线：纺织城 → 秦陵西 | 西安地铁 | 西安中铁轨道交通有限公司 | 15 stops
+subway  云巴          18 stations   17.0 km  17 pieces  #00a5ff relations 2
+         西安高新云巴线：恒业大道→鱼化寨 | 西安云巴 | 西安云巴交通运营有限公司 | 18 stops
+         西安高新云巴线：鱼化寨→恒业大道 | 西安云巴 | 西安云巴交通运营有限公司 | 18 stops
+  - left out: tram 昆明池旅游观光智轨线 [昆明池旅游观光智轨线] r18140008 
+== szv 2026-12-24: 235 stations, 22752 bytes
+subway  1           24 stations   25.1 km  23 pieces  #5CB439 relations 2
+         1号线：木渎 -> 钟南街 | 苏州轨道交通 |  | 24 stops
+         1号线：钟南街 -> 木渎 | 苏州轨道交通 | 苏州轨道交通公司 | 24 stops
+subway  11          52 stations   71.4 km  51 pieces  #f1c6a6 relations 4
+         11号线大站快车：东方之门 -> 花桥 | 苏州轨道交通 |  | 7 stops
+         11号线大站快车：花桥 -> 东方之门 | 苏州轨道交通 |  | 7 stops
+         11号线：横山 -> 花桥 | 苏州轨道交通 |  | 52 stops
+         11号线：花桥 -> 横山 | 苏州轨道交通 |  | 52 stops
+subway  2           35 stations   42.2 km  34 pieces  #E60000 relations 2
+         2号线：桑田岛 → 骑河 | 苏州轨道交通 |  | 35 stops
+         2号线：骑河 → 桑田岛 | 苏州轨道交通 |  | 35 stops
+subway  3           35 stations   42.9 km  34 pieces  #F57B00 relations 2
+         3号线：苏州新区火车站 -> 葑亭大道 | 苏州轨道交通 |  | 35 stops
+         3号线：葑亭大道 -> 苏州新区火车站 | 苏州轨道交通 |  | 35 stops
+subway  4           38 stations   51.7 km  37 pieces  #0072CE relations 4
+         4号线：同里 → 龙道浜 | 苏州轨道交通 |  | 31 stops
+         4号线：木里 → 龙道浜 | 苏州轨道交通 |  | 25 stops
+         4号线：龙道浜 → 同里 | 苏州轨道交通 |  | 31 stops
+         4号线：龙道浜 → 木里 | 苏州轨道交通 |  | 25 stops
+subway  5           34 stations   43.6 km  33 pieces  #E93CAC relations 2
+         5号线：太湖香山 -> 阳澄湖南 | 苏州轨道交通 |  | 34 stops
+         5号线：阳澄湖南 -> 太湖香山 | 苏州轨道交通 |  | 34 stops
+subway  6           30 stations   34.9 km  29 pieces  #3FB9E4 relations 4
+         6号线：南斜步 → 桑田岛 | 苏州轨道交通 |  | 3 stops
+         6号线：南斜步 → 苏州新区火车站 | 苏州轨道交通 |  | 28 stops
+         6号线：桑田岛 → 南斜步 | 苏州轨道交通 |  | 3 stops
+         6号线：苏州新区火车站 → 南斜步 | 苏州轨道交通 |  | 28 stops
+subway  7           19 stations   24.2 km  18 pieces  #A77BCA relations 2
+         苏州轨道交通7号线 常楼→木里 | 苏州轨道交通 | 苏州市轨道交通集团有限公司运营二分公司 | 19 stops
+         苏州轨道交通7号线 木里 → 常楼 | 苏州轨道交通 | 苏州市轨道交通集团有限公司运营二分公司 | 19 stops
+subway  8           28 stations   35.2 km  27 pieces  #A09200 relations 2
+         8号线：西津桥 → 车坊 | 苏州轨道交通 |  | 28 stops
+         8号线：车坊 → 西津桥 | 苏州轨道交通 |  | 28 stops
+  - other city: subway 1 [无锡地铁1号线] r5454535 
+  - other city: subway 2 [无锡地铁2号线: 梅园开原寺→无锡东站] r5454536 
+  - other city: subway 11 [11号线：迪士尼 -> 花桥] r5611110 
+  - other city: subway 11 [11号线：花桥 -> 迪士尼] r5611111 
+  - other city: subway 17 [17号线：虹桥火车站 -> 西岑] r6325787 
+  - other city: subway 1 [无锡地铁1号线] r7841833 
+  - other city: subway 2 [无锡地铁2号线: 无锡东站→梅园开原寺] r7841836 
+  - other city: subway 17 [17号线：西岑 -> 虹桥火车站] r7845846 
+  - other city: subway 3 [无锡地铁3号线] r11798334 
+  - other city: subway 3 [无锡地铁3号线] r11798335 
+  - other city: subway 4 [无锡地铁四号线] r13540932 
+  - other city: subway 4 [无锡地铁四号线] r13540933 
+  - other city: subway S1 [无锡地铁S1号线 (堰桥方向)] r17126907 
+  - other city: subway S1 [无锡地铁S1号线 (江阴外滩方向)] r17126908 
+  - no stops or no track (0 stops, 134 ways): tram 高新有轨电车1号线 [高新有轨电车1号线] r5161881 
+  - no stops or no track (0 stops, 91 ways): tram 高新有轨电车2号线 [高新有轨电车2号线] r13334262 
+  - other city: tram T1 [嘉兴有轨电车T1线] r15711260 
+  - other city: tram 1 [line 1 (嘉兴南站==>中山东路安乐路（旭辉广场）)] r19455647 
+== tsn 2026-12-24: 253 stations, 23930 bytes
+subway  1           29 stations   40.1 km  28 pieces  #BD0016 relations 2
+         地铁1号线: 刘园→双桥河 | 天津地铁 | 天津一号线轨道交通运营有限公司 | 29 stops
+         地铁1号线: 双桥河→刘园 | 天津地铁 | 天津一号线轨道交通运营有限公司 | 29 stops
+subway  10          21 stations   20.8 km  20 pieces  #B9CF09 relations 2
+         天津地铁10号线： 屿东城→于台 | 天津地铁 | 天津致诚轨道交通运营有限公司 | 21 stops
+         天津地铁10号线：于台→屿东城 | 天津地铁 | 天津致诚轨道交通运营有限公司 | 21 stops
+subway  11          21 stations   22.3 km  20 pieces  #004998 relations 2
+         天津地铁11号线： 东丽六经路→水上公园西路 | 天津地铁 | 中交（天津）轨道交通运营管理有限公司十一号线分公司 | 21 stops
+         天津地铁11号线：水上公园西路→东丽六经路 | 天津地铁 | 中交（天津）轨道交通运营管理有限公司十一号线分公司 | 21 stops
+subway  2           20 stations   26.0 km  19 pieces  #ECE114 relations 2
+         地铁2号线: 曹庄→滨海国际机场 | 天津地铁 | 神铁二号线（天津）轨道交通运营有限公司 | 20 stops
+         地铁2号线: 滨海国际机场→曹庄 | 天津地铁 | 神铁二号线（天津）轨道交通运营有限公司 | 20 stops
+subway  3           26 stations   32.8 km  25 pieces  #128BBE relations 2
+         地铁3号线: 南站→小淀 | 天津地铁 | 天津三号线轨道交通运营有限公司 | 26 stops
+         地铁3号线: 小淀→南站 | 天津地铁 | 天津三号线轨道交通运营有限公司 | 26 stops
+subway  4           30 stations   38.6 km  28 pieces  #1c7736 relations 4
+         地铁4号线（北段）: 小街→西站 | 天津地铁 | 中铁（天津）轨道交通投资建设有限公司 | 16 stops
+         地铁4号线（北段）: 西站→小街 | 天津地铁 | 中铁（天津）轨道交通投资建设有限公司 | 16 stops
+         地铁4号线（南段）: 东南角→新兴村 | 天津地铁 | 天津致新轨道交通运营有限公司 | 14 stops
+         地铁4号线（南段）: 新兴村→东南角 | 天津地铁 | 天津致新轨道交通运营有限公司 | 14 stops
+  ! not connected: 2 parts
+subway  5           29 stations   35.6 km  28 pieces  #FB6F14 relations 2
+         地铁5号线: 京华东道→北辰科技园北 | 天津地铁 | 天津致远轨道交通运营有限公司 | 29 stops
+         地铁5号线: 北辰科技园北→京华东道 | 天津地铁 | 天津致远轨道交通运营有限公司 | 29 stops
+subway  6           40 stations   43.0 km  39 pieces  #9F216F relations 2
+         地铁6号线: 南孙庄→渌水道 | 天津地铁 | 天津致诚轨道交通运营有限公司 | 40 stops
+         地铁6号线: 渌水道→南孙庄 | 天津地铁 | 天津轨道交通集团有限公司 | 40 stops
+subway  7           15 stations   19.5 km  14 pieces  #b17833 relations 2
+         地铁7号线（南段）: 赛达路→鼓楼 | 天津地铁 | 中建（天津）轨道交通投资发展有限公司 | 15 stops
+         地铁7号线（南段）: 鼓楼→赛达路 | 天津地铁 | 中建（天津）轨道交通投资发展有限公司 | 15 stops
+subway  8           30 stations   36.5 km  29 pieces  #602E7C relations 2
+         地铁8号线: 中北→咸水沽西 | 天津地铁 | 中铁建（天津）轨道交通投资发展有限公司 | 30 stops
+         地铁8号线: 咸水沽西→中北 | 天津地铁 | 中铁建（天津）轨道交通投资发展有限公司 | 30 stops
+subway  9           21 stations   51.6 km  20 pieces  #063A91 relations 2
+         地铁9号线: 东海路→天津站 | 天津地铁 | 天津致远轨道交通运营有限公司 | 21 stops
+         地铁9号线: 天津站→东海路 | 天津地铁 | 天津致远轨道交通运营有限公司 | 21 stops
+subway  Z4          10 stations   21.5 km  9 pieces  #a57fb2 relations 2
+         地铁Z4线（北段）: 北塘 → 寨上 | 天津地铁 | 天津滨海快速交通发展有限公司 | 10 stops
+         地铁Z4线（北段）: 寨上 → 北塘 | 天津地铁 | 天津滨海快速交通发展有限公司 | 10 stops
+subway  津静           4 stations   13.1 km  3 pieces  #F8B5C4 relations 2
+         天津地铁津静线: 京华东道→团泊医学园 | 天津地铁 | 天津致远轨道交通运营有限公司 | 4 stops
+         天津地铁津静线: 团泊医学园→京华东道 | 天津地铁 | 天津致远轨道交通运营有限公司 | 4 stops
+== csx 2026-12-24: 161 stations, 15572 bytes
+subway  1           25 stations   33.4 km  24 pieces  #E60012 relations 2
+         长沙地铁1线 尚双塘 → 金盆丘 | 长沙地铁 |  | 25 stops
+         长沙地铁1线 金盆丘 → 尚双塘 | 长沙地铁 |  | 25 stops
+subway  2           34 stations   40.1 km  33 pieces  #00AFEC relations 2
+         长沙地铁二号线: 光达 → 长沙火车西站 | 长沙地铁 | 长沙轨道交通集团有限公司 | 34 stops
+         长沙地铁二号线: 长沙火车西站 → 光达 | 长沙地铁 | 长沙轨道交通集团有限公司 | 34 stops
+subway  3           33 stations   53.5 km  32 pieces  #ABCD03 relations 4
+         长沙地铁3号线 山塘=>湘潭北 | 长沙地铁 | 长沙轨道交通集团有限公司 | 9 stops
+         长沙地铁3号线 湘潭北=> 山塘 | 长沙地铁 | 长沙轨道交通集团有限公司 | 9 stops
+         长沙地铁3号线: 湘潭北站 → 山塘 | 长沙地铁 | 长沙轨道交通集团有限公司 | 33 stops
+         长沙地铁3号线:湘潭北站 → 广生 | 长沙地铁 | 长沙轨道交通集团有限公司 | 33 stops
+subway  4           25 stations   33.0 km  24 pieces  #920783 relations 2
+         长沙地铁四号线 杜家坪 --> 罐子岭 | 长沙地铁 | 长沙轨道交通集团有限公司 | 25 stops
+         长沙地铁四号线 罐子岭 --> 杜家坪 | 长沙地铁 | 长沙轨道交通集团有限公司 | 25 stops
+subway  5           18 stations   21.9 km  17 pieces  #FFE200 relations 2
+         长沙地铁五号线 毛竹塘 → 水渡河 | 长沙地铁 | 长沙轨道交通集团有限公司 | 18 stops
+         长沙地铁五号线 水渡河 → 毛竹塘 | 长沙地铁 | 长沙轨道交通集团有限公司 | 18 stops
+subway  6           34 stations   47.6 km  33 pieces  #005BAC relations 2
+         长沙地铁6号线: 谢家桥 -> 黄花机场T1T2 | 长沙地铁 | 长沙轨道交通集团有限公司 | 34 stops
+         长沙地铁6号线: 黄花机场T1T2 -> 谢家桥 | 长沙地铁 | 长沙轨道交通集团有限公司 | 34 stops
+subway  云巴           9 stations    8.1 km  8 pieces  #008080 relations 2
+         大王山云巴: 山塘 → 观音港 |  | 大王山欢乐云巴 | 9 stops
+         大王山云巴: 观音港 → 山塘 |  | 大王山欢乐云巴 | 9 stops
+train   磁浮           3 stations   18.4 km  2 pieces  #F891A5 relations 2
+         磁浮机场站→磁浮高铁站 |  |  | 3 stops
+         磁浮高铁站→磁浮机场站 |  |  | 3 stops
+  - no stops or no track (0 stops, 1 ways): subway  [] r17874604 
+== cgo 2026-12-24: 230 stations, 22253 bytes
+subway  1           30 stations   40.2 km  29 pieces  #E60012 relations 2
+         郑州地铁1号线: 河南大学新区→河南工业大学 | 郑州地铁 |  | 30 stops
+         郑州地铁1号线: 河南工业大学→河南大学新区 | 郑州地铁 |  | 30 stops
+subway  10          12 stations   21.0 km  11 pieces  #BE6254 relations 2
+         郑州地铁10号线 : 郑州火车站 → 郑州西站 |  |  | 12 stops
+         郑州地铁10号线 : 郑州西站 → 郑州火车站 |  |  | 12 stops
+subway  12          11 stations   16.4 km  10 pieces  #1A60A5 relations 2
+         郑州地铁12号线: 梁湖→龙子湖东 | 郑州地铁 |  | 11 stops
+         郑州地铁12号线: 龙子湖东→梁湖 | 郑州地铁 |  | 11 stops
+subway  14           5 stations    5.0 km  4 pieces  #B289BC relations 2
+         郑州地铁14号线: 莲湖→须水 | 郑州地铁 |  | 5 stops
+         郑州地铁14号线: 须水→莲湖 | 郑州地铁 |  | 5 stops
+subway  2           22 stations   30.5 km  21 pieces  #FFF100 relations 2
+         郑州地铁2号线: 南四环→贾河 |  |  | 22 stops
+         郑州地铁2号线: 贾河→南四环 |  |  | 22 stops
+subway  3           25 stations   31.3 km  24 pieces  #F39939 relations 2
+         郑州地铁3号线: 省体育中心→滨河新城南 | 郑州地铁 |  | 25 stops
+         郑州地铁3号线: 营岗→省体育中心 | 郑州地铁 |  | 25 stops
+subway  4           26 stations   29.1 km  25 pieces  #00A0E9 relations 2
+         郑州地铁4号线: 老鸦陈→郎庄 | 郑州地铁 |  | 27 stops
+         郑州地铁4号线: 郎庄→老鸦陈 | 郑州地铁 |  | 27 stops
+subway  5           32 stations   40.4 km  32 pieces   relations 2
+         郑州地铁5号线 | 郑州地铁 |  | 33 stops
+subway  6           28 stations   43.3 km  27 pieces  #920783 relations 2
+         郑州地铁6号线: 常庄→贾峪 | 郑州地铁 |  | 28 stops
+         郑州地铁6号线: 贾峪→常庄 | 郑州地铁 |  | 28 stops
+subway  7           20 stations   26.7 km  19 pieces  #D6A053 relations 2
+         郑州地铁7号线: 东赵 → 南岗刘 |  |  | 20 stops
+         郑州地铁7号线: 南岗刘 → 东赵 |  |  | 20 stops
+subway  8           28 stations   51.8 km  27 pieces  #E5E289 relations 2
+         郑州地铁8号线: 天健湖 → 鲁庙 |  |  | 28 stops
+         郑州地铁8号线: 鲁庙 → 天健湖 |  |  | 28 stops
+subway  9           17 stations   40.6 km  16 pieces  #A2AE73 relations 2
+         郑州地铁城郊线: 南四环→郑州航空港站 |  |  | 17 stops
+         郑州地铁城郊线: 郑州航空港站→南四环 |  |  | 17 stops
+  ! long way round: 新郑机场 – 综合保税区, 6043 m for 2808 m
+subway  郑许          26 stations   66.8 km  25 pieces  #0B4355 relations 2
+         郑许线 许昌东站 → 长安路北 |  |  | 26 stops
+         郑许线 长安路北 → 许昌东站 |  |  | 26 stops
+  - stop without a name, passed over: subway 4 [郑州地铁4号线: 老鸦陈→郎庄] r7587773 node 9166743753 
+  - stop without a name, passed over: subway 4 [郑州地铁4号线: 郎庄→老鸦陈] r13317504 node 9166743753 
+== tao 2026-12-24: 195 stations, 19308 bytes
+subway  1           41 stations   59.9 km  40 pieces  #F7B000 relations 4
+         1号线：东郭庄 → 王家港 | 青岛地铁 |  | 41 stops
+         1号线：兴国路 → 王家港 | 青岛地铁 |  | 30 stops
+         1号线：山里 → 兴国路 | 青岛地铁 |  | 20 stops
+         1号线：王家港 → 东郭庄 | 青岛地铁 |  | 41 stops
+subway  2           33 stations   37.5 km  32 pieces  #C42C05 relations 2
+         2号线：世博园 → 四川路 |  |  | 33 stops
+         2号线：四川路 → 世博园 |  |  | 33 stops
+subway  3           22 stations   24.7 km  21 pieces  #006DBB relations 2
+         3号线：青岛北站 → 青岛站 |  |  | 22 stops
+         3号线：青岛站 → 青岛北站 |  |  | 22 stops
+subway  4           25 stations   30.3 km  24 pieces  #007A33 relations 2
+         4号线：人民会堂 → 大河东 |  |  | 25 stops
+         4号线：大河东 → 人民会堂 |  |  | 25 stops
+subway  6           21 stations   30.1 km  20 pieces  #6CACE4 relations 2
+         6号线：横云山路 → 灵山湾 | 青岛地铁 | 青岛地铁运营有限公司 | 21 stops
+         6号线：灵山湾 → 横云山路 | 青岛地铁 | 青岛地铁运营有限公司 | 21 stops
+subway  8           17 stations   61.0 km  16 pieces  #DF1995 relations 2
+         8号线：五四广场 → 胶州北站 | 青岛地铁 |  | 17 stops
+         8号线：胶州北站 → 五四广场 | 青岛地铁 |  | 17 stops
+subway  蓝谷快线        21 stations   54.5 km  20 pieces  #3850a2 relations 2
+         蓝谷快线：苗岭路 → 钱谷山 | 青岛地铁 | 青岛地铁运营有限公司 | 21 stops
+         蓝谷快线：钱谷山 → 苗岭路 | 青岛地铁 | 青岛地铁运营有限公司 | 21 stops
+subway  西海岸快线       23 stations   69.7 km  22 pieces  #00AB84 relations 2
+         西海岸快线: 嘉陵江西路 → 董家口火车站 | 青岛地铁 | 青岛地铁运营有限公司 | 23 stops
+         西海岸快线: 董家口火车站 → 嘉陵江西路 | 青岛地铁 | 青岛地铁运营有限公司 | 23 stops
+tram    R1          12 stations    8.3 km  11 pieces   relations 2
+         青岛有轨电车示范线：城阳批发市场 → 青特小镇 | 青岛有轨电车 | 青岛公交集团轨道巴士有限公司 | 12 stops
+         青岛有轨电车示范线：青特小镇 → 城阳批发市场 | 青岛有轨电车 | 青岛公交集团轨道巴士有限公司 | 12 stops
+  - left out: subway 8快速 [8号线快速：五四广场 → 胶州北站] r21368520 
+  - left out: subway 8快速 [8号线快速：胶东机场 → 五四广场] r21368521 
+== she 2026-12-24: 165 stations, 15100 bytes
+subway  1           32 stations   43.8 km  31 pieces  #B63F1F relations 2
+         沈阳地铁1号线: 十三号街→黎明广场 | 沈阳地铁 |  | 32 stops
+         沈阳地铁1号线: 黎明广场→十三号街 | 沈阳地铁 |  | 32 stops
+subway  10          21 stations   27.1 km  20 pieces  #62AA3C relations 2
+         沈阳地铁10号线: 丁香湖→张沙布 |  |  | 21 stops
+         沈阳地铁10号线: 张沙布→丁香湖 |  |  | 21 stops
+subway  2           33 stations   46.0 km  32 pieces  #E5703A relations 2
+         沈阳地铁2号线: 桃仙机场→蒲田路 |  |  | 33 stops
+         沈阳地铁2号线: 蒲田路→桃仙机场 |  |  | 33 stops
+subway  3           27 stations   35.8 km  26 pieces  #FF007F relations 2
+         沈阳地铁3号线: 方家栏→李达 | 沈阳地铁 |  | 27 stops
+         沈阳地铁3号线: 李达→方家栏 | 沈阳地铁 |  | 27 stops
+subway  4           23 stations   32.1 km  22 pieces  #4B0082 relations 2
+         Line 4: |  |  | 23 stops
+         line 4 : |  |  | 23 stops
+subway  9           23 stations   28.3 km  22 pieces  #017CBF relations 2
+         沈阳地铁9号线: 建筑大学→怒江公园 | 沈阳地铁 |  | 23 stops
+         沈阳地铁9号线: 怒江公园→建筑大学 | 沈阳地铁 |  | 23 stops
+tram    5           23 stations   21.0 km  22 pieces  #5B3256 relations 2
+         沈阳有轨电车5号线（奥体中心-沈抚新城） | 沈阳有轨电车 | 沈阳浑南现代交通运营有限公司 | 23 stops
+         沈阳有轨电车5号线（沈抚新城-奥体中心） | 沈阳有轨电车 | 沈阳浑南现代交通运营有限公司 | 23 stops
+  - no stops or no track (0 stops, 10 ways): tram 6 [沈阳有轨电车6号线 沈阳南站=>桃仙机场] r17703071 
+  - no stops or no track (0 stops, 10 ways): tram 6 [沈阳有轨电车6号线 桃仙机场=>沈阳南站] r17703072 
+  - no stops or no track (0 stops, 11 ways): tram 4 [沈阳有轨电车4号线 世纪大厦=>沈阳南站] r17703073 
+  - no stops or no track (0 stops, 11 ways): tram 4 [沈阳有轨电车4号线 沈阳南站=>世纪大厦] r17703074 
+  - no stops or no track (0 stops, 12 ways): tram 3 [沈阳有轨电车3号线 会展中心=>世纪大厦] r17703075 
+  - no stops or no track (0 stops, 12 ways): tram 3 [沈阳有轨电车3号线 世纪大厦=>会展中心] r17703076 
+  - no stops or no track (0 stops, 11 ways): tram 2 [沈阳有轨电车2号线 兴隆大奥莱=>桃仙机场] r17703077 
+  - no stops or no track (0 stops, 10 ways): tram 沈阳有轨电车2号线 桃仙机场=>兴隆大奥莱 [沈阳有轨电车2号线 桃仙机场=>兴隆大奥莱] r17703078 
+  - no stops or no track (0 stops, 14 ways): tram 沈阳有轨电车1号线 兴隆大奥莱=>会展中心 [沈阳有轨电车1号线 兴隆大奥莱=>会展中心] r17703080 
+  - no stops or no track (0 stops, 14 ways): tram 1 [沈阳有轨电车1号线 会展中心=>兴隆大奥莱] r17703081 
+== dlc 2026-12-24: 128 stations, 13182 bytes
+subway  1           22 stations   26.6 km  21 pieces  #42B227 relations 2
+         大连地铁1号线：姚家-河口 | 大连地铁 | 大连交通集团 | 22 stops
+         大连地铁1号线：河口-姚家 | 大连地铁 | 大连交通集团 | 22 stops
+subway  12           8 stations   39.6 km  7 pieces  #523E98 relations 2
+         大连地铁12号线：旅顺新港-河口 | 大连地铁 | 大连交通集团 | 8 stops
+         大连地铁12号线：河口-旅顺新港 | 大连地铁 | 大连交通集团 | 8 stops
+subway  13          12 stations   43.3 km  11 pieces  #FFE400 relations 2
+         大连地铁13号线：九里-普兰店振兴街 | 大连地铁 |  | 12 stops
+         大连地铁13号线：普兰店振兴街-九里 | 大连地铁 |  | 12 stops
+subway  2           29 stations   37.0 km  28 pieces  #0066A1 relations 2
+         大连地铁2号线：大连北站-海之韵 | 大连地铁 | 大连交通集团 | 29 stops
+         大连地铁2号线：海之韵-大连北站 | 大连地铁 | 大连交通集团 | 29 stops
+subway  3           18 stations   61.7 km  17 pieces  #dd00bb relations 6
+         大连地铁3号线支线：九里-开发区 | 大连地铁 | Dalian Public Transportation Group | 7 stops
+         大连地铁3号线支线：开发区-九里 | 大连地铁 | 大连交通集团 | 7 stops
+         大连地铁3号线：保税区-大连站 | 大连地铁 | 大连交通集团 | 9 stops
+         大连地铁3号线：大连站-保税区 | 大连地铁 | 大连交通集团 | 9 stops
+         大连地铁3号线：大连站-金石滩 | 大连地铁 | Dalian Public Transportation Group | 12 stops
+         大连地铁3号线：金石滩-大连站 | 大连地铁 | 大连交通集团 | 12 stops
+subway  5           18 stations   23.8 km  17 pieces  #E60012 relations 2
+         大连地铁5号线：后关→虎滩新区 | 大连地铁 | 大连交通集团 | 18 stops
+         大连地铁5号线：虎滩新区→后关 | 大连地铁 | 大连交通集团 | 18 stops
+tram    201         17 stations   18.0 km  17 pieces   relations 2
+          |  |  | 17 stops
+tram    202         19 stations   12.2 km  18 pieces   relations 2
+          |  | 大连公交电车分公司 | 18 stops
+          |  | 大连公交电车分公司 | 19 stops
+  - gap filled from the rails: tram 201 [] r383432: 世纪街 – 民生街 
+  - gap filled from the rails: tram 201 [] r383432: 民生街 – 胜利桥 
+  - gap filled from the rails: tram 201 [] r383432: 胜利桥 – 大连火车站 
+  - gap filled from the rails: tram 201 [] r383432: 兴工街 – 民主广场 
+== ngb 2026-12-24: 179 stations, 18040 bytes
+subway  1           29 stations   45.5 km  28 pieces  #138fc9 relations 2
+         1号线：霞浦 → 高桥西 | 宁波市轨道交通 | 宁波市轨道交通集团有限公司 | 29 stops
+         1号线：高桥西 → 霞浦 | 宁波市轨道交通 | 宁波市轨道交通集团有限公司 | 29 stops
+subway  12          10 stations   60.7 km  9 pieces  #36ccdb relations 4
+         12号线（直快列车）：大目湾 → 小洋江 |  |  | 3 stops
+         12号线（直快列车）：小洋江 → 大目湾 |  |  | 3 stops
+         12号线：大目湾 → 小洋江 |  |  | 10 stops
+         12号线：小洋江 → 大目湾 |  |  | 10 stops
+subway  2           27 stations   36.1 km  26 pieces  #d60b17 relations 2
+         2号线：栎社国际机场 -> 红联 | 宁波市轨道交通 | 宁波市轨道交通集团有限公司 | 27 stops
+         2号线：红联 -> 栎社国际机场 | 宁波市轨道交通 | 宁波市轨道交通集团有限公司 | 27 stops
+subway  3           24 stations   37.7 km  23 pieces  #eaae1a relations 2
+         3号线：大通桥 -> 金海路 | 宁波市轨道交通 | 宁波市轨道交通集团有限公司 | 24 stops
+         3号线：金海路 -> 大通桥 | 宁波市轨道交通 | 宁波市轨道交通集团有限公司 | 24 stops
+subway  4           27 stations   40.2 km  26 pieces  #80b82b relations 2
+         4号线：国际会议中心 -> 慈城西 |  |  | 27 stops
+         4号线：慈城西 -> 国际会议中心 |  |  | 27 stops
+subway  5           27 stations   36.8 km  26 pieces  #091f8f relations 2
+         5号线：布政 -> 骆驼桥 | 宁波市轨道交通 | 宁波市轨道交通集团有限公司 | 27 stops
+         5号线：骆驼桥 -> 布政 | 宁波市轨道交通 | 宁波市轨道交通集团有限公司 | 27 stops
+subway  6           23 stations   35.3 km  22 pieces  #197c39 relations 2
+         6号线：古林 -> 红联 | 宁波市轨道交通 | 宁波市轨道交通集团有限公司 | 23 stops
+         6号线：红联 -> 古林 | 宁波市轨道交通 | 宁波市轨道交通集团有限公司 | 23 stops
+subway  7           25 stations   39.3 km  24 pieces  #855622 relations 2
+         7号线：云龙 -> 俞范 | 宁波市轨道交通 | 宁波市轨道交通集团有限公司 | 25 stops
+         7号线：俞范 -> 云龙 | 宁波市轨道交通 | 宁波市轨道交通集团有限公司 | 25 stops
+subway  8           18 stations   22.1 km  17 pieces  #e61477 relations 2
+         8号线：寒松路 -> 开元路 | 宁波市轨道交通 | 宁波市轨道交通集团有限公司 | 18 stops
+         8号线：开元路 -> 寒松路 | 宁波市轨道交通 | 宁波市轨道交通集团有限公司 | 18 stops
+== wux 2026-12-24: 94 stations, 9060 bytes
+subway  1           27 stations   34.0 km  26 pieces  #f03b3f relations 2
+         无锡地铁1号线 | 无锡地铁 |  | 27 stops
+subway  2           21 stations   24.8 km  20 pieces  #00a43c relations 2
+         无锡地铁2号线: 无锡东站→梅园开原寺 | 无锡地铁 |  | 21 stops
+         无锡地铁2号线: 梅园开原寺→无锡东站 | 无锡地铁 |  | 21 stops
+subway  3           21 stations   28.5 km  20 pieces  #00A9E0 relations 2
+         无锡地铁3号线 | 无锡地铁 |  | 21 stops
+subway  4           24 stations   32.7 km  23 pieces  #800080 relations 2
+         无锡地铁四号线 | 无锡地铁 |  | 24 stops
+subway  S1          10 stations   30.8 km  9 pieces  #EE2737 relations 2
+         无锡地铁S1号线 (堰桥方向) | 无锡地铁 |  | 10 stops
+         无锡地铁S1号线 (江阴外滩方向) | 无锡地铁 |  | 10 stops
+  - other city: subway 2 [2号线：骑河 → 桑田岛] r5454538 
+  - other city: subway 1 [1号线：钟南街 -> 木渎] r7889176 
+  - other city: subway 1 [1号线：木渎 -> 钟南街] r7889177 
+  - other city: subway 4 [4号线：龙道浜 → 同里] r7889201 
+  - other city: subway 4 [4号线：木里 → 龙道浜] r8439220 
+  - other city: subway 4 [4号线：龙道浜 → 木里] r8439221 
+  - other city: subway 4 [4号线：同里 → 龙道浜] r8439222 
+  - other city: subway 2 [2号线：桑田岛 → 骑河] r8439252 
+  - other city: subway 3 [3号线：葑亭大道 -> 苏州新区火车站] r10488901 
+  - other city: subway 3 [3号线：苏州新区火车站 -> 葑亭大道] r10488910 
+  - other city: subway 2 [常州地铁2号线 青枫公园-五一路] r12770688 
+  - other city: subway 2 [常州地铁2号线 五一路-青枫公园] r12914034 
+  - other city: subway 6 [6号线：苏州新区火车站 → 南斜步] r17876036 
+  - other city: subway 6 [6号线：南斜步 → 苏州新区火车站] r17876039 
+  - other city: subway 8 [8号线：车坊 → 西津桥] r18026575 
+  - other city: subway 8 [8号线：西津桥 → 车坊] r18026576 
+  - other city: subway 7 [苏州轨道交通7号线 木里 → 常楼] r18356557 
+  - other city: subway 7 [苏州轨道交通7号线 常楼→木里] r18356558 
+  - other city: tram 高新有轨电车1号线 [高新有轨电车1号线] r5161881 
+  - other city: tram 高新有轨电车2号线 [高新有轨电车2号线] r13334262 
+== czx 2026-12-24: 43 stations, 3909 bytes
+subway  1           29 stations   34.0 km  28 pieces  #cd5c5c relations 2
+         常州地铁1号线 南夏墅-森林公园 |  |  | 29 stops
+         常州地铁1号线 森林公园-南夏墅 |  |  | 29 stops
+subway  2           15 stations   18.9 km  14 pieces  #529fc9 relations 2
+         常州地铁2号线 五一路-青枫公园 | 常州地铁 | 常州地铁 | 15 stops
+         常州地铁2号线 青枫公园-五一路 | 常州地铁 | 常州地铁 | 15 stops
+== xuz 2026-12-24: 70 stations, 6706 bytes
+subway  1           18 stations   21.1 km  17 pieces  #a23337 relations 2
+         徐州地铁1号线：徐州东站→路窝 | 徐州地铁 |  | 18 stops
+         徐州地铁1号线：路窝→徐州东站 | 徐州地铁 |  | 18 stops
+subway  2           20 stations   23.7 km  19 pieces  #EF8200 relations 2
+         徐州地铁2号线：客运北站→新城区东 |  |  | 20 stops
+         徐州地铁2号线：新城区东→客运北站 |  |  | 20 stops
+subway  3           22 stations   26.1 km  21 pieces  #008BD5 relations 2
+         徐州地铁3号线：振兴大道→银山 |  |  | 22 stops
+         徐州地铁3号线：银山→振兴大道 |  |  | 21 stops
+subway  6           16 stations   22.3 km  15 pieces  #541f7f relations 2
+         徐州地铁6号线 | 徐州地铁 |  | 15 stops
+         徐州地铁6号线 | 徐州地铁 |  | 16 stops
+== hfe 2026-12-24: 204 stations, 18924 bytes
+subway  1           26 stations   28.8 km  25 pieces  #F50000 relations 2
+         合肥轨道交通1号线: 九联圩→张洼 | 合肥轨道交通 | 合肥轨道交通集团有限公司 | 26 stops
+         合肥轨道交通1号线: 张洼→九联圩 | 合肥轨道交通 | 合肥轨道交通集团有限公司 | 26 stops
+subway  2           35 stations   41.5 km  34 pieces  #006BFA relations 2
+         合肥轨道交通2号线: 南岗→撮镇 | 合肥轨道交通 | 合肥轨道交通集团有限公司 | 35 stops
+         合肥轨道交通2号线: 撮镇→南岗 | 合肥轨道交通 | 合肥轨道交通集团有限公司 | 35 stops
+subway  3           40 stations   45.9 km  39 pieces  #098137 relations 2
+         合肥轨道交通3号线: 相城路→省儿童医院新区 | 合肥轨道交通 | 合肥轨道交通集团有限公司 | 40 stops
+         合肥轨道交通3号线: 省儿童医院新区→相城路 | 合肥轨道交通 | 合肥轨道交通集团有限公司 | 40 stops
+subway  4           38 stations   54.0 km  37 pieces  #FF850D relations 4
+         合肥轨道交通4号线: 烧脉岗→综保区 | 合肥轨道交通 | 合肥轨道交通集团有限公司 | 34 stops
+         合肥轨道交通4号线: 综保区→烧脉岗 | 合肥轨道交通 | 合肥轨道交通集团有限公司 | 34 stops
+         合肥轨道交通4号线: 综保区→青龙岗 | 合肥轨道交通 | 合肥轨道交通集团有限公司 | 31 stops
+         合肥轨道交通4号线: 青龙岗→综保区 | 合肥轨道交通 | 合肥轨道交通集团有限公司 | 31 stops
+subway  5           33 stations   39.3 km  32 pieces  #C1D522 relations 2
+         合肥轨道交通5号线: 汲桥路→贵阳路 | 合肥轨道交通 | 合肥轨道交通集团有限公司 | 33 stops
+         合肥轨道交通5号线: 贵阳路→汲桥路 | 合肥轨道交通 | 合肥轨道交通集团有限公司 | 33 stops
+subway  6           21 stations   34.9 km  20 pieces  #C99FCD relations 2
+         合肥轨道交通6号线-上行 | 合肥轨道交通 | 合肥轨道交通集团有限公司 | 21 stops
+         合肥轨道交通6号线-下行 | 合肥轨道交通 | 合肥轨道交通集团有限公司 | 21 stops
+subway  7           14 stations   16.2 km  13 pieces  #F1CC40 relations 2
+         合肥轨道交通7号线-上行 | 合肥轨道交通 | 合肥轨道交通集团有限公司 | 14 stops
+         合肥轨道交通7号线-下行 | 合肥轨道交通 |  | 14 stops
+subway  8           12 stations   22.4 km  11 pieces  #64aee3 relations 2
+         合肥轨道交通8号线：一里井→北城高铁站 | 合肥轨道交通 | 合肥轨道交通集团有限公司 | 12 stops
+         合肥轨道交通8号线：北城高铁站→一里井 | 合肥轨道交通 | 合肥轨道交通集团有限公司 | 12 stops
+subway  S1          10 stations   34.6 km  9 pieces  #baa284 relations 2
+         合肥轨道交通S1号线: T2航站楼→省中医院西区 | 合肥轨道交通 | 合肥轨道交通集团有限公司 | 10 stops
+         合肥轨道交通S1号线: 省中医院西区→T2航站楼 | 合肥轨道交通 | 合肥轨道交通集团有限公司 | 10 stops
+== khn 2026-12-24: 101 stations, 9285 bytes
+subway  1           31 stations   43.2 km  28 pieces  #E60039 relations 2
+         地铁1号线：昌北机场 → 麻丘 | 南昌地铁 | 南昌轨道交通集团有限公司运营分公司 | 33 stops
+         地铁1号线：麻丘 → 昌北机场 | 南昌地铁 | 南昌轨道交通集团有限公司运营分公司 | 33 stops
+  ! not connected: 3 parts
+subway  2           28 stations   31.2 km  27 pieces  #FFDA01 relations 2
+         地铁2号线：南昌东站 -> 南路 | 南昌地铁 | 南昌轨道交通地铁运营有限公司 | 28 stops
+         地铁2号线：南路 -> 南昌东站 | 南昌地铁 | 南昌轨道交通地铁运营有限公司 | 28 stops
+subway  3           22 stations   28.3 km  21 pieces  #0079C3 relations 2
+         地铁3号线: 京东大道 → 银三角北 | 南昌地铁 | 南昌中铁穗城轨道交通建设运营有限公司 | 22 stops
+         地铁3号线: 银三角北 → 京东大道 | 南昌地铁 | 南昌中铁穗城轨道交通建设运营有限公司 | 22 stops
+subway  4           29 stations   39.1 km  28 pieces  #00A560 relations 2
+         地铁4号线: 白马山 → 鱼尾洲 | 南昌地铁 |  | 29 stops
+         地铁4号线: 鱼尾洲 → 白马山 | 南昌地铁 |  | 29 stops
+  - gap: subway 1 [地铁1号线：麻丘 → 昌北机场] r13076768: 地铁大厦 – 卫东, 859 m 
+  - gap: subway 1 [地铁1号线：麻丘 → 昌北机场] r13076768: 卫东 – 绿茵路, 1154 m 
+  - gap: subway 1 [地铁1号线：麻丘 → 昌北机场] r13076768: 珠江路 – 长江路, 1014 m 
+  - gap: subway 1 [地铁1号线：麻丘 → 昌北机场] r13076768: 长江路 – 孔目湖, 2711 m 
+  - gap: subway 1 [地铁1号线：昌北机场 → 麻丘] r13076769: 孔目湖 – 长江路, 2711 m 
+  - gap: subway 1 [地铁1号线：昌北机场 → 麻丘] r13076769: 长江路 – 珠江路, 1014 m 
+  - gap: subway 1 [地铁1号线：昌北机场 → 麻丘] r13076769: 绿茵路 – 卫东, 1154 m 
+  - gap: subway 1 [地铁1号线：昌北机场 → 麻丘] r13076769: 卫东 – 地铁大厦, 859 m 
+== foc 2026-12-24: 104 stations, 10341 bytes
+subway  1           25 stations   29.1 km  24 pieces  #EB212F relations 2
+         福州轨道交通一号线 |  |  | 25 stops
+subway  2           21 stations   30.3 km  20 pieces  #00643A relations 2
+         福州轨道交通二号线 | 福州地铁 |  | 22 stops
+subway  4           23 stations   27.9 km  22 pieces  #FF7F00 relations 2
+         福州地铁4号线: 半洲 → 帝封江 | 福州地铁 |  | 23 stops
+         福州地铁4号线: 帝封江 → 半洲 | 福州地铁 |  | 23 stops
+subway  5           20 stations   26.8 km  19 pieces  #893B67 relations 2
+         福州地铁5号线: 福州火车南站 → 荆溪厚屿 | 福州地铁 |  | 20 stops
+         福州地铁5号线: 荆溪厚屿 → 福州火车南站 | 福州地铁 |  | 20 stops
+subway  6           19 stations   35.4 km  18 pieces  #005EB8 relations 4
+         福州地铁6号线: 万寿 → 潘墩 | 福州地铁 |  | 14 stops
+         福州地铁6号线: 十八孔闸 → 潘墩 | 福州地铁 |  | 19 stops
+         福州地铁6号线: 潘墩 → 万寿 | 福州地铁 |  | 14 stops
+         福州地铁6号线: 潘墩 → 十八孔闸 | 福州地铁 |  | 19 stops
+subway  滨海快线        12 stations   61.8 km  11 pieces  #00adbb relations 6
+         城际 滨海快线 (大站快车）: 文岭 → 福州火车站 | 福州地铁 | 福州地铁 | 7 stops
+         城际 滨海快线 (大站快车）: 福州火车站 → 文岭 | 福州地铁 | 福州地铁 | 7 stops
+         城际 滨海快线 (普通列车）: 文岭 → 福州火车站 | 福州地铁 | 福州地铁 | 12 stops
+         城际 滨海快线 (普通列车）: 福州火车站 → 文岭 | 福州地铁 | 福州地铁 | 12 stops
+         城际 滨海快线 (直达快车）: 文岭 → 福州火车站 | 福州地铁 | 福州地铁 | 3 stops
+         城际 滨海快线 (直达快车）: 福州火车站 → 文岭 | 福州地铁 | 福州地铁 | 3 stops
+  - stop without a name, passed over: subway 福州轨道交通二号线 [福州轨道交通二号线] r6441135 node 7244344757 
+  - stop without a name, passed over: subway 福州轨道交通二号线 [福州轨道交通二号线] r10458586 node 7244344755 
+== xmn 2026-12-24: 92 stations, 8844 bytes
+subway  1           24 stations   29.9 km  23 pieces  #EC7000 relations 2
+         厦门轨道交通1号线 |  |  | 24 stops
+subway  2           32 stations   41.0 km  31 pieces  #4BB134 relations 2
+         厦门轨道交通2号线（五缘湾→天竺山） |  |  | 32 stops
+         厦门轨道交通2号线（天竺山→五缘湾） |  |  | 32 stops
+subway  3           21 stations   25.9 km  20 pieces  #0C89DE relations 2
+         厦门轨道交通3号线（厦门火车站→蔡厝） |  |  | 21 stops
+         厦门轨道交通3号线（蔡厝→厦门火车站） |  |  | 21 stops
+subway  4            8 stations   30.0 km  7 pieces  #DA291C relations 2
+         厦门轨道交通4号线 |  |  | 8 stops
+subway  6           17 stations   25.7 km  16 pieces  #93328E relations 2
+         厦门轨道交通6号线（华侨大学→角江路） |  |  | 17 stops
+         厦门轨道交通6号线（角江路→华侨大学） |  |  | 17 stops
+  - no stops or no track (0 stops, 0 ways): subway 3 [厦门轨道交通3号线（厦门火车站→蔡厝）] r12888045 
+== kmg 2026-12-24: 103 stations, 10064 bytes
+subway  1           22 stations   34.1 km  21 pieces  #BF3334 relations 4
+         昆明地铁1号线（大学城南 → 环城南路） | 昆明地铁 | 昆明地铁运营有限公司 | 17 stops
+         昆明地铁1号线（昆明南火车站 → 环城南路） | 昆明地铁 | 昆明地铁运营有限公司 | 17 stops
+         昆明地铁1号线（环城南路 → 大学城南） | 昆明地铁 | 昆明地铁运营有限公司 | 18 stops
+         昆明地铁1号线（环城南路 → 昆明南火车站） | 昆明地铁 | 昆明地铁运营有限公司 | 17 stops
+subway  2           14 stations   12.4 km  13 pieces  #235A99 relations 2
+         昆明地铁2号线（北部汽车站 → 环城南路） | 昆明地铁 | 昆明地铁运营有限公司 | 14 stops
+         昆明地铁2号线（环城南路 → 北部汽车站） | 昆明地铁 | 昆明地铁运营有限公司 | 14 stops
+subway  3           20 stations   22.7 km  19 pieces  #FE4998 relations 2
+         昆明地铁3号线（东部汽车站 → 西山公园） | 昆明地铁 | 昆明地铁运营有限公司 | 20 stops
+         昆明地铁3号线（西山公园 → 东部汽车站） | 昆明地铁 | 昆明地铁运营有限公司 | 20 stops
+subway  4           29 stations   43.1 km  28 pieces  #DD8800 relations 2
+         昆明地铁4号线（昆明南火车站 → 金川路） | 昆明地铁 | 云南京建轨道交通投资建设有限公司 | 29 stops
+         昆明地铁4号线（金川路 → 昆明南火车站） | 昆明地铁 | 云南京建轨道交通投资建设有限公司 | 28 stops
+subway  5           22 stations   26.0 km  21 pieces  #2AA844 relations 2
+         昆明地铁5号线（世博园 → 宝丰） | 昆明地铁 | 昆明地铁运营有限公司 | 22 stops
+         昆明地铁5号线（宝丰 → 世博园） | 昆明地铁 | 昆明地铁运营有限公司 | 22 stops
+subway  6            8 stations   24.7 km  7 pieces  #0290A4 relations 2
+         昆明地铁6号线（塘子巷 → 机场中心） | 昆明地铁 | 昆明地铁运营有限公司 | 8 stops
+         昆明地铁6号线（机场中心 → 塘子巷） | 昆明地铁 | 昆明地铁运营有限公司 | 8 stops
+== kwe 2026-12-24: 93 stations, 9200 bytes
+subway  1           25 stations   34.7 km  24 pieces  #259b24 relations 2
+         1 小孟工业园 - 窦官 |  |  | 25 stops
+         1 窦官 - 小孟工业园 |  |  | 25 stops
+subway  2           32 stations   39.6 km  31 pieces  #005bac relations 2
+         2 中兴路 - 白云北路 |  |  | 32 stops
+         2 白云北路 - 中兴路 |  |  | 32 stops
+subway  3           29 stations   42.8 km  28 pieces  #EE2737 relations 2
+         3 小孟工业园 - 窦官 |  |  | 29 stops
+         3 窦官 - 小孟工业园 |  |  | 29 stops
+subway  S1          13 stations   29.6 km  12 pieces  #972284 relations 2
+         贵阳轨道交通S1线 : 望城坡 -> 皂角坝 |  |  | 13 stops
+         贵阳轨道交通S1线 : 皂角坝 -> 望城坡 |  |  | 13 stops
+== nng 2026-12-24: 95 stations, 8843 bytes
+subway  1           25 stations   31.3 km  24 pieces  #00B04F relations 2
+         南宁轨道交通1号线（火车东站-->石埠） | 南宁轨道交通 | 南宁轨道交通 | 25 stops
+         南宁轨道交通1号线（石埠-->火车东站） | 南宁轨道交通 | 南宁轨道交通 | 25 stops
+subway  2           23 stations   26.9 km  22 pieces  #EB3D1A relations 2
+         南宁轨道交通2号线（玉洞-->西津） | 南宁轨道交通 | 南宁轨道交通 | 23 stops
+         南宁轨道交通2号线（西津-->玉洞） | 南宁轨道交通 | 南宁轨道交通 | 23 stops
+subway  3           23 stations   27.3 km  22 pieces  #571887 relations 2
+         南宁轨道交通3号线（平良立交-->科园大道） | 南宁轨道交通 | 南宁轨道交通 | 23 stops
+         南宁轨道交通3号线（科园大道-->平良立交） | 南宁轨道交通 | 南宁轨道交通 | 23 stops
+subway  4           18 stations   24.1 km  17 pieces  #DAE600 relations 2
+         南宁轨道交通4号线（洪运路→龙岗） | 南宁轨道交通 | 南宁轨道交通 | 18 stops
+         南宁轨道交通4号线（龙岗→洪运路） | 南宁轨道交通 | 南宁轨道交通 | 18 stops
+subway  5           17 stations   19.5 km  16 pieces  #3B62A9 relations 2
+         南宁轨道交通5号线（国凯大道-->金桥客运站） | 南宁轨道交通 | 南宁轨道交通 | 17 stops
+         南宁轨道交通5号线（金桥客运站-->国凯大道） | 南宁轨道交通 | 南宁轨道交通 | 17 stops
+== sjw 2026-12-24: 59 stations, 4786 bytes
+subway  1           26 stations   33.3 km  25 pieces  #e53e30 relations 2
+         石家庄地铁1号线: 东洋→槐安西路 | 石家庄地铁 | 石家庄市轨道交通集团有限责任公司 | 26 stops
+         石家庄地铁1号线: 槐安西路→东洋 | 石家庄地铁 | 石家庄市轨道交通集团有限责任公司 | 26 stops
+subway  2           14 stations   12.5 km  11 pieces  #fec30a relations 2
+         石家庄地铁2号线: 嘉华路→柳辛庄 | 石家庄地铁 | 石家庄市轨道交通集团有限责任公司 | 15 stops
+         石家庄地铁2号线: 柳辛庄→嘉华路 | 石家庄地铁 | 石家庄市轨道交通集团有限责任公司 | 15 stops
+  ! not connected: 3 parts
+subway  3           22 stations   26.2 km  21 pieces  #00a1e0 relations 2
+         石家庄地铁3号线: 乐乡→西三庄 | 石家庄地铁 | 石家庄市轨道交通集团有限责任公司 | 22 stops
+         石家庄地铁3号线: 西三庄→乐乡 | 石家庄地铁 | 石家庄市轨道交通集团有限责任公司 | 22 stops
+  - gap: subway 2 [石家庄地铁2号线: 柳辛庄→嘉华路] r6898663: 义堂 – 建和桥, 1557 m 
+  - gap filled from the rails: subway 2 [石家庄地铁2号线: 柳辛庄→嘉华路] r6898663: 建和桥 – 长安公园 
+  - gap: subway 2 [石家庄地铁2号线: 柳辛庄→嘉华路] r6898663: 长安公园 – 北国商城, 714 m 
+  - gap: subway 2 [石家庄地铁2号线: 柳辛庄→嘉华路] r6898663: 裕华路 – 槐中路, 812 m 
+  - gap: subway 2 [石家庄地铁2号线: 柳辛庄→嘉华路] r6898663: 槐中路 – 欧韵公园, 1049 m 
+  - gap filled from the rails: subway 1 [石家庄地铁1号线: 槐安西路→东洋] r6898664: 西王 – 时光街 
+  - gap filled from the rails: subway 1 [石家庄地铁1号线: 槐安西路→东洋] r6898664: 时光街 – 长城桥 
+  - gap: subway 1 [石家庄地铁1号线: 槐安西路→东洋] r6898664: 北国商城 – 博物院, 934 m 
+  - gap filled from the rails: subway 1 [石家庄地铁1号线: 槐安西路→东洋] r6898664: 博物院 – 体育场 
+  - gap filled from the rails: subway 1 [石家庄地铁1号线: 槐安西路→东洋] r6898664: 谈固 – 朝晖桥 
+  - gap filled from the rails: subway 1 [石家庄地铁1号线: 槐安西路→东洋] r6898664: 朝晖桥 – 白佛 
+  - gap: subway 1 [石家庄地铁1号线: 槐安西路→东洋] r6898664: 留村 – 火炬广场, 1334 m 
+  - gap filled from the rails: subway 1 [石家庄地铁1号线: 槐安西路→东洋] r6898664: 火炬广场 – 石家庄东站 
+  - gap filled from the rails: subway 1 [石家庄地铁1号线: 槐安西路→东洋] r6898664: 南村 – 洨河大道 
+  - gap: subway 2 [石家庄地铁2号线: 嘉华路→柳辛庄] r11582699: 欧韵公园 – 槐中路, 1049 m 
+  - gap: subway 2 [石家庄地铁2号线: 嘉华路→柳辛庄] r11582699: 槐中路 – 裕华路, 812 m 
+  - gap: subway 2 [石家庄地铁2号线: 嘉华路→柳辛庄] r11582699: 北国商城 – 长安公园, 714 m 
+== tyn 2026-12-24: 45 stations, 3615 bytes
+subway  1           24 stations   28.1 km  23 pieces  #1B5EAB relations 2
+         太原地铁1号线 武宿1号2号航站楼=>河龙湾 | 太原轨道交通 |  | 24 stops
+         太原地铁1号线 河龙湾 → 武宿1号2号航站楼 | 太原轨道交通 |  | 24 stops
+subway  2           22 stations   23.4 km  21 pieces  #B31C21 relations 2
+         太原地铁2号线: 尖草坪 → 西桥 | 太原轨道交通 |  | 22 stops
+         太原地铁2号线: 西桥 → 尖草坪 | 太原轨道交通 |  | 22 stops
+== tna 2026-12-24: 129 stations, 12578 bytes
+subway  1           11 stations   25.8 km  10 pieces  #b3499b relations 2
+         1号线：工研院 → 方特 | 济南轨道交通 | 济南轨道交通集团有限公司 | 11 stops
+         1号线：方特 → 工研院 | 济南轨道交通 | 济南轨道交通集团有限公司 | 11 stops
+subway  2           19 stations   35.7 km  18 pieces  #efa93d relations 2
+         2号线：彭家庄 -> 王府庄 | 济南轨道交通 | 济南轨道交通集团有限公司 | 19 stops
+         2号线：王府庄 -> 彭家庄 | 济南轨道交通 | 济南轨道交通集团有限公司 | 19 stops
+subway  3           18 stations   33.8 km  17 pieces  #18469d relations 2
+         3号线：机场南 -> 龙洞 | 济南轨道交通 | 济南轨道交通集团有限公司 | 18 stops
+         3号线：龙洞 -> 机场南 | 济南轨道交通 | 济南轨道交通集团有限公司 | 18 stops
+subway  4           33 stations   39.8 km  32 pieces  #2f9248 relations 2
+         4号线：彭家庄 → 第一医科大学 |  |  | 33 stops
+         4号线：第一医科大学 → 彭家庄 |  |  | 33 stops
+subway  6           17 stations   19.6 km  16 pieces  #26bff0 relations 2
+         6号线：山东大学 -> 梁王 |  |  | 17 stops
+         6号线：梁王 -> 山东大学 |  |  | 17 stops
+subway  8           14 stations   24.7 km  13 pieces  #62449b relations 2
+         8号线：清源大街 → 邢村立交桥东 |  |  | 14 stops
+         8号线：邢村立交桥东 → 清源大街 |  |  | 14 stops
+subway  云巴          32 stations   30.5 km  32 pieces  #277ba2 relations 2
+         云巴线：徐马 -> 大正路 -> 徐马 |  |  | 33 stops
+         云巴线：徐马 -> 春园路 -> 徐马 |  |  | 33 stops
+  - left out: light_rail 济阳线 [济阳线：济南东站 -> 济阳北] r20020670 
+  - left out: light_rail 济阳线 [济阳线：济阳北 -> 济南东站] r20020671 
+== hrb 2026-12-24: 73 stations, 7074 bytes
+subway  1           23 stations   25.9 km  22 pieces  #c8102e relations 2
+         1号线：哈尔滨东站 -> 新疆大街 |  |  | 23 stops
+         1号线：新疆大街 -> 哈尔滨东站 |  |  | 23 stops
+subway  2           19 stations   28.0 km  18 pieces  #00ae59 relations 2
+         2号线：气象台 -> 江北大学城 |  |  | 19 stops
+         2号线：江北大学城 -> 气象台 |  |  | 19 stops
+subway  3           36 stations   37.5 km  36 pieces  #ffc72c relations 2
+         3号线：汽轮机厂 -> 进乡街 -> 汽轮机厂 |  |  | 37 stops
+         3号线：进乡街 -> 汽轮机厂 -> 进乡街 |  |  | 37 stops
+  - no stops or no track (0 stops, 11 ways): tram 哈尔滨新区智轨1号线 [哈尔滨新区智轨1号线] r19905908 
+  - no stops or no track (0 stops, 12 ways): tram 哈尔滨新区智轨1号线 [哈尔滨新区智轨1号线] r19905909 
+== cgq 2026-12-24: 147 stations, 13833 bytes
+subway  1           19 stations   22.3 km  18 pieces  #e50011 relations 2
+         长春轨道交通1号线 兴启路（国医中心） → 北环城路 | 长春轨道交通 | 长春市轨道交通集团 | 19 stops
+         长春轨道交通1号线 北环城路 → 兴启路（国医中心） | 长春轨道交通 | 长春市轨道交通集团 | 19 stops
+subway  2           27 stations   35.1 km  26 pieces  #3b6a96 relations 2
+         长春轨道交通2号线 | 长春轨道交通 | 长春市轨道交通集团 | 27 stops
+subway  3           34 stations   33.7 km  33 pieces  #009943 relations 2
+         长春轨道交通3号线：伪满皇宫 → 长影世纪城 | Changchun Rail Transit | 长春市轨道交通集团 | 34 stops
+         长春轨道交通3号线：长影世纪城 → 伪满皇宫 | Changchun Rail Transit | 长春市轨道交通集团 | 34 stops
+subway  4           21 stations   20.1 km  20 pieces  #7d4697 relations 2
+         长春轨道交通4号线：天新路 → 长春站北 | Changchun Rail Transit | Changchun Rail Transit Corporation | 21 stops
+         长春轨道交通4号线：长春站北 → 天新路 | Changchun Rail Transit | Changchun Rail Transit Corporation | 21 stops
+subway  5           18 stations   18.9 km  17 pieces  #A57823 relations 2
+         长春轨道交通5号线 东大桥 → 卓越大街 | 长春轨道交通 | 长春市轨道交通集团 | 18 stops
+         长春轨道交通5号线 卓越大街 → 东大桥 | 长春轨道交通 | 长春市轨道交通集团 | 18 stops
+subway  6           22 stations   29.4 km  21 pieces  #E88F99 relations 2
+         长春轨道交通6号线 | 长春轨道交通 | 长春市轨道交通集团 | 22 stops
+subway  7           20 stations   24.2 km  20 pieces  #A5308C relations 2
+         长春轨道交通7号线 | 长春轨道交通 | 长春市轨道交通集团 | 19 stops
+subway  8           12 stations   13.1 km  11 pieces  #25b7bc relations 2
+         长春轨道交通8号线 北环城路 → 广通路 | Changchun Rail Transit | 长春市轨道交通集团 | 12 stops
+         长春轨道交通8号线 广通路 → 北环城路 | Changchun Rail Transit | 长春市轨道交通集团 | 12 stops
+  - left out: tram 氢春号 [氢春号有轨电车: 新民大街 → 长春德苑] r20422264 
+  - left out: tram 氢春号 [氢春号有轨电车: 长春德苑 → 新民大街] r20422265 
+  - no stops or no track (0 stops, 3 ways): tram 54 [Line 54] r3164763 
+  - no stops or no track (0 stops, 3 ways): tram 55 [Line 55] r3952529 
+== het 2026-12-24: 43 stations, 3772 bytes
+subway  1           20 stations   23.0 km  19 pieces  #E82311 relations 2
+         呼和浩特地铁1号线（伊利健康谷→白塔） | 呼和浩特地铁 | 呼和浩特市城市轨道交通建设管理有限责任公司 | 20 stops
+         呼和浩特地铁1号线（白塔→伊利健康谷） | 呼和浩特地铁 | 呼和浩特市城市轨道交通建设管理有限责任公司 | 20 stops
+subway  2           24 stations   26.8 km  23 pieces  #005bac relations 2
+         呼和浩特地铁2号线（塔利东路→阿尔山路） | 呼和浩特地铁 | 呼和浩特市城市轨道交通建设管理有限责任公司 | 24 stops
+         呼和浩特地铁2号线（阿尔山路→塔利东路） | 呼和浩特地铁 | 呼和浩特市城市轨道交通建设管理有限责任公司 | 24 stops
+== lhw 2026-12-24: 26 stations, 2615 bytes
+subway  1           19 stations   25.3 km  18 pieces  #0080BC relations 2
+         兰州轨道交通1号线 |  |  | 19 stops
+subway  2            9 stations    7.8 km  8 pieces  #ff0000 relations 2
+         兰州轨道交通2号线: 东方红广场 -> 雁白大桥 |  |  | 9 stops
+         兰州轨道交通2号线: 雁白大桥 -> 东方红广场 |  |  | 9 stops
+== urc 2026-12-24: 32 stations, 3445 bytes
+subway  1           23 stations   33.1 km  22 pieces  #10069F relations 4
+         ۈرۈمچى مېتروسى 1- لىنىيە |  |  | 21 stops
+         ۈرۈمچى مېتروسى 1- لىنىيە |  |  | 3 stops
+  ! long way round: 国际机场 – 国际机场北, 4337 m for 2058 m
+subway  2           10 stations   12.9 km  9 pieces  #F3C445 relations 2
+         ۈرۈمچى مېتروسى 2- لىنىيە |  |  | 10 stops
+== lya 2026-12-24: 33 stations, 3074 bytes
+subway  1           19 stations   24.9 km  18 pieces  #C4608C relations 2
+         1号线：杨湾 -> 红山 | 洛阳轨道交通 | 洛阳市轨道交通 | 19 stops
+         1号线：红山 -> 杨湾 | 洛阳轨道交通 | 洛阳市轨道交通 | 19 stops
+subway  2           15 stations   17.6 km  14 pieces  #6FBA2C relations 2
+         2号线：二乔路 -> 八里堂 | 洛阳轨道交通 | 洛阳轨道交通有限公司 | 15 stops
+         2号线：八里堂 -> 二乔路 | 洛阳轨道交通 | 洛阳市轨道交通集团有限公司运营分公司 | 15 stops
+== wnz 2026-12-24: 36 stations, 3911 bytes
+subway  S1          18 stations   53.1 km  17 pieces  #1B61AE relations 2
+         温州轨道交通S1线: 双瓯大道→桐岭 | 温州轨道交通 | 浙江幸福轨道交通运营管理有限公司 | 18 stops
+         温州轨道交通S1线: 桐岭→双瓯大道 | 温州轨道交通 | 浙江幸福轨道交通运营管理有限公司 | 18 stops
+subway  S2          20 stations   62.2 km  19 pieces  #E4222B relations 4
+         温州轨道交通S2线: 东山→清东路 | 温州轨道交通 | 温州市铁路与轨道交通投资集团有限公司 | 20 stops
+         温州轨道交通S2线: 清东路→东山 | 温州轨道交通 | 温州市铁路与轨道交通投资集团有限公司 | 20 stops
+         温州轨道交通S2线大站快车: 东山→清东路 | 温州轨道交通 | 温州市铁路与轨道交通投资集团有限公司 | 9 stops
+         温州轨道交通S2线大站快车: 清东路→东山 | 温州轨道交通 | 温州市铁路与轨道交通投资集团有限公司 | 9 stops
+== whu 2026-12-24: 35 stations, 3316 bytes
+subway  1           25 stations   30.0 km  24 pieces  #e72718 relations 2
+         芜湖轨道交通1号线: 保顺路→白马山 |  |  | 25 stops
+         芜湖轨道交通1号线: 白马山→保顺路 |  |  | 25 stops
+subway  2           11 stations   15.5 km  10 pieces  #00a3e8 relations 2
+         芜湖轨道交通2号线: 万春湖路→鸠兹广场 |  |  | 11 stops
+         芜湖轨道交通2号线: 鸠兹广场→万春湖路 |  |  | 11 stops
+== nto 2026-12-24: 43 stations, 3898 bytes
+subway  1           28 stations   38.7 km  27 pieces  #FF0000 relations 2
+         1号线：平潮 -> 振兴路 | 南通轨道交通 | Nantong Rail Transit | 28 stops
+         1号线：振兴路 -> 平潮 | 南通轨道交通 | Nantong Rail Transit | 28 stops
+subway  2           17 stations   20.1 km  16 pieces  #0072C8 relations 2
+         2号线：先锋 → 幸福 |  |  | 17 stops
+         2号线：幸福 → 先锋 |  |  | 17 stops
+== dgm 2026-12-24: 39 stations, 4052 bytes
+subway  1           25 stations   57.0 km  24 pieces  #3190cb relations 2
+         地铁 1号线：东莞西站 → 梅塘 | 东莞轨道交通 | 东莞市轨道交通有限公司 | 25 stops
+         地铁 1号线：梅塘 → 东莞西站 | 东莞轨道交通 | 东莞市轨道交通有限公司 | 25 stops
+subway  2           15 stations   37.1 km  14 pieces  #ED1C24 relations 2
+         地铁 2号线：东莞火车站 → 虎门火车站 | 东莞轨道交通 | 东莞市轨道交通有限公司 | 15 stops
+         地铁 2号线：虎门火车站 → 东莞火车站 | 东莞轨道交通 | 东莞市轨道交通有限公司 | 15 stops
+  - other city: subway 4 [地铁 4号线：南沙客运港 -> 黄村] r5454434 
+  - other city: subway 11 [地铁 11号线: 红岭南 → 碧头] r6450277 
+  - other city: subway 13 [地铁 13号线：天河公园 → 新沙] r6728313 
+  - other city: subway 13 [地铁 13号线：新沙 → 天河公园] r7895352 
+  - other city: subway 11 [地铁 11号线: 碧头 → 红岭南] r9318441 
+  - other city: subway 4 [地铁 4号线：黄村 -> 南沙客运港] r9607953 
+  - other city: subway 6 [地铁 6号线：松岗 → 科学馆] r11583141 
+  - other city: subway 6 [地铁 6号线：科学馆 → 松岗] r11583148 
+  - other city: subway 12 [地铁 12号线: 松岗 → 左炮台东] r14944727 
+  - other city: subway 12 [地铁 12号线: 左炮台东 → 松岗] r14944728 
+  - other city: subway 6B [地铁 6号线支线：深理工 -> 光明城] r14953715 
+  - other city: subway 6B [地铁 6号线支线：光明城 -> 深理工] r14953716 
+  - other city: light_rail 1 [华为松山湖有轨电车1号线] r17814455 
+  - other city: light_rail 3 [华为松山湖有轨电车3号线] r17814719 
+  - other city: light_rail 2 [华为松山湖有轨电车2号线] r17814720 
+  - other city: subway 13 [深圳地铁13号线: 深圳湾口岸 → 李松蓢] r18470804 
+  - other city: subway 13 [深圳地铁13号线: 李松蓢 → 深圳湾口岸] r18470805 
+  - other city: subway 11 [地铁 11号线: 碧头 → 红岭南] r21395022 
+== tzo 2026-12-24: 15 stations, 1926 bytes
+subway  S1          15 stations   49.8 km  14 pieces  #0061AE relations 2
+         台州市域铁路S1线 | 台州轨道交通 | 台州轨道交通 | 15 stops
