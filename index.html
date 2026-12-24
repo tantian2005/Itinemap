@@ -468,8 +468,9 @@ textarea.qi,textarea.fi{resize:none;overflow:hidden;line-height:1.5}
 .mk.transport.approx{border-style:dashed}
 .mk.hotel{border-radius:var(--r-xs);background:var(--panel);color:var(--hotel);border:2px solid var(--hotel);font:700 var(--fs-xs)/1 var(--font-ui)}
 .mk.hotel.approx{border-style:dashed}
-.mk .bed,.ki .bed{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}
+.mk .bed,.ki .bed,.bk .ring .bed{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}
 .ki .bed{width:14px;height:14px}
+.mk .bkm{width:14px;height:14px}.ki .bkm,.bk .ring .bkm{width:13px;height:13px}.bk .ring .bkm{display:block;margin:2.5px;stroke-dasharray:none}
 .mk.backup{background:var(--panel);color:var(--backup);border:2px dashed var(--backup);font:700 var(--fs-xs)/1 var(--font-ui)}
 .mk.free{--c:var(--free)}
 .mk.warn{box-shadow:0 0 0 3px var(--warn),0 0 0 6px color-mix(in srgb,var(--warn) 35%,transparent)}
@@ -5773,7 +5774,7 @@ function swapDays(days,a,b){const keep=['date','weekday','passes','spent'],x=day
   [x,y].forEach(d=>(d.stops||[]).forEach(unmark));}
 function listSection(title,ids,cls){
   return `<section class="sect"><h2>${title}</h2>${ids.map(id=>{const p=T.places[id];
-    return `<div class="bkw" data-drag="place" data-place="${esc(id)}"><button type="button" class="bk" data-id="${esc(id)}"><i class="ring ${cls}">${cls==='backup'?tr('备','B'):'·'}</i><b>${esc(p.name)}</b><span>${esc(p.desc||kindName(p.kind))}</span></button>${T.days.length?grip(p.name):''}</div>`;}).join('')}</section>`;
+    return `<div class="bkw" data-drag="place" data-place="${esc(id)}"><button type="button" class="bk" data-id="${esc(id)}"><i class="ring ${cls}">${cls==='backup'?BKM:'·'}</i><b>${esc(p.name)}</b><span>${esc(p.desc||kindName(p.kind))}</span></button>${T.days.length?grip(p.name):''}</div>`;}).join('')}</section>`;
 }
 const panel=$('#panel');
 /* the handle names the stop and where it is, so a screen reader knows what the arrow keys will move */
@@ -6642,7 +6643,7 @@ function markerHTML(id){
   let di=ds[0];if(typeof activeDay==='number'&&ds.includes(activeDay))di=activeDay;
   const c=di!=null?dvar(di):'var(--free)';
   let cls='mk',label='';
-  if(isB&&p.kind!=='hotel'&&p.kind!=='transport'){cls+=' backup';label=tr('备','B');}
+  if(isB&&p.kind!=='hotel'&&p.kind!=='transport'){cls+=' backup';label=BKM;}
   else if(p.kind==='hotel'){cls+=' hotel';label=BED;}
   else if(p.kind==='transport')cls+=' transport';
   else{if(di==null)cls+=' free';
@@ -6815,7 +6816,11 @@ function defaultAddDay(t,pending,active,last){
 }
 const RING_ICO='<svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" stroke-dasharray="2.4 2.6"/><circle cx="12" cy="7.6" r="1.5"/><path d="M12 10.2v4.2l-2 3.2M12 14.4l2 3.2M9.6 12.2h4.8"/></svg>',LASSO_ICO='<svg class="ico" viewBox="0 0 24 24"><path d="M14.5 15.8c3.6-.9 6-3 6-5.6 0-3.6-3.8-6.2-8.5-6.2S3.5 6.6 3.5 10.2c0 2.2 1.6 4.1 4 5.2" stroke-dasharray="2.6 2.3"/><path d="M11 12.5l8.5 3.4-3.6 1.4-1.4 3.6z"/></svg>';
 const BED='<svg class="bed" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19V6M3 15h18v4M21 15v-2.5A3.5 3.5 0 0 0 17.5 9H11v6"/><circle cx="7" cy="11.5" r="2"/></svg>';
-const KIND_MARK={sight:['景','S','var(--d3)'],food:['食','F','var(--d2)'],hotel:['宿','H','var(--d1)'],transport:['交','T','var(--d4)'],backup:['备','B','var(--backup)']};
+/* a backup place: a bookmark, kept for later */
+const BKM='<svg class="bed bkm" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 4h11v16.5L12 16l-5.5 4.5z"/></svg>';
+const KIND_MARK={sight:['景','S','var(--d3)'],food:['食','F','var(--d2)'],hotel:['宿','H','var(--d1)'],transport:['交','T','var(--d4)'],backup:['','','var(--backup)']};
+/* the letter or icon in a place's round mark */
+const kindMark=kind=>kind==='hotel'?BED:kind==='backup'?BKM:tr(...(KIND_MARK[kind]||KIND_MARK.sight));
 const fmtKm=d=>d<1?`${Math.round(d*1000)} m`:d<100?`${d.toFixed(1)} km`:`${Math.round(d)} km`;
 function kindFromOsm(k,v){
   k=k||'';v=v||'';
@@ -7168,7 +7173,7 @@ function quickBox(){
   return {w:Math.min(...lo)-pad,e:Math.max(...lo)+pad,n:Math.max(...la)+pad,s:Math.min(...la)-pad};
 }
 const itemHTML=(it,attr,c)=>{const k=KIND_MARK[it.kind]||KIND_MARK.sight,sub=[cuisineTxt(it.cuisine),it.local&&it.local!==it.name?it.local:'',it.addr].filter(Boolean).join(' · ');
-  return `<button type="button" class="ms-item" ${attr}><span class="ki" style="--c:${k[2]}">${it.kind==='hotel'?BED:tr(k[0],k[1])}</span><b>${esc(it.name)}</b>${it.lab?`<span class="km way${it.add!=null&&it.add<.05?' on':''}">${esc(it.lab)}</span>`:c?`<span class="km">${fmtKm(km(c,it))}</span>`:''}${sub?`<small>${esc(sub)}</small>`:''}</button>`;};
+  return `<button type="button" class="ms-item" ${attr}><span class="ki" style="--c:${k[2]}">${kindMark(it.kind)}</span><b>${esc(it.name)}</b>${it.lab?`<span class="km way${it.add!=null&&it.add<.05?' on':''}">${esc(it.lab)}</span>`:c?`<span class="km">${fmtKm(km(c,it))}</span>`:''}${sub?`<small>${esc(sub)}</small>`:''}</button>`;};
 function showTips(){
   if(pv)return;
   ms.res.hidden=false;ms.items=[];ms.near=null;
@@ -7229,7 +7234,7 @@ function ownMatches(q){
 function ownHTML(ids){
   if(!ids.length)return '';
   return `<div class="ms-sec">${tr('行程里的地点','In this trip')}</div>`+ids.map(id=>{const p=T.places[id],k=KIND_MARK[p.kind]||KIND_MARK.sight,ds=(pdays[id]||[]);
-    return `<button type="button" class="ms-item own" data-own="${esc(id)}"><span class="ki" style="--c:${k[2]}">${p.kind==='hotel'?BED:tr(k[0],k[1])}</span><b>${esc(p.name)}</b><span class="km">${esc(ds.length?ds.map(di=>dayName(T.days[di],di)).join(' '):backupIds().includes(id)?tr('备选','Backup'):tr('未安排','Unscheduled'))}</span></button>`;}).join('');
+    return `<button type="button" class="ms-item own" data-own="${esc(id)}"><span class="ki" style="--c:${k[2]}">${kindMark(p.kind)}</span><b>${esc(p.name)}</b><span class="km">${esc(ds.length?ds.map(di=>dayName(T.days[di],di)).join(' '):backupIds().includes(id)?tr('备选','Backup'):tr('未安排','Unscheduled'))}</span></button>`;}).join('');
 }
 function previewAt(ll,name,addr,kind,fromText){
   pv={lat:+(+ll[0]).toFixed(6),lng:+(+ll[1]).toFixed(6),name:name||'',addr:addr||'',kind:mealLive()?'food':kind||'sight',touched:!!name,kindTouched:!!kind,
@@ -8506,7 +8511,7 @@ function ringList(){
   if(!ringMode||!ringC||pv||ms.q.value.trim())return;
   const M=ringMin(),L2=ringPlaces(),dj=ringDay(),D=dj!=null&&T.days[dj];
   const row=x=>{const p=T.places[x.id],k=KIND_MARK[p.kind]||KIND_MARK.sight,tag=x.days.length?x.days.map(di=>dayName(T.days[di],di)).join(' '):x.bk?tr('备选','Backup'):tr('未安排','Unscheduled');
-    return `<div class="rl-row"><button type="button" class="ms-item own" data-own="${esc(x.id)}"><span class="ki" style="--c:${k[2]}">${p.kind==='hotel'?BED:tr(k[0],k[1])}</span><b>${esc(p.name)}</b><span class="km">${tr(`${x.m} 分钟`,`${x.m} min`)}</span><small>${esc(tag)}</small></button>`
+    return `<div class="rl-row"><button type="button" class="ms-item own" data-own="${esc(x.id)}"><span class="ki" style="--c:${k[2]}">${kindMark(p.kind)}</span><b>${esc(p.name)}</b><span class="km">${tr(`${x.m} 分钟`,`${x.m} min`)}</span><small>${esc(tag)}</small></button>`
       +(D&&!x.days.includes(dj)?`<button type="button" class="rl-add" data-radd="${esc(x.id)}" aria-label="${esc(tr(`加入${zl(dayName(D,dj))}`,`Add to ${dayName(D,dj)}`))}" title="${esc(tr(`加入${zl(dayName(D,dj))}`,`Add to ${dayName(D,dj)}`))}">${DI.add}</button>`:'')+'</div>';};
   ms.res.hidden=false;ms.items=[];ms.near=null;ms.res.classList.add('rl');
   ms.res.innerHTML=`<div class="ms-quick" role="group" aria-label="${tr(`步行 ${M} 分钟内`,`Within ${M} min on foot`)}">${RING_Q.map(([k,l,ic])=>`<button type="button" class="qk" data-rq="${k}"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ic}</svg>${tr(l[0],l[1])}</button>`).join('')}</div>`
