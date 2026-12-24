@@ -4380,7 +4380,8 @@ async function exportAll(withTix){
   let file,name;
   if(withTix){try{file=await backupZip();name=file.name;}catch(e){toast(tr('无法读取票据，只备份了行程','Could not read the tickets; only the trips were backed up'),null,null,'err');withTix=false;}}
   if(!file){const b=backupFile();name=b.name;file=new File([b.txt],name,{type:'application/json'});}
-  if(mob.matches&&navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:name});lsSet('itinmap.backupAt',Date.now());renderHomeNote();renderSettings();return;}catch(e){if(e&&e.name==='AbortError')return;}}
+  /* the file alone: with a title beside it, iPhone saves a second file 文本 holding just that title */
+  if(mob.matches&&navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file]});lsSet('itinmap.backupAt',Date.now());renderHomeNote();renderSettings();return;}catch(e){if(e&&e.name==='AbortError')return;}}
   download(file,name);lsSet('itinmap.backupAt',Date.now());renderHomeNote();renderSettings();toast(tr(`已备份 ${store.trips.length} 个行程`,`Backed up ${store.trips.length} trip${store.trips.length>1?'s':''}`),null,null,'ok');
 }
 function backupAsk(tx){const mb=tixMB(tx.reduce((a,x)=>a+(+x.size||0),0)),q=document.createElement('div');q.className='bkq';q.setAttribute('role','dialog');q.setAttribute('aria-modal','true');

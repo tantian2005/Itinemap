@@ -137,6 +137,10 @@ async function run(W){
     ok(I.isBackup(bk),'认出备份文件');W.restoreAll(JSON.parse(bk));
     eq(I.store.trips.map(e=>e.id).sort(),['x','y'],'新的行程加进来，不重复');ok(I.store.trips.find(e=>e.id==='x').trip===T1,'已有的行程保留较新的一份');
     W.restoreAll({kind:'itinera-backup',trips:[{id:'x',updated:200,trip:T2}]});ok(I.store.trips.find(e=>e.id==='x').trip===T2,'备份里更新的会替换');
+    /* on a phone the share sheet gets the file alone: iPhone saves a title or text beside it as a second file */
+    {const n=W.navigator,mob=W.eval('mob'),got=[],put=(o,k,v)=>Object.defineProperty(o,k,{configurable:true,value:v});put(n,'canShare',()=>true);put(n,'share',async d=>{got.push(d);});put(mob,'matches',true);
+      try{await W.exportAll(false);}finally{delete n.canShare;delete n.share;delete mob.matches;}
+      eq([got.length,Object.keys(got[0]||{}),got[0]&&got[0].files.length],[1,['files'],1],'手机上备份只分享备份文件，不带标题');}
     {const bad={title:null,places:{a:{name:'甲',lat:1,lng:1},b:{name:'没有坐标'}},days:[{stops:[{place:'a'},{place:'zz'},null]},{},null]};
       I.store={trips:[]};W.restoreAll({kind:'itinera-backup',trips:[{id:'bad',updated:1,trip:bad}]});const t=I.store.trips[0].trip;
       eq([Object.keys(t.places),t.days.map(d=>d.stops.length),t.backups],[['a'],[1,0],[]],'备份里残缺的行程补齐后才放进来');
