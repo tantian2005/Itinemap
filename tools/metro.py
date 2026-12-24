@@ -70,7 +70,11 @@ CITY.update({
     'tzo': ((28.30, 121.10, 28.80, 121.65), CN),  # 台州
 })
 # lines of a neighbouring city that reach into the box
-SKIP = {'sha': re.compile('苏州|昆山|嘉兴|Suzhou|Jiaxing')}
+SKIP = {k: re.compile(v) for k, v in {
+    'sha': '苏州|昆山|嘉兴|Suzhou|Jiaxing', 'szv': '无锡|上海|嘉兴', 'wux': '苏州|常州', 'czx': '无锡', 'can': '东莞|深圳|惠州',
+    'szx': '香港|Hong Kong|港鐵|輕鐵|東鐵|電車|东莞|惠州', 'dgm': '深圳|广州|惠州|佛山', 'whu': '南京|马鞍山', 'nkg': '芜湖', 'ngb': '绍兴', 'hgh': '嘉兴有轨'}.items()}
+# lines of a second city in the same file: its name goes in front, both have a line 1
+ALSO = {'can': re.compile('佛山'), 'hgh': re.compile('绍兴|海宁'), 'cgo': re.compile('许昌'), 'csx': re.compile('湘潭')}
 # line names as the maps write them; None: left out (inside an airport, a second record of the same line, too few of its
 # stops recorded, or not on the operator's list of lines in service)
 NAME = {
@@ -214,7 +218,7 @@ def build(d, c):
     with gzip.open(os.path.join(d, c + '.json.gz'), 'rt', encoding='utf-8') as f: j = json.load(f)
     date = j['osm3s']['timestamp_osm_base'][:10]
     node = {e['id']: e for e in j['elements'] if e['type'] == 'node'}
-    S, lines, notes = [], {}, []
+    S, lines, notes, who = [], {}, [], collections.defaultdict(set)
 
     def station(m):
         t = m.get('tags') or node.get(m['ref'], {}).get('tags', {}); p = (m['lat'], m['lon'])
@@ -250,10 +254,14 @@ def build(d, c):
                 if m['type'] == 'way' and m.get('geometry') and not m['role'].startswith(('platform', 'station', 'entrance'))]
         if NAME.get(c, {}).get(ref, ref) is None: notes.append('left out: ' + label); continue
         ref = NAME.get(c, {}).get(ref, ref)
+        if CITY[c][1] is CN:
+            ref = re.sub(r'^.{0,3}(?:地铁|轨道交通|轻轨)\s*(?=\w)', '', ref); ref = re.sub(r'(?<=\w)(?:号线|线)$', '', ref)
+        x = c in ALSO and ALSO[c].search(' '.join(t.get(k, '') for k in ('network', 'operator', 'name')))
+        if x and not ref.startswith(x[0]): ref = x[0] + ref
         if not stops and ways: stops = ends(t, ways)
         if len(stops) < 2 or not ways:
             notes.append(f'no stops or no track ({len(stops)} stops, {len(ways)} ways): {label}'); continue
-        L = lines.setdefault((kind(t, ref), ref), {'e': {}, 'col': t.get('colour', ''), 'rel': []}); L['rel'].append(r['id'])
+        L = lines.setdefault((kind(t, ref), ref), {'e': {}, 'col': t.get('colour', ''), 'rel': []}); L['rel'].append(r['id']); who[kind(t, ref), ref].add(f"{t.get('name', '')} | {t.get('network', '')} | {t.get('operator', '')} | {len(stops)} stops")
         T = Track(ways); prev = None
         for m in stops:
             if not (m.get('tags') or node.get(m['ref'], {}).get('tags', {})).get('name'):
@@ -297,6 +305,7 @@ def build(d, c):
     for m, ref, L, kept in out:
         n = len({s for k in kept for s in k})
         print(f"{m:7} {ref:10} {n:3} stations {sum(map(length, kept.values())) / 1000:6.1f} km  {len(kept)} pieces  {L['col']} relations {len(L['rel'])}")
+        for w in sorted(who[m, ref]): print('        ', w)
     for x, k in collections.Counter(notes).items(): print('  -', x, f'×{k}' if k > 1 else '')
 
 
