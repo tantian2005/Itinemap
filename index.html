@@ -6401,7 +6401,7 @@ function initMap(){
     if(mob.matches&&sheet!=='peek')setSheet('peek');
   });
   map.on('contextmenu',e=>{if(measMode){if(!COARSE)measPop();return;}if(stayMode)return;setPick(false);previewAt([e.latlng.lat,e.latlng.lng]);});
-  map.on('zoomend',()=>{if(mapBand()!==lastBand)renderMap();else labelsLay();});
+  map.on('zoomend',()=>{if(mapBand()!==lastBand)renderMap();else{labelsLay();stopsLay();}});
   if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>labelsLay());
   map.on('moveend',()=>{if(typeof areaSync==='function')areaSync();});
   /* the credit follows the map in and out of mainland China (Amap's tiles there) */
@@ -6491,31 +6491,35 @@ function walkThin(c,tol=4){if(c.length<3)return c;const C=L.CRS.EPSG3857,P=c.map
 function legLine(a,b,info,bend){const r=legRoute(a,b,info),line=r.w||arc(a,b,bend);return {...r,line,...legSplit(a,b,r,line)};}
 /* A leg's line two ways. plain: one clean line from place to place, for the whole trip and from afar. In detail (a day up close,
    a picked leg): parts {walk, pts} and the stops its rides start and end at. A transit line walks to its stop, rides, changes and
-   walks on; drawn whole, it turns back on itself wherever the stop lies the other way. A walk under WALK_MIN (five minutes, as in
-   the leg's text) is never shown on its own: the ride runs straight on to the place, and the stops of a change become one. A leg walked all the way is one solid line, always. */
-const WALK_MIN=360;
+   walks on; drawn whole, it turns back on itself wherever the stop lies the other way. So the plain line leaves the walks under
+   WALK_MIN (five minutes) out, follows longer ones roughly, and goes over to the ride where the two first meet. In detail every walk
+   shows as it is; a change within 60 m is one stop. A leg walked all the way is one solid line, always. Worked out once per kept line. */
+const WALK_MIN=360,legMemo=new WeakMap();
 function legSplit(a,b,r,line){const v=r.real&&isPt(r.pf)?walkStore()[walkK(a,b,r.pf)]:null,whole={plain:line,parts:[{walk:false,pts:line}],stops:[]};
-  if(!v||!v.s||!v.s.length)return whole;
-  const at=v.c.map(([x,y])=>L.latLng(x,y)),raw=v.s.map(([k,i,j])=>({walk:k==='walk',pts:at.slice(i,j+1)})),A=L.latLng(a.lat,a.lng),B=L.latLng(b.lat,b.lng),rides=raw.filter(x=>!x.walk),N=rides.length;
-  if(!N)return whole;
-  const last=p=>p[p.length-1],R=rides.map(x=>x.pts),ends=[rideFrom(R[0],A),rideFrom([...R[N-1]].reverse(),B).reverse()];
-  /* one ride trimmed at both ends: the start of one, the end of the other */
-  const joined=(i,head,tail)=>{let p=R[i];if(i===0&&head)p=ends[0];if(i===N-1&&tail)p=i===0&&head?rideFrom([...p].reverse(),B).reverse():ends[1];return p;};
-  const plain=R.flatMap((_,i)=>joined(i,true,true)),way=[[]];raw.forEach(x=>{if(x.walk)way[way.length-1].push(...x.pts);else way.push([]);});
-  const foot=(p,k,q)=>{const w=[p,...way[k],q];return lineLen(w)>=WALK_MIN?w:null;};
-  const w0=foot(A,0,R[0][0]),w1=foot(last(R[N-1]),N,B),parts=[],stops=[];
-  if(w0){parts.push({walk:true,pts:w0});stops.push(R[0][0]);}
-  R.forEach((p,i)=>{let pts=joined(i,!w0,!w1);
-    if(i){const w=foot(last(R[i-1]),i,p[0]);if(w){parts.push({walk:true,pts:w});stops.push(p[0]);}else pts=[last(R[i-1]),...pts];}
-    parts.push({walk:false,pts});if(i<N-1||w1)stops.push(last(p));});
-  if(w1)parts.push({walk:true,pts:w1});
-  return {plain,parts,stops};}
-/* a ride starting at place P itself: it leaves out what comes before the line passes P (the way back from a stop on the far side) */
-function rideFrom(pts,P){const n=lineLen(pts),step=Math.max(15,n/400),S=[];let d=0;
-  for(let i=1;i<pts.length&&d<=n/2;i++){const p=pts[i-1],q=pts[i],l=p.distanceTo(q),k=Math.max(1,Math.ceil(l/step));
-    for(let j=0;j<k&&d+l*j/k<=n/2;j++){const x=L.latLng(p.lat+(q.lat-p.lat)*j/k,p.lng+(q.lng-p.lng)*j/k);S.push({x,i,d:x.distanceTo(P)});}d+=l;}
-  if(!S.length)return [P,...pts];const near=Math.min(...S.map(o=>o.d))*1.15+20;let o=S[0];S.forEach(x=>{if(x.d<=near)o=x;});
-  return [P,o.x,...pts.slice(o.i)];}
+  if(!v||!v.s||!v.s.length)return whole;if(legMemo.has(v))return legMemo.get(v);
+  const at=v.c.map(([x,y])=>L.latLng(x,y)),A=L.latLng(a.lat,a.lng),B=L.latLng(b.lat,b.lng),R=[],way=[[]],last=p=>p[p.length-1],rev=p=>[...p].reverse();
+  v.s.forEach(([k,i,j])=>{const p=at.slice(i,j+1);if(k==='walk')way[way.length-1].push(...p);else{R.push(p);way.push([]);}});
+  const N=R.length;if(!N)return whole;
+  const w0=[A,...way[0],R[0][0]],w1=[last(R[N-1]),...way[N],B],P=[...R];
+  P[0]=rideFrom(P[0],w0);P[N-1]=rev(rideFrom(rev(P[N-1]),rev(w1)));
+  const parts=[],stops=[R[0][0]],foot=(w,min)=>{const y=lineLen(w)>=min;if(y)parts.push({walk:true,pts:w});return y;};
+  foot(w0,15);
+  R.forEach((p,i)=>{if(i){const e=last(R[i-1]);if(e.distanceTo(p[0])>=60){foot([e,...way[i],p[0]],0);stops.push(p[0]);}else p=[e,...p];}
+    parts.push({walk:false,pts:p});stops.push(last(p));});
+  foot(w1,15);
+  const out={plain:P.flat(),parts,stops};legMemo.set(v,out);return out;}
+/* a ride with the walk to it (from the place to the stop) as one line, without the way there and back between the stop and where
+   the ride passes the walk again. A short walk is left out: the line runs from the place straight to where the ride passes it. */
+function rideFrom(ride,walk){const kx=Math.cos(ride[0].lat*Math.PI/180)*111320,dist=(p,q)=>Math.hypot((p.lat-q.lat)*111320,(p.lng-q.lng)*kx);
+  const cut=(pts,max,step)=>{const S=[];let d=0;for(let i=1;i<pts.length&&d<=max;i++){const p=pts[i-1],q=pts[i],l=dist(p,q),k=Math.max(1,Math.ceil(l/step));
+    for(let j=0;j<k&&d+l*j/k<=max;j++)S.push({x:L.latLng(p.lat+(q.lat-p.lat)*j/k,p.lng+(q.lng-p.lng)*j/k),i});d+=l;}return S;};
+  const n=lineLen(ride),S=cut(ride,n/2,Math.max(15,n/400)),long=lineLen(walk)>=WALK_MIN;if(!S.length)return [walk[0],...ride];
+  let near,W;
+  if(long){near=60;W=cut(walk,Infinity,20);W.push({x:walk[walk.length-1],i:walk.length});}
+  else{near=Math.min(...S.map(o=>dist(o.x,walk[0])))*1.15+20;W=[{x:walk[0],i:0}];}
+  for(const w of W){let o=null;S.forEach(y=>{if(dist(y.x,w.x)<=near)o=y;});
+    if(o)return [...(long?walkThin([...walk.slice(0,w.i),w.x].map(p=>[p.lat,p.lng]),45).map(([x,y])=>L.latLng(x,y)):[walk[0]]),o.x,...ride.slice(o.i)];}
+  return [...walk,...ride];}
 /* which line service a leg asks (pf), whether it may (walk) and the line once known (w). A long leg only follows a drive or a transit line. */
 function legRoute(a,b,info){const m=info?mainMode(info):'route',xp=info?ptxPf(info):'',xs=xp&&ptxSpec.get(xp);
   /* a leg written as its rides: the line kept for that text (asked, or found by 查实际线路) */
@@ -6766,6 +6770,11 @@ function renderMap(){
 }
 /* what changes with the zoom: the names, and from which zoom on a day (15) or a picked leg (12) shows its walks and stops */
 const mapBand=()=>map?[labelsOn(),map.getZoom()>=15,map.getZoom()>=12].join():'';
+/* stops that would touch on the screen (two platforms of a station) show as one ring between them */
+let stopDots=[];
+function stopsLay(){const G=[];stopDots.forEach(o=>{const c=map.latLngToLayerPoint(o.ll),g=G.find(g=>g.k===o.k&&g.c.distanceTo(c)<14);if(g)g.o.push(o);else G.push({k:o.k,c,o:[o]});});
+  G.forEach(g=>g.o.forEach((o,i)=>{const n=g.o.length,at=i||n===1?o.ll:L.latLng(g.o.reduce((a,x)=>a+x.ll.lat,0)/n,g.o.reduce((a,x)=>a+x.ll.lng,0)/n);
+    if(!o.m.getLatLng().equals(at))o.m.setLatLng(at);o.m.setRadius(n>1?5:4);if(o.m._path)o.m._path.style.display=i?'none':'';}));}
 function legPick(s){if(legSel===s)return;legSel=s;renderMap();}
 /* a leg tapped on the map; the tools keep the tap for themselves */
 function legTap(e,s){if(selMode||ringMode||measMode||stayMode||linkMode||moveMode||pickMode||playMode)return;L.DomEvent.stopPropagation(e);legPick(legSel===s?null:s);}
@@ -6801,7 +6810,7 @@ function drawRoutesAndMarkers(refocus){
       L.marker(at.ll,{icon:L.divIcon({className:'mkw rt-arw',html:`<svg class="arw" viewBox="0 0 10 10" style="color:${dvar(di)};transform:rotate(${at.ang.toFixed(1)}deg)"><path d="M1.5 1.5L9 5 1.5 8.5 3.5 5z"/></svg>`,iconSize:[12,12],iconAnchor:[6,6]}),interactive:false,keyboard:false,zIndexOffset:-2000}).addTo(routeLayer);
     }
   });
-  dots.forEach(([ll,cls])=>L.circleMarker(ll,{className:cls+' rt-stop',radius:4,weight:2,opacity:1,fillOpacity:1,interactive:false}).addTo(routeLayer));
+  stopDots=dots.map(([ll,cls])=>({ll,k:cls.split(' ')[1],m:L.circleMarker(ll,{className:cls+' rt-stop',radius:4,weight:2,opacity:1,fillOpacity:1,interactive:false}).addTo(routeLayer)}));stopsLay();
   /* walking legs not yet known: ask for them, the day on screen first; credit the router while any is drawn */
   if(wantW.length)walkNeed(wantW.sort((x,y)=>y[2]-x[2]));
   if((nWalk>0)!==!!drawRoutesAndMarkers.attr){drawRoutesAndMarkers.attr=nWalk>0;setTimeout(placeAttr,0);}
