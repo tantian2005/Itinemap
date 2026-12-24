@@ -1,17 +1,17 @@
 # -*- coding: utf-8 -*-
-"""Release Itinera in one step.
+"""Release Itinemap in one step.
 
     python tools/release.py 0.4.3            bump, commit, tag, push, then wait until the live site shows it
     python tools/release.py 0.4.3 --no-push  bump, commit and tag only
 
 It runs tools/lint.py and tools/run_tests.mjs (both must pass), raises VERSION in index.html and CACHE in sw.js
-together, commits every change as "Itinera <version>" and tags it v<version>.
+together, commits every change as "Itinemap <version>" and tags it v<version>.
 """
 import io, os, re, subprocess, sys, time, urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SITE = 'https://tantian2005.github.io/Itinera/'
-TRAILER = 'Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>'
+SITE = 'https://tantian2005.github.io/Itinemap/'
+TRAILER = 'Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>'
 
 
 def git(*a, capture=False):
@@ -35,6 +35,10 @@ def main():
     if git('tag', '-l', f'v{v}', capture=True): sys.exit(f'v{v} already exists')
     if git('rev-parse', '--abbrev-ref', 'HEAD', capture=True) != 'main': sys.exit('not on main')
 
+    # lint checks the author of agent commits only once the release commit exists, so check it before making one
+    if 'noreply' not in git('var', 'GIT_AUTHOR_IDENT', capture=True):
+        sys.exit('commit with a GitHub noreply address: set GIT_AUTHOR_EMAIL and GIT_COMMITTER_EMAIL')
+
     for cmd in ([sys.executable, os.path.join(ROOT, 'tools', 'lint.py')], ['node', os.path.join(ROOT, 'tools', 'run_tests.mjs')]):
         if subprocess.run(cmd, cwd=ROOT).returncode: sys.exit('checks failed: not releasing')
     old = sub('index.html', r"const VERSION='[^']*';", f"const VERSION='{v}';")
@@ -44,7 +48,7 @@ def main():
 
     git('add', '-A')
     print(git('status', '--short', capture=True))
-    git('commit', '-q', '-m', f'Itinera {v}\n\n{TRAILER}')
+    git('commit', '-q', '-m', f'Itinemap {v}\n\n{TRAILER}')
     git('tag', f'v{v}')
     if not push:
         print('committed and tagged; not pushed'); return

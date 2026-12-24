@@ -13,7 +13,7 @@ import ast, io, os, re, subprocess, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 HAN = re.compile(r'[㐀-鿿]')
 # Raw values still in the CSS from before the design tokens. New CSS uses the tokens, so these may only go down.
-RATCHET = {'raw transition/animation durations': 74, 'gradients': 28, 'inset box-shadows': 21}
+RATCHET = {'raw transition/animation durations': 73, 'gradients': 28, 'inset box-shadows': 21}
 # Root instructions for agents. Anything a check can catch belongs in a check, not here.
 AGENT_DOCS_MAX = {'AGENTS.md': 1024}
 
@@ -44,6 +44,15 @@ def check_css(html):
         line = css[:m.start()].count('\n')
         errors.append(f'CSS font size {v!r} (style line {line}): use one of the five sizes --fs-xs/s/m/l/xl '
                       '(12/14/16/20/24px); inputs on phones stay ≥16px')
+    for m in re.finditer(r'([^{}]*)\{([^{}]*)\}', css):  # weights and line heights: three steps each
+        if '@font-face' in m.group(1) or '.kdw' in m.group(1): continue
+        line = css[:m.start(2)].count('\n')
+        for w in re.findall(r'(?:font-weight:|font:)\s*(\d{3})', m.group(2)):
+            if w not in ('400', '600', '700'):
+                errors.append(f'CSS font weight {w} (style line {line}): use 400 text, 600 names/labels/buttons, 700 titles')
+        for h in re.findall(r'(?:line-height:|font:[^;}/]*/)\s*(\d*\.\d+|\d+)(?=[\s;!]|$)', m.group(2)):
+            if h not in ('1', '1.3', '1.5'):
+                errors.append(f'CSS line height {h} (style line {line}): use 1 (one-line labels), 1.3 (titles, short lines) or 1.5 (text)')
     durs = [t for t in re.findall(r'(?:transition|animation)(?:-duration)?:\s*([^;}]+)', css)
             if re.search(r'(?<![\w-])\d*\.?\d+m?s\b', t) and 'var(--dur' not in t]
     counts = {'raw transition/animation durations': len(durs), 'gradients': len(re.findall(r'gradient\(', css)),
@@ -62,12 +71,31 @@ def check_css(html):
 LIT = r"""(?:'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)"""
 
 
+# one word for one thing in the Chinese UI: wrong -> right
+WORDS = {'币种': '货币', '点击': '点', '去掉': '移除 or 清除', '删掉': '删除', '失败': '无法…', '没能': '无法…', '读不出': '无法读取',
+         '本日': '这一天', '这趟行程': '这个行程', '这份行程': '这个行程', '新增': '添加'}
+
+
+def check_words(zh, en, src):
+    plain = re.sub(r'\$\{[^}]*\}', '\0', zh)
+    for bad, good in WORDS.items():
+        if bad in plain: errors.append(f'Chinese UI text says {bad}, the app says {good}: {src[:90]}')
+    if re.search(r'[㐀-鿿][A-Za-z0-9]|[A-Za-z0-9][㐀-鿿]', plain):
+        errors.append(f'Chinese UI text needs a space between Han and Latin or digits: {src[:90]}')
+    if re.search(r'(?<!纬度)(?<=[㐀-鿿])[,;:!?]|\.\.\.', plain):
+        errors.append(f'Chinese UI text has half-width punctuation (use ，；：！？…): {src[:90]}')
+    if '<' not in en and re.search(r'"|[A-Za-z]\\?\'[A-Za-z]', re.sub(r'\$\{[^}]*\}', '', en)):
+        errors.append(f'English UI text has straight quotes (use “ ” ’): {src[:90]}')
+
+
 def check_text(html):
     for m in re.finditer(r'\btr\(\s*(' + LIT + r')\s*,\s*(' + LIT + r')\s*\)', html):
         if HAN.search(re.sub(r'\$\{[^}]*\}', '', m.group(2))):
             errors.append(f'English UI text has Chinese in it: {m.group(0)[:90]}')
+        check_words(m.group(1)[1:-1], m.group(2)[1:-1], m.group(0))
     for m in re.finditer(r'data-(?:t|th|tt|tph|tal|ttip)="([^"|]*)\|([^"]*)"', html):
         if HAN.search(m.group(2)): errors.append(f'English UI text has Chinese in it: {m.group(0)[:90]}')
+        check_words(m.group(1), m.group(2), m.group(0))
     if re.search(r'type=["\']?time\b', html):
         errors.append('<input type="time"> found: times are 24-hour text fields (T24) with the tpkOpen picker on touch')
 
