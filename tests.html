@@ -2155,6 +2155,22 @@ async function run(W){
     eq(W.dragSpeed([[100,W.performance.now()-300],[0,W.performance.now()-200]]),0,'手指先停住：松手速度算 0');
     app.hidden=kh;I.T=kT;fr.style.width=kw;await new Promise(r=>setTimeout(r,60));}
 
+  group('平板和电脑：四栏之间切换');
+  {const fr=document.getElementById('app'),kw=fr.style.width,app=doc.querySelector('#app'),home=doc.querySelector('#home'),kT=I.T,kS=I.store,kId=W.eval('curId'),kh=[app.hidden,home.hidden,doc.body.className],n=new Date(),p=x=>String(x).padStart(2,'0'),wait=ms=>new Promise(r=>setTimeout(r,ms));
+   const box=q=>{const e=doc.querySelector(q),r=e&&e.getBoundingClientRect();return r&&r.width?[r.left,r.top,r.width,r.height].map(Math.round):null;},tab=t=>doc.querySelector(`.htabs [data-tab="${t}"]`).click(),left=()=>doc.querySelectorAll('.out').length+(doc.body.classList.contains('lvout')?1:0);
+   I.store={trips:[{id:'sw1',updated:1,trip:trip({a:P('A',48.86,2.33),b:P('B',48.87,2.34)},[{date:`${n.getFullYear()}-${p(n.getMonth()+1)}-${p(n.getDate())}`,stops:[{place:'a',time:'00:01',leg:''},{place:'b',time:'23:57',leg:''}]}])}]};
+   for(const w of [1366,744]){fr.style.width=w+'px';await wait(60);W.showHome('gallery');await wait(60);const seen=[];
+     for(const t of ['live','gallery','import','live','settings']){tab(t);seen.push(JSON.stringify(box('.htabs')));await wait(420);seen.push(JSON.stringify(box('.htabs')));
+       eq([doc.querySelector('.htabs [aria-selected="true"]').dataset.tab,W.liveOn(),home.hidden,app.hidden,left()],[t,t==='live',t==='live',t!=='live',0],`宽 ${w}：切到 ${t}，停下后没有留下旧页面`);
+       if(t==='live'){const c=box('.lv-col'),b=box('.htabs');ok(b&&c&&(c[0]+c[2]<=b[0]||c[1]>=b[1]+b[3]),`宽 ${w}：左栏不碰到导航`,JSON.stringify([c,b]));ok(!box('#lvTabs'),`宽 ${w}：只有一条导航`);}}
+     ok(new Set(seen).size===1&&seen[0]!=='null',`宽 ${w}：导航在四栏里位置和大小都不变`,[...new Set(seen)].join(' '));}
+   for(const t of ['live','settings','live','import','gallery','live','settings','import'])tab(t);await wait(420);
+   eq([doc.querySelector('.htabs [aria-selected="true"]').dataset.tab,W.liveOn(),[...doc.querySelectorAll('.hpane')].filter(e=>e.getBoundingClientRect().width).map(e=>e.id).join(),left()],['import',false,'paneImport',0],'连续快点：停在最后点的那一栏，什么都不残留');
+   tab('live');W.livePlan();ok(!box('.htabs')&&!left()&&W.getComputedStyle(app).opacity==='1','切到一半就去规划页：规划页马上完整显示，没有这条导航');
+   W.showHome('gallery');tab('live');tab('gallery');W.openTrip('sw1');ok(!box('.htabs')&&!left()&&!!box('#side')&&W.getComputedStyle(app).opacity==='1','刚离开旅行中就点开行程：规划页马上完整显示');W.showHome('gallery');await wait(420);
+   fr.style.width='390px';await wait(80);W.setHomeTab('live');await wait(60);ok(!box('.htabs')&&!!box('#lvTabs')&&doc.querySelector('.lv-btns').parentNode===doc.querySelector('.lv-bot'),'手机上还是卡片下面那条底栏');
+   W.leaveLive();W.setSheet('half');fr.style.width=kw;I.store=kS;I.T=kT;W.eval('curId='+JSON.stringify(kId));app.hidden=kh[0];home.hidden=kh[1];doc.body.className=kh[2];W.liveTabSync();await wait(80);W.markTab('gallery');W.renderTrips();}
+
   group('旅行中：卡片换高度时连续变形');
   {eq(W.lvDrops(0,200,[{x:100,s:0}]).length,1,'合并时是一整条');eq(W.lvDrops(0,200,[{x:100,s:.5}]).length,1,'快合上时中间有细颈，还连着');eq(W.lvDrops(0,200,[{x:100,s:1}]).length,2,'分开时是两个按钮');
    ok(!/NaN|undefined/.test(W.lvDrops(0,329,[{x:48,s:.7},{x:180,s:1},{x:250,s:.3}]).join()),'三处同时变也画得出来');
