@@ -36,7 +36,7 @@ for g in G:
         q = Q.get(pid) or loc or nz
         url = 'https://nominatim.openstreetmap.org/search?' + urllib.parse.urlencode({'q': q, 'format': 'jsonv2', 'limit': 5})
         try:
-            res = json.load(urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'itinera-guide-check/1.0'}), timeout=20))
+            res = json.load(urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'itinemap-guide-check/1.0'}), timeout=20))
         except Exception as e:
             print(g['id'], pid, 'ERR', e); time.sleep(1.2); continue
         if not res: print(f"{g['id']:8} {pid:14} NOTFOUND ({q})")
