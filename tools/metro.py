@@ -21,14 +21,14 @@ CITY = {
     'ctu': ((30.05, 103.40, 31.05, 104.70), ('subway', 'light_rail', 'monorail', 'tram', 'train')),
     'rom': ((41.65, 12.20, 42.10, 12.85), ('subway', 'light_rail', 'monorail', 'tram', 'funicular')),
     'mil': ((45.30, 8.95, 45.65, 9.50), ('subway', 'light_rail', 'monorail', 'tram', 'funicular')),
-    'bcn': ((41.25, 1.90, 41.60, 2.35), ('subway', 'light_rail', 'monorail', 'tram', 'funicular')),
+    'bcn': ((41.25, 1.90, 41.60, 2.35), ('subway', 'light_rail', 'funicular')),
     'lis': ((38.55, -9.50, 38.95, -8.90), ('subway', 'light_rail', 'monorail', 'tram', 'funicular')),
-    'osa': ((34.40, 135.35, 34.92, 135.65), ('subway', 'light_rail', 'monorail', 'tram', 'funicular')),
+    'osa': ((34.40, 135.35, 34.92, 135.78), ('subway', 'light_rail', 'monorail', 'tram', 'funicular')),
 }
-# mainland China, where Transitous has nothing at all
+# mainland China, where Transitous has nothing at all (left out: Nanchang and Shijiazhuang, a line each has gaps in its track; Jinhua, stations missing)
 CN = ('subway', 'light_rail', 'monorail', 'tram', 'train')
 CITY.update({
-    'can': ((22.65, 112.85, 23.65, 114.05), CN),  # 广州、佛山
+    'can': ((22.65, 112.82, 23.65, 114.05), CN),  # 广州、佛山
     'szx': ((22.45, 113.70, 22.90, 114.65), CN),  # 深圳
     'ckg': ((29.20, 105.95, 30.10, 106.95), CN),  # 重庆
     'hgh': ((29.75, 119.60, 30.60, 120.85), CN),  # 杭州、绍兴、海宁
@@ -39,23 +39,21 @@ CITY.update({
     'tsn': ((38.75, 116.80, 39.60, 117.95), CN),  # 天津
     'csx': ((27.75, 112.60, 28.50, 113.35), CN),  # 长沙
     'cgo': ((33.90, 113.25, 34.95, 114.10), CN),  # 郑州
-    'tao': ((35.75, 119.85, 36.65, 120.75), CN),  # 青岛
+    'tao': ((35.64, 119.68, 36.65, 120.78), CN),  # 青岛
     'she': ((41.50, 123.05, 42.10, 123.80), CN),  # 沈阳
     'dlc': ((38.70, 121.05, 39.50, 122.10), CN),  # 大连
-    'ngb': ((29.55, 121.20, 30.15, 122.00), CN),  # 宁波
+    'ngb': ((29.38, 121.20, 30.15, 122.00), CN),  # 宁波
     'wux': ((31.30, 120.00, 31.95, 120.65), CN),  # 无锡
     'czx': ((31.55, 119.70, 31.95, 120.20), CN),  # 常州
     'xuz': ((34.05, 116.95, 34.45, 117.55), CN),  # 徐州
     'hfe': ((31.60, 116.85, 32.10, 117.60), CN),  # 合肥
-    'khn': ((28.45, 115.60, 28.90, 116.15), CN),  # 南昌
     'foc': ((25.70, 119.05, 26.25, 119.75), CN),  # 福州
     'xmn': ((24.35, 117.85, 24.80, 118.45), CN),  # 厦门
     'kmg': ((24.60, 102.45, 25.20, 103.10), CN),  # 昆明
     'kwe': ((26.35, 106.35, 26.85, 106.95), CN),  # 贵阳
     'nng': ((22.60, 108.10, 22.95, 108.65), CN),  # 南宁
-    'sjw': ((37.90, 114.25, 38.25, 114.75), CN),  # 石家庄
     'tyn': ((37.65, 112.35, 38.00, 112.75), CN),  # 太原
-    'tna': ((36.45, 116.65, 36.90, 117.45), CN),  # 济南
+    'tna': ((36.45, 116.65, 36.90, 117.52), CN),  # 济南
     'hrb': ((45.55, 126.35, 45.95, 126.95), CN),  # 哈尔滨
     'cgq': ((43.65, 125.05, 44.10, 125.65), CN),  # 长春
     'het': ((40.70, 111.45, 40.95, 111.95), CN),  # 呼和浩特
@@ -87,14 +85,16 @@ NAME = {
     'lis': {'1': 'MST1', '2': 'MST2', '3': 'MST3', 'Elétrico de Sintra': 'Sintra'},
     'osa': {'OM': 'Monorail', 'HN': 'Hankai', 'Z': None},
     'can': {'GF': '广佛', '佛山F2': '佛山2', '佛山F3': '佛山3', '佛山TNH1': '南海1', '佛山TGM1': '高明1', 'THP1': '黄埔1', 'THP2': '黄埔2', 'THZ1': '海珠1', 'QY': None},
-    'szx': {'2;8': None}, 'ckg': {'4–环–5': None, 'BT': '璧铜', 'JT': '江跳'},
+    'szx': {'2;8': '8'}, 'ckg': {'4–环–5': None, 'BT': '璧铜', 'JT': '江跳'},
     'hgh': {'海宁杭海城际': '杭海'}, 'nkg': {'S1-S7 Exp': None, 'HEXI': None, 'QILIN': None},
     'sia': {'昆明池旅游观光智轨': None}, 'csx': {'Maglev': '磁浮'}, 'cgo': {'Zhengxu': '郑许'},
     'tao': {'8快速': None, '蓝谷快': '蓝谷快线', '西海岸快': '西海岸快线'}, 'she': {'Line 4': '4', 'line 4': '4'},
     'foc': {'二': '2', 'F1': '滨海快线'}, 'tna': {'济阳': None}, 'cgq': {'氢春号': None},
 }
-# the lines' relations lack a few pieces of track here: all rails in the box are asked for as well, to fill the gaps
-MORE = {'khn', 'sjw', 'dlc'}
+# through trains recorded as one line: what line 8 shares with line 2 stays line 2's
+SHARED = {'szx': (('subway', '8'), ('subway', '2'))}
+# the lines' relations lack a few pieces of track here (Dalian tram 201): all rails in the box are asked for as well, to fill the gaps
+MORE = {'dlc'}
 QUERY = '''[out:json][timeout:180];
 (rel[type=route][route~"^(subway|light_rail|tram|monorail|funicular)$"]({b});
 rel[type=route][route=train][service~"commuter|suburban|urban"]({b});
@@ -207,10 +207,11 @@ class Track:
 
 def kind(t, ref):
     r = t['route']
+    if '有轨' in t.get('name', '') or ref.startswith('MST'): return 'tram'
     if re.search('Maglev|磁浮', t.get('name', '')): return 'train'
     if r == 'light_rail' and ref.startswith('F'): return 'cable'
     if r == 'light_rail': return 'tram' if re.match(r'T\d', ref) else 'subway'
-    if ref == 'T6' or '有轨' in t.get('name', '') or 'Sul do Tejo' in t.get('network', '') + t.get('operator', ''): return 'tram'
+    if ref == 'T6': return 'tram'
     return {'subway': 'subway', 'monorail': 'subway', 'funicular': 'cable', 'tram': 'tram', 'train': 'train'}[r]
 
 
@@ -283,8 +284,8 @@ def build(d, c):
             i, at = station(m), T.snap((m['lat'], m['lon']))
             if prev and prev[0] != i:
                 k = (min(i, prev[0]), max(i, prev[0]))
-                if k not in L['e']:
-                    far = metres(S[i]['p'][0], S[prev[0]]['p'][0])
+                far = metres(S[i]['p'][0], S[prev[0]]['p'][0])
+                if k not in L['e'] and not (t['route'] == 'tram' and far > 6000):  # stops listed out of order
                     w = at and prev[1] and T.way(prev[1], at, far * 3 + 1500)
                     if not w and rails and (wide := wide or Track(ways + rails)):
                         a, b = wide.snap((S[prev[0]]['p'][0])), wide.snap((m['lat'], m['lon']))
@@ -293,6 +294,9 @@ def build(d, c):
                     if w: L['e'][k] = w if prev[0] < i else w[::-1]
                     else: notes.append(f"gap: {label}: {S[prev[0]]['name']} – {S[i]['name']}, {far:.0f} m")
             prev = (i, at)
+    if c in SHARED:
+        a, b = SHARED[c]
+        for k in lines[b]['e']: lines[a]['e'].pop(k, None)
     out = []
     for (m, ref), L in sorted(lines.items()):
         kept = {}  # a train that skips stops adds nothing to the line it runs along
