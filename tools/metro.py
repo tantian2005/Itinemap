@@ -66,15 +66,14 @@ CITY.update({
     'whu': ((31.15, 118.20, 31.50, 118.60), CN),  # 芜湖
     'nto': ((31.80, 120.70, 32.20, 121.35), CN),  # 南通
     'dgm': ((22.75, 113.55, 23.20, 114.15), CN),  # 东莞
-    'jha': ((28.90, 119.50, 29.40, 120.40), CN),  # 金华
     'tzo': ((28.30, 121.10, 28.80, 121.65), CN),  # 台州
 })
 # lines of a neighbouring city that reach into the box
 SKIP = {k: re.compile(v) for k, v in {
-    'sha': '苏州|昆山|嘉兴|Suzhou|Jiaxing', 'szv': '无锡|上海|嘉兴', 'wux': '苏州|常州', 'czx': '无锡', 'can': '东莞|深圳|惠州',
-    'szx': '香港|Hong Kong|港鐵|輕鐵|東鐵|電車|东莞|惠州', 'dgm': '深圳|广州|惠州|佛山', 'whu': '南京|马鞍山', 'nkg': '芜湖', 'ngb': '绍兴', 'hgh': '嘉兴有轨'}.items()}
+    'sha': '苏州|昆山|嘉兴|Suzhou|Jiaxing', 'szv': '无锡|上海|嘉兴', 'wux': '苏州|常州', 'czx': '无锡', 'can': '东莞|深圳|惠州|华为',
+    'szx': '香港|Hong Kong|港鐵|輕鐵|東鐵|電車|东莞|惠州|华为', 'dgm': '深圳|广州|惠州|佛山|华为', 'whu': '南京|马鞍山', 'nkg': '芜湖', 'ngb': '绍兴', 'hgh': '嘉兴有轨'}.items()}
 # lines of a second city in the same file: its name goes in front, both have a line 1
-ALSO = {'can': re.compile('佛山'), 'hgh': re.compile('绍兴|海宁'), 'cgo': re.compile('许昌'), 'csx': re.compile('湘潭')}
+ALSO = {'can': re.compile('佛山'), 'hgh': re.compile('绍兴|海宁')}
 # line names as the maps write them; None: left out (inside an airport, a second record of the same line, too few of its
 # stops recorded, or not on the operator's list of lines in service)
 NAME = {
@@ -84,7 +83,18 @@ NAME = {
     'bjs': {'24;L2': '亦庄', '25N': '房山', '25S': '燕房', '27': '昌平', '4S': None, '1E': None, 'L1': '首都机场', 'S1;26': 'S1',
             '地铁 12号线': '12', '地铁 大兴机场线': '大兴机场', '八达岭地面缆车': None, '前门大街有轨电车': None},
     'ctu': {'成都市域铁路S3资阳线': None, 'APM': None},
+    'rom': {'Roma Viterbo (Urbana)': 'Viterbo'},
+    'lis': {'1': 'MST1', '2': 'MST2', '3': 'MST3', 'Elétrico de Sintra': 'Sintra'},
+    'osa': {'OM': 'Monorail', 'HN': 'Hankai', 'Z': None},
+    'can': {'GF': '广佛', '佛山F2': '佛山2', '佛山F3': '佛山3', '佛山TNH1': '南海1', '佛山TGM1': '高明1', 'THP1': '黄埔1', 'THP2': '黄埔2', 'THZ1': '海珠1', 'QY': None},
+    'szx': {'2;8': None}, 'ckg': {'4–环–5': None, 'BT': '璧铜', 'JT': '江跳'},
+    'hgh': {'海宁杭海城际': '杭海'}, 'nkg': {'S1-S7 Exp': None, 'HEXI': None, 'QILIN': None},
+    'sia': {'昆明池旅游观光智轨': None}, 'csx': {'Maglev': '磁浮'}, 'cgo': {'Zhengxu': '郑许'},
+    'tao': {'8快速': None, '蓝谷快': '蓝谷快线', '西海岸快': '西海岸快线'}, 'she': {'Line 4': '4', 'line 4': '4'},
+    'foc': {'二': '2', 'F1': '滨海快线'}, 'tna': {'济阳': None}, 'cgq': {'氢春号': None},
 }
+# the lines' relations lack a few pieces of track here: all rails in the box are asked for as well, to fill the gaps
+MORE = {'khn', 'sjw', 'dlc'}
 QUERY = '''[out:json][timeout:180];
 (rel[type=route][route~"^(subway|light_rail|tram|monorail|funicular)$"]({b});
 rel[type=route][route=train][service~"commuter|suburban|urban"]({b});
@@ -92,6 +102,7 @@ rel[type=route][route=train][name~"Marmaray|Kazlıçeşme|Maglev|磁浮"]({b});
 rel[type=route][route=train][ref~"^(T6|U3)$"]({b});)->.r;
 .r out body geom;
 node(r.r);out body;'''
+RAILS = '\nway[railway~"^(subway|light_rail|tram)$"]({b});out geom;'
 
 
 def fetch(d, cities):
@@ -99,7 +110,7 @@ def fetch(d, cities):
     for c in cities:
         f = os.path.join(d, c + '.json.gz')
         if os.path.exists(f): continue  # delete the file to ask again
-        q = QUERY.replace('{b}', ','.join(map(str, CITY[c][0])))
+        q = (QUERY + (RAILS if c in MORE else '')).replace('{b}', ','.join(map(str, CITY[c][0])))
         r = urllib.request.Request('https://overpass-api.de/api/interpreter', data=urllib.parse.urlencode({'data': q}).encode(),
                                    headers={'User-Agent': 'metro-extract/1.0'})
         for wait in (60, 180, 300, None):  # the server is busy at times
@@ -199,12 +210,12 @@ def kind(t, ref):
     if re.search('Maglev|磁浮', t.get('name', '')): return 'train'
     if r == 'light_rail' and ref.startswith('F'): return 'cable'
     if r == 'light_rail': return 'tram' if re.match(r'T\d', ref) else 'subway'
-    if ref == 'T6': return 'tram'
+    if ref == 'T6' or '有轨' in t.get('name', '') or 'Sul do Tejo' in t.get('network', '') + t.get('operator', ''): return 'tram'
     return {'subway': 'subway', 'monorail': 'subway', 'funicular': 'cable', 'tram': 'tram', 'train': 'train'}[r]
 
 
 def colour(c):
-    c = {'white': '#ffffff', 'red': '#ff0000', 'blue': '#0000ff', 'green': '#008000', 'yellow': '#ffff00', 'black': '#000000'}.get(c.lower(), c.lower())
+    c = {'white': '#ffffff', 'red': '#ff0000', 'blue': '#0000ff', 'green': '#008000', 'yellow': '#ffff00', 'orange': '#ffa500', 'black': '#000000'}.get(c.lower(), c.lower())
     c = re.sub(r'^#(\w)(\w)(\w)$', r'#\1\1\2\2\3\3', c)
     return c[1:] if re.fullmatch('#[0-9a-f]{6}', c) else ''
 
@@ -218,6 +229,7 @@ def build(d, c):
     with gzip.open(os.path.join(d, c + '.json.gz'), 'rt', encoding='utf-8') as f: j = json.load(f)
     date = j['osm3s']['timestamp_osm_base'][:10]
     node = {e['id']: e for e in j['elements'] if e['type'] == 'node'}
+    rails = [[(g['lat'], g['lon']) for g in e['geometry'] if g] for e in j['elements'] if e['type'] == 'way']
     S, lines, notes, who = [], {}, [], collections.defaultdict(set)
 
     def station(m):
@@ -252,17 +264,19 @@ def build(d, c):
         stops = [m for m in r['members'] if m['type'] == 'node' and m['role'].startswith('stop')]
         ways = [[(g['lat'], g['lon']) for g in m['geometry'] if g] for m in r['members']
                 if m['type'] == 'way' and m.get('geometry') and not m['role'].startswith(('platform', 'station', 'entrance'))]
-        if NAME.get(c, {}).get(ref, ref) is None: notes.append('left out: ' + label); continue
-        ref = NAME.get(c, {}).get(ref, ref)
-        if CITY[c][1] is CN:
+        raw = ref; ref = NAME.get(c, {}).get(ref, ref)
+        if ref and CITY[c][1] is CN and ref == raw:
             ref = re.sub(r'^.{0,3}(?:地铁|轨道交通|轻轨)\s*(?=\w)', '', ref); ref = re.sub(r'(?<=\w)(?:号线|线)$', '', ref)
-        x = c in ALSO and ALSO[c].search(' '.join(t.get(k, '') for k in ('network', 'operator', 'name')))
-        if x and not ref.startswith(x[0]): ref = x[0] + ref
+            if '云巴' in t.get('name', ''): ref = '云巴'
+            x = c in ALSO and ALSO[c].search(' '.join(t.get(k, '') for k in ('network', 'operator', 'name')))
+            if x and not ref.startswith(x[0]): ref = x[0] + ref
+            ref = NAME.get(c, {}).get(ref, ref)
+        if ref is None: notes.append('left out: ' + label); continue
         if not stops and ways: stops = ends(t, ways)
         if len(stops) < 2 or not ways:
             notes.append(f'no stops or no track ({len(stops)} stops, {len(ways)} ways): {label}'); continue
         L = lines.setdefault((kind(t, ref), ref), {'e': {}, 'col': t.get('colour', ''), 'rel': []}); L['rel'].append(r['id']); who[kind(t, ref), ref].add(f"{t.get('name', '')} | {t.get('network', '')} | {t.get('operator', '')} | {len(stops)} stops")
-        T = Track(ways); prev = None
+        T = Track(ways); wide = None; prev = None
         for m in stops:
             if not (m.get('tags') or node.get(m['ref'], {}).get('tags', {})).get('name'):
                 notes.append(f'stop without a name, passed over: {label} node {m["ref"]}'); continue
@@ -272,6 +286,10 @@ def build(d, c):
                 if k not in L['e']:
                     far = metres(S[i]['p'][0], S[prev[0]]['p'][0])
                     w = at and prev[1] and T.way(prev[1], at, far * 3 + 1500)
+                    if not w and rails and (wide := wide or Track(ways + rails)):
+                        a, b = wide.snap((S[prev[0]]['p'][0])), wide.snap((m['lat'], m['lon']))
+                        w = a and b and wide.way(a, b, far * 1.6 + 300)
+                        if w: notes.append(f"gap filled from the rails: {label}: {S[prev[0]]['name']} – {S[i]['name']}")
                     if w: L['e'][k] = w if prev[0] < i else w[::-1]
                     else: notes.append(f"gap: {label}: {S[prev[0]]['name']} – {S[i]['name']}, {far:.0f} m")
             prev = (i, at)
@@ -306,6 +324,16 @@ def build(d, c):
         n = len({s for k in kept for s in k})
         print(f"{m:7} {ref:10} {n:3} stations {sum(map(length, kept.values())) / 1000:6.1f} km  {len(kept)} pieces  {L['col']} relations {len(L['rel'])}")
         for w in sorted(who[m, ref]): print('        ', w)
+        group = {s: s for k in kept for s in k}
+        def top(s):
+            while group[s] != s: s = group[s]
+            return s
+        for a, b in kept: group[top(a)] = top(b)
+        n = len({top(s) for s in group})
+        if n > 1: print(f'  ! not connected: {n} parts')
+        for (a, b), w in kept.items():
+            far = metres(w[0], w[-1])
+            if length(w) > far * 1.8 + 500: print(f"  ! long way round: {S[a]['name']} – {S[b]['name']}, {length(w):.0f} m for {far:.0f} m")
     for x, k in collections.Counter(notes).items(): print('  -', x, f'×{k}' if k > 1 else '')
 
 
