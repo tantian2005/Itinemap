@@ -22,10 +22,21 @@ CITY = {
 }
 # lines of a neighbouring city that reach into the box
 SKIP = {'sha': re.compile('苏州|昆山|嘉兴|Suzhou|Jiaxing')}
+# line names as the maps write them; None: left out (inside an airport, a second record of the same line, too few of its
+# stops recorded, or not on the operator's list of lines in service)
+NAME = {
+    'ist': {'B1': 'Marmaray', 'U3': 'T6', 'Cevizli-Üsküdar': None, 'Üsküdar-Cevizli': None},
+    'mad': {},
+    'sha': {'浦东机场捷运东线': None, '浦东机场捷运西线': None, 'T1': None, 'T2': None},
+    'bjs': {'24;L2': '亦庄', '25N': '房山', '25S': '燕房', '27': '昌平', '4S': None, '1E': None, 'L1': '首都机场', 'S1;26': 'S1',
+            '地铁 12号线': '12', '地铁 大兴机场线': '大兴机场', '八达岭地面缆车': None, '前门大街有轨电车': None},
+    'ctu': {'成都市域铁路S3资阳线': None, 'APM': None},
+}
 QUERY = '''[out:json][timeout:180];
 (rel[type=route][route~"^(subway|light_rail|tram|monorail|funicular)$"]({b});
 rel[type=route][route=train][service~"commuter|suburban|urban"]({b});
-rel[type=route][route=train][name~"Marmaray|Maglev|磁浮"]({b});)->.r;
+rel[type=route][route=train][name~"Marmaray|Kazlıçeşme|Maglev|磁浮|机场联络"]({b});
+rel[type=route][route=train][ref~"^(T6|U3)$"]({b});)->.r;
 .r out body geom;
 node(r.r);out body;'''
 
@@ -124,12 +135,15 @@ class Track:
 def kind(t, ref):
     r = t['route']
     if re.search('Maglev|磁浮', t.get('name', '')): return 'train'
+    if r == 'light_rail' and ref.startswith('F'): return 'cable'
     if r == 'light_rail': return 'tram' if re.match(r'T\d', ref) else 'subway'
+    if ref == 'T6': return 'tram'
     return {'subway': 'subway', 'monorail': 'subway', 'funicular': 'cable', 'tram': 'tram', 'train': 'train'}[r]
 
 
 def line_name(t):
     ref = t.get('ref', '').strip()
+    if '机场联络' in t.get('name', ''): return '机场联络'
     return ref or re.split(r'[:：(（]| - ', t.get('name', ''))[0].strip()
 
 
@@ -140,15 +154,28 @@ def build(d, c):
     S, lines, notes = [], {}, []
 
     def station(m):
-        t = node.get(m['ref'], {}).get('tags', {}); p = (m['lat'], m['lon'])
-        name = t.get('name', '').strip(); names = {n for n in (t.get(k, '').strip() for k in ('name', 'name:zh-Hans', 'name:zh', 'name:en', 'name:tr', 'name:es')) if n}
+        t = m.get('tags') or node.get(m['ref'], {}).get('tags', {}); p = (m['lat'], m['lon'])
+        bare = lambda n: re.sub(r'\s*[(（][^)）]*线[)）]$', '', n.strip())  # 木樨地（1号线）
+        name = bare(t.get('name', '')); names = {n for n in (bare(t.get(k, '')) for k in ('name', 'name:zh-Hans', 'name:zh', 'name:en', 'name:tr', 'name:es')) if n}
         keys = {norm(n) for n in names} - {''}
         for i, s in enumerate(S):
             if metres(s['p'][0], p) < (500 if keys & s['keys'] else 0 if keys else 80):
                 s['p'].append(p); s['names'].update(names); s['keys'] |= keys; s['name'] = s['name'] or name; return i
         S.append({'p': [p], 'name': name, 'names': set(names), 'keys': keys}); return len(S) - 1
 
-    for r in sorted((e for e in j['elements'] if e['type'] == 'relation'), key=lambda e: e['id']):
+    def ends(t, ways):
+        """a funicular drawn without its stops, named "F1: Taksim → Kabataş": its two ends, the way round that fits the stations known by those names"""
+        x = re.search(r'[:：]\s*(.+?)\s*(?:→|->|=>|–)\s*(.+)$', t.get('name', ''))
+        n = [p for p, e in Track(ways).g.items() if len(e) == 1]
+        if t['route'] not in ('funicular', 'light_rail') or not x or len(n) < 2: return []
+        a, b = max(((p, q) for p in n for q in n), key=lambda pq: metres(*pq))
+        off = lambda p, name: min((metres(s['p'][0], p) for s in S if norm(name) in s['keys']), default=1e4)
+        if off(a, x[2]) + off(b, x[1]) < off(a, x[1]) + off(b, x[2]): a, b = b, a
+        notes.append(f"ends taken as stops: {t['name']}, {off(a, x[1]):.0f} m and {off(b, x[2]):.0f} m from the other lines' stations")
+        return [{'type': 'node', 'ref': 0, 'lat': p[0], 'lon': p[1], 'tags': {'name': name}} for p, name in ((a, x[1]), (b, x[2]))]
+
+    bare_last = lambda e: (not any(m['type'] == 'node' and m['role'].startswith('stop') for m in e['members']), e['id'])
+    for r in sorted((e for e in j['elements'] if e['type'] == 'relation'), key=bare_last):
         t = r['tags']; ref = line_name(t); label = f"{t['route']} {ref} [{t.get('name', '')}] r{r['id']}"
         if t['route'] not in CITY[c][1]: continue
         if t.get('state') in ('proposed', 'construction', 'planned') or re.search('在建|规划|未开通|inşaat', t.get('name', '')):
@@ -158,13 +185,17 @@ def build(d, c):
         stops = [m for m in r['members'] if m['type'] == 'node' and m['role'].startswith('stop')]
         ways = [[(g['lat'], g['lon']) for g in m['geometry'] if g] for m in r['members']
                 if m['type'] == 'way' and m.get('geometry') and not m['role'].startswith(('platform', 'station', 'entrance'))]
+        if NAME[c].get(ref, ref) is None: notes.append('left out: ' + label); continue
+        ref = NAME[c].get(ref, ref)
+        if not stops and ways: stops = ends(t, ways)
         if len(stops) < 2 or not ways:
             notes.append(f'no stops or no track ({len(stops)} stops, {len(ways)} ways): {label}'); continue
         L = lines.setdefault((kind(t, ref), ref), {'e': {}, 'col': t.get('colour', ''), 'rel': []}); L['rel'].append(r['id'])
         T = Track(ways); prev = None
         for m in stops:
+            if not (m.get('tags') or node.get(m['ref'], {}).get('tags', {})).get('name'):
+                notes.append(f'stop without a name, passed over: {label} node {m["ref"]}'); continue
             i, at = station(m), T.snap((m['lat'], m['lon']))
-            if not node.get(m['ref'], {}).get('tags', {}).get('name'): notes.append(f'stop without a name: {label} node {m["ref"]}')
             if prev and prev[0] != i:
                 k = (min(i, prev[0]), max(i, prev[0]))
                 if k not in L['e']:
