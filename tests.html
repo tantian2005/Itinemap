@@ -666,6 +666,7 @@ async function run(W){
     ok(n>0&&cf.time>'12:00'&&gn.time&&gn.time<'14:31',L+'：空着的时间按交通补全，不超过车次的出发时间',JSON.stringify(d2.stops.map(s=>[s.time,s.end])));
     eq(d2.stops.at(-1).time,'15:57',L+'：车次的到达时间不变');
     eq([t.days[0].stops.at(-1).meal,t.days[0].stops.at(-1).time],['dinner','20:30'],L+'：例子里地点待定的晚饭');
+    ok(Object.values(t.places).every(p=>!W.eval('isAddr')(p.nameLocal))&&['cdg','louvre'].every(k=>t.places[k].nameLocal)&&/浅草寺/.test(txt)&&/拿给当地人看|show to people there/.test(txt),L+'：要当地文字的名称，例子里也有');
     for(const m of I.MODE_KEYS)ok(txt.includes(m),L+'：提到交通方式 '+m);
     for(const k of I.KINDS)ok(txt.includes(k),L+'：提到类型 '+k);
   }

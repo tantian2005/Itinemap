@@ -2870,7 +2870,7 @@ body.live.lvwide .toast{max-width:min(560px,calc(100vw - clamp(340px,34vw,420px)
 
 {"version":1,"title":"巴黎2日","year":2027,"dateRange":"5.1–5.2","currency":"EUR",
  "places":{
-  "cdg":{"name":"戴高乐机场","lat":49.0097,"lng":2.5479,"approx":false,"kind":"transport","desc":"","facts":[]},
+  "cdg":{"name":"戴高乐机场","nameLocal":"Aéroport Paris-Charles-de-Gaulle","lat":49.0097,"lng":2.5479,"approx":false,"kind":"transport","desc":"","facts":[]},
   "hotel":{"name":"Hôtel du Nord","lat":48.8721,"lng":2.3426,"approx":true,"kind":"hotel","desc":"住 1 晚","facts":[]},
   "louvre":{"name":"卢浮宫","nameLocal":"Musée du Louvre","nameEn":"Louvre Museum","lat":48.8606,"lng":2.3376,"approx":false,"kind":"sight","desc":"世界上参观人数最多的博物馆","facts":[["开放","09:00–18:00"],["闭馆","周二"],["预约","需在官网预约时段票"]],"link":"https://www.louvre.fr"},
   "cafe":{"name":"Café Kitsuné","lat":48.8638,"lng":2.3375,"approx":true,"kind":"food","desc":"午饭","facts":[]},
@@ -2895,7 +2895,7 @@ body.live.lvwide .toast{max-width:min(560px,calc(100vw - clamp(340px,34vw,420px)
 要求：
 1. 行程只用攻略里的信息：攻略没写的时间、地点、交通、费用和预订号留空 "" 或省略，不要编造。
 2. title 是行程名称，简短，例如"巴黎2日"。year 是出发那年的四位数字（跨年的行程也写出发那年），攻略没写年份就省略。dateRange 是日期范围，如 "5.1–5.2"。currency 是花钱最多的币种的三位代码（EUR、CNY、JPY 等）。
-3. places 是地点表，id 用简短的英文。同一个地方只建一次，days 里用 id 引用。name 写中文名；nameLocal 写当地语言的名称，nameEn 写英文名称，和 name 一样或不知道就省略。link 写官网，没有就省略。
+3. places 是地点表，id 用简短的英文。同一个地方只建一次，days 里用 id 引用。name 写中文名。nameLocal 写当地语言、当地文字的正式名称，旅途中要拿给当地人看，每个地点都尽量写，攻略没写也按你的了解写，例如 "浅草寺"、"วัดโพธิ์"、"Musée du Louvre"。只写名称，不写地址、拼音或读音；和 name 一样就省略，不确定正式名称也省略，不要自己硬译。nameEn 写英文名称，和 name 一样或不知道就省略。攻略写了地址就放进 facts，例如 ["地址","…"]。link 写官网，没有就省略。
 4. kind 只能是 sight（景点、购物）、food（有具体店名的餐厅）、hotel（住处）、transport（车站、机场、码头）、backup（备选）。
 5. 每个地点都必须有 lat、lng，用十进制数字。攻略里一般没有坐标，请按你对这个地点的了解填写，尽量对准具体的建筑或入口；拿不准就填大概的位置并写 approx:true。不要留空，不要写 0、null 或文字。中国大陆的地点也用 WGS-84（GPS）坐标，不要用高德、百度等国内地图的 GCJ-02 或 BD-09 坐标。
 6. desc 只写地点本身的一句介绍。车站、机场、码头等交通地点，攻略里没有介绍就留空，不要自己编。facts 是 [标签, 内容] 的列表，开放时间、闭馆日、要预约分别写成 ["开放","09:00–18:00"]、["闭馆","周二"]、["预约","需在官网预约"]，App 会用它们检查行程有没有排在闭馆日或开放时间外，并把要预约的地方列进待办。门票价格等其他信息也可以写进 facts。
@@ -2922,6 +2922,7 @@ body.live.lvwide .toast{max-width:min(560px,calc(100vw - clamp(340px,34vw,420px)
 
 输出前逐条检查：
 - 每个地点都有数字坐标，坐标在对应的城市，中国大陆的坐标是 WGS-84。
+- 知道当地正式名称的地点都写了 nameLocal，用当地文字，里面没有地址。
 - 每天从住处出发并回到住处；攻略的每一天都在。
 - 一日票、多日票写在开始那天的 passes 里，带币种。
 - 攻略里的每一段交通都在某个 leg 里，没有重复；有车次、航班号的写了时刻。
@@ -2939,7 +2940,7 @@ Follow this two-day example:
 
 {"version":1,"title":"Paris in 2 days","year":2027,"dateRange":"5.1–5.2","currency":"EUR",
  "places":{
-  "cdg":{"name":"Charles de Gaulle Airport","lat":49.0097,"lng":2.5479,"approx":false,"kind":"transport","desc":"","facts":[]},
+  "cdg":{"name":"Charles de Gaulle Airport","nameLocal":"Aéroport Paris-Charles-de-Gaulle","lat":49.0097,"lng":2.5479,"approx":false,"kind":"transport","desc":"","facts":[]},
   "hotel":{"name":"Hôtel du Nord","lat":48.8721,"lng":2.3426,"approx":true,"kind":"hotel","desc":"1 night","facts":[]},
   "louvre":{"name":"Louvre","nameLocal":"Musée du Louvre","nameZh":"卢浮宫","lat":48.8606,"lng":2.3376,"approx":false,"kind":"sight","desc":"The most visited museum in the world","facts":[["Hours","09:00–18:00"],["Closed","Tuesdays"],["Booking","Book a timed ticket online"]],"link":"https://www.louvre.fr"},
   "cafe":{"name":"Café Kitsuné","lat":48.8638,"lng":2.3375,"approx":true,"kind":"food","desc":"Lunch","facts":[]},
@@ -2964,7 +2965,7 @@ Follow this two-day example:
 Requirements:
 1. Take the plan only from the guide: leave times, places, transport, prices and booking numbers the guide does not give as "" or leave them out. Do not invent them.
 2. title is the trip's name, kept short, such as "Paris in 2 days". year is the four-digit year the trip starts (for a trip over New Year, the year it starts); leave it out if the guide gives none. dateRange is the dates, such as "5.1–5.2". currency is the three-letter code of the currency most of the money is spent in (EUR, USD, JPY and so on).
-3. places is the list of places with short English ids. Create each place once and refer to it by id in days. name is the English name; nameLocal is the name in the local language and nameZh the Chinese name. Leave them out when they are the same as name or unknown. link is the official website; leave it out if there is none.
+3. places is the list of places with short English ids. Create each place once and refer to it by id in days. name is the English name. nameLocal is the official name in the local language and script, to show to people there: give it for every place you can, from what you know when the guide does not have it, such as "浅草寺", "วัดโพธิ์" or "Musée du Louvre". Write the name only, not an address, a romanization or a pronunciation. Leave it out when it is the same as name or when you are not sure of the official name; do not make up a translation. nameZh is the Chinese name; leave it out when unknown. An address the guide gives goes into facts, such as ["Address","…"]. link is the official website; leave it out if there is none.
 4. kind must be sight (sights, shopping), food (a named restaurant or cafe), hotel (where you sleep), transport (stations, airports, piers) or backup (alternatives).
 5. Every place must have lat and lng as decimal numbers. Guides rarely give coordinates, so fill them in from what you know about the place, as close to the building or entrance as you can. If you are not sure, give an approximate position and set approx:true. Never leave them empty, and never write 0, null or text. Places in mainland China also use WGS-84 (GPS) coordinates, not the GCJ-02 or BD-09 coordinates of Chinese map services.
 6. desc is one line about the place itself. For stations, airports, piers and other transport places, leave desc empty unless the guide describes them; don't make one up. facts is a list of [label, value] pairs. Write opening hours, closed days and booking as ["Hours","09:00–18:00"], ["Closed","Tuesdays"] and ["Booking","Book online"]: the app uses them to warn when a visit falls on a closed day or outside the hours, and to list places to book. Ticket prices and other details can go in facts too.
@@ -2991,6 +2992,7 @@ Requirements:
 
 Before you answer, check each point:
 - Every place has numeric coordinates in the right city; coordinates in mainland China are WGS-84.
+- Every place whose official local name you know has nameLocal, in the local script and without an address.
 - Every day starts from and returns to where you sleep, and every day of the guide is there.
 - Day and multi-day passes are in passes on the day they start, with their currency.
 - Every journey in the guide is in some leg, none twice, and numbered trains and flights have their times.
