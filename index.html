@@ -5453,7 +5453,7 @@ async function transitLookup(di,i,btn,quiet){
   if(!its.length){toast(tr('没有找到公共交通线路，继续用估算','No public transport found here; the estimate stays'),null,null,'off');return false;}
   const best=its.reduce((a,b)=>b.duration<a.duration?b:a),txt=tqText(best),ms=best.legs.map(l=>TQ_MODE[l.mode]).filter(m=>m&&m!=='walk');
   const main=ms.reduce((a,m)=>(MODE_RANK[m]??-1)>(MODE_RANK[a]??-1)?m:a,ms[0]),min=Math.round(best.duration/60);
-  commit(()=>{S.leg=txt;S.mode=main;const inf=legInfo(D,i),xp=inf&&ptxPf(inf),c=ptxPath(best.legs);if(xp&&c.length>1)walkPut(walkK(p,q,xp),{...ptThin(c,Math.max(4,km(p,q)*.5)),k:1});},tr(`按实际线路约 ${fmtDur(min)}`,`About ${fmtDur(min)} by the real route`));
+  commit(()=>{S.leg=txt;S.mode=main;const inf=legInfo(D,i),xp=inf&&ptxPf(inf),c=ptxPath(best.legs);if(xp&&c.length>1)walkPut(walkK(p,q,xp),{...ptThin(c,Math.max(4,km(p,q)*.5)),k:2});},tr(`按实际线路约 ${fmtDur(min)}`,`About ${fmtDur(min)} by the real route`));
   if(typeof map!=='undefined'&&map&&map.attributionControl)map.attributionControl.addAttribution(TQ_SRC);
   return true;}
 /* a card for the day itself: date, weekday, title, notes */
@@ -6618,10 +6618,10 @@ function walkLoad(){return walkReady||(walkReady=(async()=>{if(WALK_IDB==='walk-
   const old=lsGet(WALK_KEY);let moved=false;if(old){try{m={...(JSON.parse(old)||{}),...(m||{})};moved=true;}catch(e){}try{localStorage.removeItem(WALK_KEY);}catch(e){}}
   if(!m||typeof m!=='object')return;if(ptxMend(m))moved=true;walkMem={...m,...walkStore()};if(moved)walkSave();
   if(Object.keys(m).length){walkVer++;if(T&&map)renderMap();}})());}
-/* lines of legs written as rides, kept before 1.1.1 (no k): a station of the same name far away could send them across town. Such a
+/* lines of legs written as rides, kept by 1.1.1 (k: 1), may end with a bus nobody wrote: asked for again. Those from before 1.1.1 (no k): a station of the same name far away could send them across town. Such a
    line is let go and asked for again. True when any was. */
-function ptxMend(m){let n=0;for(const [k,v] of Object.entries(m)){if(!/^pt-x/.test(k)||!v||!v.c||v.k||v.o)continue;const [a,b,c,d]=k.split('|')[1].split(',').map(Number),p={lat:a,lng:b},q={lat:c,lng:d},far=km(p,q)*2.5+4;
-    if(v.c.some(([y,x])=>km(p,{lat:y,lng:x})+km({lat:y,lng:x},q)>far)){delete m[k];n++;}}return n>0;}
+function ptxMend(m){let n=0;for(const [k,v] of Object.entries(m)){if(!/^pt-x/.test(k)||!v||!v.c||v.k>1||v.o)continue;const [a,b,c,d]=k.split('|')[1].split(',').map(Number),p={lat:a,lng:b},q={lat:c,lng:d},far=km(p,q)*2.5+4;
+    if(v.c.some(([y,x])=>km(p,{lat:y,lng:x})+km({lat:y,lng:x},q)>far)||v.k){delete m[k];n++;}}return n>0;}
 function walkSave(){clearTimeout(walkSave.t);walkSave.t=setTimeout(()=>{IDB.set(WALK_IDB,walkStore()).catch(()=>{});},200);}
 const walkK=(p,q,pf='foot')=>(pf==='foot'?'':pf+'|')+[p.lat,p.lng,q.lat,q.lng].map(x=>(+x).toFixed(5)).join(',');
 /* on foot up to 6 km; by car from 300 m up to a long day's drive; transit lines from 300 m (Transitous has nothing in mainland
@@ -6765,7 +6765,7 @@ function ptFetch2(p,q,pf){
     else{const u=ptxQ(p,q,ptWhen(p),5),ask=async u=>{ptDay(1);const r=await tfetch(u,12000);if(!r.ok)throw new Error(r.status);return r.json();},j=await ask(u),only=PT_ONLY[pf.split('-')[1]];
       c=ptPick(j,pf,p,q);if(!c&&only&&(j.itineraries||[]).length&&ptDay()<PT_DAY)c=ptPick(await ask(u+'&transitModes='+only),pf,p,q);}ptFail=0;
     /* a line kept before 1.0.1 without its parts stays when nothing better comes back */
-    walkPut(k,c?{...ptThin(c,Math.max(4,km(p,q)*.5)),k:1}:v&&v.c?{...(v.o?{o:1}:{}),c:v.c,s:(v.s||[]).map(x=>ptFull({s:[x]})?x:[...x.slice(0,3),'',''])}:{n:1});return walkGet(p,q,pf);};
+    walkPut(k,c?{...ptThin(c,Math.max(4,km(p,q)*.5)),k:2}:v&&v.c?{...(v.o?{o:1}:{}),c:v.c,s:(v.s||[]).map(x=>ptFull({s:[x]})?x:[...x.slice(0,3),'',''])}:{n:1});return walkGet(p,q,pf);};
   const pr=ptQ.then(run,run);ptQ=pr.catch(()=>{ptFail++;});return pr.catch(()=>null);}
 const PT_SRC=()=>`${tr('公共交通线路','Transit lines')} ${TQ_SRC}`;
 /* A leg written as its rides (「IR26 Basel SBB→Luzern；游船 Luzern→Vitznau；登山火车 Vitznau→Rigi Kulm」) is drawn as those rides,
@@ -6842,12 +6842,18 @@ async function ptxChain(p,q,S,j){const memo=new Map(),seen=((j&&j.itineraries)||
     if(!v||!v.sure){const L=[...seen,...await ask(name,near)];v=ptxStop(name,L,p,q);
       if((!v||!v.sure)&&/^[\x20-\u024f]+$/.test(name)&&!/station|bahnhof|gare/i.test(name))v=ptxStop(name,[...L,...await ask(name+' station',near)],p,q);}
     memo.set(name,v);return v;};
-  const out=[];out.parts=[];let cur=p;
+  const out=[];out.parts=[];let cur=p,off=null;const walk=async(a,b)=>{const w=await ptxFoot(a,b);if(w){const i0=out.length;out.push(...w);out.parts.push(['walk',i0,out.length-1]);}};
   for(let k=0;k<S.R.length;k++){const r=S.R[k],last=k===S.R.length-1,nx=S.R[k+1];
-    const A=r.fr?await stop(r.fr,cur):cur,B=last?q:r.to?await stop(r.to,A||cur):nx&&nx.fr?await stop(nx.fr,A||cur):null;if(!A||!B)return null;
-    if(!k&&A!==p){const w=await ptxFoot(p,A);if(w){out.parts.push(['walk',0,w.length-1]);out.push(...w);}}
+    const A=r.fr?await stop(r.fr,cur):cur;
+    /* the last ride ends at the station the text names, and the rest is on foot: no bus for the last stretch */
+    if(last&&r.to&&A){const e=await stop(r.to,A);if(e&&e.sure&&km(e,q)<=2&&km(e,q)<km(A,q))off=e;}
+    const B=last?off||q:r.to?await stop(r.to,A||cur):nx&&nx.fr?await stop(nx.fr,A||cur):null;if(!A||!B)return null;
+    if(!k&&A!==p)await walk(p,A);
     const c=ptxOne(await ptxGet(ptxQ(A,B,ptWhen(A,undefined,r.at??S.at??600))),r)||Object.assign([[+A.lat,+A.lng],[+B.lat,+B.lng]],{parts:[[r.mode,0,1,'','']]});
+    /* from the platform straight to the place, not over the middle of the station first */
+    if(last&&off){while(c.parts.length>1&&c.parts[c.parts.length-1][0]==='walk')c.parts.pop();c.length=c.parts[c.parts.length-1][2]+1;}
     const i0=out.length;out.push(...c);c.parts.forEach(([m,a,b,...ln])=>out.parts.push([m,i0+a,i0+b,...ln]));cur=B;}
+  if(off){const [lat,lng]=out[out.length-1];await walk({lat,lng},q);}
   return out;}
 async function ptxRun(p,q,S){const j=await ptxGet(ptxQ(p,q,ptWhen(p,undefined,S.at??600)));let c=ptxPick(j,S);
   if(!c&&(S.names.length||S.R.length>1))c=await ptxChain(p,q,S,j);if(!c)return null;

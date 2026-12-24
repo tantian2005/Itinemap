@@ -2250,10 +2250,15 @@ async function run(W){
       eq(I.ptxOne({itineraries:[{duration:900,legs:[eliz]},{duration:1000,legs:[cen]}]},S1.R[0]).parts[0][3],'Central','写了线路名（Central）就挑那条线');
       const kf=W.fetch,asked=[],k1=Object.keys(W.walkStore());W.fetch=async u=>{u=String(u);asked.push(u);return {ok:true,status:200,json:async()=>/geocode/.test(u)?(/station/.test(u)?[good]:L1):/routing/.test(u)?{code:'NoRoute'}:{itineraries:[{duration:1000,legs:[cen]}]}};};
       try{const c=await W.ptxChain(P1,Q1,S1,{itineraries:[]});ok(c&&c.every(x=>x[1]<-.07),'伦敦：不绕去 Stratford',JSON.stringify(c));ok(asked.some(u=>/text=Bank%20station/.test(u)),'没有同名的站，再加 station 搜一次');
-        const n=asked.filter(u=>/geocode/.test(u)).length;await W.ptxChain(P1,Q1,S1,{itineraries:[{legs:[{...cen,from:good}]}]});eq(asked.filter(u=>/geocode/.test(u)).length,n,'整段的答案里有这个站，就不用搜');}
+        const n=asked.filter(u=>/geocode/.test(u)).length;await W.ptxChain(P1,Q1,S1,{itineraries:[{legs:[{...cen,from:good,to:{name:'Tottenham Court Road',lat:TC[0],lng:TC[1]}}]}]});eq(asked.filter(u=>/geocode/.test(u)).length,n,'整段的答案里有这个站，就不用搜');}
       finally{W.fetch=kf;const st=W.walkStore();Object.keys(st).forEach(x=>{if(!k1.includes(x))delete st[x];});}
-      const K=n=>'pt-x'+n+'|51.51300,-0.08000,51.51940,-0.12700',m={[K('a')]:{c:[[51.5419,-.0128],TC]},[K('b')]:{c:[BA,HO]},[K('c')]:{c:[[51.5419,-.0128],TC],k:1}};
-      ok(W.ptxMend(m)&&!m[K('a')]&&m[K('b')]&&m[K('c')],'以前存错的绕远线路丢掉重查，别的留着');}
+      {/* gets off at the station written, no bus for the last stretch */
+        const tcr={name:'Tottenham Court Road Station',lat:TC[0],lng:TC[1]},cenT=ride('SUBWAY','Central',good.name,tcr.name,BA,TC),bus=ride('BUS','14',tcr.name,'Museum Street',TC,[51.5174,-.1246]);let to='';
+        W.fetch=async u=>{u=String(u);if(/routing/.test(u))return {ok:true,status:200,json:async()=>({code:'NoRoute'})};to=u;return {ok:true,status:200,json:async()=>({itineraries:/toPlace=51\.516300/.test(u)?[{duration:900,legs:[cenT]}]:[{duration:900,legs:[cenT,bus]}]})};};
+        try{const c=await W.ptxChain(P1,Q1,S1,{itineraries:[{legs:[{...cenT,from:good,to:tcr}]}]});ok(/toPlace=51\.516300/.test(to)&&c&&!c.parts.some(x=>x[0]==='bus'),'写了在哪站下车，就在那站下，后面走路，不接公交',JSON.stringify(c&&c.parts));}
+        finally{W.fetch=kf;const st=W.walkStore();Object.keys(st).forEach(x=>{if(!k1.includes(x))delete st[x];});}}
+      const K=n=>'pt-x'+n+'|51.51300,-0.08000,51.51940,-0.12700',m={[K('a')]:{c:[[51.5419,-.0128],TC]},[K('b')]:{c:[BA,HO]},[K('c')]:{c:[[51.5419,-.0128],TC],k:2},[K('d')]:{c:[BA,HO],k:1}};
+      ok(W.ptxMend(m)&&!m[K('a')]&&m[K('b')]&&m[K('c')]&&!m[K('d')],'以前存错的绕远线路和 1.1.1 存的丢掉重查，别的留着');}
     {const info2={...info,items:info.items.map(x=>({...x,text:x.text.replace(/\d\d:\d\d/g,m=>m==='07:27'?'07:57':m)}))};eq(I.ptxPf(info2),I.ptxPf(info),'只改时间，存下的线路照用');}
     const o=W.localStorage.getItem(I.PT_KEY),kf=W.fetch,k0=Object.keys(W.walkStore());
     try{W.localStorage.setItem(I.PT_KEY,'0');ok(!I.legRoute(p,q,info).walk,'关掉、没存过：保持弧线');
