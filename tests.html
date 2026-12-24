@@ -1076,6 +1076,7 @@ async function run(W){
           I.walkPut(I.walkK(P.b,P.c,pf),{c:[[50.0865,14.4114],[50.081,14.4114],[50.081,14.4114],[50.0875,14.4205]],s:[['walk',0,1],['subway',2,3]]});
           m.setView([50.0866,14.411],14,{animate:false});W.renderMap();eq([n('rt-w'),n('rt-stop'),n('rt-hit')],[0,0,3],'「全部」里没有圆点和圆圈，每段都能点');
           W.legPick(st[2]);eq([n('rt-w'),n('rt-stop'),op()],[2,2,2],'选中一段：显示两头步行的圆点和车站，别的变淡');
+          {W.legPick(st[0]);const L=[...doc.querySelectorAll('#map path.rt')].filter(x=>!x.classList.contains('rt-stop')),o=L.map(x=>+x.getAttribute('stroke-opacity')>.5);ok(o.includes(true)&&o.includes(false)&&o.lastIndexOf(false)<o.indexOf(true),'选中的一段画在别的线上面',o.join());W.legPick(st[2]);}
           W.eval("stopDots=[[50.081,14.41],[50.08101,14.41001]].map(ll=>({ll:L.latLng(ll),k:'d1',m:L.circleMarker(ll,{className:'rt rt-stop d1'}).addTo(routeLayer)}));stopsLay()");eq(W.eval("stopDots.map(o=>o.m._path.style.display)"),['','none'],'贴在一起的两个车站合成一个圆圈');
           m.fire('click',{latlng:m.getCenter()});eq([n('rt-w'),op()],[0,0],'点地图空白处取消');
           W.eval('activeDay=0');m.setView([50.0866,14.411],16,{animate:false});W.renderMap();eq([n('rt-w'),op()],[2,0],'看某一天放大后显示细节，整段步行还是实线');}

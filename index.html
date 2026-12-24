@@ -7082,7 +7082,7 @@ function drawRoutesAndMarkers(refocus){
   lastLabels=labelsOn();lastBand=mapBand();
   /* the picked leg is gone (undone, deleted, another trip) */
   if(legSel&&!T.days.some(d=>d.stops.includes(legSel)))legSel=null;
-  const order=T.days.map((_,i)=>i),wantW=[],dots=[],tags=[],arws=[],one=typeof activeDay==='number';let nWalk=0;lblLines=[];const zoom=map.getZoom(),live=liveOn(),going=liveGoing();
+  const order=T.days.map((_,i)=>i),wantW=[],dots=[],tags=[],arws=[],over=[],one=typeof activeDay==='number';let nWalk=0;lblLines=[];const zoom=map.getZoom(),live=liveOn(),going=liveGoing();
   if(typeof activeDay==='number'){order.splice(activeDay,1);order.push(activeDay);}
   order.forEach(di=>{
     const d={stops:realStops(T.days[di])},faded=activeDay!=null&&activeDay!==di;
@@ -7097,8 +7097,8 @@ function drawRoutesAndMarkers(refocus){
       /* the walks to and from a ride are rows of dots */
       const wt=x=>!road?2.5:on&&!x.walk?5:4;
       /* a picked leg and the one being travelled wear their lines' own colours and numbers, as the signs on the way do */
-      const lc=x=>on&&x.ln&&x.ln.c||'',tint=(l,c)=>{if(c&&l._path)l._path.style.stroke='#'+c;};
-      if(!pale&&road)parts.forEach(x=>L.polyline(x.pts,{className:'rt-case'+(lc(x)?lineTone(lc(x)):''),weight:wt(x)+3,opacity:x.walk?.6:.75,interactive:false}).addTo(routeLayer));
+      const lc=x=>on&&x.ln&&x.ln.c||'',tint=(l,c)=>{if(c&&l._path)l._path.style.stroke='#'+c;if(on)over.push(l);};
+      if(!pale&&road)parts.map(x=>L.polyline(x.pts,{className:'rt-case'+(lc(x)?lineTone(lc(x)):''),weight:wt(x)+3,opacity:x.walk?.6:.75,interactive:false}).addTo(routeLayer)).forEach(l=>on&&over.push(l));
       parts.forEach(x=>tint(L.polyline(x.pts,{className:cls+(x.walk?' rt-w':''),weight:wt(x),dashArray:!road?'7 7':x.walk?'.1 7':null,opacity:faded&&!on?.14:pale?.3:lc(x)?1:.92,interactive:false,attribution}).addTo(routeLayer),lc(x)));
       if(on)parts.forEach(x=>{if(x.ln&&x.ln.n)tags.push({pts:x.pts,...x.ln,cls:live?'var(--accent)':dvar(di)});});
       if(!pale){parts.forEach(x=>lblLines.push({pts:x.pts,n:x.walk?3:1}));if(fine)lw.stops.forEach(ll=>dots.push([ll,cls+(on&&lw.lines.some(x=>x&&x.c)?' rt-ink':'')]));}
@@ -7110,6 +7110,8 @@ function drawRoutesAndMarkers(refocus){
       arws.push(at.ll);L.marker(at.ll,{icon:L.divIcon({className:'mkw rt-arw',html:`<svg class="arw" viewBox="0 0 10 10" style="color:${lc(top)?'var(--ink)':dvar(di)};transform:rotate(${at.ang.toFixed(1)}deg)"><path d="M1.5 1.5L9 5 1.5 8.5 3.5 5z"/></svg>`,iconSize:[12,12],iconAnchor:[6,6]}),interactive:false,keyboard:false,zIndexOffset:-2000}).addTo(routeLayer);
     }
   });
+  /* the picked leg and the one being travelled lie over the others: a later ride on the same track would hide their colour */
+  over.forEach(l=>l.bringToFront());
   stopDots=dots.map(([ll,cls])=>({ll,k:cls.split(' ')[1],m:L.circleMarker(ll,{className:cls+' rt-stop',radius:4,weight:2,opacity:1,fillOpacity:1,interactive:false}).addTo(routeLayer)}));stopsLay();
   tagArws=arws;lineTags=tags.map(t=>({...t,m:L.marker(t.pts[0],{icon:L.divIcon({className:'mkw',html:tagHTML(t),iconSize:[0,0]}),interactive:false,keyboard:false,zIndexOffset:-1000}).addTo(routeLayer)}));
   /* walking legs not yet known: ask for them, the day on screen first; credit the router while any is drawn */
