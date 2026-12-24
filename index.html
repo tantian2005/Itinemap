@@ -2075,6 +2075,22 @@ body.ro #panel input,body.ro #panel textarea,body.ro #panel select,body.ro #pane
 @container setc (min-width:460px){
   .set-item{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,300px);align-items:center;gap:16px;padding:12px 0}
 }
+.pt-cov{margin:-6px 0 12px;font-size:var(--fs-s);color:var(--muted)}
+.pt-cov+.set-item{border-top:1px solid var(--lg-hair)}
+.pt-cov summary{list-style:none;display:flex;align-items:center;gap:4px;width:max-content;min-height:40px;padding-left:24px;cursor:pointer}
+.pt-cov summary::-webkit-details-marker{display:none}
+.pt-cov summary .ico{width:15px;height:15px;transition:rotate var(--dur-1)}
+.pt-cov[open] summary .ico{rotate:180deg}
+.pt-cov summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:var(--r-s)}
+.pt-cov h4{margin:12px 0 4px;font-size:var(--fs-s);font-weight:600;color:var(--ink)}
+.pt-cov h5{margin:10px 0 2px;font-size:var(--fs-xs);font-weight:400}
+.pt-cov dl{margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));column-gap:20px}
+.pt-cov dl.pt-own{grid-template-columns:1fr}
+.pt-cov dl div{display:flex;gap:10px;padding:4px 0;line-height:1.5}
+.pt-cov dt{flex:none;width:86px;color:var(--ink)}
+.pt-cov dd{margin:0;min-width:0}
+.pt-cov p{margin:6px 0 0;font-size:var(--fs-xs);line-height:1.5}
+.pt-cov a{color:var(--accent)}
 .set-item.set-tiles{display:flex;flex-direction:row;align-items:center;justify-content:space-between}
 .set-item.set-tiles[hidden]{display:none}
 .set-tiles .sr-v{display:flex;align-items:center;gap:10px;font-size:var(--fs-s);color:var(--muted)}
@@ -6466,21 +6482,25 @@ function walkLoad(){return walkReady||(walkReady=(async()=>{if(WALK_IDB==='walk-
   if(Object.keys(m).length){walkVer++;if(T&&map)renderMap();}})());}
 function walkSave(){clearTimeout(walkSave.t);walkSave.t=setTimeout(()=>{IDB.set(WALK_IDB,walkStore()).catch(()=>{});},200);}
 const walkK=(p,q,pf='foot')=>(pf==='foot'?'':pf+'|')+[p.lat,p.lng,q.lat,q.lng].map(x=>(+x).toFixed(5)).join(',');
-/* on foot up to 6 km; by car from 300 m up to a long day's drive; transit lines from 300 m (Transitous has nothing in mainland China) */
-const walkOK=(p,q,pf='foot')=>{const d=km(p,q);return isPt(pf)?d>=.3&&d<=1500&&!(inMainland(p.lat,p.lng)&&inMainland(q.lat,q.lng)):pf==='car'?d>=.3&&d<=900:d>=.08&&d<=6;};
+/* on foot up to 6 km; by car from 300 m up to a long day's drive; transit lines from 300 m (Transitous has nothing in mainland
+   China: only cities with a file of their own, METRO) */
+const cnBoth=(p,q)=>inMainland(p.lat,p.lng)&&inMainland(q.lat,q.lng);
+const walkOK=(p,q,pf='foot')=>{const d=km(p,q);return isPt(pf)?d>=.3&&d<=1500&&(!cnBoth(p,q)||!!metroFor(p,q,pf)):pf==='car'?d>=.3&&d<=900:d>=.08&&d<=6;};
 function walkGet(p,q,pf='foot'){const v=walkStore()[walkK(p,q,pf)];return v&&v.c?[L.latLng(p.lat,p.lng),...v.c.map(([a,b])=>L.latLng(a,b)),L.latLng(q.lat,q.lng)]:null;}
 function walkFetch(p,q,pf='foot'){return walkLoad().then(()=>isPt(pf)?ptFetch1(p,q,pf):walkFetch1(p,q,pf));}
 /* keep a route (or, for a transit line, {n:1}: none found) and drop the oldest past WALK_MAX */
 function walkPut(k,v){const st=walkStore();st[k]={...v,t:Date.now()};walkVer++;
   const ks=Object.keys(st);if(ks.length>WALK_MAX)ks.sort((a,b)=>st[a].t-st[b].t).slice(0,ks.length-WALK_MAX).forEach(x=>delete st[x]);walkSave();}
+/* walkHold: walks to a metro station, wanted although no leg of the trip asks for them; walkFar: no way, or a very long one */
+const walkHold=new Set(),walkFar=new Set();
 function walkFetch1(p,q,pf){
   const k=walkK(p,q,pf);if(walkStore()[k])return Promise.resolve(walkGet(p,q,pf));
   if(navigator.onLine===false||walkFail>=3||!walkOK(p,q,pf))return Promise.resolve(null);
-  const run=async()=>{if(walkStore()[k])return walkGet(p,q,pf);if(walkWant&&!walkWant.has(k))return null;
+  const run=async()=>{if(walkStore()[k])return walkGet(p,q,pf);if(walkWant&&!walkWant.has(k)&&!walkHold.has(k))return null;
     const w=Math.max(0,1100-(Date.now()-walkLast));if(w)await new Promise(r=>setTimeout(r,w));walkLast=Date.now();
     const f=x=>(+x).toFixed(6),r=await tfetch(`${WALK_API(pf)}${f(p.lng)},${f(p.lat)};${f(q.lng)},${f(q.lat)}?overview=full&geometries=geojson`,6000);
     if(!r.ok)throw new Error(r.status);const j=await r.json(),g=j&&j.code==='Ok'&&j.routes&&j.routes[0];walkFail=0;
-    if(!g||!g.geometry||g.distance>(pf==='car'?km(p,q)*3000+3000:km(p,q)*4000+300))return null;
+    if(!g||!g.geometry||g.distance>(pf==='car'?km(p,q)*3000+3000:km(p,q)*4000+300)){walkFar.add(k);return null;}
     walkPut(k,{c:walkThin(g.geometry.coordinates.map(([x,y])=>[+y.toFixed(5),+x.toFixed(5)]),Math.max(4,km(p,q)*.5))});return walkGet(p,q,pf);};
   const pr=walkQ.then(run,run);walkQ=pr.catch(()=>{/* three failures in a row: no more questions for two minutes */if(++walkFail>=3)setTimeout(()=>{walkFail=0;},12e4);});return pr.catch(()=>null);
 }
@@ -6531,11 +6551,11 @@ function rideFrom(ride,walk){const kx=Math.cos(ride[0].lat*Math.PI/180)*111320,d
 /* which line service a leg asks (pf), whether it may (walk) and the line once known (w). A long leg only follows a drive or a transit line. */
 function legRoute(a,b,info){const m=info?mainMode(info):'route',xp=info?ptxPf(info):'',xs=xp&&ptxSpec.get(xp);
   /* a leg written as its rides: the line kept for that text (asked, or found by 查实际线路) */
-  const xw=xp&&walkGet(a,b,xp);if(xw)return {walk:true,pf:xp,real:true,w:xw,old:ptOld(a,b,xp)};
+  const xw=xp&&walkGet(a,b,xp);if(xw)return {walk:true,pf:xp,real:true,w:xw,old:ptOld(a,b,xp),osm:!!walkStore()[walkK(a,b,xp)].o};
   const rp=info&&!(xs&&xs.R.length>1)?roadPf(m,km(a,b)):'',pf=rp||(xp?(ptOn()?xp:''):info?ptPf(m,info):''),walk=!!pf&&(pf==='car'||isPt(pf)||!info.long)&&walkOK(a,b,pf),w=walk&&walkGet(a,b,pf)||null;
-  return {walk,pf,real:!!w,w,old:!!w&&isPt(pf)&&ptOld(a,b,pf)};}
+  return {walk,pf,real:!!w,w,old:!!w&&isPt(pf)&&ptOld(a,b,pf),osm:!!w&&isPt(pf)&&!!walkStore()[walkK(a,b,pf)].o};}
 /* a transit line kept without its parts: drawn as it is, and asked for once more */
-const ptOld=(a,b,pf)=>!walkStore()[walkK(a,b,pf)].s;
+const ptOld=(a,b,pf)=>{const k=walkK(a,b,pf),v=walkStore()[k];return !v.s||!!v.d&&!metroNo.has(k);};
 /* the middle of a street line by distance, and the direction there in screen degrees (for the arrow) */
 const lineLen=p=>{let n=0;for(let i=1;i<p.length;i++)n+=p[i-1].distanceTo(p[i]);return n;};
 function lineMid(pts){const s=segLine({},pts),a=lineAt(s,.47).ll,m=lineAt(s,.5).ll,b=lineAt(s,.53).ll,C=L.CRS.EPSG3857,p=C.project(a),q=C.project(b);return {ll:m,ang:Math.atan2(-(q.y-p.y),q.x-p.x)*180/Math.PI};}
@@ -6544,7 +6564,7 @@ function walkNeed(list){/* tests.html (?test) asks on its own, with a stand-in f
   list.forEach(([a,b,,pf])=>walkFetch(a,b,pf).then(w=>{if(!w||!map)return;clearTimeout(walkNeed.t);walkNeed.t=setTimeout(()=>{if(T)renderMap();},n++?1000:150);}));}
 const WALK_SRC=()=>`${tr('道路路线','Road routes')} <a href="https://routing.openstreetmap.de/about.html" target="_blank" rel="noopener">FOSSGIS OSRM</a> · <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">${tr('报告地图错误','Report a map error')}</a>`;
 /* Transit legs follow their real lines from Transitous (设置 → 地图, on by default). Coverage has holes (none in mainland
-   China or Istanbul, some cities lack a mode), so a leg without a fitting line keeps its curve. One question per leg, kept with
+   China, no metro in Istanbul or Madrid; METRO fills some), so a leg without a fitting line keeps its curve. One question per leg, kept with
    the road routes under 'pt-<mode>[-<line names>]|…': the same weekday-free sample (a Tuesday 10:00 local, a week or so ahead),
    all modes allowed (a metro trip may need a bus to its end, and feeds label modes loosely: Seoul's buses come as TRAM),
    then the itinerary whose rides best match the leg's own mode and any line names it gives. None found is kept a week.
@@ -6584,7 +6604,19 @@ function ptPick(j,pf,p,q){const [m,h='']=pf.slice(3).split('-'),hs=h?h.split('.'
 const PT_DAY=200,PT_N='itinmap.ptn',ptDay=add=>{const d=new Date().toISOString().slice(0,10),[k,n]=(lsGet(PT_N)||'').split(' '),v=(k===d?+n||0:0)+(add||0);if(add)lsSet(PT_N,d+' '+v);return v;};
 let ptQ=Promise.resolve(),ptFail=0;
 function ptFetch1(p,q,pf){
-  const k=walkK(p,q,pf),v=walkStore()[k];if(v&&(v.c?v.s:Date.now()-v.t<PT_RETRY))return Promise.resolve(walkGet(p,q,pf));
+  const k=walkK(p,q,pf),v=walkStore()[k];if(v&&v.c&&v.s&&!v.d)return Promise.resolve(walkGet(p,q,pf));
+  /* a city with a file of its own answers first, also without a network; a "none found" kept from before does not stand in its way */
+  if(metroAsk.has(k))return metroAsk.get(k);
+  const M=!metroNo.has(k)&&metroFor(p,q,pf);
+  /* drawn at once with straight walks (d: a draft), then with the walks along the streets, which are asked for one a second */
+  if(M){const keep=(c,d)=>walkPut(k,{...ptThin(c,Math.max(4,km(p,q)*.5)),o:1,...(d?{d:1}:{})});
+    const r=metroLoad(M).then(async D=>{let c=metroPath(D,p,q,pf);
+      if(c&&!v?.c){keep(c,1);if(map&&SKEY!=='itinmap.test'){clearTimeout(walkNeed.t);walkNeed.t=setTimeout(()=>{if(T)renderMap();},150);}}
+      if(c)c=await metroWay(D,p,q,pf);metroNo.add(k);if(c)keep(c,c.rough);else if(walkStore()[k]?.d){delete walkStore()[k];walkVer++;walkSave();}},()=>{})
+    .then(()=>{metroAsk.delete(k);return walkGet(p,q,pf)||ptFetch2(p,q,pf);});metroAsk.set(k,r);return r;}
+  return ptFetch2(p,q,pf);}
+function ptFetch2(p,q,pf){
+  const k=walkK(p,q,pf),v=walkStore()[k];if(v&&(v.c?v.s:Date.now()-v.t<PT_RETRY)||cnBoth(p,q))return Promise.resolve(walkGet(p,q,pf));
   if(navigator.onLine===false||ptFail>=3||ptDay()>=PT_DAY||!walkOK(p,q,pf))return Promise.resolve(null);
   const run=async()=>{const v=walkStore()[k];if(v&&v.s)return walkGet(p,q,pf);if(walkWant&&!walkWant.has(k)||ptDay()>=PT_DAY)return null;
     let c;if(/^pt-x/.test(pf)){const S=ptxSpec.get(pf);if(!S)return null;c=await ptxRun(p,q,S);}
@@ -6631,7 +6663,7 @@ function ptxPath(legs){const c=[];c.parts=[];(legs||[]).forEach(l=>{const g=l.le
   ptDec(g.points,g.precision||6).forEach(x=>{const z=c[c.length-1];if(c.length===i0||z[0]!==x[0]||z[1]!==x[1])c.push(x);});
   if(c.length-i0>1)c.parts.push([TQ_MODE[l.mode]||'route',i0,c.length-1]);else c.length=i0;});return c;}
 /* thinned part by part, so the stops where a ride starts and ends stay exact: {c: points, s: parts} */
-function ptThin(c,tol){const o={c:[],s:[]};(c.parts||[]).forEach(([m,a,b])=>{const t=walkThin(c.slice(a,b+1),tol),i0=o.c.length;o.c.push(...t);o.s.push([m,i0,o.c.length-1]);});
+function ptThin(c,tol){const o={c:[],s:[]};(c.parts||[]).forEach(([m,a,b,...x])=>{const t=walkThin(c.slice(a,b+1),tol),i0=o.c.length;o.c.push(...t);o.s.push([m,i0,o.c.length-1,...x]);});
   return o.s.length?o:{c:walkThin(c,tol),s:[]};}
 /* the whole leg in one itinerary, or null */
 function ptxPick(j,S){let best=null,bs=-1;
@@ -6657,6 +6689,75 @@ async function ptxChain(p,q,S){const far=km(p,q)+50,memo=new Map();
 async function ptxRun(p,q,S){let c=ptxPick(await ptxGet(ptxQ(p,q,ptWhen(p,undefined,S.at??600))),S);
   if(!c&&(S.names.length||S.R.length>1))c=await ptxChain(p,q,S);if(!c)return null;
   let len=0;for(let i=1;i<c.length;i++)len+=km({lat:c[i-1][0],lng:c[i-1][1]},{lat:c[i][0],lng:c[i][1]});return len>km(p,q)*4+3?null:c;}
+/* Cities whose metro Transitous does not have: their stations and tracks from OpenStreetMap, one file per city, made by
+   tools/metro.py and loaded (as a script, so it works from file:// too) only when a leg there needs it; sw.js keeps it for offline.
+   There is no timetable in it. The way is worked out from the stations near both ends, usual speeds and a fixed time per change, so it is
+   drawn but never written into the leg or its minutes. Unsure (a long walk to a station, a detour, a named line or station that does
+   not fit): no line, the curve stays. metroAsk: ways being worked out; metroNo: legs already tried since the page opened. own: the kinds of transport this file answers before Transitous is asked. */
+const METRO=[
+  {id:'ist',date:'2026-12-24',name:['伊斯坦布尔','Istanbul'],box:[40.75,28.45,41.35,29.5],own:['subway','tram','train','cable'],lines:{subway:'M1A M1B M2 M3 M4 M5 M6 M7 M8 M9 M11 M12',train:'Marmaray',tram:'T1 T2 T3 T4 T5 T6',cable:'F1 F2 F3 F4'}},
+  {id:'mad',date:'2026-12-24',name:['马德里','Madrid'],box:[40.2,-4,40.65,-3.4],own:['subway'],lines:{subway:'L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 L11 L12 R ML1 ML2 ML3'}},
+  {id:'sha',date:'2026-12-24',name:['上海','Shanghai'],box:[30.65,120.8,31.6,122],own:['subway','train'],lines:{subway:'1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 浦江',train:'磁浮'}},
+  {id:'bjs',date:'2026-12-24',name:['北京','Beijing'],box:[39.4,115.9,40.45,116.95],own:['subway','tram','train'],lines:{subway:'1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 S1 昌平 亦庄 房山 燕房 西郊 首都机场 大兴机场',tram:'T1'}},
+  {id:'ctu',date:'2026-12-24',name:['成都','Chengdu'],box:[30.05,103.4,31.05,104.7],own:['subway','tram','train'],lines:{subway:'1 2 3 4 5 6 7 8 9 10 13 17 18 19 27 30 S3',tram:'T2 T2B'}}];
+const METRO_EN={浦江:'Pujiang',磁浮:'Maglev',昌平:'Changping',亦庄:'Yizhuang',房山:'Fangshan',燕房:'Yanfang',西郊:'Xijiao',首都机场:'Capital Airport',大兴机场:'Daxing Airport'};
+const METRO_REL={subway:{subway:1,train:.6,tram:.6,cable:.6},train:{train:1,subway:.4,tram:.4,cable:.4},tram:{tram:1,subway:.4,train:.4,cable:.4},cable:{cable:1,subway:.4,train:.4,tram:.4}};
+const METRO_KMH={subway:36,train:48,tram:19,cable:18},METRO_WALK=1.5,metroNo=new Set(),metroAsk=new Map(),metroGot={};
+const METRO_SRC=()=>`${tr('地铁线路','Metro lines')} © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>`;
+window.metroData=D=>{metroGot[D.id]=D;};
+/* the kind of transport a cache name asks for; a leg written as several rides counts when all of them run on rails in town */
+function metroMode(pf){if(!/^pt-x/.test(pf))return pf.slice(3).split('-')[0];const S=ptxSpec.get(pf);if(!S||!S.R.every(r=>METRO_REL[r.mode]))return '';return ['train','subway','tram','cable'].find(m=>S.R.some(r=>r.mode===m));}
+function metroFor(p,q,pf){const c=METRO.find(c=>[p,q].every(x=>x.lat>=c.box[0]&&x.lng>=c.box[1]&&x.lat<=c.box[2]&&x.lng<=c.box[3]));return c&&c.own.includes(metroMode(pf))?c:null;}
+async function metroLoad(c){if(!metroGot[c.id])await loadLib(`lib/metro/${c.id}-${c.date}.js`);const D=metroGot[c.id];if(!D)throw new Error('metro '+c.id);return D.at?D:metroIndex(D);}
+/* S: [lat, lng, name, other names…]; L: {n: line, m: kind, c: colour, e: [[station, station, track]…]} → who is next to whom, and where one can change */
+function metroIndex(D){D.at=D.S.map(()=>[]);D.L.forEach((l,li)=>l.e.forEach(([a,b,g])=>{const c=ptDec(g,5);let n=0;for(let i=1;i<c.length;i++)n+=km({lat:c[i-1][0],lng:c[i-1][1]},{lat:c[i][0],lng:c[i][1]});
+    D.at[a].push({to:b,l:li,c,n});D.at[b].push({to:a,l:li,c,n,back:true});}));
+  const pt=D.S.map(s=>({lat:s[0],lng:s[1]}));D.pt=pt;D.near=D.S.map((s,i)=>pt.map((x,j)=>[j,Math.abs(x.lat-s[0])<.005&&Math.abs(x.lng-s[1])<.008?km(pt[i],x):9]).filter(([j,d])=>j!==i&&d<=.35));return D;}
+const metroName=t=>String(t||'').replace(/ı/g,'i').replace(/(?:地铁)?站$|\s+(?:(?:metro|subway)\s+)?station$/i,'');
+const metroIs=(s,n)=>s.slice(2).some(x=>x&&ptxSame(metroName(x),metroName(n)));
+/* the quickest way by rail from p to q as points with .parts, like ptxPath; null when none fits */
+function metroPath(D,p,q,pf,ban=new Set()){
+  const X=/^pt-x/.test(pf)?ptxSpec.get(pf):null,mode=metroMode(pf),rel=METRO_REL[mode];if(!rel)return null;
+  const hs=X?X.hs:(pf.slice(3).split('-')[1]||'').split('.').filter(Boolean),names=X?X.names:[],lines=new Set(D.L.map((l,i)=>hs.some(h=>ptxLine(h,l.n))?i:-1).filter(i=>i>=0));
+  /* minutes on foot; past half a kilometre people rather take one more ride */
+  const foot=dk=>dk*1.3/4.4*60+Math.max(0,dk-.5)*12,ends=(x,name)=>{const all=D.pt.map((s,i)=>[i,km(x,s)]).filter(([i])=>!ban.has(i)),by=name?all.filter(([i,d])=>d<=3&&metroIs(D.S[i],name)):[];return by.length?by:all.filter(([,d])=>d<=METRO_WALK);};
+  const A=ends(p,X&&X.R[0].fr),B=new Map(ends(q,X&&X.R[X.R.length-1].to));if(!A.length||!B.size)return null;
+  /* Dijkstra over (station, line ridden); line -1: standing at the station */
+  const N=D.L.length+1,best=new Map(),open=[],put=(s,l,t,from,by)=>{const k=s*N+l+1,o=best.get(k);if(o&&o.t<=t+1e-9)return;best.set(k,{t,from,by,s,l});open.push([t,k]);};
+  A.forEach(([i,d])=>put(i,-1,foot(d)+2,null,{foot:d}));let end=null,te=1e9;
+  while(open.length){let m=0;for(let i=1;i<open.length;i++)if(open[i][0]<open[m][0])m=i;const [t,k]=open[m];open[m]=open[open.length-1];open.pop();
+    const o=best.get(k);if(o.t<t)continue;if(t>=te)break;
+    if(o.l>=0){if(B.has(o.s)&&t+foot(B.get(o.s))<te){te=t+foot(B.get(o.s));end=k;}/* a change: getting out, the way over, and a little on top, since nobody likes one */put(o.s,-1,t+4,k,null);D.near[o.s].forEach(([j,d])=>put(j,-1,t+4+foot(d),k,{foot:d}));}
+    for(const e of D.at[o.s]){const m2=D.L[e.l].m;if(!rel[m2]||o.l>=0&&o.l!==e.l)continue;
+      put(e.to,e.l,t+(o.l<0?4:.6)+e.n/METRO_KMH[m2]*60*(lines.size?lines.has(e.l)?.5:1.4:rel[m2]===1?1:1.25),k,e);}}
+  if(end==null)return null;
+  const way=[];for(let k=end;k!=null;){const o=best.get(k);way.unshift(o);k=o.from;}
+  const rides=[];way.forEach((o,i)=>{if(!o.by||!o.by.c)return;const r=rides[rides.length-1];if(r&&way[i-1].l===o.l)r.push(o);else rides.push(Object.assign([o],{s0:way[i-1].s}));});
+  if(!rides.length)return null;
+  /* does it fit: mostly the kind of transport asked for, the lines and stations named, no roundabout way, and worth it over walking */
+  const len=r=>r.reduce((a,o)=>a+o.by.n,0),all=rides.reduce((a,r)=>a+len(r),0),dk=km(p,q),li=r=>r[0].l,stops=[...new Set(rides.flatMap(r=>[r.s0,r[r.length-1].s]))];
+  const walk=km(p,D.pt[rides[0].s0])+km(q,D.pt[way[way.length-1].s]);
+  if(rides.reduce((a,r)=>a+len(r)*rel[D.L[li(r)].m],0)/all<.5||rides.length>4||all>dk*2.5+2||walk>dk*.8)return null;
+  if(lines.size&&[...new Set(hs.filter(h=>D.L.some(l=>ptxLine(h,l.n))))].filter(h=>rides.some(r=>ptxLine(h,D.L[li(r)].n))).length<Math.max(1,(X?X.R.length:1)*.5))return null;
+  if(names.length&&names.filter(n=>stops.some(i=>metroIs(D.S[i],n))).length/names.length<.6)return null;
+  const c=[];c.parts=[];const add=(m,pts,...x)=>{const i0=c.length;c.push(...pts);c.parts.push([m,i0,c.length-1,...x]);},at=i=>[D.pt[i].lat,D.pt[i].lng];
+  let last=[+(+p.lat).toFixed(5),+(+p.lng).toFixed(5)];
+  rides.forEach((r,i)=>{const pts=[];r.forEach(o=>{const g=o.by.back?[...o.by.c].reverse():o.by.c;pts.push(...(pts.length?g.slice(1):g));});
+    if(km({lat:last[0],lng:last[1]},{lat:pts[0][0],lng:pts[0][1]})>.005)add('walk',[last,pts[0]]);{const l=D.L[li(r)];add(l.m,pts,l.n,l.c||'');}last=pts[pts.length-1];});
+  add('walk',[last,[+(+q.lat).toFixed(5),+(+q.lng).toFixed(5)]]);c.lines=rides.map(r=>D.L[li(r)].n);c.stops=rides.map(r=>[D.S[r.s0][2],D.S[r[r.length-1].s][2]]);c.ends=[rides[0].s0,way[way.length-1].s];return c;}
+/* the way with its walks along the streets. A station that is near but across the water (over twice as far on foot, or no way at all)
+   is struck off and the way sought again. A walk that cannot be asked for now stays straight */
+async function metroWay(D,p,q,pf){const ban=new Set();
+  for(let k=0;k<5;k++){const c=metroPath(D,p,q,pf,ban);if(!c)return null;const out=[];out.parts=[];out.rough=false;let far=false;
+    for(let n=0;n<c.parts.length&&!far;n++){const [m,a,b,...z]=c.parts[n];let pts=c.slice(a,b+1);
+      if(m==='walk'){const x={lat:pts[0][0],lng:pts[0][1]},y={lat:pts[1][0],lng:pts[1][1]},end=n===0?0:n===c.parts.length-1?1:-1;
+        if(walkOK(x,y)&&navigator.onLine!==false&&walkFail<3){const k=walkK(x,y);walkHold.add(k);const w=await walkFetch1(x,y,'foot');walkHold.delete(k);
+          if(end>=0&&(w?lineLen(w)>km(x,y)*2000+500:walkFar.has(k))){ban.add(c.ends[end]);far=true;}
+          else if(w)pts=w.map(l=>[+l.lat.toFixed(5),+l.lng.toFixed(5)]);else if(!walkFar.has(k))out.rough=true;}
+        else if(walkOK(x,y))out.rough=true;}
+      const i0=out.length;out.push(...pts);out.parts.push([m,i0,out.length-1,...z]);}
+    if(!far)return out;}
+  return null;}
 /* a line and the distance along it at each point, so the dot moves at an even pace on uneven street points */
 function segLine(s,line){s.line=line;const c=[0];for(let i=1;i<line.length;i++)c.push(c[i-1]+line[i-1].distanceTo(line[i]));s.cum=c;return s;}
 function lineAt(s,g){const c=s.cum,L0=s.line,d=g*c[c.length-1];let k=0;while(k<c.length-2&&c[k+1]<d)k++;
@@ -6821,7 +6922,7 @@ function drawRoutesAndMarkers(refocus){
       if(lw.real)nWalk++;if(lw.real?lw.old:lw.walk)wantW.push([a,b,di===activeDay,lw.pf]);
       const road=!long||lw.real,stop=d.stops[i-1],on=stop===legSel||stop===going,pale=faded&&!on||legSel&&!on,fine=on?zoom>=12:!live&&!pale&&zoom>=(one?15:16),cls='rt '+dcls(di)+' lg'+(i-1);
       /* close in, a line in the background keeps to the streets as well, only without dots and stops */
-      const parts=fine?lw.parts:zoom>=15?lw.parts.map(x=>({walk:false,pts:x.pts})):[{walk:false,pts:lw.plain}],attribution=lw.real?(isPt(lw.pf)?PT_SRC():WALK_SRC()):undefined;
+      const parts=fine?lw.parts:zoom>=15?lw.parts.map(x=>({walk:false,pts:x.pts})):[{walk:false,pts:lw.plain}],attribution=lw.real?(lw.osm?METRO_SRC():isPt(lw.pf)?PT_SRC():WALK_SRC()):undefined;
       /* the walks to and from a ride are rows of dots */
       const wt=x=>!road?2.5:on&&!x.walk?5:4;
       if(!pale&&road)parts.forEach(x=>L.polyline(x.pts,{className:'rt-case',weight:wt(x)+3,opacity:x.walk?.6:.75,interactive:false}).addTo(routeLayer));
@@ -10773,6 +10874,21 @@ const SHOW_ICON={wx:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><pa
 function setShow(k,on){let h=[];try{h=JSON.parse(lsGet(SHOW_KEY)||'[]')||[];}catch(e){}h=h.filter(x=>x!==k&&SHOW_ALL.includes(x));if(!on)h.push(k);
   if(h.length)lsSet(SHOW_KEY,JSON.stringify(h));else try{localStorage.removeItem(SHOW_KEY);}catch(e){}
   applyShow();if(T&&!$('#app').hidden){renderAll();if(k==='wx'&&on)loadWeather();}}
+/* Where the real lines come from, city by city: our own files (METRO), and cities whose lines Transitous was seen to answer with
+   their real shape (checked 24 Dec 2026, one trip per kind of transport). Only what was checked is listed. */
+const PT_CITIES=[[['欧洲','Europe'],[['巴黎','Paris','subway train bus'],['伦敦','London','subway bus'],['柏林','Berlin','subway train tram bus'],['慕尼黑','Munich','subway tram bus'],
+    ['维也纳','Vienna','subway tram bus'],['布拉格','Prague','subway tram bus'],['布达佩斯','Budapest','subway tram bus'],['布鲁塞尔','Brussels','subway tram bus'],['阿姆斯特丹','Amsterdam','subway tram bus'],
+    ['哥本哈根','Copenhagen','subway train bus'],['斯德哥尔摩','Stockholm','tram bus'],['奥斯陆','Oslo','subway'],['赫尔辛基','Helsinki','subway tram'],['雅典','Athens','subway tram'],['苏黎世','Zurich','tram'],
+    ['巴塞罗那','Barcelona','train tram bus'],['马德里','Madrid','train'],['里斯本','Lisbon','train bus'],['罗马','Rome','bus']]],
+  [['亚洲和非洲','Asia and Africa'],[['东京','Tokyo','subway train'],['大阪','Osaka','train'],['京都','Kyoto','train'],['首尔','Seoul','subway bus'],['釜山','Busan','subway bus'],['香港','Hong Kong','subway bus'],['开罗','Cairo','subway']]],
+  [['美洲','Americas'],[['纽约','New York','subway bus'],['波士顿','Boston','subway tram bus'],['华盛顿','Washington','subway bus'],['芝加哥','Chicago','subway bus'],['旧金山','San Francisco','subway tram cable bus'],['洛杉矶','Los Angeles','subway train bus'],['蒙特利尔','Montreal','subway bus'],['温哥华','Vancouver','subway']]],
+  [['大洋洲','Oceania'],[['悉尼','Sydney','subway train bus'],['墨尔本','Melbourne','train tram bus']]]];
+let ptCovOpen=false;
+function ptCov(){const row=(n,v)=>`<div><dt>${esc(n)}</dt><dd>${esc(v)}</dd></div>`,kinds=t=>t.split(' ').map(modeName).join(tr('、',', '));
+  return `<details class="pt-cov"${ptCovOpen?' open':''}><summary>${tr('支持的城市','Cities covered')}<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+  ${METRO.length?`<h4>${tr('自带线路，用过一次后离线也能画','Built in, works offline once used')}</h4><dl class="pt-own">${METRO.map(c=>row(tr(...c.name),Object.entries(c.lines).map(([m,t])=>`${modeName(m)} ${t.split(' ').map(n=>lang==='en'?METRO_EN[n]||n:n).join(tr('、',', '))}`.replace(/ (?=[一-鿿])/g,'')).join(tr('；','; ')))).join('')}</dl><p>${tr('按轨道推算，没有时刻表：换乘不一定最快，时间是估计。线路','Worked out from the tracks, without a timetable: changes may not be the fastest and times are estimates. Lines')} © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></p>`:''}
+  <h4>${tr('联网查询，已核实','Looked up online, checked')}</h4>${PT_CITIES.map(([g,L])=>`<h5>${tr(...g)}</h5><dl>${L.map(c=>row(tr(c[0],c[1]),kinds(c[2]))).join('')}</dl>`).join('')}
+  <p>${tr('Transitous 覆盖的地方更多，这里只列核实过的。其他地方也会查询，查不到就画估计线。','Transitous covers more places; only checked ones are listed. Elsewhere it is asked too, and an estimated line is drawn when it has none.')} <a href="https://transitous.org/sources/" target="_blank" rel="noopener">${tr('全部数据来源','All sources')}</a></p></details>`;}
 const setItem=(icon,label,ctl)=>`<div class="set-item"><div class="set-l">${icon}<span>${label}</span></div>${ctl}</div>`;
 function settingsHTML(){
   const fav=curFav(),to=curTo(),dockReset=dockBtns().join()!==DOCK_DEF.join();
@@ -10792,6 +10908,7 @@ function settingsHTML(){
   ${setItem(SET_ICON.map,tr('底图','Base map'),setSeg('base',baseMode,[['clear',tr('清晰','Clear')],['detail',tr('街道','Streets')],['sat',tr('卫星','Satellite')],['vec',tr('离线','Offline')]]))}
   ${setItem(SET_ICON.follow,tr('滑动列表时地图跟随','Map follows the list'),setSeg('follow',followOn()?'on':'off',[['on',tr('开','On')],['off',tr('关','Off')]]))}
   ${setItem(MODE_ICON.subway,tr('公共交通按实际线路','Public transport on real lines'),setSeg('pt',ptOn()?'on':'off',[['on',tr('开','On')],['off',tr('关','Off')]]))}
+  ${ptCov()}
   ${setItem(ICON_GO,tr('导航出发时间','Directions leave at'),setSeg('nav',navNow()?'now':'plan',[['plan',tr('按行程','Planned time')],['now',tr('现在','Now')]]))}
   <div class="set-item set-tiles" id="tilesCard"${tilesTxt?'':' hidden'}><div class="set-l">${SET_ICON.cloud}<span>${tr('离线地图','Offline map')}</span></div><span class="sr-v"><em id="tilesN">${esc(tilesTxt)}</em><button type="button" class="set-clear" data-tiles-clear>${tr('清除','Clear')}</button></span></div>
   </div>
@@ -10847,6 +10964,7 @@ $('#paneSettings').addEventListener('click',e=>{
   if(b.dataset.abk){const a=b.dataset.abk;if(a==='pick')abkPick();else if(a==='resume')abkResume();else abkStop();return;}
   if(b.hasAttribute('data-tiles-clear')){try{localStorage.removeItem(VEC_DL);}catch(_){}Promise.all([caches.delete(TILE_CACHE),caches.delete(VEC_CACHE)]).then(()=>{tilesTxt='';const c=$('#tilesCard');if(c)c.hidden=true;toast(tr('已清除离线地图','Offline map cleared'),null,null,'ok');}).catch(()=>{});return;}
 });
+$('#paneSettings').addEventListener('toggle',e=>{if(e.target.matches('.pt-cov'))ptCovOpen=e.target.open;},true);
 $('#paneSettings').addEventListener('keydown',e=>{if((e.key==='ArrowRight'||e.key==='ArrowLeft')&&e.target.matches('.set-seg button')){const bs=[...e.target.parentNode.children],i=bs.indexOf(e.target),n=bs[(i+(e.key==='ArrowRight'?1:bs.length-1))%bs.length];e.preventDefault();n.click();}});
 document.addEventListener('langchange',()=>renderSettings());
 

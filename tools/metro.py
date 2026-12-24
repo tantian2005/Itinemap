@@ -14,7 +14,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'lib', 'metro')
 # city: box to ask for (south, west, north, east), and the kinds of transport to keep
 CITY = {
-    'ist': ((40.80, 28.45, 41.35, 29.50), ('subway', 'light_rail', 'tram', 'funicular', 'train')),
+    'ist': ((40.75, 28.45, 41.35, 29.50), ('subway', 'light_rail', 'tram', 'funicular', 'train')),
     'mad': ((40.20, -4.00, 40.65, -3.40), ('subway', 'light_rail', 'tram')),
     'sha': ((30.65, 120.80, 31.60, 122.00), ('subway', 'light_rail', 'monorail', 'tram', 'train')),
     'bjs': ((39.40, 115.90, 40.45, 116.95), ('subway', 'light_rail', 'monorail', 'tram', 'train')),
@@ -26,7 +26,7 @@ SKIP = {'sha': re.compile('苏州|昆山|嘉兴|Suzhou|Jiaxing')}
 # stops recorded, or not on the operator's list of lines in service)
 NAME = {
     'ist': {'B1': 'Marmaray', 'U3': 'T6', 'Cevizli-Üsküdar': None, 'Üsküdar-Cevizli': None},
-    'mad': {},
+    'mad': {'ML4': None},
     'sha': {'浦东机场捷运东线': None, '浦东机场捷运西线': None, 'T1': None, 'T2': None},
     'bjs': {'24;L2': '亦庄', '25N': '房山', '25S': '燕房', '27': '昌平', '4S': None, '1E': None, 'L1': '首都机场', 'S1;26': 'S1',
             '地铁 12号线': '12', '地铁 大兴机场线': '大兴机场', '八达岭地面缆车': None, '前门大街有轨电车': None},
@@ -35,7 +35,7 @@ NAME = {
 QUERY = '''[out:json][timeout:180];
 (rel[type=route][route~"^(subway|light_rail|tram|monorail|funicular)$"]({b});
 rel[type=route][route=train][service~"commuter|suburban|urban"]({b});
-rel[type=route][route=train][name~"Marmaray|Kazlıçeşme|Maglev|磁浮|机场联络"]({b});
+rel[type=route][route=train][name~"Marmaray|Kazlıçeşme|Maglev|磁浮"]({b});
 rel[type=route][route=train][ref~"^(T6|U3)$"]({b});)->.r;
 .r out body geom;
 node(r.r);out body;'''
@@ -141,9 +141,14 @@ def kind(t, ref):
     return {'subway': 'subway', 'monorail': 'subway', 'funicular': 'cable', 'tram': 'tram', 'train': 'train'}[r]
 
 
+def colour(c):
+    c = {'white': '#ffffff', 'red': '#ff0000', 'blue': '#0000ff', 'green': '#008000', 'yellow': '#ffff00', 'black': '#000000'}.get(c.lower(), c.lower())
+    c = re.sub(r'^#(\w)(\w)(\w)$', r'#\1\1\2\2\3\3', c)
+    return c[1:] if re.fullmatch('#[0-9a-f]{6}', c) else ''
+
+
 def line_name(t):
     ref = t.get('ref', '').strip()
-    if '机场联络' in t.get('name', ''): return '机场联络'
     return ref or re.split(r'[:：(（]| - ', t.get('name', ''))[0].strip()
 
 
@@ -223,7 +228,7 @@ def build(d, c):
     for s in used:
         p = [sum(x) / len(S[s]['p']) for x in zip(*S[s]['p'])]
         st.append([round(p[0], 5), round(p[1], 5), S[s]['name'], *sorted(S[s]['names'] - {S[s]['name']})])
-    D = {'id': c, 'date': date, 'S': st, 'L': [{'n': ref, 'm': m, 'e': [[at[a], at[b], encode(thin(w))] for (a, b), w in sorted(kept.items())]} for m, ref, _, kept in out]}
+    D = {'id': c, 'date': date, 'S': st, 'L': [{'n': ref, 'm': m, 'c': colour(L['col']), 'e': [[at[a], at[b], encode(thin(w))] for (a, b), w in sorted(kept.items())]} for m, ref, L, kept in out]}
     os.makedirs(OUT, exist_ok=True)
     for f in glob.glob(os.path.join(OUT, c + '-*.js')): os.remove(f)
     f = os.path.join(OUT, f'{c}-{date}.js')
