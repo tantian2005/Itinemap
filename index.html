@@ -531,6 +531,8 @@ textarea.qi,textarea.fi{resize:none;overflow:hidden;line-height:1.5}
 /* place labels, direction arrows, highlight, new-place pin, my position */
 .leaflet-tooltip.lbl{background:color-mix(in srgb,var(--panel) 90%,transparent);color:var(--ink);border:1px solid var(--line);border-radius:var(--r-xs);padding:1px 6px;font-weight:600;font-size:var(--fs-xs);box-shadow:0 1px 2px rgba(0,0,0,.12);white-space:nowrap}
 .leaflet-tooltip.lbl:before{display:none}
+.leaflet-tooltip.lbl{transition:opacity var(--dur-1)}
+.leaflet-tooltip.lbl.lbl-off{opacity:0!important}
 .arw{display:block;width:12px;height:12px;fill:currentColor;filter:drop-shadow(0 0 1.5px var(--panel))}
 .mk.hl{transform:scale(1.35);box-shadow:0 0 0 3px var(--accent),0 2px 8px rgba(0,0,0,.35)}
 .leaflet-marker-icon:focus{outline:none}
@@ -6395,7 +6397,8 @@ function initMap(){
   });
   map.on('contextmenu',e=>{if(measMode){if(!COARSE)measPop();return;}if(stayMode)return;setPick(false);previewAt([e.latlng.lat,e.latlng.lng]);});
   const far=()=>map.getContainer().classList.toggle('far',map.getZoom()<12);far();
-  map.on('zoomend',()=>{far();if(labelsOn()!==lastLabels)renderMap();});
+  map.on('zoomend',()=>{far();if(labelsOn()!==lastLabels)renderMap();else labelsLay();});
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>labelsLay());
   map.on('moveend',()=>{if(typeof areaSync==='function')areaSync();});
   /* the credit follows the map in and out of mainland China (Amap's tiles there) */
   let cnAttr=null;map.on('moveend',()=>{const a=tileLayer&&tileLayer.getAttribution&&tileLayer.getAttribution();if(a!==cnAttr){const first=cnAttr==null;cnAttr=a;if(!first)placeAttr();}});
@@ -6657,6 +6660,22 @@ function dimmed(id){
 }
 /* names next to markers: from city level when one day is shown, from street level otherwise */
 const labelsOn=()=>!!map&&map.getZoom()>=(typeof activeDay==='number'||activeDay==='b'?11:14);
+/* names never cover a marker or each other: each takes the first free side (right, left, below, above) and
+   hides when none is free, until zooming in makes room. The place that is open chooses first, then the day's stops, backups last.
+   Places move together while the map is dragged, so this only runs after a zoom or a redraw. */
+const LBL_GAP=11;
+function labelsLay(){if(!map||!T)return;const L0=[],hit=(a,b)=>a.x0<b.x1&&a.x1>b.x0&&a.y0<b.y1&&a.y1>b.y0,solid=[],faint=[];
+  Object.keys(markers).filter(id=>T.places[id]).forEach(id=>{const m=markers[id],c=map.latLngToLayerPoint(m.getLatLng()),r=T.places[id].kind==='transport'?10:14,tt=m.getTooltip(),el=tt&&tt.options.permanent&&tt.getElement();
+    (dimmed(id)?faint:solid).push({id,x0:c.x-r,y0:c.y-r,x1:c.x+r,y1:c.y+r});if(el)L0.push({id,tt,el,c,w:el.offsetWidth,h:el.offsetHeight});});
+  const pr=id=>selected===id?0:(pdays[id]||[]).length?T.places[id].kind==='transport'?2:1:3,put=[];
+  L0.map((l,i)=>({...l,i})).sort((a,b)=>pr(a.id)-pr(b.id)||a.i-b.i).forEach(({id,tt,el,c,w,h})=>{const g=LBL_GAP+6;
+    const box={right:[c.x+g,c.y-h/2],left:[c.x-g-w,c.y-h/2],bottom:[c.x-w/2,c.y+g],top:[c.x-w/2,c.y-g-h]};
+    const free=d=>{const [x,y]=box[d],b={x0:x-1,y0:y-1,x1:x+w+1,y1:y+h+1};return !solid.some(o=>o.id!==id&&hit(b,o))&&!put.some(o=>hit(b,o))&&b;};
+    let side=null,b=null;const pick=ok=>['right','left','bottom','top'].some(d=>{const x=free(d);if(!x||!ok(x))return false;side=d;b=x;return true;});
+    /* rather not over the faded stops of other days either */
+    pick(x=>!faint.some(o=>hit(x,o)))||pick(()=>true);
+    el.classList.toggle('lbl-off',!side);if(!side)return;put.push(b);
+    if(tt.options.direction!==side){tt.options.direction=side;tt.options.offset=L.point(side==='right'?LBL_GAP:side==='left'?-LBL_GAP:0,side==='bottom'?LBL_GAP:side==='top'?-LBL_GAP:0);tt.update();}});}
 /* what a screen reader hears on a marker: its name, kind, and each day it is on with its number that day */
 function markerLabel(id){
   const p=T.places[id],ds=pdays[id]||[],parts=[p.name,kindName(p.kind)];
@@ -6757,7 +6776,7 @@ function drawRoutesAndMarkers(refocus){
       keyboard:true,alt:p.name,riseOnHover:true,zIndexOffset:rank(id)*100,draggable:moveMode&&!dim});
     m._z0=rank(id)*100;
     m.on('click',e=>{L.DomEvent.stopPropagation(e);if(e.originalEvent&&e.originalEvent.shiftKey&&!readOnly){selTap(id);return;}activateMarker(id,[e.latlng.lat,e.latlng.lng]);});
-    if(lastLabels&&!dim)m.bindTooltip(esc(p.name),{permanent:true,direction:'right',offset:[13,0],className:'lbl',interactive:false});
+    if(lastLabels&&!dim)m.bindTooltip(esc(p.name),{permanent:true,direction:'right',offset:[LBL_GAP,0],className:'lbl',interactive:false});
     else if(!mob.matches)m.bindTooltip(esc(p.name),{direction:'top',offset:[0,-14]});
     m.on('mouseover',()=>panel.querySelectorAll('.place,.bk').forEach(x=>x.classList.toggle('hl',x.dataset.id===id)));
     m.on('mouseout',()=>panel.querySelectorAll('.hl').forEach(x=>x.classList.remove('hl')));
@@ -6770,6 +6789,7 @@ function drawRoutesAndMarkers(refocus){
       el.addEventListener('focus',()=>{hlMarker(id);syncListTo(id);});
       el.addEventListener('blur',()=>{hlMarker(null);syncListTo(null);});}
   });
+  labelsLay();
   if(refocus&&markers[refocus]){const el=markers[refocus].getElement();if(el)el.focus({preventScroll:true});}
   if(playMode)playAhead();
 }
