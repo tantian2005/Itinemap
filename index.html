@@ -2109,7 +2109,8 @@ body.ro #panel input,body.ro #panel textarea,body.ro #panel select,body.ro #pane
 .pt-cov h4{margin:12px 0 4px;font-size:var(--fs-s);font-weight:600;color:var(--ink)}
 .pt-cov h5{margin:10px 0 2px;font-size:var(--fs-xs);font-weight:400}
 .pt-cov dl{margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));column-gap:20px}
-.pt-cov dl.pt-own{grid-template-columns:1fr}
+.pt-cov dl.pt-own{grid-auto-flow:dense}
+.pt-cov dl div.pt-long{grid-column:1/-1}
 .pt-cov dl div{display:flex;gap:10px;padding:4px 0;line-height:1.5}
 .pt-cov dt{flex:none;width:86px;color:var(--ink)}
 .pt-cov dd{margin:0;min-width:0}
@@ -2673,10 +2674,10 @@ input.t24.tpk-on{background:var(--field);outline:1px solid var(--accent)}
 /* phones: on its way from the middle to the top the card goes from glass to solid with the finger (--lvp 0→1 mixes the
    panel colour into the glass, cheaper than changing the blur each frame); let go, it settles the rest of the way */
 @property --lvp{syntax:'<number>';inherits:false;initial-value:0}
-/* the planning sheet does the same, as Apple Maps does: up to the middle height it is glass, in from the edges; from there
-   to the top (--shp 0→1, set by sheetPaint) it turns solid, then reaches the sides and the foot of the screen, and the map
-   behind it dims. Only the surface (.side-bg) grows: the text keeps its width, so no line breaks anew on the way.
-   --shp is not inherited but set on the four parts that use it: the list has no need to be worked out again each frame
+/* the planning sheet is solid at every height (Tian: too many layers in it for glass). From the middle to the top (--shp
+   0→1, set by sheetPaint) it reaches the sides and the foot of the screen, and the map behind it dims, as Apple Maps does. The text goes along and stays 18 px
+   from the edge (it stood 26 px in at the top before, and looked shrunk).
+   --shp is not inherited but set on the three parts that use it: the list has no need to be worked out again each frame
    (and Safari does not pass on a change through --shp:inherit) */
 @property --shp{syntax:'<number>';inherits:false;initial-value:0}
 @property --sh-out{syntax:'<length>';inherits:false;initial-value:0px}
@@ -2689,28 +2690,17 @@ input.t24.tpk-on{background:var(--field);outline:1px solid var(--accent)}
   .lv-dim{z-index:0}
   .live:has(.lv-bot.full) .lv-dim{opacity:1}
   body.live #sheetDim,body.pb-solo #sheetDim{display:none}
-  :root{--sh-gap:0px;--sh-glass:54%}
-  #app:has(#map.sat){--sh-glass:86%}
+  :root{--sh-gap:0px}
   #app .side{background:none;box-shadow:none;overflow:visible}
-  .side>.side-bg,.side>.side-head,.side>.scroll,.side-head>.chips{--shp:0;transition:--shp var(--dur-3) var(--ease-out);--sh-out:calc(var(--sh-gap) * var(--shp))}
+  .side>.side-bg,.side>.side-head,.side>.scroll{--shp:0;transition:--shp var(--dur-3) var(--ease-out);--sh-out:calc(var(--sh-gap) * var(--shp))}
   .side>.side-bg{display:block;position:absolute;z-index:-1;inset:0 calc(var(--sh-out) * -1) calc(var(--sh-out) * -1);
     border-radius:var(--r-2xl) var(--r-2xl) 0 0;box-shadow:0 0 0 .5px var(--lg-r),0 2px 24px rgba(10,20,30,.18);
-    background:color-mix(in srgb,var(--panel) calc(var(--sh-glass) + (100% - var(--sh-glass)) * min(1,var(--shp) * 1.7)),transparent);
-    -webkit-backdrop-filter:var(--sh-mat);backdrop-filter:var(--sh-mat)}
-  :root{--sh-mat:blur(28px) saturate(1.8) brightness(var(--lg-tbr))}
-  .side.solid>.side-bg{-webkit-backdrop-filter:none;backdrop-filter:none}
-  .side.dragging :is(.side-bg,.side-head,.scroll,.chips){transition:none}
+    background:var(--panel)}
+  .side.dragging :is(.side-bg,.side-head,.scroll){transition:none}
   .side>.side-head,.side>.scroll{margin-inline:calc(var(--sh-out) * -1)}
-  .side>.side-head{padding-inline:calc(18px + var(--sh-out))}
-  .side-head>.chips{margin-inline:calc(-18px - var(--sh-out));padding-inline:calc(18px + var(--sh-out))}
-  .side>.scroll{margin-bottom:calc(var(--sh-out) * -1);padding-inline:var(--sh-out)}
-  .side .day{background:none}
-  /* a day's header that the list has scrolled under */
-  .side .day-h::after{opacity:0;transition:opacity var(--dur-1)}.side.solid .day-h::after{opacity:1}
-  .side .day-h.stuck{margin-inline:-18px;padding-inline:18px;background:color-mix(in srgb,var(--panel) 70%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+  .side>.scroll{margin-bottom:calc(var(--sh-out) * -1)}
 }
-@media (max-width:600px) and (prefers-reduced-transparency:reduce){:root,#app:has(#map.sat){--sh-glass:100%;--sh-mat:none}}
-.live:not(.wide) .lv-card{--lvp:0;background:color-mix(in srgb,var(--panel) calc(var(--lvp) * 100%),var(--lg-ctl));transition:--lvp var(--dur-3) var(--ease-out)}
+.live:not(.wide) .lv-card{--lvp:0;padding-inline:18px;background:color-mix(in srgb,var(--panel) calc(var(--lvp) * 100%),var(--lg-ctl));transition:--lvp var(--dur-3) var(--ease-out)}
 .live:not(.wide) .lv-card.full{--lvp:1}
 /* iPhone (html.iosr, see --scr-r): sheets in from the edges with corners around the screen's */
 :root{--ios-gap:8px;--ios-top:30px}
@@ -2729,9 +2719,10 @@ html.iosr .live:not(.wide) .lv-card{border-radius:var(--ios-top) var(--ios-top) 
 html.iosr .live:not(.wide) .lv-card.min{border-radius:var(--r-iosc)}
 html.iosr .live:not(.wide) .lv-sheet{left:var(--ios-gap);right:var(--ios-gap);bottom:var(--ios-gap);border-radius:var(--ios-top) var(--ios-top) var(--r-iosb) var(--r-iosb);padding-bottom:max(var(--sp-4),calc(env(safe-area-inset-bottom) - var(--ios-gap) + var(--sp-2)))}
 .lv-card.full{height:var(--lvfh,70vh);max-height:none;overscroll-behavior:contain}
-.live:not(.wide) .lv-bot.full>.lv-card.full{margin:0 calc(var(--lvm) * -1) calc(var(--lvb) * -1);padding-inline:calc(var(--sp-5) + var(--lvm));border-bottom-left-radius:0;border-bottom-right-radius:0;padding-bottom:max(var(--sp-6),env(safe-area-inset-bottom))}
+.live:not(.wide) .lv-bot.full>.lv-card.full{margin:0 calc(var(--lvm) * -1) calc(var(--lvb) * -1);padding-inline:max(18px,env(safe-area-inset-left));border-bottom-left-radius:0;border-bottom-right-radius:0;padding-bottom:max(var(--sp-6),env(safe-area-inset-bottom))}
 .lv-card>*{flex-shrink:0}
 .lv-bot.full>.lv-btns{display:none}
+.lv-plus>.lv-note{margin-top:var(--sp-4)}.lv-plus>.lv-row{margin-top:var(--sp-3)}
 .lv-plus{margin-top:var(--sp-3);padding-top:var(--sp-2);border-top:1px solid var(--line)}
 .live:not(.wide) .lv-card:not(.full){touch-action:none}
 .stage>.lv-card{user-select:none;-webkit-user-select:none}
@@ -5462,7 +5453,7 @@ async function transitLookup(di,i,btn,quiet){
   if(!its.length){toast(tr('没有找到公共交通线路，继续用估算','No public transport found here; the estimate stays'),null,null,'off');return false;}
   const best=its.reduce((a,b)=>b.duration<a.duration?b:a),txt=tqText(best),ms=best.legs.map(l=>TQ_MODE[l.mode]).filter(m=>m&&m!=='walk');
   const main=ms.reduce((a,m)=>(MODE_RANK[m]??-1)>(MODE_RANK[a]??-1)?m:a,ms[0]),min=Math.round(best.duration/60);
-  commit(()=>{S.leg=txt;S.mode=main;const inf=legInfo(D,i),xp=inf&&ptxPf(inf),c=ptxPath(best.legs);if(xp&&c.length>1)walkPut(walkK(p,q,xp),ptThin(c,Math.max(4,km(p,q)*.5)));},tr(`按实际线路约 ${fmtDur(min)}`,`About ${fmtDur(min)} by the real route`));
+  commit(()=>{S.leg=txt;S.mode=main;const inf=legInfo(D,i),xp=inf&&ptxPf(inf),c=ptxPath(best.legs);if(xp&&c.length>1)walkPut(walkK(p,q,xp),{...ptThin(c,Math.max(4,km(p,q)*.5)),k:1});},tr(`按实际线路约 ${fmtDur(min)}`,`About ${fmtDur(min)} by the real route`));
   if(typeof map!=='undefined'&&map&&map.attributionControl)map.attributionControl.addAttribution(TQ_SRC);
   return true;}
 /* a card for the day itself: date, weekday, title, notes */
@@ -6625,8 +6616,12 @@ function walkStore(){return walkMem||(walkMem={});}
 function walkLoad(){return walkReady||(walkReady=(async()=>{if(WALK_IDB==='walk-test')return;let m=null;
   try{m=await IDB.get(WALK_IDB);}catch(e){}
   const old=lsGet(WALK_KEY);let moved=false;if(old){try{m={...(JSON.parse(old)||{}),...(m||{})};moved=true;}catch(e){}try{localStorage.removeItem(WALK_KEY);}catch(e){}}
-  if(!m||typeof m!=='object')return;walkMem={...m,...walkStore()};if(moved)walkSave();
+  if(!m||typeof m!=='object')return;if(ptxMend(m))moved=true;walkMem={...m,...walkStore()};if(moved)walkSave();
   if(Object.keys(m).length){walkVer++;if(T&&map)renderMap();}})());}
+/* lines of legs written as rides, kept before 1.1.1 (no k): a station of the same name far away could send them across town. Such a
+   line is let go and asked for again. True when any was. */
+function ptxMend(m){let n=0;for(const [k,v] of Object.entries(m)){if(!/^pt-x/.test(k)||!v||!v.c||v.k||v.o)continue;const [a,b,c,d]=k.split('|')[1].split(',').map(Number),p={lat:a,lng:b},q={lat:c,lng:d},far=km(p,q)*2.5+4;
+    if(v.c.some(([y,x])=>km(p,{lat:y,lng:x})+km({lat:y,lng:x},q)>far)){delete m[k];n++;}}return n>0;}
 function walkSave(){clearTimeout(walkSave.t);walkSave.t=setTimeout(()=>{IDB.set(WALK_IDB,walkStore()).catch(()=>{});},200);}
 const walkK=(p,q,pf='foot')=>(pf==='foot'?'':pf+'|')+[p.lat,p.lng,q.lat,q.lng].map(x=>(+x).toFixed(5)).join(',');
 /* on foot up to 6 km; by car from 300 m up to a long day's drive; transit lines from 300 m (Transitous has nothing in mainland
@@ -6770,7 +6765,7 @@ function ptFetch2(p,q,pf){
     else{const u=ptxQ(p,q,ptWhen(p),5),ask=async u=>{ptDay(1);const r=await tfetch(u,12000);if(!r.ok)throw new Error(r.status);return r.json();},j=await ask(u),only=PT_ONLY[pf.split('-')[1]];
       c=ptPick(j,pf,p,q);if(!c&&only&&(j.itineraries||[]).length&&ptDay()<PT_DAY)c=ptPick(await ask(u+'&transitModes='+only),pf,p,q);}ptFail=0;
     /* a line kept before 1.0.1 without its parts stays when nothing better comes back */
-    walkPut(k,c?ptThin(c,Math.max(4,km(p,q)*.5)):v&&v.c?{...(v.o?{o:1}:{}),c:v.c,s:(v.s||[]).map(x=>ptFull({s:[x]})?x:[...x.slice(0,3),'',''])}:{n:1});return walkGet(p,q,pf);};
+    walkPut(k,c?{...ptThin(c,Math.max(4,km(p,q)*.5)),k:1}:v&&v.c?{...(v.o?{o:1}:{}),c:v.c,s:(v.s||[]).map(x=>ptFull({s:[x]})?x:[...x.slice(0,3),'',''])}:{n:1});return walkGet(p,q,pf);};
   const pr=ptQ.then(run,run);ptQ=pr.catch(()=>{ptFail++;});return pr.catch(()=>null);}
 const PT_SRC=()=>`${tr('公共交通线路','Transit lines')} ${TQ_SRC}`;
 /* A leg written as its rides (「IR26 Basel SBB→Luzern；游船 Luzern→Vitznau；登山火车 Vitznau→Rigi Kulm」) is drawn as those rides,
@@ -6783,6 +6778,8 @@ const f6=x=>(+x).toFixed(6),ptxQ=(a,b,when,n=6)=>`${TQ_API}?fromPlace=${f6(a.lat
 const ptxWords=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().split(/[^a-z0-9\u3040-\u30ff\u4e00-\u9fff\uac00-\ud7af]+/).filter(Boolean);
 /* the same station: every word of the shorter name is in the longer (Basel SBB = Basel, Bahnhof SBB; Luzern = Luzern Bahnhofquai) */
 function ptxSame(a,b){const A=ptxWords(a),B=ptxWords(b);if(!A.length||!B.length)return false;const [x,y]=A.length<=B.length?[A,B]:[B,A],Y=new Set(y);return x.every(w=>Y.has(w));}
+/* a line known by name rather than number (Central, Elizabeth line), in the words before the ride's stations */
+const ptxNamed=(r,l)=>[l.routeShortName,l.routeLongName].some(n=>{const w=ptxWords(n).filter(x=>x!=='line').join(' ');return /[a-z]{4}/.test(w)&&(r.ln||'').includes(' '+w+' ');});
 /* a line name in the text against a line in the data: IR26 = IR26, BAT3600 = 3600, CC82 = R82, 8 = 8 */
 const ptxLine=(h,n)=>{n=String(n||'').toLowerCase().replace(/\s+/g,'');if(!n)return false;const core=z=>z.replace(/^[a-z]+/,'');return h===n||/\d/.test(n)&&core(h)===core(n);};
 const PTX_MODEW=/[车車船铁鐵線线路交士渡轮輪缆纜梯]|^(?:train|bus|tram|metro|subway|ferry|boat|cable|car|funicular|cog|railway|coach|high-speed|line|u-bahn|s-bahn)$/i;
@@ -6792,11 +6789,11 @@ function ptxStart(t){const w=ptxEnd(t).split(/\s+/).filter(Boolean),out=[];for(l
 function ptxOf(info){
   if(!info||info.items.some(x=>x.mode==='flight'))return null;
   const R=info.items.filter(x=>x.text&&!PTX_NO.has(x.mode)).map(x=>{const r=x.text.match(RANGE)||x.text.match(/(\d{1,2}[:：]\d{2})/),t=x.text.replace(RANGE,' ').replace(/\d{1,2}[:：]\d{2}/g,' ');
-    let fr='',to='';const a=t.split(/\s*(?:→|->|⇒|➔|⟶)\s*/);
-    if(a.length>1){fr=ptxStart(a[0]);to=ptxEnd(a[a.length-1]);}
-    else{const m=t.match(/^(.*)(?:到|至|\bto\b)(.*)$/i);if(m)to=ptxEnd(m[2]);}
+    let fr='',to='',ln='';const a=t.split(/\s*(?:→|->|⇒|➔|⟶)\s*/);
+    if(a.length>1){fr=ptxStart(a[0]);to=ptxEnd(a[a.length-1]);ln=a[0].slice(0,fr?a[0].lastIndexOf(fr):undefined);}
+    else{const m=t.match(/^(.*)(?:到|至|\bto\b)(.*)$/i);if(m)to=ptxEnd(m[2]);ln=m?m[1]:t;}
     const hs=[...new Set((t.replace(/\d+\s*(?:分钟|min)/gi,' ').match(/[A-Za-z]{0,4}\d{1,5}[A-Za-z]?/g)||[]).map(z=>z.toLowerCase()))];
-    return {mode:x.mode,fr,to,hs,at:r?mins(normTime(r[1])):null};});
+    return {mode:x.mode,fr,to,hs,ln:' '+ptxWords(ln).join(' ')+' ',at:r?mins(normTime(r[1])):null};});
   if(!R.length||R.length<2&&!(R[0].fr&&R[0].to))return null;
   const names=[...new Set(R.flatMap(r=>[r.fr,r.to]).filter(Boolean))],hs=[...new Set(R.flatMap(r=>r.hs))];
   if(!names.length&&!hs.length)return null;
@@ -6824,21 +6821,36 @@ function ptxPick(j,S){let best=null,bs=-1;
   const c=best&&ptxPath(best.legs);return c&&c.length>1?c:null;}
 /* one ride between its stations: a named line ridden, else only rides of its own kind, few changes */
 function ptxOne(j,r){const rel=PT_REL[r.mode]||{[r.mode]:1};let best=null,bs=-1e9;
-  ((j&&j.itineraries)||[]).forEach(it=>{const rd=ptxRides(it);if(!rd.length)return;const named=r.hs.some(h=>rd.some(l=>ptxLine(h,l.routeShortName))),share=rd.filter(l=>rel[TQ_MODE[l.mode]]).length/rd.length;
-    if(!named&&share<1)return;const sc=(named?1:0)+share-.3*(rd.length-1);if(sc>bs){bs=sc;best=it;}});
+  ((j&&j.itineraries)||[]).forEach(it=>{const rd=ptxRides(it);if(!rd.length)return;const named=rd.some(l=>r.hs.some(h=>ptxLine(h,l.routeShortName))||ptxNamed(r,l)),z=rd[rd.length-1],ends=[[r.fr,rd[0].from],[r.to,z.to]].filter(([n,x])=>n&&x&&ptxSame(n,x.name)).length,share=rd.filter(l=>rel[TQ_MODE[l.mode]]).length/rd.length;
+    if(!named&&share<1)return;const sc=(named?1:0)+share+.4*ends-.3*(rd.length-1);if(sc>bs){bs=sc;best=it;}});
   const c=best&&ptxPath(best.legs);return c&&c.length>1?c:null;}
 async function ptxGet(u){ptDay(1);const r=await tfetch(u,12000);if(!r.ok)throw new Error(r.status);return r.json();}
-async function ptxChain(p,q,S){const far=km(p,q)+50,memo=new Map();
-  const stop=async(name,near)=>{if(memo.has(name))return memo.get(name);const j=await ptxGet(`${TQ_GEO}?text=${encodeURIComponent(name)}&type=STOP&place=${f6(near.lat)},${f6(near.lng)}`);
-    const x=(Array.isArray(j)?j:[]).find(s=>isFinite(s.lat)&&isFinite(s.lon)&&km(p,{lat:s.lat,lng:s.lon})<=far),v=x?{lat:+x.lat,lng:+x.lon}:null;memo.set(name,v);return v;};
+/* Which of the stops found is the station a text names. Stop search is loose (Bank gives East Bank in Stratford first, Bank Hall in
+   Liverpool too), so every word must be there and the way from p over the stop to q stay sensible. sure: nothing else in the name
+   but words like Station or DLR. The one with the least detour wins. */
+const PTX_PLAIN=new Set('station stn underground tube metro subway dlr tram bus rail railway bahnhof hauptbahnhof bhf bf hbf gare stazione estacion halt stop u s'.split(' '));
+function ptxStop(name,L,p,q){const d=km(p,q),W=new Set(ptxWords(name)),w=x=>km(p,x)+km(x,q);
+  return L.map(x=>({lat:+x.lat,lng:+(x.lng??x.lon),name:x.name})).filter(x=>isFinite(x.lat)&&isFinite(x.lng)&&ptxSame(name,x.name)&&w(x)<=d*2.5+4)
+    .map(x=>({...x,sure:ptxWords(x.name).every(z=>W.has(z)||PTX_PLAIN.has(z)),w:w(x)})).sort((a,b)=>b.sure-a.sure||a.w-b.w)[0]||null;}
+/* the walk from one end to a named station along the streets; null leaves it straight */
+async function ptxFoot(a,b){if(km(a,b)<.03||!walkOK(a,b)||navigator.onLine===false||walkFail>=3)return null;const k=walkK(a,b);walkHold.add(k);
+  try{const w=await walkFetch1(a,b,'foot');return w&&w.map(l=>[+l.lat.toFixed(5),+l.lng.toFixed(5)]);}finally{walkHold.delete(k);}}
+/* j: the answer for the whole leg, whose own stops are the first place to look for a station */
+async function ptxChain(p,q,S,j){const memo=new Map(),seen=((j&&j.itineraries)||[]).flatMap(ptxRides).flatMap(l=>[l.from,l.to]).filter(x=>x&&x.name);
+  const ask=async(t,near)=>{const j=await ptxGet(`${TQ_GEO}?text=${encodeURIComponent(t)}&type=STOP&place=${f6(near.lat)},${f6(near.lng)}`);return Array.isArray(j)?j:[];};
+  const stop=async(name,near)=>{if(memo.has(name))return memo.get(name);let v=ptxStop(name,seen,p,q);
+    if(!v||!v.sure){const L=[...seen,...await ask(name,near)];v=ptxStop(name,L,p,q);
+      if((!v||!v.sure)&&/^[\x20-\u024f]+$/.test(name)&&!/station|bahnhof|gare/i.test(name))v=ptxStop(name,[...L,...await ask(name+' station',near)],p,q);}
+    memo.set(name,v);return v;};
   const out=[];out.parts=[];let cur=p;
   for(let k=0;k<S.R.length;k++){const r=S.R[k],last=k===S.R.length-1,nx=S.R[k+1];
     const A=r.fr?await stop(r.fr,cur):cur,B=last?q:r.to?await stop(r.to,A||cur):nx&&nx.fr?await stop(nx.fr,A||cur):null;if(!A||!B)return null;
+    if(!k&&A!==p){const w=await ptxFoot(p,A);if(w){out.parts.push(['walk',0,w.length-1]);out.push(...w);}}
     const c=ptxOne(await ptxGet(ptxQ(A,B,ptWhen(A,undefined,r.at??S.at??600))),r)||Object.assign([[+A.lat,+A.lng],[+B.lat,+B.lng]],{parts:[[r.mode,0,1,'','']]});
     const i0=out.length;out.push(...c);c.parts.forEach(([m,a,b,...ln])=>out.parts.push([m,i0+a,i0+b,...ln]));cur=B;}
   return out;}
-async function ptxRun(p,q,S){let c=ptxPick(await ptxGet(ptxQ(p,q,ptWhen(p,undefined,S.at??600))),S);
-  if(!c&&(S.names.length||S.R.length>1))c=await ptxChain(p,q,S);if(!c)return null;
+async function ptxRun(p,q,S){const j=await ptxGet(ptxQ(p,q,ptWhen(p,undefined,S.at??600)));let c=ptxPick(j,S);
+  if(!c&&(S.names.length||S.R.length>1))c=await ptxChain(p,q,S,j);if(!c)return null;
   let len=0;for(let i=1;i<c.length;i++)len+=km({lat:c[i-1][0],lng:c[i-1][1]},{lat:c[i][0],lng:c[i][1]});return len>km(p,q)*4+3?null:c;}
 /* Cities whose metro Transitous does not have: their stations and tracks from OpenStreetMap, one file per city, made by
    tools/metro.py and loaded (as a script, so it works from file:// too) only when a leg there needs it; sw.js keeps it for offline.
@@ -6846,19 +6858,63 @@ async function ptxRun(p,q,S){let c=ptxPick(await ptxGet(ptxQ(p,q,ptWhen(p,undefi
    drawn but never written into the leg or its minutes. Unsure (a long walk to a station, a detour, a named line or station that does
    not fit): no line, the curve stays. metroAsk: ways being worked out; metroNo: legs already tried since the page opened. own: the kinds of transport this file answers before Transitous is asked. */
 const METRO=[
+  {id:'bjs',date:'2026-12-24',name:['北京','Beijing'],box:[39.4,115.9,40.45,116.95],own:['subway','tram'],lines:{subway:'1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 S1 昌平 亦庄 房山 燕房 西郊 首都机场 大兴机场',tram:'T1'}},
+  {id:'sha',date:'2026-12-24',name:['上海','Shanghai'],box:[30.65,120.8,31.6,122],own:['subway','train'],lines:{subway:'1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 浦江',train:'磁浮'}},
+  {id:'can',date:'2026-12-24',name:['广州和佛山','Guangzhou, Foshan'],box:[22.65,112.82,23.65,114.05],own:['subway','tram'],lines:{subway:'1 2 3 4 5 6 7 8 9 10 11 12 13 14 18 21 22 APM 佛山2 佛山3 广佛',tram:'南海1 海珠1 高明1 黄埔1 黄埔2'}},
+  {id:'szx',date:'2026-12-24',name:['深圳','Shenzhen'],box:[22.45,113.7,22.9,114.65],own:['subway','tram'],lines:{subway:'1 2 3 4 5 6 7 8 9 10 11 12 13 14 16 20 6B 云巴',tram:'1 2'}},
+  {id:'ctu',date:'2026-12-24',name:['成都','Chengdu'],box:[30.05,103.4,31.05,104.7],own:['subway','tram'],lines:{subway:'1 2 3 4 5 6 7 8 9 10 13 17 18 19 27 30 S3',tram:'T2 T2B'}},
+  {id:'ckg',date:'2026-12-24',name:['重庆','Chongqing'],box:[29.2,105.95,30.1,106.95],own:['subway'],lines:{subway:'1 2 3 4 5 6 9 10 15 18 云巴 江跳 环 璧铜'}},
+  {id:'hgh',date:'2026-12-24',name:['杭州和绍兴','Hangzhou, Shaoxing'],box:[29.75,119.6,30.6,120.85],own:['subway'],lines:{subway:'1 2 3 4 5 6 7 8 9 10 16 19 杭海 绍兴1 绍兴2'}},
+  {id:'nkg',date:'2026-12-24',name:['南京','Nanjing'],box:[31.3,118.2,32.5,119.25],own:['subway'],lines:{subway:'1 2 3 4 5 6 7 10 S1 S2 S3 S6 S7 S8 S9 宁滁'}},
+  {id:'wuh',date:'2026-12-24',name:['武汉','Wuhan'],box:[30.1,113.7,31,114.95],own:['subway','tram'],lines:{subway:'1 2 3 4 5 6 7 8 11 12 16 19 21',tram:'L1 L2 L3 T1'}},
+  {id:'sia',date:'2026-12-24',name:['西安','Xi’an'],box:[33.95,108.45,34.7,109.35],own:['subway'],lines:{subway:'1 2 3 4 5 6 8 9 10 14 15 16 云巴'}},
+  {id:'szv',date:'2026-12-24',name:['苏州','Suzhou'],box:[30.75,120.3,31.75,121.15],own:['subway'],lines:{subway:'1 2 3 4 5 6 7 8 11'}},
+  {id:'tsn',date:'2026-12-24',name:['天津','Tianjin'],box:[38.75,116.8,39.6,117.95],own:['subway'],lines:{subway:'1 2 3 4 5 6 7 8 9 10 11 Z4 津静'}},
+  {id:'csx',date:'2026-12-24',name:['长沙','Changsha'],box:[27.75,112.6,28.5,113.35],own:['subway','train'],lines:{subway:'1 2 3 4 5 6 云巴',train:'磁浮'}},
+  {id:'cgo',date:'2026-12-24',name:['郑州','Zhengzhou'],box:[33.9,113.25,34.95,114.1],own:['subway'],lines:{subway:'1 2 3 4 5 6 7 8 9 10 12 14 郑许'}},
+  {id:'tao',date:'2026-12-24',name:['青岛','Qingdao'],box:[35.64,119.68,36.65,120.78],own:['subway','tram'],lines:{subway:'1 2 3 4 6 8 蓝谷快线 西海岸快线',tram:'R1'}},
+  {id:'she',date:'2026-12-24',name:['沈阳','Shenyang'],box:[41.5,123.05,42.1,123.8],own:['subway','tram'],lines:{subway:'1 2 3 4 9 10',tram:'5'}},
+  {id:'dlc',date:'2026-12-24',name:['大连','Dalian'],box:[38.7,121.05,39.5,122.1],own:['subway','tram'],lines:{subway:'1 2 3 5 12 13',tram:'201 202'}},
+  {id:'ngb',date:'2026-12-24',name:['宁波','Ningbo'],box:[29.38,121.2,30.15,122],own:['subway'],lines:{subway:'1 2 3 4 5 6 7 8 12'}},
+  {id:'wux',date:'2026-12-24',name:['无锡','Wuxi'],box:[31.3,120,31.95,120.65],own:['subway'],lines:{subway:'1 2 3 4 S1'}},
+  {id:'czx',date:'2026-12-24',name:['常州','Changzhou'],box:[31.55,119.7,31.95,120.2],own:['subway'],lines:{subway:'1 2'}},
+  {id:'xuz',date:'2026-12-24',name:['徐州','Xuzhou'],box:[34.05,116.95,34.45,117.55],own:['subway'],lines:{subway:'1 2 3 6'}},
+  {id:'hfe',date:'2026-12-24',name:['合肥','Hefei'],box:[31.6,116.85,32.1,117.6],own:['subway'],lines:{subway:'1 2 3 4 5 6 7 8 S1'}},
+  {id:'foc',date:'2026-12-24',name:['福州','Fuzhou'],box:[25.7,119.05,26.25,119.75],own:['subway'],lines:{subway:'1 2 4 5 6 滨海快线'}},
+  {id:'xmn',date:'2026-12-24',name:['厦门','Xiamen'],box:[24.35,117.85,24.8,118.45],own:['subway'],lines:{subway:'1 2 3 4 6'}},
+  {id:'kmg',date:'2026-12-24',name:['昆明','Kunming'],box:[24.6,102.45,25.2,103.1],own:['subway'],lines:{subway:'1 2 3 4 5 6'}},
+  {id:'kwe',date:'2026-12-24',name:['贵阳','Guiyang'],box:[26.35,106.35,26.85,106.95],own:['subway'],lines:{subway:'1 2 3 S1'}},
+  {id:'nng',date:'2026-12-24',name:['南宁','Nanning'],box:[22.6,108.1,22.95,108.65],own:['subway'],lines:{subway:'1 2 3 4 5'}},
+  {id:'tyn',date:'2026-12-24',name:['太原','Taiyuan'],box:[37.65,112.35,38,112.75],own:['subway'],lines:{subway:'1 2'}},
+  {id:'tna',date:'2026-12-24',name:['济南','Jinan'],box:[36.45,116.65,36.9,117.52],own:['subway'],lines:{subway:'1 2 3 4 6 8 云巴'}},
+  {id:'hrb',date:'2026-12-24',name:['哈尔滨','Harbin'],box:[45.55,126.35,45.95,126.95],own:['subway'],lines:{subway:'1 2 3'}},
+  {id:'cgq',date:'2026-12-24',name:['长春','Changchun'],box:[43.65,125.05,44.1,125.65],own:['subway'],lines:{subway:'1 2 3 4 5 6 7 8'}},
+  {id:'het',date:'2026-12-24',name:['呼和浩特','Hohhot'],box:[40.7,111.45,40.95,111.95],own:['subway'],lines:{subway:'1 2'}},
+  {id:'lhw',date:'2026-12-24',name:['兰州','Lanzhou'],box:[35.95,103.5,36.65,104.25],own:['subway'],lines:{subway:'1 2'}},
+  {id:'urc',date:'2026-12-24',name:['乌鲁木齐','Urumqi'],box:[43.65,87.35,44.05,87.8],own:['subway'],lines:{subway:'1 2'}},
+  {id:'lya',date:'2026-12-24',name:['洛阳','Luoyang'],box:[34.5,112.25,34.8,112.65],own:['subway'],lines:{subway:'1 2'}},
+  {id:'wnz',date:'2026-12-24',name:['温州','Wenzhou'],box:[27.7,120.4,28.15,121.1],own:['subway'],lines:{subway:'S1 S2'}},
+  {id:'whu',date:'2026-12-24',name:['芜湖','Wuhu'],box:[31.15,118.2,31.5,118.6],own:['subway'],lines:{subway:'1 2'}},
+  {id:'nto',date:'2026-12-24',name:['南通','Nantong'],box:[31.8,120.7,32.2,121.35],own:['subway'],lines:{subway:'1 2'}},
+  {id:'dgm',date:'2026-12-24',name:['东莞','Dongguan'],box:[22.75,113.55,23.2,114.15],own:['subway'],lines:{subway:'1 2'}},
+  {id:'tzo',date:'2026-12-24',name:['台州','Taizhou'],box:[28.3,121.1,28.8,121.65],own:['subway'],lines:{subway:'S1'}},
   {id:'ist',date:'2026-12-24',name:['伊斯坦布尔','Istanbul'],box:[40.75,28.45,41.35,29.5],own:['subway','tram','train','cable'],lines:{subway:'M1A M1B M2 M3 M4 M5 M6 M7 M8 M9 M11 M12',train:'Marmaray',tram:'T1 T2 T3 T4 T5 T6',cable:'F1 F2 F3 F4'}},
   {id:'mad',date:'2026-12-24',name:['马德里','Madrid'],box:[40.2,-4,40.65,-3.4],own:['subway'],lines:{subway:'L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 L11 L12 R ML1 ML2 ML3'}},
-  {id:'sha',date:'2026-12-24',name:['上海','Shanghai'],box:[30.65,120.8,31.6,122],own:['subway','train'],lines:{subway:'1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 浦江',train:'磁浮'}},
-  {id:'bjs',date:'2026-12-24',name:['北京','Beijing'],box:[39.4,115.9,40.45,116.95],own:['subway','tram','train'],lines:{subway:'1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 S1 昌平 亦庄 房山 燕房 西郊 首都机场 大兴机场',tram:'T1'}},
-  {id:'ctu',date:'2026-12-24',name:['成都','Chengdu'],box:[30.05,103.4,31.05,104.7],own:['subway','tram','train'],lines:{subway:'1 2 3 4 5 6 7 8 9 10 13 17 18 19 27 30 S3',tram:'T2 T2B'}}];
-const METRO_EN={浦江:'Pujiang',磁浮:'Maglev',昌平:'Changping',亦庄:'Yizhuang',房山:'Fangshan',燕房:'Yanfang',西郊:'Xijiao',首都机场:'Capital Airport',大兴机场:'Daxing Airport'};
+  {id:'bcn',date:'2026-12-24',name:['巴塞罗那','Barcelona'],box:[41.25,1.9,41.6,2.35],own:['subway','cable'],lines:{subway:'L1 L2 L3 L4 L5 L6 L7 L8 L9N L9S L10N L10S L11 L12',cable:'FM FT FV'}},
+  {id:'rom',date:'2026-12-24',name:['罗马','Rome'],box:[41.65,12.2,42.1,12.85],own:['subway','tram'],lines:{subway:'A B C Metromare Viterbo',tram:'2 3 5 8 14 19'}},
+  {id:'mil',date:'2026-12-24',name:['米兰','Milan'],box:[45.3,8.95,45.65,9.5],own:['subway','tram'],lines:{subway:'M1 M2 M3 M4 M5',tram:'1 2 3 4 5 7 9 10 12 14 15 16 19 24 27 31 33 31/'}},
+  {id:'lis',date:'2026-12-24',name:['里斯本','Lisbon'],box:[38.55,-9.5,38.95,-8.9],own:['subway','tram','cable'],lines:{subway:'Amarela Azul Verde Vermelha',tram:'12E 15E 18E 24E 25E 28E MST1 MST2 MST3 Sintra',cable:'51E 52E 53E 55E'}},
+  {id:'osa',date:'2026-12-24',name:['大阪','Osaka'],box:[34.4,135.35,34.92,135.78],own:['subway','tram'],lines:{subway:'C I K M Monorail N P S T Y',tram:'Hankai'}}];
+const METRO_EN={浦江:'Pujiang',磁浮:'Maglev',昌平:'Changping',亦庄:'Yizhuang',房山:'Fangshan',燕房:'Yanfang',西郊:'Xijiao',首都机场:'Capital Airport',大兴机场:'Daxing Airport',环:'Loop',广佛:'Guangfo',佛山2:'Foshan 2',佛山3:'Foshan 3',南海1:'Nanhai 1',高明1:'Gaoming 1',黄埔1:'Huangpu 1',黄埔2:'Huangpu 2',海珠1:'Haizhu 1',
+  云巴:'SkyShuttle',璧铜:'Bitong',江跳:'Jiangtiao',杭海:'Hanghai',绍兴1:'Shaoxing 1',绍兴2:'Shaoxing 2',宁滁:'Ningchu',津静:'Jinjing',郑许:'Zhengxu',蓝谷快线:'Blue Valley',西海岸快线:'West Coast',滨海快线:'Binhai Express'};
 const METRO_REL={subway:{subway:1,train:.6,tram:.6,cable:.6},train:{train:1,subway:.4,tram:.4,cable:.4},tram:{tram:1,subway:.4,train:.4,cable:.4},cable:{cable:1,subway:.4,train:.4,tram:.4}};
 const METRO_KMH={subway:36,train:48,tram:19,cable:18},METRO_WALK=1.5,metroNo=new Set(),metroAsk=new Map(),metroGot={};
 const METRO_SRC=()=>`${tr('地铁线路','Metro lines')} © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>`;
 window.metroData=D=>{metroGot[D.id]=D;};
 /* the kind of transport a cache name asks for; a leg written as several rides counts when all of them run on rails in town */
 function metroMode(pf){if(!/^pt-x/.test(pf))return pf.slice(3).split('-')[0];const S=ptxSpec.get(pf);if(!S||!S.R.every(r=>METRO_REL[r.mode]))return '';return ['train','subway','tram','cable'].find(m=>S.R.some(r=>r.mode===m));}
-function metroFor(p,q,pf){const c=METRO.find(c=>[p,q].every(x=>x.lat>=c.box[0]&&x.lng>=c.box[1]&&x.lat<=c.box[2]&&x.lng<=c.box[3]));return c&&c.own.includes(metroMode(pf))?c:null;}
+/* neighbouring cities' boxes overlap: the one whose middle is nearest answers */
+function metroFor(p,q,pf){const far=({box:b})=>km(p,{lat:(b[0]+b[2])/2,lng:(b[1]+b[3])/2}),c=METRO.filter(c=>[p,q].every(x=>x.lat>=c.box[0]&&x.lng>=c.box[1]&&x.lat<=c.box[2]&&x.lng<=c.box[3])).sort((a,b)=>far(a)-far(b))[0];return c&&c.own.includes(metroMode(pf))?c:null;}
 async function metroLoad(c){if(!metroGot[c.id])await loadLib(`lib/metro/${c.id}-${c.date}.js`);const D=metroGot[c.id];if(!D)throw new Error('metro '+c.id);return D.at?D:metroIndex(D);}
 /* S: [lat, lng, name, other names…]; L: {n: line, m: kind, c: colour, e: [[station, station, track]…]} → who is next to whom, and where one can change */
 function metroIndex(D){D.at=D.S.map(()=>[]);D.L.forEach((l,li)=>l.e.forEach(([a,b,g])=>{const c=ptDec(g,5);let n=0;for(let i=1;i<c.length;i++)n+=km({lat:c[i-1][0],lng:c[i-1][1]},{lat:c[i][0],lng:c[i][1]});
@@ -7019,12 +7075,7 @@ function activateMarker(id,ll){
 const FOLLOW_KEY='itinmap.follow';let followHold=0,followT=0,userScrollAt=0;
 const followOn=()=>lsGet(FOLLOW_KEY)!=='0';
 ['wheel','touchmove','keydown'].forEach(k=>panel.addEventListener(k,()=>{userScrollAt=Date.now();},{passive:true}));
-/* on glass the list would show through a day's header once it runs under it: that one header gets a backing */
-let stuckH=null;
-function stickDay(){let hit=null;if(mob.matches&&panel.scrollTop>1){const t=panel.getBoundingClientRect().top;
-  for(const h of panel.querySelectorAll('.day-h')){const r=h.getBoundingClientRect();if(r.top>t+1)break;hit=h.parentElement.getBoundingClientRect().top<t-1?h:null;}}
-  if(hit===stuckH)return;if(stuckH)stuckH.classList.remove('stuck');if(hit)hit.classList.add('stuck');stuckH=hit;}
-panel.addEventListener('scroll',()=>{stickDay();
+panel.addEventListener('scroll',()=>{
   if(!followOn()||selected||dnd||rdrag||Date.now()<followHold||Date.now()-userScrollAt>1500)return;
   clearTimeout(followT);followT=setTimeout(followList,220);},{passive:true});
 function followList(){
@@ -7060,15 +7111,17 @@ let lineTags=[],tagArws=[];
 const lumOf=c=>{const f=i=>{const x=parseInt(c.slice(i,i+2),16)/255;return x<=.04045?x/12.92:((x+.055)/1.055)**2.4;};return .2126*f(0)+.7152*f(2)+.0722*f(4);};
 /* a light line needs a dark edge, a dark one a light edge on the dark map */
 const lineTone=c=>{const l=lumOf(c);return l>.4?' ln-lt':l<.1?' ln-dk':'';};
-const tagHTML=t=>`<span class="ln-tag${t.c?lineTone(t.c):''}" style="background:${t.c?'#'+t.c:t.cls};color:${t.c?1.05/(lumOf(t.c)+.05)>=3?'#fff':'#11151f':'var(--panel)'}">${esc(t.n)}</span>`;
+/* what is written on a line's colour: white, or dark where white would be hard to read */
+const inkOn=c=>1.05/(lumOf(c)+.05)>=3?'#fff':'#11151f';
+const tagHTML=t=>`<span class="ln-tag${t.c?lineTone(t.c):''}" style="background:${t.c?'#'+t.c:t.cls};color:${t.c?inkOn(t.c):'var(--panel)'}">${esc(t.n)}</span>`;
 /* each number sits on its ride near the middle of what is in sight, clear of places, stops, arrows, buttons and other numbers, or
    hides when there is no room. One that still fits stays where it is. True when any moved. */
 function tagsLay(){if(!map||!T||!lineTags.length)return false;const v=lblView(),hit=(a,b)=>a.x0<b.x1&&a.x1>b.x0&&a.y0<b.y1&&a.y1>b.y0,at=(p,r)=>({x0:p.x-r,y0:p.y-r,x1:p.x+r,y1:p.y+r}),P=ll=>map.latLngToLayerPoint(ll);
-  const no=[...Object.keys(markers).filter(id=>T.places[id]&&!dimmed(id)).map(id=>at(P(markers[id].getLatLng()),15)),...stopDots.map(o=>at(P(o.ll),7)),...tagArws.map(ll=>at(P(ll),7)),...mapBtns(v)];let moved=false;
-  lineTags.forEach(t=>{const el=t.m.getElement();if(!el)return;const e=el.firstElementChild,w=e.offsetWidth/2+3,h=e.offsetHeight/2+3,box=p=>({x0:p.x-w,y0:p.y-h,x1:p.x+w,y1:p.y+h}),ok=b=>b.x0>=v.x0&&b.x1<=v.x1&&b.y0>=v.y0&&b.y1<=v.y1&&!no.some(o=>hit(b,o));
+  const no=[...Object.keys(markers).filter(id=>T.places[id]&&!dimmed(id)).map(id=>at(P(markers[id].getLatLng()),15)),...stopDots.map(o=>at(P(o.ll),7)),...mapBtns(v)],arw=tagArws.map(ll=>at(P(ll),7));let moved=false;
+  lineTags.forEach(t=>{const el=t.m.getElement();if(!el)return;const e=el.firstElementChild,w=e.offsetWidth/2+3,h=e.offsetHeight/2+3,box=p=>({x0:p.x-w,y0:p.y-h,x1:p.x+w,y1:p.y+h}),ok=(b,over)=>b.x0>=v.x0&&b.x1<=v.x1&&b.y0>=v.y0&&b.y1<=v.y1&&!no.some(o=>hit(b,o))&&(over||!arw.some(o=>hit(b,o)));
     let to=t.on&&ok(box(P(t.on)))?t.on:null;
     if(!to){const p=t.pts.map(P),S=[];for(let i=1;i<p.length;i++){const l=p[i].distanceTo(p[i-1]),n=Math.min(400,Math.max(1,Math.ceil(l/8)));for(let k=0;k<n;k++){const q=L.point(p[i-1].x+(p[i].x-p[i-1].x)*k/n,p[i-1].y+(p[i].y-p[i-1].y)*k/n);if(q.x>v.x0&&q.x<v.x1&&q.y>v.y0&&q.y<v.y1)S.push(q);}}
-      const m=S.length/2,q=S.map((q,i)=>[Math.abs(i-m),q]).sort((a,b)=>a[0]-b[0]).find(x=>ok(box(x[1])));to=q?map.layerPointToLatLng(q[1]):null;}
+      const m=S.length/2,Q=S.map((q,i)=>[Math.abs(i-m),q]).sort((a,b)=>a[0]-b[0]),q=Q.find(x=>ok(box(x[1])))||/* a short ride: over its arrow */Q.find(x=>ok(box(x[1]),true));to=q?map.layerPointToLatLng(q[1]):null;}
     if(!!to!==!!t.on||to&&!to.equals(t.on)){moved=true;t.on=to;if(to)t.m.setLatLng(to);}
     e.classList.toggle('ln-off',!to);if(to)no.push(box(P(to)));});return moved;}
 /* the buttons and the search box over the map, as boxes of layer points */
@@ -8144,13 +8197,21 @@ const side=$('#side');let sheet='half';
 function sheetPx(st){const h=VH();return st==='peek'?Math.max(150,Math.round(h*.27))+40:st==='full'?h-64:Math.round(h*.5);}
 const sheetNow=()=>side.getBoundingClientRect().height;
 /* how far the sheet is on its way from the middle height (0) to the top (1) */
-let sheetSolidT=0;
-const SH_PARTS=side.querySelectorAll(':scope>.side-bg,:scope>.side-head,:scope>.scroll,:scope>.side-head>.chips');
-function sheetPaint(p,now){SH_PARTS.forEach(e=>e.style.setProperty('--shp',p.toFixed(3)));const d=$('#sheetDim');d.classList.toggle('now',!!now);d.style.opacity=p.toFixed(3);
-  /* at rest at the top nothing shows through: no blur to work out */
-  clearTimeout(sheetSolidT);if(p<1)side.classList.remove('solid');else sheetSolidT=setTimeout(()=>{if(sheet==='full'&&!drag&&!sheetT)side.classList.add('solid');},400);}
+const SH_PARTS=side.querySelectorAll(':scope>.side-bg,:scope>.side-head,:scope>.scroll');
+/* the list gets a little wider on the way up and may need fewer lines: what is at its top edge stays there (Safari does not
+   see to that itself). Days that stay out of sight meanwhile keep their size and are not laid out, or a two-week trip lags */
+let shTop=null,shIce=[],shFreeT=0;
+function sheetKeep(){if(!shTop||!shTop.e.isConnected)return;const o=shTop.e.getBoundingClientRect().top-panel.getBoundingClientRect().top-shTop.y;if(Math.abs(o)>.5)panel.scrollTop+=o;}
+function sheetFree(){clearTimeout(shFreeT);shIce.forEach(e=>{e.style.height=e.style.boxSizing=e.style.contentVisibility='';});shIce=[];sheetKeep();shTop=null;}
+function sheetHold(){sheetFree();const t=panel.getBoundingClientRect().top;
+  if(panel.scrollTop>=1)for(const e of panel.querySelectorAll('.stop,.sect,.visit')){const r=e.getBoundingClientRect();if(r.height&&r.bottom>t+60){shTop={e,y:r.top-t};break;}}
+  const far=[...panel.children].map(e=>[e,e.getBoundingClientRect()]).filter(([e,r])=>r.height&&(r.bottom<t-80||r.top>t+innerHeight));
+  far.forEach(([e,r])=>{e.style.boxSizing='border-box';e.style.height=r.height+'px';e.style.contentVisibility='hidden';});shIce=far.map(x=>x[0]);sheetKeep();}
+function sheetPaint(p,now){SH_PARTS.forEach(e=>e.style.setProperty('--shp',p.toFixed(3)));
+  if(now)sheetKeep();
+  const d=$('#sheetDim');d.classList.toggle('now',!!now);d.style.opacity=p.toFixed(3);}
 const sheetUp=h=>{const a=sheetPx('half');return Math.max(0,Math.min(1,(h-a)/Math.max(1,sheetPx('full')-a)));};
-function setSheet(st){sheet=st;labelGrab();sheetSettle();sheetPaint(mob.matches&&st==='full'?1:0);if(typeof ringPlace==="function"&&(ringMode||selMode||measMode||stayMode||playMode))setTimeout(ringPlace,0);if(!mob.matches){side.style.removeProperty('--sh');return;}side.style.setProperty('--sh',sheetPx(st)+'px');document.documentElement.style.setProperty('--sh',sheetPx(st)+'px');}
+function setSheet(st){const held=!!side.style.height,wide=st==='full'!==(sheet==='full');sheet=st;if(!held&&wide&&mob.matches){sheetHold();shFreeT=setTimeout(sheetFree,360);}labelGrab();sheetSettle();sheetPaint(mob.matches&&st==='full'?1:0);if(held)sheetFree();if(typeof ringPlace==="function"&&(ringMode||selMode||measMode||stayMode||playMode))setTimeout(ringPlace,0);if(!mob.matches){side.style.removeProperty('--sh');return;}side.style.setProperty('--sh',sheetPx(st)+'px');document.documentElement.style.setProperty('--sh',sheetPx(st)+'px');}
 /* the handle is a button too: a tap or Enter cycles low → middle → high, the arrow keys raise and lower, and a screen reader hears the height */
 var SHEET_NAME={peek:['低','low'],half:['中','middle'],full:['高','high']};
 const grabEl=$('#grab');
@@ -8179,7 +8240,7 @@ function glide(x,goal,v,step,done){let raf=0,last=0,over=false;v=Math.max(-4000,
   raf=requestAnimationFrame(f);return stop;}
 function dragSpeed(p){const a=p[0],b=p[p.length-1];return performance.now()-b[1]>90?0:(a[0]-b[0])/Math.max(16,b[1]-a[1]);}
 function sheetStart(y,id){const h0=sheetNow();if(sheetT)sheetT();sheetT=null;
-  drag={y0:y,h0,full:sheetPx('full'),moved:true,id,pts:[[y,performance.now()]],h:h0};
+  sheetHold();drag={y0:y,h0,full:sheetPx('full'),moved:true,id,pts:[[y,performance.now()]],h:h0};
   side.classList.add('dragging');side.style.transition='';side.style.height=h0+'px';sheetPaint(sheetUp(h0),true);}
 function sheetMove(y){const d=drag;if(!d)return;d.pts.push([y,performance.now()]);if(d.pts.length>6)d.pts.shift();
   let h=d.h0+(d.y0-y);const lo=sheetPx('peek')-40,hi=d.full;
@@ -9166,7 +9227,11 @@ function pbClockSet(el,m,sd){if(!el)return;if(m==null||!isFinite(m)){el.hidden=t
   el.classList.toggle('night',pbNight(m));}
 /* fetch the walking legs in order; each one found replaces its curve while the replay runs */
 function playWalks(P,done){const todo=P.segs.filter(s=>s.walk&&!s.real);
-  return Promise.all(todo.map(s=>walkFetch(T.places[s.from],T.places[s.to],s.pf).then(w=>{if(w){segLine(s,w);s.real=true;if(done)done(s);}})));}
+  return Promise.all(todo.map(s=>walkFetch(T.places[s.from],T.places[s.to],s.pf).then(w=>{if(w){segLine(s,w);s.rides=legRides(T.places[s.from],T.places[s.to],s.pf,w);s.real=true;if(done)done(s);}})));}
+/* the rides on a transit leg's line that have a colour of their own: {i, j: first and last point, n: number, c: colour} */
+function legRides(a,b,pf,line){const v=isPt(pf)&&walkStore()[walkK(a,b,pf)];if(!v||!v.s||!v.c||v.c.length+2!==line.length)return [];
+  /* the line has the two places added at its ends, so its points are one further on */
+  return v.s.filter(x=>x[0]!=='walk'&&/^[0-9a-f]{6}$/.test(x[4]||'')).map(([,i,j,n,c])=>({i:i+1,j:j+1,n:n||'',c}));}
 
 /* one day as segments: a stay at each place, then the way to the next. ms: where the segment starts on screen.
    sc: screen time scale (the whole trip plays each day a little quicker) */
@@ -9193,7 +9258,7 @@ function playPlan(di,sc=1){
     let min=e!=null&&a1!=null&&a1>e?a1-e:null;if(min==null&&info){try{min=wayEst(d,i,info);}catch(_){}}
     const gd=Math.round(Math.min(5200,Math.max(1100,700+380*Math.sqrt(min||km(p,q)*4))));
     const mode=info?mainMode(info):'route',{pf,walk,w}=legRoute(p,q,info);
-    segs.push(segLine({k:'go',i,j,from:S[i].place,to:S[j].place,long,mode,walk,pf,real:!!w,min,t0:e,t1:a1,ms,dur:gd},w||arc(p,q,long?.2:.16)));ms+=gd;
+    segs.push(segLine({k:'go',i,j,from:S[i].place,to:S[j].place,long,mode,walk,pf,real:!!w,rides:w?legRides(p,q,pf,w):[],min,t0:e,t1:a1,ms,dur:gd},w||arc(p,q,long?.2:.16)));ms+=gd;
   });
   ms=playPlanFix(d,di,segs,guess,sc);
   return {di,segs,total:ms,guess,sig:JSON.stringify(S)};
@@ -9254,6 +9319,14 @@ function playRuns(P,st){const o=new Map(),add=(di,pts)=>{if(!o.has(di))o.set(di,
   for(let k=0;k<st.n;k++){const s=P.segs[k];if(s.k==='go')add(s.di,s.line);}
   if(st.s.k==='go')add(st.s.di,[...st.s.line.slice(0,lineAt(st.s,st.g).k+1),st.ll]);else add(st.s.di,[st.ll]);
   return o;}
+/* the leg under way wears its lines' own colours, as a picked leg does: the stretches ridden so far {pts, n, c}, how strongly they
+   show (a: they fade back into the day's colour on arriving) and the ride the dot is on (on, f: how far along it). Only when one
+   day plays: across the trip the colours tell the days apart, and it goes too fast to read a number. */
+function playRides(P,st){const none={runs:[],a:0,on:null,f:0};if(P.di==='all')return none;
+  const go=st.s.k==='go',s=go?st.s:P.segs[st.n-1];if(!s||s.k!=='go'||!s.rides||!s.rides.length)return none;
+  if(!go){const a=1-st.f*st.s.dur/Math.min(400,st.s.dur*.4);return a>0?{runs:s.rides.map(r=>({pts:s.line.slice(r.i,r.j+1),n:r.n,c:r.c})),a,on:null,f:0}:none;}
+  const k=lineAt(s,st.g).k,d=st.g*s.cum[s.cum.length-1],on=s.rides.find(r=>k>=r.i&&k<r.j)||null;
+  return {runs:s.rides.filter(r=>k>=r.i).map(r=>({pts:k>=r.j?s.line.slice(r.i,r.j+1):[...s.line.slice(r.i,k+1),st.ll],n:r.n,c:r.c})),a:1,on,f:on?(d-s.cum[on.i])/((s.cum[on.j]-s.cum[on.i])||1):0};}
 function playPath(P,st){return [...playRuns(P,st).values()].flat();}
 function playCap(P,st){const s=st.s,nm=id=>T.places[id]?T.places[id].name:'';
   if(s.k==='stay'){if(s.night)return {head:nm(s.id),sub:tr('过夜','Overnight')};
@@ -9581,17 +9654,31 @@ function pbScene(ctx,o){const {P,st,k,xy,col,bg,ink}=o,s=st.s,[X0,Y0,X1,Y1]=o.bo
   ctx.lineCap='round';ctx.lineJoin='round';
   const path=q=>{ctx.beginPath();q.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));};
   playRuns(P,st).forEach((pts,d)=>{const q=pts.map(xy);if(q.length<2)return;ctx.strokeStyle=bg;ctx.lineWidth=12*k;path(q);ctx.stroke();ctx.strokeStyle=col(d);ctx.lineWidth=7*k;path(q);ctx.stroke();});
+  const R=playRides(P,st),edge=c=>{const t=lineTone(c);return t===' ln-lt'?'#11151f':t===' ln-dk'&&pbDark(bg)?'#fff':bg;};
+  R.runs.forEach(({pts,c})=>{const q=pts.map(xy);if(q.length<2)return;ctx.globalAlpha=R.a;ctx.strokeStyle=edge(c);ctx.lineWidth=12*k;path(q);ctx.stroke();ctx.strokeStyle='#'+c;ctx.lineWidth=7*k;path(q);ctx.stroke();ctx.globalAlpha=1;});
   const seen=playSeen(P,st.n);
   o.marks.forEach(mk=>{const [x,y]=xy(mk.ll);if(x<X0-m||x>X1+m||y<Y0-m||y>Y1+m)return;const c=col(mk.d);
     if(!seen.has(mk.id)){ctx.globalAlpha=.5;ctx.fillStyle=bg;ctx.strokeStyle=c;ctx.lineWidth=2.5*k;ctx.beginPath();ctx.arc(x,y,5.5*k,0,7);ctx.fill();ctx.stroke();ctx.globalAlpha=1;return;}
     ctx.lineWidth=3.5*k;if(T.places[mk.id]&&T.places[mk.id].kind==='hotel'){ctx.fillStyle=bg;ctx.strokeStyle=ink;rr(ctx,x-10*k,y-10*k,20*k,20*k,6*k);ctx.fill();ctx.stroke();}
     else{ctx.fillStyle=bg;ctx.strokeStyle=c;ctx.beginPath();ctx.arc(x,y,9*k,0,7);ctx.fill();ctx.stroke();ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,4*k,0,7);ctx.fill();}});
-  pbLabels(ctx,o).forEach(({t1,tw,lx,y})=>{
+  const names=pbLabels(ctx,o);names.forEach(({t1,tw,lx,y})=>{
     ctx.globalAlpha=.95;ctx.fillStyle=bg;ctx.shadowColor='rgba(0,0,0,.16)';ctx.shadowBlur=10*k;rr(ctx,lx-12*k,y-21*k,tw+24*k,42*k,21*k);ctx.fill();ctx.shadowBlur=0;ctx.globalAlpha=1;ctx.fillStyle=ink;ctx.fillText(t1,lx,y+8*k);});
-  {const [x,y]=xy(st.ll),c=col(s.di);
+  {const [x,y]=xy(st.ll),c=R.on?'#'+R.on.c:col(s.di);
     if(s.k==='stay'){const r=(24+10*Math.sin(Math.min(1,st.f*2)*Math.PI))*k;ctx.fillStyle=c;ctx.globalAlpha=.2;ctx.beginPath();ctx.arc(x,y,r+8*k,0,7);ctx.fill();ctx.globalAlpha=1;}
     ctx.shadowColor='rgba(0,0,0,.3)';ctx.shadowBlur=12*k;ctx.fillStyle=c;ctx.strokeStyle='#fff';ctx.lineWidth=6*k;ctx.beginPath();ctx.arc(x,y,(s.k==='go'?25:15)*k,0,7);ctx.fill();ctx.stroke();ctx.shadowBlur=0;
-    if(s.k==='go')drawIco(ctx,MODE_ICON[s.mode]||MODE_ICON.route,x-15*k,y-15*k,30*k,'#fff',2.2);}}
+    if(s.k==='go')drawIco(ctx,MODE_ICON[s.mode]||MODE_ICON.route,x-15*k,y-15*k,30*k,R.on?inkOn(R.on.c):'#fff',2.2);
+    if(R.on&&R.on.n)pbTag(ctx,o,R,names);}}
+/* is a canvas colour (#rgb or #rrggbb) a dark one */
+const pbDark=c=>{const h=String(c).replace('#','');return lumOf(h.length===3?h.replace(/./g,'$&$&'):h)<.2;};
+/* the number of the line being ridden, a sign like the ones on the map, riding along over the dot. It goes under the dot for the
+   whole ride when the names at the two ends are more in its way above; it never changes sides on the way. */
+function pbTag(ctx,o,{on,f},names){const {k,xy,st}=o,s=st.s,[X0,Y0,X1,Y1]=o.box,h=34*k;ctx.font=pfont(700,Math.round(24*k));
+  const tw=ctx.measureText(on.n).width,w=Math.max(h,tw+18*k),at=([x,y],up)=>[Math.max(X0+6*k,Math.min(X1-w-6*k,x-w/2)),up?y-34*k-h:y+34*k];
+  const hits=up=>{let n=0;for(let i=0;i<=12;i++){const p=xy(s.line[Math.round(on.i+(on.j-on.i)*i/12)]),[x,y]=at(p,up);
+    if(y<Y0||y+h>Y1||names.some(({r})=>x<r[0]+r[2]&&x+w>r[0]&&y<r[1]+r[3]&&y+h>r[1]))n++;}return n;};
+  const [x,y]=at(xy(st.ll),hits(true)<=hits(false));
+  ctx.globalAlpha=Math.max(0,Math.min(1,f/.08,(1-f)/.08));ctx.shadowColor='rgba(0,0,0,.3)';ctx.shadowBlur=4*k;ctx.fillStyle='#'+on.c;rr(ctx,x,y,w,h,7*k);ctx.fill();ctx.shadowBlur=0;
+  ctx.strokeStyle=lineTone(on.c)===' ln-lt'?'#11151f':'#fff';ctx.lineWidth=2.5*k;ctx.stroke();ctx.fillStyle=inkOn(on.c);ctx.fillText(on.n,x+(w-tw)/2,y+h/2+8.5*k);ctx.globalAlpha=1;}
 /* ---- the video drawn by several threads at once ----
    The main thread works out each frame as before, but onto a recorder (vidRec) that keeps the drawing calls instead of
    drawing; workers replay them on their own OffscreenCanvas, all at the same time, and send back the picture, which is
@@ -11079,9 +11166,9 @@ let ptCovOpen=false;
 /* line names in short: 1 2 3 4 S1 → 1–4, S1 */
 function lineRuns(t){const o=[];t.split(' ').forEach(n=>{const m=/^(\D*)(\d+)$/.exec(n),p=o[o.length-1];if(m&&p&&p.pre===m[1]&&+m[2]===p.to+1){p.to++;p.last=n;p.n++;}else o.push({pre:m?m[1]:null,to:m?+m[2]:0,first:n,last:n,n:1});});
   const w=n=>lang==='en'?METRO_EN[n]||n:n;return o.flatMap(r=>r.n>2?[r.first+'–'+r.last]:r.n>1?[w(r.first),w(r.last)]:[w(r.first)]).join(tr('、',', '));}
-function ptCov(){const row=(n,v)=>`<div><dt>${esc(n)}</dt><dd>${esc(v)}</dd></div>`,kinds=t=>t.split(' ').map(modeName).join(tr('、',', '));
+function ptCov(){const row=(n,v)=>`<div${v.length>20?' class="pt-long"':''}><dt>${esc(n)}</dt><dd>${esc(v)}</dd></div>`,kinds=t=>t.split(' ').map(modeName).join(tr('、',', '));
   return `<details class="pt-cov"${ptCovOpen?' open':''}><summary>${MODE_ICON.subway}<span>${tr('能画实际线路的城市','Cities with real transit routes')}</span><svg class="ico pt-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
-  ${METRO.length?`<h4>${tr('用过一次，没网也能看','Works offline after the first use')}</h4><dl class="pt-own">${METRO.map(c=>row(tr(...c.name),Object.entries(c.lines).map(([m,t])=>/[ \d]/.test(t)?`${modeName(m)} ${lineRuns(t)}`.replace(/ (?=[一-鿿])/g,''):lineRuns(t)).join(tr('；','; ')))).join('')}</dl><p>${tr('时间是估算的，换乘以当地为准。数据','Times are estimates. Check transfers locally. Data')} © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></p>`:''}
+  ${METRO.length?`<h4>${tr('用过一次，没网也能看','Works offline after the first use')}</h4>${[[['国内','Mainland China'],true],[['国外','Elsewhere'],false]].map(([g,cn])=>`<h5>${tr(...g)}</h5><dl class="pt-own">${METRO.filter(c=>inMainland((c.box[0]+c.box[2])/2,(c.box[1]+c.box[3])/2)===cn).map(c=>row(tr(...c.name),Object.entries(c.lines).map(([m,t])=>/[ \d]/.test(t)?`${modeName(m)} ${lineRuns(t).replace(/([一-鿿])(?=\d)/g,'$1 ')}`:lineRuns(t)).join(tr('；','; ')))).join('')}</dl>`).join('')}<p>${tr('时间是估算的，换乘以当地为准。数据','Times are estimates. Check transfers locally. Data')} © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></p>`:''}
   <h4>${tr('需要联网','Needs internet')}</h4>${PT_CITIES.map(([g,L])=>`<h5>${tr(...g)}</h5><dl>${L.map(c=>row(tr(c[0],c[1]),kinds(c[2]))).join('')}</dl>`).join('')}
   <p>${tr('没列出的城市也可能有，查不到就画大概的线。数据来自','Other cities may work too. If not, you get a rough line. Data from')} <a href="https://transitous.org/sources/" target="_blank" rel="noopener">Transitous</a></p></details>`;}
 const setItem=(icon,label,ctl)=>`<div class="set-item"><div class="set-l">${icon}<span>${label}</span></div>${ctl}</div>`;
@@ -11622,11 +11709,11 @@ function lvStage(){
   const R=e=>e.getBoundingClientRect(),B=R(bot),C=R(card),F=B.bottom,cs=getComputedStyle(card),g={t,sc,F,W:B.width,h:C.height,midB:F-C.bottom,mid:C.top,full:F-lvAvail(),min:F-60,m:parseFloat(getComputedStyle(bot).left)||0,ft:innerHeight-F,pl:parseFloat(cs.paddingLeft)||0,tabs:tb.hidden?null:R(tb),rt:parseFloat(cs.borderTopLeftRadius)||0,rb:parseFloat(cs.borderBottomLeftRadius)||0};
   /* the row of buttons: where each one is at the middle height and at the top */
   const row=card.querySelector('.lv-acts'),A=row&&R(row),bs=row?[...row.querySelectorAll('.lv-a:not(.lv-tabsbtn)')]:[];
-  if(row){const day=row.querySelector('[data-lv="day"]'),stay=bs.filter(b=>b!==day),n=stay.length,w=(A.width-52-8*(n-1))/Math.max(1,n);
-    g.row={el:row,W:A.width,H:A.height,n,day,at:bs.map(b=>{const r=R(b),k=stay.indexOf(b);return {el:b,x:r.left-A.left,w:r.width,x1:k<0?null:52+k*(w+8),w1:w};})};
+  if(row){const day=row.querySelector('[data-lv="day"]'),stay=bs.filter(b=>b!==day),n=stay.length,x0=row.querySelector('.lv-tabsbtn')?52:0;
+    g.row={el:row,W:A.width,H:A.height,n,x0,at:bs.map(b=>{const r=R(b),k=stay.indexOf(b);return {el:b,x:r.left-A.left,w:r.width,k:k<0?null:k};})};
     const top=R(bs[0]).top-A.top-row.clientTop;let round=row.querySelector('.lv-tabsbtn');g.row.had=!!round;
     if(!round&&n){row.insertAdjacentHTML('afterbegin',`<span class="lv-a lv-tabsbtn">${LV_I.route}</span>`);round=row.firstElementChild;}g.row.round=round;
-    row.insertAdjacentHTML('afterbegin',`<svg class="lv-drops" style="top:${top}px;width:${A.width}px" aria-hidden="true"><path/><path/><path class="ac"/></svg>`);g.row.p=[...row.querySelectorAll('.lv-drops path')];
+    row.insertAdjacentHTML('afterbegin',`<svg class="lv-drops" style="top:${top}px" aria-hidden="true"><path/><path/><path class="ac"/></svg>`);g.row.p=[...row.querySelectorAll('.lv-drops path')];
     row.style.height=A.height+'px';row.style.setProperty('--ty',top+'px');}
   /* measured before anything is added: the card stands on its lower edge and would grow upwards */
   {const n=card.querySelector('.lv-name');g.nmY=n?(R(n).top+Math.min(R(n).height,31)/2)-C.top-30:8;}
@@ -11636,28 +11723,30 @@ function lvStage(){
   if(g.tabs){const w=[...tb.querySelectorAll('button')].map(b=>[b,b.offsetWidth]);g.selW=g.sel.offsetWidth;w.forEach(([b,x])=>b.style.width=x+'px');}else{tb.hidden=false;g.selW=52;g.sel.style.width='52px';g.others.forEach(b=>b.style.display='none');}
   /* the icon alone sits in the middle of the round button; above its label it sits higher */
   g.icoY=0;{const i=g.sel.querySelector('.ico'),s=g.sel.querySelector('span');if(g.tabs)g.icoY=R(g.sel).top+R(g.sel).height/2-(R(i).top+R(i).height/2);else if(s)s.style.display='none';}
-  bot.classList.add('stage');g.plus.style.width=g.W-40+'px';g.bar.style.width=g.W-76+'px';
+  bot.classList.add('stage');g.bar.style.width=g.W-76+'px';
   lvStg=g;lvPaint(t);return g;}
 function lvPaint(t){const g=lvStg,card=$('#lvCard'),tb=$('#lvTabs'),btns=$('.lv-btns');g.t=t;
   const up=Math.max(0,Math.min(1,(g.mid-t)/Math.max(1,g.mid-g.full))),dn=Math.max(0,Math.min(1,(t-g.mid)/Math.max(1,g.min-g.mid)));
   /* the card. Going down over the tab bar it waits until the bar has closed into its round button */
   const b=g.midB*(1-(up?up:g.tabs?lvStep(.3,1,dn):dn))-g.ft*up,cut=68*lvStep(.08,.55,dn),out=g.m*up;
-  /* going up it reaches out to the sides and the foot of the screen; what it says keeps its place and width */
-  Object.assign(card.style,{left:cut-out+'px',width:g.W-cut+2*out+'px',paddingInline:g.pl+out+'px',bottom:b+'px',height:Math.max(40,g.F-b-t)+'px'});
+  /* going up it reaches out to the sides and the foot of the screen, and what it says goes along: 18 px from the edge at
+     every height, or clear of the notch with the phone on its side */
+  Object.assign(card.style,{left:cut-out+'px',width:g.W-cut+2*out+'px',paddingInline:lvMix(g.pl,g.m>12?Math.max(g.pl,g.m):g.pl,up)+'px',bottom:b+'px',height:Math.max(40,g.F-b-t)+'px'});
   card.style.setProperty('--lvp',Math.min(1,up*1.7).toFixed(3));{const r=lvMix(g.rb+(g.rb>22?g.ft*up:0),0,1-Math.min(1,(1-up)*6));card.style.borderBottomLeftRadius=card.style.borderBottomRightRadius=r+'px';}
   {const o=$('.lv-dim');o.classList.add('now');o.style.opacity=up.toFixed(3);}card.style.borderTopLeftRadius=card.style.borderTopRightRadius=lvMix(g.rt,g.rb,dn)+'px';card.scrollTop=g.sc*up;
-  const face=1-lvStep(.12,.5,dn);if(cut||g.cut)g.top.forEach(o=>{if(!o.e.matches('.lv-grab'))o.e.style.width=o.w-cut+'px';});g.cut=cut;g.top.forEach(o=>o.e.style.opacity=face);g.plus.style.opacity=dn?0:1;
+  const face=1-lvStep(.12,.5,dn);if(cut||g.cut)g.top.forEach(o=>{if(!o.e.matches('.lv-grab'))o.e.style.width=cut?o.w-cut+'px':'';});g.cut=cut;g.plus.style.width=dn?g.W-2*g.pl+'px':'';g.top.forEach(o=>o.e.style.opacity=face);g.plus.style.opacity=dn?0:1;
   /* the name slides up from where it stands on the card into the one line */
   g.bar.style.opacity=lvStep(.3,.6,dn);g.bar.style.translate=`0 ${(1-lvStep(.1,.75,dn))*g.nmY}px`;
   btns.style.translate=`0 ${-(g.F-t+12)}px`;btns.style.opacity=1-lvStep(0,.4,up);
   /* the row: 今天 flows into 记一笔, the round button buds off at the start */
-  const w=g.row;if(w){const q=Math.max(0,Math.min(1,(up-.04)/.66)),qj=lvStep(0,.55,q),qm=lvStep(.2,.85,q),qb=lvStep(.35,1,q),J=[];/* 今天 joins, the labels move over, the round button parts */
+  const w=g.row;if(w){const q=Math.max(0,Math.min(1,(up-.04)/.66)),qj=lvStep(0,.55,q),qm=lvStep(.2,.85,q),qb=lvStep(.35,1,q),J=[],/* 今天 joins, the labels move over, the round button parts */
+      W=w.el.clientWidth,z=(W-w.x0)/Math.max(1,w.W-w.x0),ww=(W-52-8*(w.n-1))/Math.max(1,w.n),px=x=>w.x0+(x-w.x0)*z;/* the row widens with the card */
     if(!w.n){w.el.style.opacity=face*(1-q);w.el.style.marginBottom=-(w.H+12)*q+'px';}
-    w.at.forEach(o=>{if(o.x1==null){o.el.style.left=o.x+'px';o.el.style.width=o.w+'px';o.el.style.opacity=1-lvStep(0,.4,q);o.el.style.scale=1-.15*q;}
-      else{o.cx=lvMix(o.x,o.x1,qm);o.cw=lvMix(o.w,o.w1,qm);o.el.style.left=o.cx+'px';o.el.style.width=o.cw+'px';}});
+    w.at.forEach(o=>{if(o.k==null){o.el.style.left=px(o.x)+'px';o.el.style.width=o.w*z+'px';o.el.style.opacity=1-lvStep(0,.4,q);o.el.style.scale=1-.15*q;}
+      else{o.cx=lvMix(px(o.x),52+o.k*(ww+8),qm);o.cw=lvMix(o.w*z,ww,qm);o.el.style.left=o.cx+'px';o.el.style.width=o.cw+'px';}});
     if(w.round){const s=w.had?1:qb;J.push({x:48,s});w.round.style.opacity=w.had?1:lvStep(.45,1,q);w.round.style.scale=w.had?1:.6+.4*lvStep(.45,1,q);}
-    w.at.forEach((o,k)=>{const p=w.at[k-1];if(!p)return;J.push(o.x1==null?{x:o.x-4,s:w.n?1-qj:1}:{x:o.cx-4,s:1});});
-    const P=lvDrops(0,w.W,J),apart=w.round&&J[0].s>.6,k=apart?(J[0].s-.6)/.4:0;
+    w.at.forEach((o,k)=>{const p=w.at[k-1];if(!p)return;J.push(o.k==null?{x:px(o.x)-4,s:w.n?1-qj:1}:{x:o.cx-4,s:1});});
+    const P=lvDrops(0,W,J),apart=w.round&&J[0].s>.6,k=apart?(J[0].s-.6)/.4:0;
     w.p[0].setAttribute('d',(apart?P.slice(1):P).join(''));w.p[1].setAttribute('d',apart?P[0]:'');w.p[2].setAttribute('d',apart?P[0]:'');w.p[1].style.opacity=1-k;w.p[2].style.opacity=k;}
   /* the tab bar: fades under the rising card, closes into the round button beside the folded one */
   if(g.tabs){const k=lvStep(0,.4,dn);tb.style.left=10*(1-k)+'px';tb.style.width=lvMix(g.W-20,60,k)+'px';tb.style.opacity=1-lvStep(0,.5,up);tb.style.scale=1-.06*up;

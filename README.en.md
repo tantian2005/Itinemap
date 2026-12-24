@@ -125,7 +125,7 @@ You rarely need to write this by hand: the prompt on the Import page tells the A
 
 - Maps: © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, with tiles from [OpenStreetMap France](https://www.openstreetmap.fr), [OpenFreeMap](https://openfreemap.org) (© [OpenMapTiles](https://www.openmaptiles.org/)), Esri and Amap
 - Place search: [Nominatim](https://nominatim.org), [Photon](https://photon.komoot.io), [Transitous](https://transitous.org), Wikipedia and Wikidata
-- Routes: OSRM and Valhalla run by [FOSSGIS](https://routing.openstreetmap.de/about.html); public transport lines from [Transitous](https://transitous.org/sources/); the metro lines of Istanbul, Madrid, Shanghai, Beijing and Chengdu (`lib/metro/`) are made from data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors and available under the [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)
+- Routes: OSRM and Valhalla run by [FOSSGIS](https://routing.openstreetmap.de/about.html); public transport lines from [Transitous](https://transitous.org/sources/); the metro lines of 40 places in mainland China and of Istanbul, Madrid, Barcelona, Rome, Milan, Lisbon and Osaka (`lib/metro/`) are made from data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors and available under the [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)
 - Weather: [Open-Meteo](https://open-meteo.com) (CC BY 4.0)
 - Exchange rates: [ExchangeRate-API](https://www.exchangerate-api.com)
 
