@@ -7,7 +7,7 @@
    (tools/old-address): it answers from the new address, so an icon made there keeps working where its trips are. */
 var HERE = new URL('./', location.href).href, HOME = new URL(self.APP_BASE || './', location.href).href;
 /* cache names keep the app's first name: renaming them would drop downloaded offline maps */
-var CACHE = 'itinera-v54';
+var CACHE = 'itinera-v55';
 var TILES = 'itinera-tiles', TILE_MAX = 3000, TILE_FRESH = 7 * 864e5;
 var TILE_HOST = /(^|\.)tile\.openstreetmap\.(org|fr)$|^server\.arcgisonline\.com$|^webrd0[1-4]\.is\.autonavi\.com$/;
 /* the QR libraries too: codes between devices must work offline, also the first time */
