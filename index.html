@@ -10918,11 +10918,14 @@ const PT_CITIES=[[['欧洲','Europe'],[['巴黎','Paris','subway train bus'],['�
   [['美洲','Americas'],[['纽约','New York','subway bus'],['波士顿','Boston','subway tram bus'],['华盛顿','Washington','subway bus'],['芝加哥','Chicago','subway bus'],['旧金山','San Francisco','subway tram cable bus'],['洛杉矶','Los Angeles','subway train bus'],['蒙特利尔','Montreal','subway bus'],['温哥华','Vancouver','subway']]],
   [['大洋洲','Oceania'],[['悉尼','Sydney','subway train bus'],['墨尔本','Melbourne','train tram bus']]]];
 let ptCovOpen=false;
+/* line names in short: 1 2 3 4 S1 → 1–4, S1 */
+function lineRuns(t){const o=[];t.split(' ').forEach(n=>{const m=/^(\D*)(\d+)$/.exec(n),p=o[o.length-1];if(m&&p&&p.pre===m[1]&&+m[2]===p.to+1){p.to++;p.last=n;p.n++;}else o.push({pre:m?m[1]:null,to:m?+m[2]:0,first:n,last:n,n:1});});
+  const w=n=>lang==='en'?METRO_EN[n]||n:n;return o.flatMap(r=>r.n>2?[r.first+'–'+r.last]:r.n>1?[w(r.first),w(r.last)]:[w(r.first)]).join(tr('、',', '));}
 function ptCov(){const row=(n,v)=>`<div><dt>${esc(n)}</dt><dd>${esc(v)}</dd></div>`,kinds=t=>t.split(' ').map(modeName).join(tr('、',', '));
-  return `<details class="pt-cov"${ptCovOpen?' open':''}><summary>${MODE_ICON.subway}<span>${tr('公共交通线路支持的城市','Cities with real transport lines')}</span><svg class="ico pt-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
-  ${METRO.length?`<h4>${tr('自带线路，用过一次后离线也能画','Built in, works offline once used')}</h4><dl class="pt-own">${METRO.map(c=>row(tr(...c.name),Object.entries(c.lines).map(([m,t])=>`${modeName(m)} ${t.split(' ').map(n=>lang==='en'?METRO_EN[n]||n:n).join(tr('、',', '))}`.replace(/ (?=[一-鿿])/g,'')).join(tr('；','; ')))).join('')}</dl><p>${tr('按轨道推算，没有时刻表：换乘不一定最快，时间是估计。线路','Worked out from the tracks, without a timetable: changes may not be the fastest and times are estimates. Lines')} © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></p>`:''}
-  <h4>${tr('联网查询，已核实','Looked up online, checked')}</h4>${PT_CITIES.map(([g,L])=>`<h5>${tr(...g)}</h5><dl>${L.map(c=>row(tr(c[0],c[1]),kinds(c[2]))).join('')}</dl>`).join('')}
-  <p>${tr('Transitous 覆盖的地方更多，这里只列核实过的。其他地方也会查询，查不到就画估计线。','Transitous covers more places; only checked ones are listed. Elsewhere it is asked too, and an estimated line is drawn when it has none.')} <a href="https://transitous.org/sources/" target="_blank" rel="noopener">${tr('全部数据来源','All sources')}</a></p></details>`;}
+  return `<details class="pt-cov"${ptCovOpen?' open':''}><summary>${MODE_ICON.subway}<span>${tr('能画实际线路的城市','Cities with real transit routes')}</span><svg class="ico pt-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+  ${METRO.length?`<h4>${tr('用过一次，没网也能看','Works offline after the first use')}</h4><dl class="pt-own">${METRO.map(c=>row(tr(...c.name),Object.entries(c.lines).map(([m,t])=>/[ \d]/.test(t)?`${modeName(m)} ${lineRuns(t)}`.replace(/ (?=[一-鿿])/g,''):lineRuns(t)).join(tr('；','; ')))).join('')}</dl><p>${tr('时间是估算的，换乘以当地为准。数据','Times are estimates. Check transfers locally. Data')} © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></p>`:''}
+  <h4>${tr('需要联网','Needs internet')}</h4>${PT_CITIES.map(([g,L])=>`<h5>${tr(...g)}</h5><dl>${L.map(c=>row(tr(c[0],c[1]),kinds(c[2]))).join('')}</dl>`).join('')}
+  <p>${tr('没列出的城市也可能有，查不到就画大概的线。数据来自','Other cities may work too. If not, you get a rough line. Data from')} <a href="https://transitous.org/sources/" target="_blank" rel="noopener">Transitous</a></p></details>`;}
 const setItem=(icon,label,ctl)=>`<div class="set-item"><div class="set-l">${icon}<span>${label}</span></div>${ctl}</div>`;
 function settingsHTML(){
   const fav=curFav(),to=curTo(),dockReset=dockBtns().join()!==DOCK_DEF.join();
@@ -10941,7 +10944,7 @@ function settingsHTML(){
   <div class="set-card">
   ${setItem(SET_ICON.map,tr('底图','Base map'),setSeg('base',baseMode,[['clear',tr('清晰','Clear')],['detail',tr('街道','Streets')],['sat',tr('卫星','Satellite')],['vec',tr('离线','Offline')]]))}
   ${setItem(SET_ICON.follow,tr('滑动列表时地图跟随','Map follows the list'),setSeg('follow',followOn()?'on':'off',[['on',tr('开','On')],['off',tr('关','Off')]]))}
-  ${setItem(MODE_ICON.subway,tr('公共交通按实际线路','Public transport on real lines'),setSeg('pt',ptOn()?'on':'off',[['on',tr('开','On')],['off',tr('关','Off')]]))}
+  ${setItem(MODE_ICON.subway,tr('公交地铁按实际线路画','Show real transit routes'),setSeg('pt',ptOn()?'on':'off',[['on',tr('开','On')],['off',tr('关','Off')]]))}
   ${setItem(ICON_GO,tr('导航出发时间','Directions leave at'),setSeg('nav',navNow()?'now':'plan',[['plan',tr('按行程','Planned time')],['now',tr('现在','Now')]]))}
   <div class="set-item set-tiles" id="tilesCard"${tilesTxt?'':' hidden'}><div class="set-l">${SET_ICON.cloud}<span>${tr('离线地图','Offline map')}</span></div><span class="sr-v"><em id="tilesN">${esc(tilesTxt)}</em><button type="button" class="set-clear" data-tiles-clear>${tr('清除','Clear')}</button></span></div>
   </div>
