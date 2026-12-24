@@ -125,7 +125,7 @@ node tools/run_tests.mjs
 
 - 地图：© [OpenStreetMap](https://www.openstreetmap.org/copyright) 贡献者，图块来自 [OpenStreetMap France](https://www.openstreetmap.fr)、[OpenFreeMap](https://openfreemap.org)（© [OpenMapTiles](https://www.openmaptiles.org/)）、Esri 和高德
 - 地点搜索：[Nominatim](https://nominatim.org)、[Photon](https://photon.komoot.io)、[Transitous](https://transitous.org)、维基百科和 Wikidata
-- 路线：[FOSSGIS](https://routing.openstreetmap.de/about.html) 的 OSRM 和 Valhalla；公共交通线路来自 [Transitous](https://transitous.org/sources/)
+- 路线：[FOSSGIS](https://routing.openstreetmap.de/about.html) 的 OSRM 和 Valhalla；公共交通线路来自 [Transitous](https://transitous.org/sources/)；伊斯坦布尔、马德里、上海、北京和成都的地铁线路（`lib/metro/`）整理自 © [OpenStreetMap](https://www.openstreetmap.org/copyright) 贡献者的数据，按 [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) 提供
 - 天气：[Open-Meteo](https://open-meteo.com)（CC BY 4.0）
 - 汇率：[ExchangeRate-API](https://www.exchangerate-api.com)
 
