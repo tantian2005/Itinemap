@@ -10426,9 +10426,9 @@ const xlCol=n=>{let s='';for(n++;n>0;n=Math.floor((n-1)/26))s=String.fromCharCod
 /* a cell holds 32767 characters at most: Excel calls a file with a longer one damaged */
 const xlCut=s=>{s=String(s);return s.length>32767?s.slice(0,32766).replace(/[\uD800-\uDBFF]$/,'')+'…':s;};
 /* cell styles by name: [number format, font, fill, border, align]; fonts 0 text, 1 bold, 2 link, 3 grey */
-const XL_ST={def:[0,0,0,0,''],head:[0,1,2,2,'vertical="center" wrapText="1"'],headR:[0,1,2,2,'horizontal="right" vertical="center" wrapText="1"'],text:[0,0,0,1,'vertical="top" wrapText="1"'],bold:[0,1,0,1,'vertical="top" wrapText="1"'],grey:[0,3,0,1,'vertical="top" wrapText="1"'],
-  date:[164,0,0,1,'horizontal="left" vertical="top"'],time:[165,0,0,1,'horizontal="left" vertical="top"'],int:[3,0,0,1,'horizontal="right" vertical="top"'],dec:[4,0,0,1,'horizontal="right" vertical="top"'],geo:[166,3,0,1,'horizontal="right" vertical="top"'],
-  link:[0,2,0,1,'vertical="top"'],sum:[0,1,0,3,'vertical="top"'],sumInt:[3,1,0,3,'horizontal="right" vertical="top"'],sumDec:[4,1,0,3,'horizontal="right" vertical="top"']};
+const XL_ST={def:[0,0,0,0,''],head:[0,1,2,2,'vertical="center" wrapText="1"'],headR:[0,1,2,2,'horizontal="right" vertical="center" wrapText="1"'],text:[0,0,0,1,'vertical="center" wrapText="1"'],bold:[0,1,0,1,'vertical="center" wrapText="1"'],grey:[0,3,0,1,'vertical="center" wrapText="1"'],
+  date:[164,0,0,1,'horizontal="left" vertical="center"'],time:[165,0,0,1,'horizontal="left" vertical="center"'],int:[3,0,0,1,'horizontal="right" vertical="center"'],dec:[4,0,0,1,'horizontal="right" vertical="center"'],geo:[166,3,0,1,'horizontal="right" vertical="center"'],
+  link:[0,2,0,1,'vertical="center"'],sum:[0,1,0,3,'vertical="center"'],sumInt:[3,1,0,3,'horizontal="right" vertical="center"'],sumDec:[4,1,0,3,'horizontal="right" vertical="center"']};
 const XL_ID=Object.fromEntries(Object.keys(XL_ST).map((k,i)=>[k,i]));
 const xlMoney=v=>v%1?'dec':'int';
 /* how many lines a text takes in a column w characters wide (Han counts as two), so rows open at the right height everywhere */
@@ -10461,7 +10461,7 @@ function buildXlsx(t){
   const s1=xlSheet([
     {h:tr('日期','Date'),w:9,day:1,get:r=>dates[r.di]},{h:tr('星期','Weekday'),w:tr(7,10),day:1,opt:1,get:r=>r.wd},{h:tr('当天','Day'),w:24,day:1,opt:1,get:r=>r.title},
     {h:tr('开始','Start'),w:8,get:r=>time(r.time)},{h:tr('结束','End'),w:8,get:r=>time(r.end)},
-    {h:tr('地点','Place'),w:26,k:'bold',get:r=>r.name},{h:tr('当地名称','Local name'),w:24,k:'grey',opt:1,get:r=>r.local},{h:tr('类型','Type'),w:tr(8,11),get:r=>r.kind},
+    {h:tr('地点','Place'),w:26,k:'bold',get:r=>r.name},{h:tr('当地名称','Local name'),w:27,k:'grey',opt:1,get:r=>r.local},{h:tr('类型','Type'),w:tr(8,11),get:r=>r.kind},
     {h:tr('备注','Note'),w:38,get:r=>r.note},{h:tr('交通（到下一站）','Getting to the next stop'),w:40,k:'grey',get:r=>(r.legs||[]).join('\n')+(r.legPass?tr(`（含在${zr(zl(r.legPass))}里）`,` (on the ${r.legPass})`):'')},
     {h:tr('费用','Cost'),id:'cost',w:10,r:1,opt:1,get:r=>num(r.cost)},{h:tr('货币','Currency'),id:'cur',w:10,opt:1,get:r=>r.cur},
     {h:tr('交通费','Fare'),id:'fare',w:10,r:1,opt:1,get:r=>num(r.legCost)},{h:tr('货币','Currency'),id:'fcur',w:10,opt:1,get:r=>r.legCur},
@@ -10502,11 +10502,13 @@ function buildDocx(t){
   const P=(runs,st,ex='')=>`<w:p>${st||ex?`<w:pPr>${st?`<w:pStyle w:val="${st}"/>`:''}${ex}</w:pPr>`:''}${runs}</w:p>`;
   const KEEP='<w:keepNext/>',RIGHT='<w:jc w:val="right"/>',GAP=n=>`<w:spacing w:before="${n}"/>`;
   const link=(u,runs)=>{const h=offLink(u);if(!h)return runs;let k=rels.indexOf(h);if(k<0)k=rels.push(h)-1;return `<w:hyperlink r:id="rIdL${k}" w:history="1">${runs}</w:hyperlink>`;};
+  /* the gap above a heading is a paragraph of its own: Word stretches a coloured bar over the heading's space before */
+  const HGAP=P('','','<w:spacing w:before="0" w:after="0" w:line="440" w:lineRule="exact"/>');
   /* a tinted box: borders in the fill's own colour give the text room */
-  const noteBox=f=>`<w:pBdr>${['top','left','bottom','right'].map(x=>`<w:${x} w:val="single" w:sz="4" w:space="5" w:color="${f}"/>`).join('')}</w:pBdr><w:shd w:val="clear" w:color="auto" w:fill="${f}"/><w:spacing w:before="140" w:after="140"/><w:ind w:left="110" w:right="110"/>`;
+  const noteBox=f=>`<w:pBdr>${['top','left','bottom','right'].map(x=>`<w:${x} w:val="single" w:sz="4" w:space="5" w:color="${f}"/>`).join('')}</w:pBdr><w:shd w:val="clear" w:color="auto" w:fill="${f}"/><w:spacing w:before="140" w:after="140"/><w:ind w:left="150" w:right="150"/>`;
   /* keep a table row on the page of the next one: no day starts or ends with a single row on its own page */
   const stick=x=>x.replace(/<w:p>(<w:pPr>)?/g,(m,a)=>a?m+KEEP:`<w:p><w:pPr>${KEEP}</w:pPr>`);
-  const row=(ws,cells,head)=>`<w:tr><w:trPr><w:cantSplit/>${head?'<w:tblHeader/>':''}</w:trPr>${cells.map((c,k)=>`<w:tc><w:tcPr><w:tcW w:w="${ws[k]}" w:type="dxa"/></w:tcPr>${c||P('')}</w:tc>`).join('')}</w:tr>`;
+  const row=(ws,cells,head)=>`<w:tr><w:trPr><w:cantSplit/>${head?'<w:tblHeader/>':''}</w:trPr>${cells.map((c,k)=>`<w:tc><w:tcPr><w:tcW w:w="${ws[k]}" w:type="dxa"/>${(c||'').includes(RIGHT)?'<w:tcMar><w:right w:w="0" w:type="dxa"/></w:tcMar>':''}</w:tcPr>${c||P('')}</w:tc>`).join('')}</w:tr>`;
   const table=(ws,rs)=>`<w:tbl><w:tblPr><w:tblW w:w="${ws.reduce((a,x)=>a+x,0)}" w:type="dxa"/><w:tblBorders><w:insideH w:val="single" w:sz="4" w:space="0" w:color="${LINE}"/></w:tblBorders><w:tblLayout w:type="fixed"/><w:tblCellMar><w:top w:w="90" w:type="dxa"/><w:left w:w="0" w:type="dxa"/><w:bottom w:w="90" w:type="dxa"/><w:right w:w="120" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${ws.map(w=>`<w:gridCol w:w="${w}"/>`).join('')}</w:tblGrid>${rs.join('')}</w:tbl>`;
   const rows=officeRows(t),body=[P(R(t.title),'Title')],seen=new Set(),all=costSums(t.days),paid=Object.values(all).some(v=>v>0);
   const col=di=>POSTER_C[di%7].slice(1),hasD=t.days.some(d=>d.date);
@@ -10519,7 +10521,7 @@ function buildDocx(t){
     body.push(P('','',GAP(60)),table(ws,[row(ws,[h(hasD?tr('日期','Date'):tr('天','Day')),h(tr('行程','Plan')),...(stay?[h(tr('住宿','Stay'))]:[])],1),
       ...t.days.map((d,di)=>row(ws,[P(R(dayName(d,di),{b:1,c:col(di)})+R(d.date&&wdShow(d)?'  '+wdShow(d):'',{c:GRAY,sz:18})),P(`<w:hyperlink w:anchor="day${di+1}" w:history="1">${R(dayTitle(d))}</w:hyperlink>`),...(stay?[P(R(night(d),{c:GRAY}))]:[])]))]));}
   t.days.forEach((d,di)=>{const rs=rows.filter(r=>r.di===di),c=col(di),st=rs.filter(r=>r.type==='stop'),notes=rs.filter(r=>r.type==='note'),ps=rs.filter(r=>r.type==='pass'),more=st.length||notes.length||ps.length;
-    body.push(P(`<w:bookmarkStart w:id="${di}" w:name="day${di+1}"/>`+R([dayName(d,di),wdShow(d)].filter(Boolean).join(' '),{c})+(dayTitle(d)?R('   '+dayTitle(d)):'')+`<w:bookmarkEnd w:id="${di}"/>`,'Heading1',`<w:pBdr><w:left w:val="single" w:sz="36" w:space="8" w:color="${c}"/></w:pBdr><w:ind w:left="200"/>`));
+    body.push(HGAP,P(`<w:bookmarkStart w:id="${di}" w:name="day${di+1}"/>`+R([dayName(d,di),wdShow(d)].filter(Boolean).join(' '),{c})+(dayTitle(d)?R('   '+dayTitle(d)):'')+`<w:bookmarkEnd w:id="${di}"/>`,'Heading1',`<w:pBdr><w:left w:val="single" w:sz="36" w:space="8" w:color="${c}"/></w:pBdr><w:ind w:left="250"/>`));
     if(st.length)body.push(P(R(daySpan(d).replace(/<\/span><span[^>]*>/g,'  ·  ').replace(/<[^>]+>/g,'').replace(/&amp;/g,'&'),{c:GRAY,sz:18}),'',KEEP));
     notes.forEach(r=>body.push(P(R(r.note),'',(st.length||ps.length?KEEP:'')+noteBox(mixW('#'+c,.08)))));
     ps.forEach(r=>body.push(P(R(r.name)+(r.cost?R('  '+money({[r.cur]:r.cost}),{c:GRAY}):''),'',st.length?KEEP:'')));
@@ -10534,15 +10536,15 @@ function buildDocx(t){
       const xml=row(ws,[P(R(tm,{b:1,c})),x,...(pay?[P(R(own),'',RIGHT)]:[])]);return k<st.length-1&&(!k||k===st.length-2)?stick(xml):xml;})));
   });
   if(paid){const bk=costByKind(t),ks=['hotel','transport','sight','food','other'].filter(k=>bk[k]),ws=[4200,W-4200],line=(a,b,o)=>row(ws,[P(R(a,o),'',KEEP),P(R(b,o),'',(o?'':KEEP)+RIGHT)]);
-    body.push(P(R(tr('费用','Costs')),'Heading1'),table(ws,[...ks.map(k=>line(k==='other'?tr('其他','Other'):kindName(k),money(bk[k]))),line(tr('合计','Total'),money(all),{b:1})]));}
-  if((t.todo||[]).length){body.push(P(R(tr('行前清单','Before you go')),'Heading1'));
+    body.push(HGAP,P(R(tr('费用','Costs')),'Heading1'),table(ws,[...ks.map(k=>line(k==='other'?tr('其他','Other'):kindName(k),money(bk[k]))),line(tr('合计','Total'),money(all),{b:1})]));}
+  if((t.todo||[]).length){body.push(HGAP,P(R(tr('行前清单','Before you go')),'Heading1'));
     t.todo.forEach((x,k)=>body.push(P(R(x.done?'✓':'☐',{f:'Segoe UI Symbol',c:x.done?GRAY:''})+`<w:r><w:tab/></w:r>`+R(x.text,{c:x.done?GRAY:''}),'',(k<Math.min(12,t.todo.length)-1?KEEP:'')+'<w:tabs><w:tab w:val="left" w:pos="400"/></w:tabs><w:ind w:left="400" w:hanging="400"/>')));}
   const NS=`xmlns:w="${OOX}wordprocessingml/2006/main" xmlns:r="${OREL}"`;
   const doc=`${XMLH}<w:document ${NS}><w:body>${body.join('')}${P('','','<w:spacing w:before="0" w:after="0" w:line="20" w:lineRule="exact"/>')}<w:sectPr><w:footerReference w:type="default" r:id="rIdF"/><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="567" w:footer="567" w:gutter="0"/></w:sectPr></w:body></w:document>`;
   const fld=x=>`<w:fldSimple w:instr=" ${x} ">${R('1',{c:GRAY,sz:17})}</w:fldSimple>`;
   const foot=`${XMLH}<w:ftr ${NS}>${P(R(t.title.length>40?t.title.slice(0,39)+'…':t.title,{c:GRAY,sz:17})+'<w:r><w:tab/></w:r>'+fld('PAGE')+R(' / ',{c:GRAY,sz:17})+fld('NUMPAGES'),'',`<w:tabs><w:tab w:val="right" w:pos="${W}"/></w:tabs>`)}</w:ftr>`;
   const F=OFF_FONT(),st=(id,name,p,r)=>`<w:style w:type="paragraph" w:styleId="${id}"><w:name w:val="${name}"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr>${p}</w:pPr><w:rPr>${r}</w:rPr></w:style>`;
-  const styles=`${XMLH}<w:styles xmlns:w="${OOX}wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="${F}" w:hAnsi="${F}" w:eastAsia="Microsoft YaHei" w:cs="${F}"/><w:color w:val="1B2430"/><w:sz w:val="${tr(20,22)}"/><w:szCs w:val="${tr(20,22)}"/><w:lang w:val="${lang==='en'?'en-GB':'zh-CN'}" w:eastAsia="zh-CN"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="30" w:line="${tr(240,259)}" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style>${st('Title','Title','<w:spacing w:after="60"/>','<w:b/><w:sz w:val="48"/><w:szCs w:val="48"/>')}${st('Heading1','heading 1','<w:keepNext/><w:keepLines/><w:spacing w:before="440" w:after="60"/><w:outlineLvl w:val="0"/>','<w:b/><w:sz w:val="28"/><w:szCs w:val="28"/>')}</w:styles>`;
+  const styles=`${XMLH}<w:styles xmlns:w="${OOX}wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="${F}" w:hAnsi="${F}" w:eastAsia="Microsoft YaHei" w:cs="${F}"/><w:color w:val="1B2430"/><w:sz w:val="${tr(20,22)}"/><w:szCs w:val="${tr(20,22)}"/><w:lang w:val="${lang==='en'?'en-GB':'zh-CN'}" w:eastAsia="zh-CN"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="30" w:line="${tr(240,259)}" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style>${st('Title','Title','<w:spacing w:after="60"/>','<w:b/><w:sz w:val="48"/><w:szCs w:val="48"/>')}${st('Heading1','heading 1','<w:keepNext/><w:keepLines/><w:spacing w:before="0" w:after="60"/><w:outlineLvl w:val="0"/>','<w:b/><w:sz w:val="28"/><w:szCs w:val="28"/>')}</w:styles>`;
   return zipStore([
     ['[Content_Types].xml',`${XMLH}<Types xmlns="${OOX}package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/>${CORE_TYPE}</Types>`],
     ['_rels/.rels',relsXml([['rId1',OREL+'/officeDocument','word/document.xml'],CORE_REL])],['docProps/core.xml',coreXml(t)],
