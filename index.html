@@ -6543,7 +6543,9 @@ const WALK_SRC=()=>`${tr('道路路线','Road routes')} <a href="https://routing
    Transitous' terms (transitous.org/api): open source, non-commercial, a link to its sources, a contact on the site; more than 720
    lookups a day in all need word with them first, so a device asks at most PT_DAY times a day, one at a time. */
 const PT_KEY='itinmap.lab.pt',ptOn=()=>lsGet(PT_KEY)!=='0',PT_RETRY=7*864e5;
-const PT_REL={subway:{subway:1,train:.6,tram:.6},train:{train:1,hsr:.8,subway:.6},hsr:{hsr:1,train:.7},bus:{bus:1,tram:.7},tram:{tram:1,bus:.6,subway:.6},cable:{cable:1},boat:{boat:1}};
+/* asked for by itself when the free answer has rides, but none in the leg's mode (a bus where the metro is quicker) */
+const PT_ONLY={subway:'SUBWAY',tram:'TRAM',bus:'BUS',boat:'FERRY'};
+const PT_REL={subway:{subway:1,train:.6,tram:.6},train:{train:1,hsr:.8,subway:.6,/* rack railways come as FUNICULAR */cable:.7},hsr:{hsr:1,train:.7},bus:{bus:1,tram:.7},tram:{tram:1,bus:.6,subway:.6},cable:{cable:1},boat:{boat:1}};
 const isPt=pf=>/^pt-/.test(pf||'');
 /* line names in the leg's text (U5, RER A, 2 号线, 333) help pick the itinerary that rides them */
 function ptHints(info){const t=info.items.map(x=>x.text||'').join(' ').replace(/\d{1,2}[:：]\d{2}/g,' ');
@@ -6578,7 +6580,8 @@ function ptFetch1(p,q,pf){
   if(navigator.onLine===false||ptFail>=3||ptDay()>=PT_DAY||!walkOK(p,q,pf))return Promise.resolve(null);
   const run=async()=>{const v=walkStore()[k];if(v&&v.s)return walkGet(p,q,pf);if(walkWant&&!walkWant.has(k)||ptDay()>=PT_DAY)return null;
     let c;if(/^pt-x/.test(pf)){const S=ptxSpec.get(pf);if(!S)return null;c=await ptxRun(p,q,S);}
-    else{ptDay(1);const r=await tfetch(ptxQ(p,q,ptWhen(p),5),12000);if(!r.ok)throw new Error(r.status);c=ptPick(await r.json(),pf,p,q);}ptFail=0;
+    else{const u=ptxQ(p,q,ptWhen(p),5),ask=async u=>{ptDay(1);const r=await tfetch(u,12000);if(!r.ok)throw new Error(r.status);return r.json();},j=await ask(u),only=PT_ONLY[pf.split('-')[1]];
+      c=ptPick(j,pf,p,q);if(!c&&only&&(j.itineraries||[]).length&&ptDay()<PT_DAY)c=ptPick(await ask(u+'&transitModes='+only),pf,p,q);}ptFail=0;
     /* a line kept before 1.0.1 without its parts stays when nothing better comes back */
     walkPut(k,c?ptThin(c,Math.max(4,km(p,q)*.5)):v&&v.c?{c:v.c,s:[]}:{n:1});return walkGet(p,q,pf);};
   const pr=ptQ.then(run,run);ptQ=pr.catch(()=>{ptFail++;});return pr.catch(()=>null);}

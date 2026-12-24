@@ -2087,6 +2087,7 @@ async function run(W){
     ok(I.ptPick({itineraries:[A,B]},'pt-bus',p,q).some(x=>x[0]===48.858),'坐公交的一段挑公交方案');
     ok(I.ptPick({itineraries:[B,B2]},'pt-subway-4',p,q).some(x=>x[0]===48.858),'交通里写了线路号就挑坐这条线的方案');
     eq(I.ptPick({itineraries:[A]},'pt-subway',p,q),null,'只有别的交通方式时不画（保持弧线）');
+    eq(I.ptPick({itineraries:[{...A,legs:[lg('FUNICULAR',2,9,bus,'R82')]}]},'pt-train',p,q)!=null,true,'齿轨火车在数据里是缆车，火车也认（瑞吉）');
     eq(I.ptPick({itineraries:[{...A,legs:[lg('TRAM',2,9,bus,'741')]}]},'pt-bus',p,q)!=null,true,'数据把公交标成电车也认（首尔）');
     eq(I.ptPick({itineraries:[]},'pt-train',p,q),null,'查不到就不画');
     eq(I.ptHints({items:[{text:'08:10–08:40 U5 Alexanderplatz'}]}),['u5'],'从交通说明里认出线路号，不把时间当线路');
@@ -2110,6 +2111,7 @@ async function run(W){
         await W.walkFetch(p,q,'pt-subway');eq(calls.length,1,'存下来，下次不再请求');
         ans={itineraries:[]};const q2={lat:48.88,lng:2.37};eq(await W.walkFetch(p,q2,'pt-subway'),null,'查不到就留着弧线');
         await W.walkFetch(p,q2,'pt-subway');eq(calls.length,2,'查不到也记下，几天内不再问');
+        {ans={itineraries:[A]};const q3={lat:48.8702,lng:2.3606};await W.walkFetch(p,q3,A.legs.some(l=>l.mode==='SUBWAY')?'pt-tram':'pt-subway');ok(calls.length===4&&/&transitModes=(TRAM|SUBWAY)$/.test(calls[3])&&!/transitModes/.test(calls[2]),'有别的交通方式、没有这一种时，再单独问一次这一种',calls.slice(2).join(' '));}
         ok(I.legRoute(p,q,info).real,'地图上直接用存下的线路');}
       finally{W.fetch=kf;const st=W.walkStore();Object.keys(st).forEach(x=>{if(!k.includes(x))delete st[x];});}}
     finally{if(o==null)W.localStorage.removeItem(I.PT_KEY);else W.localStorage.setItem(I.PT_KEY,o);}}
