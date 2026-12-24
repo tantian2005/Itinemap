@@ -2262,6 +2262,15 @@ async function run(W){
     for(const st of ['peek','half','full']){W.setSheet(st);await new Promise(r=>setTimeout(r,380));ok(W.getComputedStyle(panel).touchAction!=='pan-x'&&panel.clientHeight>40&&panel.getBoundingClientRect().bottom<=side.getBoundingClientRect().bottom+1,'每个高度列表都能自己滚：'+st,panel.clientHeight);}
     W.setSheet('half');
     {const p=doc.createElement('div');p.className='day-t';p.innerHTML='<p><span>¥910</span><span class="wxw"><span class="wx">8°</span></span></p>';panel.append(p);const c=q=>W.getComputedStyle(p.querySelector(q),'::before').content;eq([c('.wxw')!=='none',c('.wx')],[true,'none'],'费用和天气之间只有一条竖线');p.remove();}
+    if(W.matchMedia('(max-width:600px)').matches){const root=doc.documentElement,ios=root.classList.contains('iosr'),kr=root.style.getPropertyValue('--scr-r');root.classList.add('iosr');root.style.setProperty('--scr-r','55px');
+      const bg=side.querySelector('.side-bg'),dim=doc.querySelector('#sheetDim'),a=W.sheetPx('half'),b=W.sheetPx('full'),wide=side.parentElement.getBoundingClientRect(),
+        at=k=>{side.style.height=a+(b-a)*k+'px';W.sheetPaint(k,true);const r=bg.getBoundingClientRect(),c=W.getComputedStyle(bg),m=/\/ ([\d.]+)\)/.exec(c.backgroundColor);return {gap:[r.left-wide.left,wide.right-r.right,wide.bottom-r.bottom].map(v=>+v.toFixed(1)),a:m?+m[1]:1,rb:parseFloat(c.borderBottomLeftRadius),txt:doc.querySelector('#chips').firstElementChild.getBoundingClientRect().left,w:panel.clientWidth-2*parseFloat(W.getComputedStyle(panel).paddingLeft),dim:+W.getComputedStyle(dim).opacity};};
+      side.classList.add('dragging');side.classList.remove('solid');const v=[0,.3,.6,1].map(at);
+      ok(v[0].a<.7&&v[0].gap.every(g=>g===8)&&v[0].dim===0,'中间高度：面板是透的，左右和下边留边，地图不变暗',JSON.stringify(v[0]));
+      ok(v[3].a===1&&v[3].gap.every(g=>g===0)&&v[3].rb===0&&v[3].dim===1,'拉到顶：填满左右和下边，底色是实的',JSON.stringify(v[3]));
+      ok(v.every((x,i)=>!i||x.a>=v[i-1].a&&x.gap[0]<v[i-1].gap[0]&&x.dim>v[i-1].dim),'一路上跟着手指慢慢变',JSON.stringify(v));
+      ok(v.every(x=>Math.abs(x.txt-v[0].txt)<.6&&Math.abs(x.w-v[0].w)<.6),'边在变宽，里面的字不动，也不会重新换行',JSON.stringify(v));
+      side.style.height='';side.classList.remove('dragging');W.setSheet('half');if(!ios)root.classList.remove('iosr');root.style.setProperty('--scr-r',kr);}
     eq(W.dragSpeed([[100,W.performance.now()-300],[0,W.performance.now()-200]]),0,'手指先停住：松手速度算 0');
     app.hidden=kh;I.T=kT;fr.style.width=kw;await new Promise(r=>setTimeout(r,60));}
 
@@ -2285,6 +2294,9 @@ async function run(W){
          const e=card.querySelector('.lv-nm.loc>span');sz.push(e?parseFloat(W.getComputedStyle(e).fontSize):0);ok(e&&e.textContent===n&&e.scrollWidth<=e.clientWidth&&card.scrollWidth<=card.clientWidth&&e.scrollHeight<=e.offsetHeight+4,'当地名再长也不截断、不撑出卡片：'+n.slice(0,8),e&&[e.scrollWidth,e.clientWidth,e.scrollHeight,e.offsetHeight].join());}
        ok(sz[0]===24&&sz[1]<24&&sz[1]>=16&&sz[2]===16,'放不进两行才缩小字号，最小 16',sz.join());ps.forEach((p,i)=>p.nameLocal=kl[i]);W.eval('lvLocOn=null');hush('mid');}
      {const tb=doc.querySelector('#lvTabs');W.eval('liveTabsIn=false');hush('mid');const ls=v=>tb.querySelectorAll('button').forEach(b=>b.style.letterSpacing=v);ls('2px');ok(tb.offsetHeight===60&&tb.scrollWidth<=tb.clientWidth,'底栏的字再宽也只占一行，底栏不变高',[tb.offsetHeight,tb.scrollWidth,tb.clientWidth].join());ls('');}
+     {hush('full');const r=card.getBoundingClientRect(),z=doc.querySelector('#live').getBoundingClientRect(),c=W.getComputedStyle(card);
+       ok([r.left-z.left,z.right-r.right,z.bottom-r.bottom].every(v=>Math.abs(v)<1)&&c.borderBottomLeftRadius==='0px','卡片拉到顶：填满左右和下边',JSON.stringify([r.left-z.left,z.right-r.right,z.bottom-r.bottom,c.borderBottomLeftRadius]));
+       hush('mid');ok(card.getBoundingClientRect().left-z.left>8,'回到中间：四周又留边');}
      {W.eval('liveTabsIn=false');hush('mid');W.lvStage();const off=[.35,.5,.65,.8].map(k=>{W.eval(`lvPaint(lvStg.mid+(lvStg.min-lvStg.mid)*${k})`);return card.querySelector('.lv-bar').getBoundingClientRect().top-card.getBoundingClientRect().top;});
        ok(off.every((v,i)=>v>=0&&(!i||v<=off[i-1])),'收成小条时地点名从卡片里往上滑到位，不跑出卡片',off.map(Math.round).join());W.eval("lvStg.to='mid'");W.lvSettle();}
      if(W.eval('lvMo()')){W.liveSheetOpen('spend');const sh=doc.querySelector('#lvSheet');ok(!sh.hidden&&!!sh.querySelector('.lv-old'),'打开记一笔：卡片变成面板，旧内容在里面淡出，不先空一下');ok(doc.querySelectorAll('#lvAmt').length===1,'淡出的旧内容不带重复的 id');
