@@ -2081,12 +2081,14 @@ body.ro #panel input,body.ro #panel textarea,body.ro #panel select,body.ro #pane
 @container setc (min-width:460px){
   .set-item{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,300px);align-items:center;gap:16px;padding:12px 0}
 }
-.pt-cov{margin:-6px 0 12px;font-size:var(--fs-s);color:var(--muted)}
-.pt-cov+.set-item{border-top:1px solid var(--lg-hair)}
-.pt-cov summary{list-style:none;display:flex;align-items:center;gap:4px;width:max-content;min-height:40px;padding-left:24px;cursor:pointer}
+.pt-covc{margin-top:24px}
+.pt-cov{font-size:var(--fs-s);color:var(--muted)}
+.pt-cov[open]{padding-bottom:16px}
+.pt-cov summary{list-style:none;display:flex;align-items:center;gap:8px;min-height:52px;color:var(--ink);cursor:pointer}
 .pt-cov summary::-webkit-details-marker{display:none}
-.pt-cov summary .ico{width:15px;height:15px;transition:rotate var(--dur-1)}
-.pt-cov[open] summary .ico{rotate:180deg}
+.pt-cov summary .ico{flex:none;width:16px;height:16px;color:var(--muted)}
+.pt-cov summary .pt-chev{margin-left:auto;transition:rotate var(--dur-1)}
+.pt-cov[open] summary .pt-chev{rotate:180deg}
 .pt-cov summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:var(--r-s)}
 .pt-cov h4{margin:12px 0 4px;font-size:var(--fs-s);font-weight:600;color:var(--ink)}
 .pt-cov h5{margin:10px 0 2px;font-size:var(--fs-xs);font-weight:400}
@@ -10917,7 +10919,7 @@ const PT_CITIES=[[['欧洲','Europe'],[['巴黎','Paris','subway train bus'],['�
   [['大洋洲','Oceania'],[['悉尼','Sydney','subway train bus'],['墨尔本','Melbourne','train tram bus']]]];
 let ptCovOpen=false;
 function ptCov(){const row=(n,v)=>`<div><dt>${esc(n)}</dt><dd>${esc(v)}</dd></div>`,kinds=t=>t.split(' ').map(modeName).join(tr('、',', '));
-  return `<details class="pt-cov"${ptCovOpen?' open':''}><summary>${tr('支持的城市','Cities covered')}<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+  return `<details class="pt-cov"${ptCovOpen?' open':''}><summary>${MODE_ICON.subway}<span>${tr('公共交通线路支持的城市','Cities with real transport lines')}</span><svg class="ico pt-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
   ${METRO.length?`<h4>${tr('自带线路，用过一次后离线也能画','Built in, works offline once used')}</h4><dl class="pt-own">${METRO.map(c=>row(tr(...c.name),Object.entries(c.lines).map(([m,t])=>`${modeName(m)} ${t.split(' ').map(n=>lang==='en'?METRO_EN[n]||n:n).join(tr('、',', '))}`.replace(/ (?=[一-鿿])/g,'')).join(tr('；','; ')))).join('')}</dl><p>${tr('按轨道推算，没有时刻表：换乘不一定最快，时间是估计。线路','Worked out from the tracks, without a timetable: changes may not be the fastest and times are estimates. Lines')} © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></p>`:''}
   <h4>${tr('联网查询，已核实','Looked up online, checked')}</h4>${PT_CITIES.map(([g,L])=>`<h5>${tr(...g)}</h5><dl>${L.map(c=>row(tr(c[0],c[1]),kinds(c[2]))).join('')}</dl>`).join('')}
   <p>${tr('Transitous 覆盖的地方更多，这里只列核实过的。其他地方也会查询，查不到就画估计线。','Transitous covers more places; only checked ones are listed. Elsewhere it is asked too, and an estimated line is drawn when it has none.')} <a href="https://transitous.org/sources/" target="_blank" rel="noopener">${tr('全部数据来源','All sources')}</a></p></details>`;}
@@ -10940,7 +10942,6 @@ function settingsHTML(){
   ${setItem(SET_ICON.map,tr('底图','Base map'),setSeg('base',baseMode,[['clear',tr('清晰','Clear')],['detail',tr('街道','Streets')],['sat',tr('卫星','Satellite')],['vec',tr('离线','Offline')]]))}
   ${setItem(SET_ICON.follow,tr('滑动列表时地图跟随','Map follows the list'),setSeg('follow',followOn()?'on':'off',[['on',tr('开','On')],['off',tr('关','Off')]]))}
   ${setItem(MODE_ICON.subway,tr('公共交通按实际线路','Public transport on real lines'),setSeg('pt',ptOn()?'on':'off',[['on',tr('开','On')],['off',tr('关','Off')]]))}
-  ${ptCov()}
   ${setItem(ICON_GO,tr('导航出发时间','Directions leave at'),setSeg('nav',navNow()?'now':'plan',[['plan',tr('按行程','Planned time')],['now',tr('现在','Now')]]))}
   <div class="set-item set-tiles" id="tilesCard"${tilesTxt?'':' hidden'}><div class="set-l">${SET_ICON.cloud}<span>${tr('离线地图','Offline map')}</span></div><span class="sr-v"><em id="tilesN">${esc(tilesTxt)}</em><button type="button" class="set-clear" data-tiles-clear>${tr('清除','Clear')}</button></span></div>
   </div>
@@ -10953,6 +10954,7 @@ function settingsHTML(){
   <div class="set-card set-dockc">
   <div class="set-dock" role="group" aria-label="${tr('工具栏显示的按钮','Buttons shown in the toolbar')}">${DOCK_ALL.map(k=>{const b=$('#'+k),i=b&&b.querySelector('.ico');return `<button type="button" data-dock="${k}" aria-pressed="${dockOn(k)}">${i?i.outerHTML:''}<span>${esc(tr(...DOCK_LBL[k]))}</span></button>`;}).join('')}</div>
   </div>
+  <div class="set-card pt-covc">${ptCov()}</div>
 `;
 }
 function renderSettings(){const el=$('#paneSettings');if(!el||el.hidden)return;const f=document.activeElement,key=f&&el.contains(f)&&f.dataset&&(f.dataset.sv?`[data-sk="${f.dataset.sk}"][data-sv="${f.dataset.sv}"]`:f.dataset.curPick?`[data-cur-pick="${f.dataset.curPick}"]`:f.dataset.dock?`[data-dock="${f.dataset.dock}"]`:f.dataset.show?`[data-show="${f.dataset.show}"]`:f.dataset.allbk?`[data-allbk="${f.dataset.allbk}"]`:null);

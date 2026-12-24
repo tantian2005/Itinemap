@@ -2165,6 +2165,7 @@ async function run(W){
       calls.length=0;eq(await W.walkFetch(P(31.2304,121.4737),P(31.5,121.4),'pt-subway'),null,'上海附近没有车站：保持估计线');eq(calls.filter(u=>/transitous/.test(u)),[],'中国大陆不去问 Transitous');
     }finally{W.fetch=kf;I.walkFail=0;const s0=W.walkStore();Object.keys(s0).forEach(x=>{if(!k0.includes(x))delete s0[x];});if(o==null)W.localStorage.removeItem(I.PT_KEY);else W.localStorage.setItem(I.PT_KEY,o);}
     W.showHome('settings');const c=doc.querySelector('#paneSettings .pt-cov');ok(c&&!c.open,'设置里的支持城市列表默认收起');
+    ok(c.parentNode===doc.querySelector('#paneSettings').lastElementChild,'支持的城市放在设置页最后');
     ok(METRO.every(m=>c.textContent.includes(m.name[W.eval('lang')==='en'?1:0]))&&/Transitous/.test(c.textContent),'列出自带线路的城市，也说明 Transitous 覆盖更多地方');
     c.open=true;await new Promise(r=>setTimeout(r,50));W.renderSettings();ok(doc.querySelector('#paneSettings .pt-cov').open,'改别的设置时列表保持打开');c.open=false;await new Promise(r=>setTimeout(r,50));}
   group('地图：远看每段一条干净的线，细看才有步行和上下车站');

@@ -19,7 +19,56 @@ CITY = {
     'sha': ((30.65, 120.80, 31.60, 122.00), ('subway', 'light_rail', 'monorail', 'tram', 'train')),
     'bjs': ((39.40, 115.90, 40.45, 116.95), ('subway', 'light_rail', 'monorail', 'tram', 'train')),
     'ctu': ((30.05, 103.40, 31.05, 104.70), ('subway', 'light_rail', 'monorail', 'tram', 'train')),
+    'rom': ((41.65, 12.20, 42.10, 12.85), ('subway', 'light_rail', 'monorail', 'tram', 'funicular')),
+    'mil': ((45.30, 8.95, 45.65, 9.50), ('subway', 'light_rail', 'monorail', 'tram', 'funicular')),
+    'bcn': ((41.25, 1.90, 41.60, 2.35), ('subway', 'light_rail', 'monorail', 'tram', 'funicular')),
+    'lis': ((38.55, -9.50, 38.95, -8.90), ('subway', 'light_rail', 'monorail', 'tram', 'funicular')),
+    'osa': ((34.40, 135.35, 34.92, 135.65), ('subway', 'light_rail', 'monorail', 'tram', 'funicular')),
 }
+# mainland China, where Transitous has nothing at all
+CN = ('subway', 'light_rail', 'monorail', 'tram', 'train')
+CITY.update({
+    'can': ((22.65, 112.85, 23.65, 114.05), CN),  # 广州、佛山
+    'szx': ((22.45, 113.70, 22.90, 114.65), CN),  # 深圳
+    'ckg': ((29.20, 105.95, 30.10, 106.95), CN),  # 重庆
+    'hgh': ((29.75, 119.60, 30.60, 120.85), CN),  # 杭州、绍兴、海宁
+    'nkg': ((31.30, 118.20, 32.50, 119.25), CN),  # 南京
+    'wuh': ((30.10, 113.70, 31.00, 114.95), CN),  # 武汉
+    'sia': ((33.95, 108.45, 34.70, 109.35), CN),  # 西安
+    'szv': ((30.75, 120.30, 31.75, 121.15), CN),  # 苏州
+    'tsn': ((38.75, 116.80, 39.60, 117.95), CN),  # 天津
+    'csx': ((27.75, 112.60, 28.50, 113.35), CN),  # 长沙
+    'cgo': ((33.90, 113.25, 34.95, 114.10), CN),  # 郑州
+    'tao': ((35.75, 119.85, 36.65, 120.75), CN),  # 青岛
+    'she': ((41.50, 123.05, 42.10, 123.80), CN),  # 沈阳
+    'dlc': ((38.70, 121.05, 39.50, 122.10), CN),  # 大连
+    'ngb': ((29.55, 121.20, 30.15, 122.00), CN),  # 宁波
+    'wux': ((31.30, 120.00, 31.95, 120.65), CN),  # 无锡
+    'czx': ((31.55, 119.70, 31.95, 120.20), CN),  # 常州
+    'xuz': ((34.05, 116.95, 34.45, 117.55), CN),  # 徐州
+    'hfe': ((31.60, 116.85, 32.10, 117.60), CN),  # 合肥
+    'khn': ((28.45, 115.60, 28.90, 116.15), CN),  # 南昌
+    'foc': ((25.70, 119.05, 26.25, 119.75), CN),  # 福州
+    'xmn': ((24.35, 117.85, 24.80, 118.45), CN),  # 厦门
+    'kmg': ((24.60, 102.45, 25.20, 103.10), CN),  # 昆明
+    'kwe': ((26.35, 106.35, 26.85, 106.95), CN),  # 贵阳
+    'nng': ((22.60, 108.10, 22.95, 108.65), CN),  # 南宁
+    'sjw': ((37.90, 114.25, 38.25, 114.75), CN),  # 石家庄
+    'tyn': ((37.65, 112.35, 38.00, 112.75), CN),  # 太原
+    'tna': ((36.45, 116.65, 36.90, 117.45), CN),  # 济南
+    'hrb': ((45.55, 126.35, 45.95, 126.95), CN),  # 哈尔滨
+    'cgq': ((43.65, 125.05, 44.10, 125.65), CN),  # 长春
+    'het': ((40.70, 111.45, 40.95, 111.95), CN),  # 呼和浩特
+    'lhw': ((35.95, 103.50, 36.65, 104.25), CN),  # 兰州
+    'urc': ((43.65, 87.35, 44.05, 87.80), CN),  # 乌鲁木齐
+    'lya': ((34.50, 112.25, 34.80, 112.65), CN),  # 洛阳
+    'wnz': ((27.70, 120.40, 28.15, 121.10), CN),  # 温州
+    'whu': ((31.15, 118.20, 31.50, 118.60), CN),  # 芜湖
+    'nto': ((31.80, 120.70, 32.20, 121.35), CN),  # 南通
+    'dgm': ((22.75, 113.55, 23.20, 114.15), CN),  # 东莞
+    'jha': ((28.90, 119.50, 29.40, 120.40), CN),  # 金华
+    'tzo': ((28.30, 121.10, 28.80, 121.65), CN),  # 台州
+})
 # lines of a neighbouring city that reach into the box
 SKIP = {'sha': re.compile('苏州|昆山|嘉兴|Suzhou|Jiaxing')}
 # line names as the maps write them; None: left out (inside an airport, a second record of the same line, too few of its
@@ -44,13 +93,22 @@ node(r.r);out body;'''
 def fetch(d, cities):
     os.makedirs(d, exist_ok=True)
     for c in cities:
+        f = os.path.join(d, c + '.json.gz')
+        if os.path.exists(f): continue  # delete the file to ask again
         q = QUERY.replace('{b}', ','.join(map(str, CITY[c][0])))
         r = urllib.request.Request('https://overpass-api.de/api/interpreter', data=urllib.parse.urlencode({'data': q}).encode(),
                                    headers={'User-Agent': 'metro-extract/1.0'})
-        raw = urllib.request.urlopen(r, timeout=240).read()
-        j = json.loads(raw)
-        if j.get('remark'): sys.exit(f'{c}: {j["remark"]}')
-        with gzip.open(os.path.join(d, c + '.json.gz'), 'wb') as f: f.write(raw)
+        for wait in (60, 180, 300, None):  # the server is busy at times
+            try:
+                raw = urllib.request.urlopen(r, timeout=240).read(); j = json.loads(raw)
+                if not j.get('remark'): break
+                why = j['remark']
+            except (OSError, ValueError) as e: why = str(e)
+            print(c, 'failed:', why, flush=True)
+            if wait is None: raw = None
+            else: time.sleep(wait)
+        if raw is None: continue
+        with gzip.open(f, 'wb') as h: h.write(raw)
         print(c, len(j['elements']), 'elements', j['osm3s']['timestamp_osm_base'], flush=True)
         time.sleep(20)
 
@@ -190,8 +248,8 @@ def build(d, c):
         stops = [m for m in r['members'] if m['type'] == 'node' and m['role'].startswith('stop')]
         ways = [[(g['lat'], g['lon']) for g in m['geometry'] if g] for m in r['members']
                 if m['type'] == 'way' and m.get('geometry') and not m['role'].startswith(('platform', 'station', 'entrance'))]
-        if NAME[c].get(ref, ref) is None: notes.append('left out: ' + label); continue
-        ref = NAME[c].get(ref, ref)
+        if NAME.get(c, {}).get(ref, ref) is None: notes.append('left out: ' + label); continue
+        ref = NAME.get(c, {}).get(ref, ref)
         if not stops and ways: stops = ends(t, ways)
         if len(stops) < 2 or not ways:
             notes.append(f'no stops or no track ({len(stops)} stops, {len(ways)} ways): {label}'); continue
