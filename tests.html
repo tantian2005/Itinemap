@@ -1052,6 +1052,35 @@ async function run(W){
     const r=p.getBoundingClientRect(),mr=m.getContainer().getBoundingClientRect(),q=m.latLngToContainerPoint([48.86,2.36]);
     if(mr.width)ok(Math.abs(r.right-mr.left-q.x)<2,'缩放中线和地图对得上',r.right-mr.left+' vs '+q.x);
     try{m._moveEnd(true);}catch(e){}ok(!g.style.transform,'缩放结束后清掉临时缩放');pl.remove();}
+  {group('地图上的地名不盖住编号点，也不互相盖');
+    const T0=I.T,m=I.map,pl=(name,lat,lng,kind='sight')=>({name,lat,lng,kind});
+    try{const d=W.eval('activeDay');I.T={title:'x',places:{a:pl('约翰·列侬墙',50.0862,14.4068),b:pl('查理大桥',50.0865,14.4114),c:pl('布拉格广场',50.0875,14.4213),k:pl('跳舞的房子',50.0864,14.4110,'backup'),h:pl('酒店',50.0861,14.4075,'hotel')},backups:['k'],days:[{date:'1.5',stops:[{place:'h'},{place:'a'},{place:'b'},{place:'c'}]}]};
+      W.eval('activeDay=null');m.setView([50.0866,14.411],15,{animate:false});W.renderAll();
+      const look=()=>{const M=W.eval('markers'),r=e=>e.getBoundingClientRect(),L=[],K=Object.entries(M).map(([id,x])=>[id,r(x.getElement().querySelector('.mk'))]);
+        Object.entries(M).forEach(([id,x])=>{const e=x.getTooltip()&&x.getTooltip().getElement();if(e&&e.classList.contains('lbl')&&!e.classList.contains('lbl-off'))L.push([id,r(e)]);});
+        const hit=(p,q)=>p.left<q.right-.5&&p.right>q.left+.5&&p.top<q.bottom-.5&&p.bottom>q.top+.5,bad=[];
+        L.forEach(([i,p],n)=>{K.forEach(([j,q])=>{if(hit(p,q))bad.push(i+'×'+j);});L.slice(n+1).forEach(([j,q])=>{if(hit(p,q))bad.push(i+'~'+j);});});return {bad,ids:L.map(x=>x[0])};};
+      if(m.getContainer().getBoundingClientRect().width){const x=look();eq(x.bad,[],'地名不压住点，也不压住别的地名');ok(x.ids.includes('c')&&x.ids.length>=2,'放得下的照样显示',x.ids.join());
+        m.setZoom(18,{animate:false});const y=look();eq([y.bad,y.ids.length],[[],5],'放大后地名都出现');}
+      {/* a line to the right of a lone place: its name goes to the left */
+        const keep=[I.T.places,I.T.days,I.T.backups];I.T.places={c:pl('布拉格广场',50.0875,14.4213),z:pl('远',50.0875,14.5)};I.T.backups=[];I.T.days=[{date:'1.5',stops:[{place:'c'},{place:'z',mode:'car'}]}];
+        m.setView([50.0875,14.4213],15,{animate:false});W.renderMap();if(m.getContainer().getBoundingClientRect().width)ok(W.eval('markers').c.getTooltip().options.direction!=='right','地名避开线路',W.eval('markers').c.getTooltip().options.direction);
+        {/* close to the left edge: the name stays whole on the screen */const z=m.getSize(),c=m.latLngToContainerPoint([50.0875,14.4213]);m.panBy([c.x-24,0],{animate:false});
+          const r=m.getContainer().getBoundingClientRect(),e=W.eval('markers').c.getTooltip().getElement().getBoundingClientRect();if(r.width)ok(e.left>=r.left-1&&e.right<=r.right+1&&!W.eval('markers').c.getTooltip().getElement().classList.contains('lbl-off'),'靠近屏幕边缘的地名不被切掉',JSON.stringify([e.left-r.left,z.x]));}
+        [I.T.places,I.T.days,I.T.backups]=keep;m.setView([50.0866,14.411],18,{animate:false});W.renderAll();}
+      const e=W.eval('markers').k.getElement();ok(e.querySelector('.mk.backup .bkm')&&!e.textContent.trim(),'备选的点画书签，不写「备」字');
+      ok(doc.querySelector('#panel .bk .ring .bkm'),'列表里的备选也是书签');W.eval('activeDay='+JSON.stringify(d));
+      /* a picked leg shows its walks and stops, the rest fades; from afar every leg is one line */
+      {const P=I.T.places,k0=Object.keys(W.walkStore()),n=c=>doc.querySelectorAll('#map path.'+c).length,op=()=>[...doc.querySelectorAll('#map path.rt')].map(x=>+x.getAttribute('stroke-opacity')).filter(x=>x<.5).length,st=I.T.days[0].stops;
+        try{st[2].mode='subway';W.eval('activeDay=null');const pf=W.legRoute(P.b,P.c,W.legInfo(I.T.days[0],2)).pf;ok(W.isPt?W.isPt(pf):/^pt-/.test(pf),'地铁一段查真实线路',pf);
+          I.walkPut(I.walkK(P.b,P.c,pf),{c:[[50.0865,14.4114],[50.081,14.4114],[50.081,14.4114],[50.0875,14.4205]],s:[['walk',0,1],['subway',2,3]]});
+          m.setView([50.0866,14.411],14,{animate:false});W.renderMap();eq([n('rt-w'),n('rt-stop'),n('rt-hit')],[0,0,3],'「全部」里没有圆点和圆圈，每段都能点');
+          W.legPick(st[2]);eq([n('rt-w'),n('rt-stop'),op()],[2,2,2],'选中一段：显示两头步行的圆点和车站，别的变淡');
+          W.eval("stopDots=[[50.081,14.41],[50.08101,14.41001]].map(ll=>({ll:L.latLng(ll),k:'d1',m:L.circleMarker(ll,{className:'rt rt-stop d1'}).addTo(routeLayer)}));stopsLay()");eq(W.eval("stopDots.map(o=>o.m._path.style.display)"),['','none'],'贴在一起的两个车站合成一个圆圈');
+          m.fire('click',{latlng:m.getCenter()});eq([n('rt-w'),op()],[0,0],'点地图空白处取消');
+          W.eval('activeDay=0');m.setView([50.0866,14.411],16,{animate:false});W.renderMap();eq([n('rt-w'),op()],[2,0],'看某一天放大后显示细节，整段步行还是实线');}
+        finally{const s0=W.walkStore();Object.keys(s0).forEach(x=>{if(!k0.includes(x))delete s0[x];});W.eval('activeDay='+JSON.stringify(d));}}}
+    finally{I.T=T0;if(T0)W.renderAll();}}
   {const keep=W.fetch,seen=[];let open=0,most=0,slowPh=false;
     const c=I.map.getCenter(),tag=Date.now();
     const feat=(name,dlat)=>({type:'Feature',geometry:{type:'Point',coordinates:[c.lng,c.lat+dlat]},properties:{name,osm_type:'N',osm_id:Math.round(1e6+dlat*1e4)}});
@@ -1528,18 +1557,18 @@ async function run(W){
       await W.playWalks(P);W.fetch=kf;
       ok(calls.length>=1&&/routing\.openstreetmap\.de\/routed-foot\/route\/v1\/driving\/2\.340000,48\.860000;2\.342000,48\.861000/.test(calls[0]),'按步行向 FOSSGIS 的 OSRM 要路线',calls[0]);
       ok(w.real&&w.line.length===5&&w.line[1].lat===48.86&&w.line[2].lng===2.3405,'步行的一段换成沿街道的路线');
-      ok(!P.segs[3].walk,'坐地铁的一段不要步行路线');
+      ok(!/^(foot|car)$/.test(P.segs[3].pf),'坐地铁的一段不要步行路线');
       ok(P.segs[5].walk&&P.segs[5].pf==='car'&&P.segs[5].real,'打车的一段沿驾车路线');
       ok(calls.some(u=>/routed-car\/route\/v1\/driving\/2\.370000,48\.870000;2\.340000,48\.860000/.test(u)),'开车、打车向驾车路由要路线',calls.join(' '));
       {const ks=Object.keys(W.walkStore());ok(ks.some(k=>k.startsWith('car|'))&&ks.some(k=>!k.includes('|')),'步行和驾车分开存',ks.join(' '));}
       {const far={lat:45.76,lng:4.84},info={dk:W.km(I.T.places.h,far),items:[{text:'自驾',mode:'car'}],long:true},lw=W.legLine(I.T.places.h,far,info,.2);
         ok(lw.walk&&lw.pf==='car','几百公里的自驾也走公路');
         ok(!W.legLine(I.T.places.h,far,{...info,items:[{text:'',mode:'walk'}]},.2).walk,'长距离不算步行');
-        ok(!W.legLine(I.T.places.h,I.T.places.b,{dk:2.6,items:[{text:'',mode:'bus'}],long:false},.16).walk,'公交仍是弧线');
+        ok(!/^(foot|car)$/.test(W.legLine(I.T.places.h,I.T.places.b,{dk:2.6,items:[{text:'',mode:'bus'}],long:false},.16).pf),'公交不走公路和步行路线');
         {const bus={...info,items:[{text:'FlixBus 大巴',mode:'bus'}]},lb=W.legLine(I.T.places.h,far,bus,.2);
           ok(lb.walk&&lb.pf==='car','长途大巴也沿公路');
           const near={lat:49.009,lng:2.547};ok(W.legLine(I.T.places.h,near,{...bus,dk:W.km(I.T.places.h,near),long:false},.16).pf==='car','机场大巴（二十多公里）也走公路');
-          const city={lat:48.92,lng:2.40};ok(!W.legLine(I.T.places.h,city,{...bus,dk:W.km(I.T.places.h,city),long:false},.16).walk,'市内公交（二十公里内）仍是弧线');}}
+          const city={lat:48.92,lng:2.40};ok(!/^(foot|car)$/.test(W.legLine(I.T.places.h,city,{...bus,dk:W.km(I.T.places.h,city),long:false},.16).pf),'市内公交（二十公里内）不走公路和步行路线');}}
       const m=W.playState(P,w.ms+w.dur/2);ok(Math.abs(m.ll.distanceTo(W.L.latLng(48.86,2.34))-m.ll.distanceTo(W.L.latLng(48.861,2.342)))<60,'点按路程匀速走，一半时在路线中间附近');
       ok(W.playPlan(0).segs[1].real,'存在本地，下次直接用');
       {await new Promise(r=>setTimeout(r,300));let kept=null;try{kept=await I.IDB.get(I.WALK_IDB);}catch(e){}
@@ -1547,7 +1576,7 @@ async function run(W){
         ok(W.localStorage.getItem('itinmap.walk')==null||W.localStorage.getItem('itinmap.walk')===kw0,'路线不再写进 localStorage');}
       const n=calls.length;await W.playWalks(W.playPlan(0));eq(calls.length,n,'有缓存时不再请求');
       {const d={stops:I.realStops(I.T.days[0])},lw=W.legLine(I.T.places.h,I.T.places.a,W.legInfo(d,0),.16);ok(lw.real&&lw.line.length===5,'地图上平时画的步行段也沿街道');
-        ok(!W.legLine(I.T.places.a,I.T.places.b,W.legInfo(d,1),.16).walk,'地铁一段仍是弧线');
+        ok(!/^(foot|car)$/.test(W.legLine(I.T.places.a,I.T.places.b,W.legInfo(d,1),.16).pf),'地铁一段不走公路和步行路线');
         eq(W.posterLegs(0)[0].line.length,5,'分享图片里的步行段也沿街道');
         W.renderAll();W.placeAttr();ok(/FOSSGIS/.test(doc.getElementById('lgAttr').innerHTML)&&/fixthemap/.test(doc.getElementById('lgAttr').innerHTML),'画了步行路线时署名并附报告地图错误的链接');
         const mid=W.lineMid(lw.line);ok(Math.abs(mid.ll.lat-48.8606)<.001,'箭头放在路线中间');}
@@ -2052,7 +2081,7 @@ async function run(W){
     let r;on.fetch({request:{url:u,method:'GET',mode:'cors'},respondWith:p=>{r=p;},waitUntil(){}});
     const res=await Promise.race([Promise.resolve(r).then(x=>x.text()),new Promise(k=>setTimeout(()=>k('blank'),1500))]);
     eq([res,asked],['old',1],'弱网：看过的图块超过一周也马上显示，后台再更新');}
-  group('实验室：公交地铁火车按真实线路');
+  group('公交地铁火车按真实线路');
   {const p={lat:48.86,lng:2.34},q={lat:48.8702,lng:2.3605},t0=Date.parse('2027-01-05T09:00:00Z'),T_=m=>new Date(t0+m*60000).toISOString();
     const lg=(mode,a,b,pts,n)=>({mode,startTime:T_(a),endTime:T_(b),routeShortName:n||'',legGeometry:{points:pts,precision:6}});
     const wa='_ude|A_iymCg^o}@',wz='_fxe|A_k`oCoKg^',bus='gtee|Aog{mCf{C_jZ_mVowH',sub='gtee|Aog{mCwsMo}@_|B_db@';
@@ -2065,6 +2094,7 @@ async function run(W){
     ok(I.ptPick({itineraries:[A,B]},'pt-bus',p,q).some(x=>x[0]===48.858),'坐公交的一段挑公交方案');
     ok(I.ptPick({itineraries:[B,B2]},'pt-subway-4',p,q).some(x=>x[0]===48.858),'交通里写了线路号就挑坐这条线的方案');
     eq(I.ptPick({itineraries:[A]},'pt-subway',p,q),null,'只有别的交通方式时不画（保持弧线）');
+    eq(I.ptPick({itineraries:[{...A,legs:[lg('FUNICULAR',2,9,bus,'R82')]}]},'pt-train',p,q)!=null,true,'齿轨火车在数据里是缆车，火车也认（瑞吉）');
     eq(I.ptPick({itineraries:[{...A,legs:[lg('TRAM',2,9,bus,'741')]}]},'pt-bus',p,q)!=null,true,'数据把公交标成电车也认（首尔）');
     eq(I.ptPick({itineraries:[]},'pt-train',p,q),null,'查不到就不画');
     eq(I.ptHints({items:[{text:'08:10–08:40 U5 Alexanderplatz'}]}),['u5'],'从交通说明里认出线路号，不把时间当线路');
@@ -2073,9 +2103,10 @@ async function run(W){
       eq(I.ptWhen({lat:35.68,lng:139.7},new Date('2027-02-03T08:00:00Z')),'2027-02-09T01:00:00Z','按经度换成当地上午十点');
       eq([[48.86,2.34,'2027-01-05'],[48.86,2.34,'2027-07-05'],[51.5,-0.12,'2027-07-05'],[35.68,139.7,'2027-01-05'],[40.71,-74,'2027-01-05'],[40.71,-74,'2027-07-05'],[30.66,104.06,'2027-01-05'],[41.01,28.98,'2027-01-05'],[-33.9,151.2,'2027-01-05']].map(([lat,lng,d])=>I.tzOff({lat,lng},new Date(d+'T12:00:00Z'))),
         [60,120,60,540,-300,-240,480,180,660],'各地时差：巴黎冬夏、伦敦夏令时、东京、纽约冬夏、成都、伊斯坦布尔、悉尼夏令时');}
-    const o=W.localStorage.getItem(I.LAB_PT),info={dk:2,items:[{text:'',mode:'subway'}],long:false};
-    try{W.localStorage.setItem(I.LAB_PT,'0');ok(!I.legRoute(p,q,info).walk,'实验室没打开：地铁仍是弧线');
-      W.localStorage.setItem(I.LAB_PT,'1');{const r=I.legRoute(p,q,info);ok(r.walk&&r.pf==='pt-subway','打开后地铁一段去查真实线路',JSON.stringify(r));}
+    const o=W.localStorage.getItem(I.PT_KEY),info={dk:2,items:[{text:'',mode:'subway'}],long:false};
+    try{W.localStorage.setItem(I.PT_KEY,'0');ok(!I.legRoute(p,q,info).walk,'设置里关掉：地铁仍是弧线');
+      W.localStorage.removeItem(I.PT_KEY);eq(I.legRoute(p,q,info).pf,'pt-subway','没设过就是打开');
+      W.localStorage.setItem(I.PT_KEY,'1');{const r=I.legRoute(p,q,info);ok(r.walk&&r.pf==='pt-subway','打开后地铁一段去查真实线路',JSON.stringify(r));}
       ok(I.legRoute({lat:31.23,lng:121.47},{lat:31.24,lng:121.5},info).walk===false,'中国大陆不查（Transitous 没有数据）');
       eq(I.legRoute(p,{lat:48.70,lng:2.30},{dk:18,items:[{text:'',mode:'walk'}],long:false}).walk,false,'步行规则不变');
       {const far={lat:45.76,lng:4.84};eq(I.legRoute(p,far,{dk:400,items:[{text:'TGV',mode:'hsr'}],long:true}).pf,'pt-hsr-tgv','长途高铁也查');
@@ -2087,9 +2118,39 @@ async function run(W){
         await W.walkFetch(p,q,'pt-subway');eq(calls.length,1,'存下来，下次不再请求');
         ans={itineraries:[]};const q2={lat:48.88,lng:2.37};eq(await W.walkFetch(p,q2,'pt-subway'),null,'查不到就留着弧线');
         await W.walkFetch(p,q2,'pt-subway');eq(calls.length,2,'查不到也记下，几天内不再问');
+        {ans={itineraries:[A]};const q3={lat:48.8702,lng:2.3606};await W.walkFetch(p,q3,A.legs.some(l=>l.mode==='SUBWAY')?'pt-tram':'pt-subway');ok(calls.length===4&&/&transitModes=(TRAM|SUBWAY)$/.test(calls[3])&&!/transitModes/.test(calls[2]),'有别的交通方式、没有这一种时，再单独问一次这一种',calls.slice(2).join(' '));}
         ok(I.legRoute(p,q,info).real,'地图上直接用存下的线路');}
       finally{W.fetch=kf;const st=W.walkStore();Object.keys(st).forEach(x=>{if(!k.includes(x))delete st[x];});}}
-    finally{if(o==null)W.localStorage.removeItem(I.LAB_PT);else W.localStorage.setItem(I.LAB_PT,o);}}
+    finally{if(o==null)W.localStorage.removeItem(I.PT_KEY);else W.localStorage.setItem(I.PT_KEY,o);}}
+  group('地图：远看每段一条干净的线，细看才有步行和上下车站');
+  {const p={lat:48.86,lng:2.34},q={lat:48.8702,lng:2.3605},info={dk:2,items:[{text:'',mode:'subway'}],long:false},o=W.localStorage.getItem(I.PT_KEY),k0=Object.keys(W.walkStore());
+    const leg=(mode,pts)=>[mode,pts],mk=(ls,bare)=>{const c=[];c.parts=[];ls.forEach(([m,pts],i)=>{c.parts.push([m,c.length,c.length+pts.length-1,...(bare||m==='walk'?[]:i===1?['M2','f8b322']:['','7A0603'.toLowerCase()])]);c.push(...pts);});return c;},put=v=>I.walkPut(I.walkK(p,q,'pt-subway'),v);
+    /* the stop lies 600 m south, the metro then runs north past the start again */
+    const A=[48.8546,2.34],P1=[48.8601,2.3402],B=[48.868,2.35],C=[48.8682,2.35],D=[48.8695,2.359];
+    try{W.localStorage.setItem(I.PT_KEY,'1');
+      const v=W.ptThin(mk([leg('walk',[[48.86,2.34],A]),leg('subway',[A,P1,B]),leg('walk',[B,C]),leg('subway',[C,D]),leg('walk',[D,[48.8702,2.3605]])]),4);
+      eq(v.s.map(x=>x[0]),['walk','subway','walk','subway','walk'],'存下每一段是走路还是坐车');ok(v.c.length===11,'每段分开精简，车站的位置不变',JSON.stringify(v));
+      put(v);let l=W.legLine(p,q,info,.16);const e=l.plain[l.plain.length-1];
+      ok(l.plain.every(x=>x.lat>=48.8599),'远看：不画走去车站再折回来的小尾巴',JSON.stringify(l.plain));
+      ok(l.plain.some(x=>Math.abs(x.lat-B[0])<4e-4&&Math.abs(x.lng-B[1])<6e-4)&&l.plain[0].lat===p.lat&&e.lat===q.lat,'远看：中间还是真实线路，两头接到地点');
+      eq(l.parts.map(x=>x.walk),[true,false,false,true],'细看：走去车站、坐车、换车、走到终点，再短的步行也画');
+      eq(l.stops.map(x=>[x.lat,x.lng]),[A,B,D],'上车、换车、下车各一个圆圈，换乘只画一个');
+      {const z=l.parts[3].pts;eq([l.parts[0].pts[0].lat,l.parts[2].pts[0].lat,z[z.length-1].lat],[p.lat,B[0],q.lat],'各段首尾相接，一直连到两头的地点');}
+      {/* a long walk to a stop the ride does not come back past: the plain line follows it */
+        const S=[48.8565,2.335],v2=W.ptThin(mk([leg('walk',[[48.86,2.34],[48.86,2.335],S]),leg('subway',[S,[48.8565,2.36],D]),leg('walk',[D,[48.8702,2.3605]])]),4);
+        put(v2);const pl=W.legLine(p,q,info,.16).plain;ok(pl.some(x=>Math.abs(x.lat-48.86)<4e-4&&Math.abs(x.lng-2.335)<6e-4),'远看：较长的步行沿真实路线画，不拉直线',JSON.stringify(pl));put(v);}
+      ok(!W.legRoute(p,q,info).old,'分好段的线路不再查');
+      put({c:v.c});l=W.legLine(p,q,info,.16);eq([l.parts.length,l.stops.length,l.old],[1,0,true],'以前存的线路没有分段：照旧画，再查一次');
+      const kf=W.fetch;let n=0;W.fetch=async()=>{n++;return {ok:true,status:200,json:async()=>({itineraries:[]})};};
+      try{const w=await W.walkFetch(p,q,'pt-subway');ok(n===1&&w&&w.length>4,'再查没有结果，以前的线路还在');ok(!W.legRoute(p,q,info).old,'只再查一次');}finally{W.fetch=kf;}
+      put(v);eq(W.legLine(p,q,info,.16).parts.map(x=>x.ln&&[x.ln.n,x.ln.c]||null),[null,['M2','f8b322'],['','7a0603'],null],'每一段车带着自己的线路号和颜色，走路没有');
+      {const v3={c:v.c,s:v.s.map(x=>x.slice(0,3))};put(v3);l=W.legLine(p,q,info,.16);ok(l.old&&l.parts.length===4,'存过分段、没有线路号的：照旧画，再查一次');
+        W.fetch=async()=>({ok:true,status:200,json:async()=>({itineraries:[]})});try{await W.walkFetch(p,q,'pt-subway');l=W.legLine(p,q,info,.16);ok(!l.old&&l.parts.length===4&&l.stops.length===3,'没查到新的：分段留着，不再查');}finally{W.fetch=kf;}}
+      eq([{routeShortName:'A',routeColor:'00A562'},{routeShortName:'',routeLongName:'Thameslink',routeColor:'#ff5aa4'},{routeLongName:'Nemocnice Motol - Petřiny - Skalka',routeColor:'ffffff',routeTextColor:'000000'},{}].map(x=>W.lineOf(x)),[['A','00a562'],['Thameslink','ff5aa4'],['',''],['','']],'线路号和颜色只用数据里有的，没有就空着');
+      eq(['f8b322','7a0603','0055c8'].map(c=>[W.eval('lineTone')(c),/color:(#\w+)/.exec(W.eval('tagHTML')({n:'B',c}).replace('background',''))[1]]),[[' ln-lt','#11151f'],[' ln-dk','#fff'],['','#fff']],'浅色线描深边、配深色字，深色线配白字');
+      eq(W.legLine(p,q,{dk:2,items:[{text:'',mode:'walk'}],long:false},.16).parts.map(x=>x.walk),[false],'整段步行仍是一条实线');
+      eq(W.legLine(p,q,{dk:2,items:[{text:'',mode:'car'}],long:false},.16).parts.map(x=>x.walk),[false],'开车一段不是步行');}
+    finally{const st=W.walkStore();Object.keys(st).forEach(x=>{if(!k0.includes(x))delete st[x];});if(o==null)W.localStorage.removeItem(I.PT_KEY);else W.localStorage.setItem(I.PT_KEY,o);}}
   group('多段换乘的一段按写下的车次画线');
   {const enc=pts=>{let o='',pa=0,pb=0;const e=v=>{v=v<0?~(v<<1):v<<1;let r='';while(v>=32){r+=String.fromCharCode((32|(v&31))+63);v>>=5;}return r+String.fromCharCode(v+63);};
       pts.forEach(([a,b])=>{const A=Math.round(a*1e6),B=Math.round(b*1e6);o+=e(A-pa)+e(B-pb);pa=A;pb=B;});return o;};
@@ -2110,19 +2171,20 @@ async function run(W){
       const c=I.ptxOne({itineraries:[viaB,{duration:3660,legs:[ride('FERRY','3600','Luzern Bahnhofquai','Vitznau',LU,VI)]}]},r);ok(c&&c.length===2&&c[0][0]===LU[0],'单段：挑写下的游船，不挑火车换公交',JSON.stringify(c));
       eq(I.ptxOne({itineraries:[viaB]},r),null,'单段没有对得上的就画直线');}
     {const info2={...info,items:info.items.map(x=>({...x,text:x.text.replace(/\d\d:\d\d/g,m=>m==='07:27'?'07:57':m)}))};eq(I.ptxPf(info2),I.ptxPf(info),'只改时间，存下的线路照用');}
-    const o=W.localStorage.getItem(I.LAB_PT),kf=W.fetch,k0=Object.keys(W.walkStore());
-    try{W.localStorage.setItem(I.LAB_PT,'0');ok(!I.legRoute(p,q,info).walk,'实验室没打开、没存过：保持弧线');
-      const xp=I.ptxPf(info);I.walkPut(I.walkK(p,q,xp),{c:[BS,LU,VI]});{const r=I.legRoute(p,q,info);ok(r.real&&r.w.length===5,'查实际线路存下的线路不看实验室开关，直接画',JSON.stringify(r));}
+    const o=W.localStorage.getItem(I.PT_KEY),kf=W.fetch,k0=Object.keys(W.walkStore());
+    try{W.localStorage.setItem(I.PT_KEY,'0');ok(!I.legRoute(p,q,info).walk,'关掉、没存过：保持弧线');
+      const xp=I.ptxPf(info);I.walkPut(I.walkK(p,q,xp),{c:[BS,LU,VI]});{const r=I.legRoute(p,q,info);ok(r.real&&r.w.length===5,'查实际线路存下的线路不看开关，直接画',JSON.stringify(r));}
       delete W.walkStore()[I.walkK(p,q,xp)];
-      W.localStorage.setItem(I.LAB_PT,'1');eq(I.legRoute(p,q,info).pf,xp,'打开实验室：按写下的车次去查');
+      W.localStorage.setItem(I.PT_KEY,'1');eq(I.legRoute(p,q,info).pf,xp,'打开：按写下的车次去查');
       {const bi={dk:60,long:false,items:[{text:'Bus 1 A→B',mode:'bus'},{text:'IC 5 B→C',mode:'train'}]};ok(/^pt-x/.test(I.legRoute(p,{lat:47.1,lng:8.2},bi).pf),'几段车的一段不交给公路路线');}
       const calls=[];W.fetch=async u=>{u=String(u);calls.push(u);
         const js=/geocode/.test(u)?(/Luzern/.test(u)?[{name:'Luzern',lat:LU[0],lon:LU[1]}]:/Vitznau/.test(u)?[{name:'Vitznau',lat:VI[0],lon:VI[1]}]:/Basel/.test(u)?[{name:'Basel SBB',lat:BS[0],lon:BS[1]}]:/Schiffl/.test(u)?[{name:'Basel, Schifflände',lat:47.5592,lon:7.5872}]:[{name:'Rigi Kulm',lat:RK[0],lon:RK[1]}])
           :calls.length===1?{itineraries:[fast]}:/fromPlace=47\.050200/.test(u)?{itineraries:[{duration:3600,legs:[ride('FERRY','3600','Luzern Bahnhofquai','Vitznau',LU,VI)]}]}:{itineraries:[]};
         return {ok:true,status:200,json:async()=>js};};
       const c=await I.ptxRun(p,q,S);ok(c&&[BS,LU,VI].every(z=>c.some(x=>x[0]===z[0]&&x[1]===z[1])),'整段查不到就一段一段查，经过写下的每个车站',JSON.stringify(c));
+      ok(c&&c.parts.every(x=>x[0]==='walk'||x.length===5)&&c.parts.some(x=>x[3]==='3600'),'一段一段查的也带线路号',JSON.stringify(c&&c.parts));
       ok(calls.some(u=>/geocode\?text=Luzern&type=STOP/.test(u))&&/time=\d{4}-\d\d-\d\dT0[56]%3A27%3A00Z/.test(calls[0]),'按 07:27 查，车站用 Transitous 的站名搜索',calls.slice(0,3).join(' | '));}
-    finally{W.fetch=kf;const st=W.walkStore();Object.keys(st).forEach(x=>{if(!k0.includes(x))delete st[x];});if(o==null)W.localStorage.removeItem(I.LAB_PT);else W.localStorage.setItem(I.LAB_PT,o);}}
+    finally{W.fetch=kf;const st=W.walkStore();Object.keys(st).forEach(x=>{if(!k0.includes(x))delete st[x];});if(o==null)W.localStorage.removeItem(I.PT_KEY);else W.localStorage.setItem(I.PT_KEY,o);}}
   group('中文里的日期、名字和时长');
     eq([W.eval("zl('12.22')"),W.eval("zl('第 2 天')"),W.eval("zr('12.22')"),W.eval("zr(zl('Louvre'))"),W.eval("zl('Été')")],[' 12.22','第 2 天','12.22 ',' Louvre ',' Été'],'数字和拉丁字母旁边空一格，汉字旁边不空');
     {const l0=W.eval('lang');W.eval("lang='zh'");const r=[5,60,65,120].map(m=>W.eval('fmtDur('+m+')'));W.eval(`lang='${l0}'`);
