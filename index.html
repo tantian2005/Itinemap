@@ -217,17 +217,20 @@ html.iosapp body.in-app .app{bottom:auto;height:var(--apph,100%)}
 @media (min-width:601px) and (max-width:820px){
   #side{left:max(12px,env(safe-area-inset-left));right:auto;width:min(460px,calc(100% - 24px))}
 }
-@media (max-width:600px){
-  .gal,.samples.gal{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-  /* phones: the two tabs become a bottom tab bar */
-  .brandrow{grid-template-columns:1fr auto}
-  .home{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+/* up to 699 px the tab bar sits at the foot, as on phones; from 700 px (where the on-trip screen has its column) at the top */
+@media (max-width:699px){
   .htabs{position:fixed;z-index:60;left:0;right:0;bottom:0;display:flex;gap:0;padding:2px max(8px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(8px,env(safe-area-inset-left));border-radius:0;
     background:color-mix(in srgb,var(--panel) 92%,transparent);backdrop-filter:blur(14px) saturate(1.3);-webkit-backdrop-filter:blur(14px) saturate(1.3);border-top:1px solid var(--line)}
   .htabs button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:54px;padding:4px 0;border-radius:0;font-size:var(--fs-xs);background:none!important;box-shadow:none!important;color:var(--muted)}
   .htabs button .ico{display:block;width:24px;height:24px}
   .htabs button[aria-selected="true"]{color:var(--lg-lens-ink)}
   .htabs button:active{opacity:.6}
+}
+@media (max-width:600px){
+  .gal,.samples.gal{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  /* phones: the two tabs become a bottom tab bar */
+  .brandrow{grid-template-columns:1fr auto}
+  .home{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
   .trips.gal .trip .tt,.sample .st{padding:8px 10px 10px}
   .trips.gal .trip b,.sample b{font-size:var(--fs-s)}
 }
@@ -807,7 +810,7 @@ li.stop.fresh .st-node i{animation:ring .9s ease-out 2}
 @media print{
   @page{margin:14mm}
   html,body{background:#fff!important;color:#000!important}
-  #home,.mapwrap,.split,.tbar,.grab,.chips,.day-add,.adds,.warnbox,.ibtn,.grip,.leg-go,.toast,.menu,.sect,.ttl svg{display:none!important}
+  #home,.htabs,.mapwrap,.split,.tbar,.grab,.chips,.day-add,.adds,.warnbox,.ibtn,.grip,.leg-go,.toast,.menu,.sect,.ttl svg{display:none!important}
   body.in-app,html.iosapp body.in-app{position:static!important;height:auto!important;overflow:visible!important}
   .app{position:static!important;display:block!important;height:auto!important}
   .side,#side{position:static!important;width:auto!important;height:auto!important;box-shadow:none!important;border:0!important;transform:none!important}
@@ -978,7 +981,7 @@ li.stop.fresh .st-node i{animation:ring .9s ease-out 2}
 .htabs.lens .htl{opacity:1}
 .htabs.drag .htl{transition:width .3s var(--lg-ease),scale .22s var(--lg-spring)}
 .htabs:active .htl,.htabs.drag .htl{scale:1.05 1.1}
-@media (max-width:600px){
+@media (max-width:699px){
   .htabs{position:fixed;left:22px;right:22px;bottom:18px;min-height:60px;padding:4px;gap:4px;border:0;border-radius:var(--r-pill);align-items:stretch;touch-action:none;
     background:var(--lg-bar);
     -webkit-backdrop-filter:blur(20px) saturate(1.6) brightness(var(--lg-tbr));backdrop-filter:blur(20px) saturate(1.6) brightness(var(--lg-tbr));
@@ -992,8 +995,8 @@ li.stop.fresh .st-node i{animation:ring .9s ease-out 2}
   body.kb .htabs{opacity:0;pointer-events:none}
   .home{padding-bottom:110px}
 }
-@media (max-width:600px){:root[data-theme="dark"] .htabs button{color:#e8edf8;text-shadow:0 1px 2px rgba(0,0,0,.4)}:root[data-theme="dark"] .htabs button[aria-selected="true"]{color:var(--lg-lens-ink)}}
-@media (max-width:600px) and (prefers-color-scheme:dark){:root:not([data-theme="light"]) .htabs button{color:#e8edf8;text-shadow:0 1px 2px rgba(0,0,0,.4)}:root:not([data-theme="light"]) .htabs button[aria-selected="true"]{color:var(--lg-lens-ink)}}
+@media (max-width:699px){:root[data-theme="dark"] .htabs button{color:#e8edf8;text-shadow:0 1px 2px rgba(0,0,0,.4)}:root[data-theme="dark"] .htabs button[aria-selected="true"]{color:var(--lg-lens-ink)}}
+@media (max-width:699px) and (prefers-color-scheme:dark){:root:not([data-theme="light"]) .htabs button{color:#e8edf8;text-shadow:0 1px 2px rgba(0,0,0,.4)}:root:not([data-theme="light"]) .htabs button[aria-selected="true"]{color:var(--lg-lens-ink)}}
 @media (prefers-reduced-motion:reduce){.htl{transition:none}}
 @media (prefers-reduced-transparency:reduce){.htabs{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:var(--panel)!important}}
 /* ---------- liquid glass dock: the trip toolbar floats as one shared glass capsule (over the map on wide screens, at the foot of the screen on phones); a light follows the pointer and buttons spring when pressed */
@@ -1073,14 +1076,27 @@ li.stop.fresh .st-node i{animation:ring .9s ease-out 2}
 @media (max-width:820px) and (prefers-color-scheme:dark){:root:not([data-theme="light"]) .dockx:not([data-state="x"]){color:#e8edf8}}
 @media (prefers-reduced-motion:reduce){#app .tbar,.dockx{transition:opacity .2s}#app .tbar.tucked{scale:none;translate:none}}
 /* ---------- tablets and desktops: the home top bar's tabs and buttons are liquid glass too */
-@media (min-width:601px){
-  .htabs{padding:4px;gap:4px;border-radius:var(--r-pill);background:var(--lg-bar);
-    -webkit-backdrop-filter:blur(20px) saturate(1.6) brightness(var(--lg-tbr));backdrop-filter:blur(20px) saturate(1.6) brightness(var(--lg-tbr));
+/* one tab bar for all four screens: it stays where it is, above the home pages and the on-trip map alike; only the lens
+   moves. Centred on the window with its scrollbar, so it does not shift when a page has none */
+body.in-app:not(.lvwide):not(.lvout) .htabs{display:none}
+@media (min-width:700px){
+  .htabs{position:fixed;z-index:60;top:max(16px,var(--sat));left:0;right:calc(100% - 100vw);margin:0 auto;width:max-content;padding:4px;gap:4px;border-radius:var(--r-pill);background:var(--lg-bar);
     box-shadow:0 0 0 .5px var(--lg-r),inset 0 1px 0 var(--lg-sp),inset 0 -1px 1px var(--lg-rim),0 6px 18px var(--lg-tsh)}
-  .htabs button{border-radius:var(--r-pill);padding:8px 22px;transition:scale .2s var(--lg-spring),color .2s}
+  .htabs button{display:flex;align-items:center;gap:6px;min-height:40px;border-radius:var(--r-pill);padding:0 var(--sp-4);transition:scale .2s var(--lg-spring),color .2s}
+  .htabs .ico{display:block;width:18px;height:18px}
   .htabs button:active{scale:.95}
   .htabs button[aria-selected="true"]{color:var(--lg-lens-ink)}
   .htl{top:4px;bottom:4px;border-radius:var(--r-pill);background:var(--lg-lens);box-shadow:0 3px 10px rgba(0,0,0,.12),inset 0 1px 0 var(--lg-sp),inset 0 -1px 0 var(--lg-rim),inset 0 0 0 .5px var(--lg-r)}
+  .home{padding-top:max(16px,var(--sat))}
+  .brandrow{min-height:48px;margin-top:0}
+  /* switching: the page or screen being left stays drawn, on its way out, while the new one comes in (swapPane, liveSwap) */
+  #home.sw .hpane,#home.sw .gal>*{animation:none}
+  .hpane.out[hidden]{display:block!important;position:fixed;margin:0;pointer-events:none}
+  #home.out[hidden]{display:block!important;position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none}
+  #app.out[hidden]{display:block!important;z-index:50;pointer-events:none}
+  #app.out #live[hidden]{display:block!important}
+}
+@media (min-width:601px){
   .brandrow .themebtn,.brandrow .langbtn{border:0;height:34px;border-radius:var(--r-pill);background:var(--lg-ctl);
     -webkit-backdrop-filter:blur(20px) saturate(1.6);backdrop-filter:blur(20px) saturate(1.6);
     box-shadow:0 0 0 .5px var(--lg-r),inset 0 1px 0 var(--lg-sp),inset 0 -1px 1px var(--lg-rim),0 4px 12px var(--lg-tsh);transition:scale .2s var(--lg-spring)}
@@ -2388,10 +2404,10 @@ input.t24.tpk-on{background:var(--field);outline:1px solid var(--accent)}
 /* ================= on the trip (旅行中) ================= */
 .live{position:absolute;inset:0;z-index:1300;pointer-events:none;font-family:var(--font-ui)}
 .live>*{pointer-events:auto}
-body.live .side,body.live .split,body.live #tbar,body.live #dockX,body.live .msearch,body.live .ctl,body.live #homeBtn,body.live .legend,body.live .laymenu,body.live .pick-hint,body.live .drag-hint,body.live .hist,body.live .ro-bar{display:none!important}
-body.live .app{display:block}
-body.live .mapwrap{position:absolute;inset:0}
-body.live .leaflet-marker-icon{pointer-events:none}
+:is(body.live,body.lvout) .side,:is(body.live,body.lvout) .split,:is(body.live,body.lvout) #tbar,:is(body.live,body.lvout) #dockX,:is(body.live,body.lvout) .msearch,:is(body.live,body.lvout) .ctl,:is(body.live,body.lvout) #homeBtn,:is(body.live,body.lvout) .legend,:is(body.live,body.lvout) .laymenu,:is(body.live,body.lvout) .pick-hint,:is(body.live,body.lvout) .drag-hint,:is(body.live,body.lvout) .hist,:is(body.live,body.lvout) .ro-bar{display:none!important}
+:is(body.live,body.lvout) .app{display:block}
+:is(body.live,body.lvout) .mapwrap{position:absolute;inset:0}
+:is(body.live,body.lvout) .leaflet-marker-icon{pointer-events:none}
 .lv-top{position:absolute;top:max(12px,var(--sat));left:max(16px,env(safe-area-inset-left));right:max(16px,env(safe-area-inset-right));display:flex;align-items:center;justify-content:space-between;gap:var(--sp-2);pointer-events:none}
 .lv-top>*{pointer-events:auto}
 /* phones: the day and the clock stand in the middle of the screen. Where a side needs more room than that leaves, they give way */
@@ -2576,15 +2592,15 @@ body.live .leaflet-marker-icon{pointer-events:none}
 .lv-me i{position:absolute;inset:3px;border-radius:50%;background:#2B7BF2;border:3px solid #fff;box-shadow:0 0 0 8px rgba(43,123,242,.16)}
 .lv-me span{position:absolute;right:26px;top:0;white-space:nowrap;background:color-mix(in srgb,var(--panel) 92%,transparent);border-radius:var(--r-pill);padding:3px 8px;font-size:var(--fs-xs);font-weight:600;color:var(--muted)}
 .leaflet-marker-icon.lv-done{opacity:.45}
-body.live .leaflet-marker-icon.lv-off{display:none}
+:is(body.live,body.lvout) .leaflet-marker-icon.lv-off{display:none}
 /* on the trip: the way being travelled is drawn bold in the accent colour, today's other ways fade back */
-body.live.lv-hl .rt{opacity:.35;transition:opacity var(--dur-2)}
-body.live.lv-hl .rt.lv-on{opacity:1;stroke:var(--accent);stroke-width:6px;stroke-dasharray:none}
-body.live.lv-hl .rt.lv-on.rt-w{stroke-dasharray:.1 10}
-body.live.lv-hl .rt.lv-on.rt-stop{stroke-width:3px}
-body.live.lv-hl .rt.lv-on.rt-ink{stroke:var(--ink)}
-body.live.lv-hl .rt-arw{opacity:.35}
-body.live[data-lvd="d1"] .rt:not(.d1),body.live[data-lvd="d2"] .rt:not(.d2),body.live[data-lvd="d3"] .rt:not(.d3),body.live[data-lvd="d4"] .rt:not(.d4),body.live[data-lvd="d5"] .rt:not(.d5),body.live[data-lvd="d6"] .rt:not(.d6),body.live[data-lvd="d7"] .rt:not(.d7){display:none}
+:is(body.live,body.lvout).lv-hl .rt{opacity:.35;transition:opacity var(--dur-2)}
+:is(body.live,body.lvout).lv-hl .rt.lv-on{opacity:1;stroke:var(--accent);stroke-width:6px;stroke-dasharray:none}
+:is(body.live,body.lvout).lv-hl .rt.lv-on.rt-w{stroke-dasharray:.1 10}
+:is(body.live,body.lvout).lv-hl .rt.lv-on.rt-stop{stroke-width:3px}
+:is(body.live,body.lvout).lv-hl .rt.lv-on.rt-ink{stroke:var(--ink)}
+:is(body.live,body.lvout).lv-hl .rt-arw{opacity:.35}
+:is(body.live,body.lvout)[data-lvd="d1"] .rt:not(.d1),:is(body.live,body.lvout)[data-lvd="d2"] .rt:not(.d2),:is(body.live,body.lvout)[data-lvd="d3"] .rt:not(.d3),:is(body.live,body.lvout)[data-lvd="d4"] .rt:not(.d4),:is(body.live,body.lvout)[data-lvd="d5"] .rt:not(.d5),:is(body.live,body.lvout)[data-lvd="d6"] .rt:not(.d6),:is(body.live,body.lvout)[data-lvd="d7"] .rt:not(.d7){display:none}
 .leaflet-marker-icon.lv-skip{opacity:.5;filter:grayscale(1)}
 /* the icon inside is enlarged, not the marker: `scale` on the marker would also stretch the offset Leaflet gives it */
 .leaflet-marker-icon.lv-next{z-index:9000!important}
@@ -2717,7 +2733,7 @@ html.iosr .live:not(.wide) .lv-sheet{left:var(--ios-gap);right:var(--ios-gap);bo
 .lv-col{display:contents}
 .lv-day small{display:none}
 /* tablets and computers: one column on the left with the day, the card and the timeline; the map uses the rest */
-.live.wide .lv-col{display:flex;flex-direction:column;position:absolute;top:max(12px,var(--sat));bottom:max(12px,env(safe-area-inset-bottom));left:max(12px,env(safe-area-inset-left));width:clamp(340px,34vw,420px);border-radius:var(--r-3xl);overflow:hidden;pointer-events:auto;isolation:isolate}
+.live.wide .lv-col{display:flex;flex-direction:column;position:absolute;top:max(12px,var(--sat));bottom:max(12px,env(safe-area-inset-bottom));left:max(12px,env(safe-area-inset-left));width:clamp(340px,32vw,420px);border-radius:var(--r-3xl);overflow:hidden;pointer-events:auto;isolation:isolate}
 .live.wide .lv-col::before{content:'';position:absolute;inset:0;z-index:-1;border-radius:inherit;background:color-mix(in srgb,var(--panel) 88%,transparent);-webkit-backdrop-filter:var(--lg-mat);backdrop-filter:var(--lg-mat);box-shadow:0 0 0 1px var(--lg-hair),0 10px 30px var(--lg-tsh)}
 .live.wide .lv-top{position:static;padding-bottom:var(--sp-1);padding:var(--sp-3) var(--sp-3) 0 var(--sp-5);gap:var(--sp-2)}
 .live.wide .lv-col .lv-top>.glass.glass,.live.wide .lv-col .lv-card.glass.glass{background:none;box-shadow:none;border:0;-webkit-backdrop-filter:none;backdrop-filter:none}
@@ -2731,14 +2747,12 @@ html.iosr .live:not(.wide) .lv-sheet{left:var(--ios-gap);right:var(--ios-gap);bo
 .live.wide .lv-bot{position:static;display:block;pointer-events:auto}
 .live.wide .lv-card{background:none;box-shadow:none;border:0;-webkit-backdrop-filter:none;backdrop-filter:none;border-radius:0;max-height:none;overflow:visible;padding:var(--sp-3) var(--sp-5) var(--sp-4);border-bottom:1px solid var(--line)}
 .live.wide .lv-mapg{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(40px,env(safe-area-inset-bottom))}
-.live.wide .lv-tabs{position:fixed;top:max(12px,var(--sat));left:calc(max(12px,env(safe-area-inset-left)) + clamp(340px,34vw,420px) + 12px);right:12px;margin:0 auto;width:max-content;min-height:0;padding:4px}
-.live.wide .lv-tabs button{flex-direction:row;gap:6px;min-height:40px;padding:0 var(--sp-4);font-size:var(--fs-s);white-space:nowrap}
-.live.wide .lv-tabs button .ico{width:18px;height:18px}
-.lv-today{flex:1;min-height:0;overflow:auto;scrollbar-gutter:stable;padding:var(--sp-3) var(--sp-4) var(--sp-4) var(--sp-5);display:flex;flex-direction:column;gap:var(--sp-2)}
 .live.wide .lv-sheet{position:absolute;inset:0;width:auto;max-height:none;border-radius:inherit;box-shadow:none;border:0;z-index:2;padding:var(--sp-4) var(--sp-4) var(--sp-4) var(--sp-5);display:flex;flex-direction:column}
 .live.wide .lv-sheet .lv-sc{flex:1}
 @media (max-height:600px){.live.wide .lv-col{overflow-y:auto;scrollbar-gutter:stable}.live.wide .lv-today{flex:none;overflow:visible}}
-@media (max-width:820px){.live.wide .lv-tabs{top:auto;bottom:max(16px,env(safe-area-inset-bottom))}.live.wide .lv-mapg{bottom:calc(max(16px,env(safe-area-inset-bottom)) + 64px)}}
+.lv-today{flex:1;min-height:0;overflow:auto;scrollbar-gutter:stable;padding:var(--sp-3) var(--sp-4) var(--sp-4) var(--sp-5);display:flex;flex-direction:column;gap:var(--sp-2)}
+/* where the tab bar in the middle would lie over the column (portrait tablets, narrow windows), the column starts under it */
+.live.wide.low .lv-col{top:calc(max(16px,var(--sat)) + 58px)}
 /* tickets in a place's details */
 .tix-row{align-items:flex-start;flex-wrap:nowrap}
 .tix-row>.ico{margin-top:10px}
@@ -2774,10 +2788,10 @@ html.iosr .live:not(.wide) .lv-sheet{left:var(--ios-gap);right:var(--ios-gap);bo
 .tv-f .ibtn{width:44px;height:44px;color:#1B2430;border-color:#D9DDD5}
 body.tv-on{overflow:hidden}
 body.live .toast{bottom:auto;top:calc(max(12px,var(--sat)) + 58px)}
-/* wide: over the middle of the map, clear of the column and (from 821 px) of the tabs above it */
-body.live.lvwide .toast{left:calc((100vw + clamp(340px,34vw,420px) + 24px) / 2);top:max(14px,var(--sat))}
-@media (min-width:821px){body.live.lvwide .toast{top:calc(max(12px,var(--sat)) + 60px)}}
-body.live.lvwide .toast{max-width:min(560px,calc(100vw - clamp(340px,34vw,420px) - 56px))}
+/* wide: over the middle of the map, clear of the column and of the tabs above it */
+body.live.lvwide .toast{left:calc((100vw + clamp(340px,32vw,420px) + 24px) / 2);top:max(14px,var(--sat))}
+body.live.lvwide .toast{top:calc(max(16px,var(--sat)) + 58px)}
+body.live.lvwide .toast{max-width:min(560px,calc(100vw - clamp(340px,32vw,420px) - 56px))}
 /* long names: a word wider than its line breaks instead of being cut or pushing the row wide */
 .toast .tm,.menu .mh,.iss li>span:first-child,.lv-tli span,.lv-tkh b,.lv-tn,.lv-rn,.lv-k,.lv-note,.lv-sh b{overflow-wrap:anywhere}
 .lv-sc>*,.lv-today>*{flex-shrink:0}
@@ -2788,7 +2802,6 @@ body.live.lvwide .toast{max-width:min(560px,calc(100vw - clamp(340px,34vw,420px)
 @media (max-width:360px){.lv-a{gap:4px;padding:0 4px}.seg.kinds button{flex:1 1 auto;font-size:var(--fs-xs)}}
 .visit .v-h{flex-wrap:wrap}
 @media (max-width:400px){.laymenu{gap:0;max-width:calc(100% - 68px);box-sizing:border-box;flex-wrap:wrap;justify-content:flex-end}.laymenu i{width:44px;height:32px}}
-@media (max-width:820px){.live.wide .lv-tabs{max-width:calc(100vw - 376px);box-sizing:border-box}.live.wide .lv-tabs button{flex-direction:column;gap:2px;min-height:44px;padding:0 10px;font-size:var(--fs-xs)}}
 /* a low screen: the two map buttons lie side by side, clear of the day above them */
 @media (max-height:600px){.live:not(.wide) .lv-mapg{flex-direction:row}.live:not(.wide) .lv-mapg button+button{border-top:0;border-left:1px solid color-mix(in srgb,var(--ink) 12%,transparent)}}
 @media (max-height:400px){.live:not(.wide) .lv-btns{align-items:center}}
@@ -2807,6 +2820,12 @@ body.live.lvwide .toast{max-width:min(560px,calc(100vw - clamp(340px,34vw,420px)
 <body>
 
 <!-- ============ home ============ -->
+<div class="htabs" role="tablist" data-tal="首页|Home"><i class="htl" aria-hidden="true"></i>
+  <button type="button" role="tab" id="tabLive" data-tab="live" aria-selected="false" hidden><svg class="ico" viewBox="0 0 24 24"><circle cx="6" cy="18" r="2"/><path d="M8 18h6.5a3.5 3.5 0 0 0 0-7h-5a3.5 3.5 0 0 1 0-7H18"/><path d="M18 4v5l3-1.6z"/></svg><span data-t="旅行中|On the trip"></span></button>
+  <button type="button" role="tab" id="tabGallery" data-tab="gallery" aria-controls="paneGallery" aria-selected="true"><svg class="ico" viewBox="0 0 24 24"><path d="M9 4 3.5 6v14L9 18l6 2 5.5-2V4L15 6 9 4z"/><path d="M9 4v14M15 6v14"/></svg><span data-t="行程|Trips"></span></button>
+  <button type="button" role="tab" id="tabImport" data-tab="import" aria-controls="paneImport" aria-selected="false"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3.5v11M7.5 10l4.5 4.5 4.5-4.5"/><path d="M4.5 15v3.5a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V15"/></svg><span data-t="导入|Import"></span></button>
+  <button type="button" role="tab" id="tabSettings" data-tab="settings" aria-controls="paneSettings" aria-selected="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.56 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34H9a1.7 1.7 0 0 0 1-1.56V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09c-.66 0-1.25.4-1.51 1z"/></svg><span data-t="设置|Settings"></span></button>
+</div>
 <div id="home" class="home">
   <div class="h-wrap">
     <div class="brandrow">
@@ -2814,13 +2833,6 @@ body.live.lvwide .toast{max-width:min(560px,calc(100vw - clamp(340px,34vw,420px)
         <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="var(--accent)"/><path d="M8 23c4-1 4-8 8-9s5 4 8-5" fill="none" stroke="var(--accent-ink)" stroke-width="2.6" stroke-linecap="round"/><circle cx="8" cy="23" r="2.6" fill="var(--accent-ink)"/><circle cx="24" cy="9" r="2.6" fill="var(--accent-ink)"/></svg>
         <span data-t="路书|Itinemap"></span>
       </h1>
-      <div class="htabs" role="tablist" data-tal="首页|Home"><i class="htl" aria-hidden="true"></i>
-        <button type="button" role="tab" id="tabLive" data-tab="live" aria-selected="false" hidden><svg class="ico" viewBox="0 0 24 24"><circle cx="6" cy="18" r="2"/><path d="M8 18h6.5a3.5 3.5 0 0 0 0-7h-5a3.5 3.5 0 0 1 0-7H18"/><path d="M18 4v5l3-1.6z"/></svg><span data-t="旅行中|On the trip"></span></button>
-        <button type="button" role="tab" id="tabGallery" data-tab="gallery" aria-controls="paneGallery" aria-selected="true"><svg class="ico" viewBox="0 0 24 24"><path d="M9 4 3.5 6v14L9 18l6 2 5.5-2V4L15 6 9 4z"/><path d="M9 4v14M15 6v14"/></svg><span data-t="行程|Trips"></span></button>
-        <button type="button" role="tab" id="tabImport" data-tab="import" aria-controls="paneImport" aria-selected="false"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3.5v11M7.5 10l4.5 4.5 4.5-4.5"/><path d="M4.5 15v3.5a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V15"/></svg><span data-t="导入|Import"></span></button>
-        <button type="button" role="tab" id="tabSettings" data-tab="settings" aria-controls="paneSettings" aria-selected="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.56 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34H9a1.7 1.7 0 0 0 1-1.56V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09c-.66 0-1.25.4-1.51 1z"/></svg><span data-t="设置|Settings"></span></button>
-      </div>
-      
     </div>
     <section class="hpane p-import" id="paneImport" role="tabpanel" aria-labelledby="tabImport" hidden>
       <h2 class="set-title" data-t="导入|Import"></h2>
@@ -3873,15 +3885,56 @@ function afterHistory(){
 /* ================= home ================= */
 function showHome(tab){
   if(liveOn())leaveLive();liveView(tab||'gallery');
-  locStop();$('#app').hidden=true;$('#home').hidden=false;document.body.classList.remove('in-app');
-  closeMenu();renderTrips();applyI18n();liveTabSync();setHomeTab(tab||'gallery');
+  locStop();$('#app').hidden=true;$('#home').classList.toggle('sw',swBusy);$('#home').hidden=false;document.body.classList.remove('in-app');
+  closeMenu();renderTrips();applyI18n();liveTabSync();{const b=swBusy;swBusy=true;try{setHomeTab(tab||'gallery');}finally{swBusy=b;}}
 }
+function markTab(t){$$('.htabs [data-tab]').forEach(b=>{const on=b.dataset.tab===t;b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1;});}
 function setHomeTab(t){
-  if(t==='live'){const o=$('.htabs [aria-selected="true"]');lvFromTab=!$('#home').hidden&&o?o.dataset.tab:null;openLive();return;}
-  liveView(t);
-  $$('.htabs [data-tab]').forEach(b=>{const on=b.dataset.tab===t;b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1;});
-  $('#paneImport').hidden=t!=='import';$('#paneGallery').hidden=t!=='gallery';$('#paneSettings').hidden=t!=='settings';if(t==='settings')renderSettings();tabLens();
+  if(t==='live'){const o=$('.htabs [aria-selected="true"]');lvFromTab=!$('#home').hidden&&o?o.dataset.tab:null;if(lvFromTab&&swCan())liveSwap(()=>openLive());else openLive();return;}
+  if(liveOn()){liveLeaveTo(t);return;}
+  const swap=swapPane(t);liveView(t);
+  markTab(t);
+  $('#paneImport').hidden=t!=='import';$('#paneGallery').hidden=t!=='gallery';$('#paneSettings').hidden=t!=='settings';if(t==='settings')renderSettings();tabLens();swap();
 }
+/* ---------- tablets and computers: moving between the four tabs ----------
+   The screens lie side by side in the order of the tabs. The one being left moves a little to its side and fades while the
+   new one comes in from the other, together with the lens. Nothing waits: a tap on the way starts from what is on screen.
+   With reduced motion they only fade */
+let swBusy=false;
+const TAB_ORDER=['live','gallery','import','settings'],SW_EASE='cubic-bezier(.2,.8,.2,1)',swOn=new Map(),tabTop={};
+const swStill=()=>matchMedia('(prefers-reduced-motion:reduce)').matches,swCan=()=>!!document.body.animate&&lvWide.matches&&!document.hidden;
+const homeTab=()=>{const o=$('.htabs [aria-selected="true"]');return o?o.dataset.tab:'gallery';};
+/* stops what an element is doing and says where it was */
+function swStop(el){const v=swOn.get(el);if(!v)return null;const c=getComputedStyle(el),at={opacity:+c.opacity,x:parseFloat(c.translate)||0};swOn.delete(el);v.a.cancel();if(v.end)v.end();return at;}
+function swGo(el,from,to,duration,end){
+  const f=p=>({opacity:p.opacity,translate:(swStill()?0:p.x)+'px 0'}),a=el.animate([f(from),f(to)],{duration:swStill()?160:duration,easing:SW_EASE,fill:end?'both':'backwards'});
+  swOn.set(el,{a,end});a.onfinish=()=>{if((swOn.get(el)||{}).a!==a)return;swOn.delete(el);if(end)end();a.cancel();};}
+/* going somewhere else (a trip's planning page) in the middle of a switch: it is over at once */
+function swEnd(){if(!swBusy)[...swOn.keys()].forEach(swStop);}
+/* called before the panes change; what it returns is called after */
+function swapPane(t){
+  const panes={gallery:$('#paneGallery'),import:$('#paneImport'),settings:$('#paneSettings')},was=Object.keys(panes).find(k=>!panes[k].hidden),home=$('#home');
+  if(!was||was===t||home.hidden||swBusy||!swCan())return ()=>{};
+  home.classList.add('sw');
+  const a=panes[was],b=panes[t],d=TAB_ORDER.indexOf(t)>TAB_ORDER.indexOf(was)?1:-1,at=swStop(a)||{opacity:1,x:0},r=a.getBoundingClientRect(),y=scrollY;
+  const back=swStop(b);Object.values(panes).forEach(swStop);tabTop[was]=y;
+  return ()=>{a.classList.add('out');Object.assign(a.style,{top:r.top+'px',left:r.left+'px',width:r.width+'px'});
+    swGo(a,at,{opacity:0,x:-24*d},140,()=>{a.classList.remove('out');['top','left','width'].forEach(k=>a.style.removeProperty(k));});
+    swGo(b,back||{opacity:0,x:24*d},{opacity:1,x:0},260);};}
+/* each tab keeps its place on the page; a tap on the open tab goes to the top. Phones start at the top, as before */
+function tabScroll(t){const y=lvWide.matches&&tabTop[t]||0,w=scrollY;scrollTo(0,y);if(w>40&&scrollY<=40&&swCan())$('.brandrow').animate([{opacity:0},{opacity:1}],{duration:200,easing:'ease-out'});}
+/* between the home pages and the on-trip screen: the map fades over the page, the column slides in from the left edge */
+function liveSwap(go){
+  const app=$('#app'),home=$('#home'),col=$('.lv-col'),y=scrollY,w=document.documentElement.clientWidth,run=()=>{swBusy=true;try{go();}finally{swBusy=false;}};
+  const a0=swStop(app),c0=swStop(col),h0=swStop(home),far=()=>-(col.offsetLeft+col.offsetWidth+24);
+  if(home.hidden){/* leaving */
+    const r=far();document.body.classList.add('lvout');run();if(home.hidden){document.body.classList.remove('lvout');return;}app.classList.add('out');
+    swGo(app,a0||{opacity:1,x:0},{opacity:0,x:0},200,()=>{app.classList.remove('out');document.body.classList.remove('lvout');});
+    swGo(col,c0||{opacity:1,x:0},{opacity:1,x:r},220,()=>{});swGo(home,h0||{opacity:0,x:24},{opacity:1,x:0},280);
+  }else{
+    tabTop[homeTab()]=y;document.body.classList.add('lvwide');run();if(!liveOn()){document.body.classList.remove('lvwide');return;}home.classList.add('out');home.style.width=w+'px';home.scrollTop=y;
+    swGo(app,a0||{opacity:0,x:0},{opacity:1,x:0},220);swGo(col,c0||{opacity:1,x:far()},{opacity:1,x:0},320);
+    swGo(home,h0||{opacity:1,x:0},{opacity:0,x:24},140,()=>{home.classList.remove('out');home.style.removeProperty('width');});}}
 /* the lens sits under the chosen tab and slides there on a spring */
 /* the lens set straight onto a tab, with no slide: where a slide from another screen's tab bar starts */
 function lensAt(bar,tab){const l=bar&&bar.querySelector('.htl'),f=bar&&bar.querySelector(`[data-tab="${tab}"]`);if(!l||!f||!f.offsetWidth)return;
@@ -3911,20 +3964,20 @@ if(window.ResizeObserver){const hb=$('.htabs');if(hb)new ResizeObserver(()=>tabL
     const bs=[...bar.querySelectorAll('[data-tab]')],r=bar.getBoundingClientRect(),cx=e.clientX-r.left;
     const b=bs.reduce((a,b)=>Math.abs(b.offsetLeft+b.offsetWidth/2-cx)<Math.abs(a.offsetLeft+a.offsetWidth/2-cx)?b:a);
     bar.dataset.dragged='1';setTimeout(()=>delete bar.dataset.dragged,0);
-    if(b.getAttribute('aria-selected')!=='true'){setHomeTab(b.dataset.tab);scrollTo(0,0);}else tabLens();};
+    if(b.getAttribute('aria-selected')!=='true'){setHomeTab(b.dataset.tab);tabScroll(b.dataset.tab);}else tabLens();};
   bar.addEventListener('pointerup',end);bar.addEventListener('pointercancel',e=>{d=null;bar.classList.remove('drag');tabLens();});}
 document.addEventListener('focusin',e=>{if(e.target.matches&&e.target.matches('textarea,input:not([type=checkbox]):not([type=radio]):not([type=file])'))document.body.classList.add('kb');});
 document.addEventListener('focusout',()=>document.body.classList.remove('kb'));
 $('.htabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b||$('.htabs').dataset.dragged)return;
-  if(b.getAttribute('aria-selected')==='true'){scrollTo({top:0,behavior:'smooth'});return;}
-  setHomeTab(b.dataset.tab);scrollTo(0,0);});
+  const t=b.dataset.tab;if(b.getAttribute('aria-selected')==='true'){if(liveOn())liveFit();else scrollTo({top:0,behavior:swStill()?'auto':'smooth'});return;}
+  setHomeTab(t);if(t!=='live')tabScroll(t);});
 {let sw=null;const home=$('#home');
   home.addEventListener('touchstart',e=>{const t=e.touches[0];sw=e.touches.length===1&&!e.target.closest('textarea,pre,input,.htabs')?{x:t.clientX,y:t.clientY,t:Date.now()}:null;},{passive:true});
   home.addEventListener('touchend',e=>{if(!sw)return;const t=e.changedTouches[0],dx=t.clientX-sw.x,dy=t.clientY-sw.y,fast=Date.now()-sw.t<600;sw=null;
     if(!fast||Math.abs(dx)<70||Math.abs(dx)<2*Math.abs(dy))return;
     const order=['gallery','import','settings'],cur=($('.htabs [aria-selected="true"]')||{dataset:{tab:'gallery'}}).dataset.tab,k=order.indexOf(cur)+(dx<0?1:-1);
-    if(k>=0&&k<order.length){setHomeTab(order[k]);scrollTo(0,0);}},{passive:true});}
-$('.htabs').addEventListener('keydown',e=>{if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;const bs=[...$$('.htabs [data-tab]')],i=bs.indexOf(document.activeElement),j=(i+(e.key==='ArrowRight'?1:bs.length-1))%bs.length;if(i<0)return;e.preventDefault();bs[j].focus();setHomeTab(bs[j].dataset.tab);});
+    if(k>=0&&k<order.length){setHomeTab(order[k]);tabScroll(order[k]);}},{passive:true});}
+$('.htabs').addEventListener('keydown',e=>{if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;const bs=[...$$('.htabs [data-tab]:not([hidden])')],i=bs.indexOf(document.activeElement),j=(i+(e.key==='ArrowRight'?1:bs.length-1))%bs.length;if(i<0)return;e.preventDefault();bs[j].focus();const t=bs[j].dataset.tab;setHomeTab(t);if(t!=='live')tabScroll(t);});
 /* a sketch of the trip's route; a plain card when the trip has no placed stops yet */
 function sketchOf(t){try{if(t.days.some(d=>d.stops.some(s=>t.places[s.place])))return mapThumb(t);}catch(e){}return '<svg class="sk" viewBox="0 0 160 100" aria-hidden="true"><g stroke="var(--line)" stroke-width=".6" opacity=".7"><path d="M0 25H160M0 50H160M0 75H160M40 0V100M80 0V100M120 0V100"/></g></svg>';}
 /* card details: the dates (or the country) sit on the map; under the title, days and places, and when it was last edited */
@@ -4406,9 +4459,9 @@ function copyTrip(){const t=JSON.parse(JSON.stringify(T));t.days.forEach(d=>{del
 function keepDemo(){const id=uid();store.trips.push({id,updated:Date.now(),trip:JSON.parse(JSON.stringify(T))});saveStore();return id;}
 /* a blank trip left exactly as it was created: nothing to keep, so leaving drops it instead of cluttering My trips */
 function untouchedBlank(t){return !!t&&!Object.keys(t.places||{}).length&&(t.days||[]).length===1&&!t.days[0].stops.length&&!t.days[0].title&&!t.days[0].notes&&!t.days[0].date&&!t.dateRange&&['新行程','New trip'].includes(t.title)&&!(t.backups||[]).length;}
-function leaveTrip(){clearPreview();setPick(false);setMove(false);if(linkMode)setLink(false);offTools();pinsSet([]);
+function leaveTrip(tab){clearPreview();setPick(false);setMove(false);if(linkMode)setLink(false);offTools();pinsSet([]);
   if(curId!=='demo'&&untouchedBlank(T)){const i=store.trips.findIndex(x=>x.id===curId);if(i>=0){store.trips.splice(i,1);saveStore();}}
-  showHome();window.scrollTo(0,0);}
+  showHome(tab);window.scrollTo(0,0);}
 $('#homeBtn').onclick=e=>{
   if(editTrip)endTripEdit(true);
   if(curId==='demo'&&undoStack.length){
@@ -4522,7 +4575,7 @@ function todayIdx(){
     m=s.match(/(\d{1,2})\s*[./月-]\s*(\d{1,2})/);return m&&+m[1]===M&&+m[2]===D?i:-1;}).filter(i=>i>=0);
   return hits.length===1?hits[0]:null;
 }
-function openTrip(id){lastAddDay=null;if(readOnly)setReadOnly(false);
+function openTrip(id){swEnd();lastAddDay=null;if(readOnly)setReadOnly(false);
   const e=id==='demo'?demoEntry:store.trips.find(x=>x.id===id);if(!e)return;
   if(curId&&T)histFlush();curId=id;T=e.trip;histRestore(id);if(histEl&&mob.matches)histClose();moveMode=false;issOpen=null;activeDay=null;selected=null;editTrip=false;
   activeDay=todayIdx();
@@ -11373,7 +11426,7 @@ function liveRoll(){if(!liveOn()||liveSheet||lvStg||liveDay===ymd(liveClock().da
 function leaveLive(){if(!liveOn())return;lvSettle();clearTimeout(lvAutoT);lvLocOn=null;document.body.classList.remove('live','lvwide');clearInterval(liveTick);liveSheetClose();
   $('#live').hidden=true;if(mob.matches)setSheet('half');requestAnimationFrame(()=>{if(map)map.invalidateSize();});}
 /* the planning view of the same trip; its home button comes back here */
-function livePlan(di,i){const id=liveId;leaveLive();liveBack=true;liveView('plan');
+function livePlan(di,i){const id=liveId;swEnd();leaveLive();liveBack=true;liveView('plan');
   if(typeof di==='number'){activeDay=di;selected=null;
     if(i!=null&&T.days[di]&&T.days[di].stops[i]){selected=T.days[di].stops[i].place;curVisit={di,i};}}
   renderAll();if(typeof di==='number')fitView(true);}
@@ -11610,6 +11663,12 @@ function lvFade(){const c=$('#lvCard');if(c.animate&&!c.hidden)c.animate([{opaci
     if(lvStg){if(lvStg.stop)lvStg.stop();lvStg.v=0;}
     const t=e.touches[0];lvG={el:e.target,x0:t.clientX,y0:t.clientY,mode:null,st:lvWant()};
     lvG.el.addEventListener('touchmove',move,{passive:false});['touchend','touchcancel'].forEach(k=>lvG.el.addEventListener(k,end));},{passive:true});}
+/* wide screens use the home tab bar (.htabs) and keep the map buttons outside the column, which slides and clips */
+function lvWideBar(wide){const b=$('.lv-btns'),to=wide?$('#live'):$('.lv-bot');if(b.parentNode!==to)to.prepend(b);
+  if(!wide){$('#live').classList.remove('low');return;}
+  if(homeTab()!=='live'){markTab('live');tabLens();}lvLow();}
+function lvLow(){const c=$('.lv-col'),b=$('.htabs').getBoundingClientRect();if(b.width)$('#live').classList.toggle('low',b.left<c.offsetLeft+c.offsetWidth+12);}
+addEventListener('resize',()=>{if(liveOn()&&lvWide.matches)lvLow();});
 function liveRender(){
   const box=$('#live');if(!liveOn()||!T||!T.days[liveDi]){if(box)box.hidden=true;return;}
   /* a new position or the clock while the card is on its way: drawn when it gets there. Sent somewhere else, it turns */
@@ -11619,7 +11678,7 @@ function liveRender(){
   const turn=!wide&&!lvHush&&lvKey!=null&&!lvEnter&&!$('#lvCard').hidden&&lvShown!==lvWant();
   if(turn&&lvMo()&&!document.hidden){lvStage();lvRun(lvWant());return;}
   const d=T.days[liveDi],now=liveNowMin(),nowD=new Date();
-  box.classList.toggle('wide',wide);document.body.classList.toggle('lvwide',wide);
+  box.classList.toggle('wide',wide);document.body.classList.toggle('lvwide',wide);lvWideBar(wide);
   const pre=liveState(d,now),tgt=pre.phase==='way'?pre.q[pre.k]:null;
   const snz=tgt&&liveSnoozeAt[liveDi+':'+tgt.i]>Date.now();
   const st=liveState(d,now,{near:tgt&&liveNear(T.places[tgt.s.place]),snoozed:snz});
@@ -11640,13 +11699,13 @@ function liveRender(){
   if(html!==lvHTML){card.innerHTML=html;lvHTML=html;}lvFit(card);card.classList.toggle('min',liveMin&&!wide);card.classList.toggle('full',full);$('.lv-bot').classList.toggle('full',full);
   if(full){card.style.setProperty('--lvfh',lvAvail()+18+'px');if(key===lvKey)card.scrollTop=sc0;lvPop(card);}
   /* phones: the tabs folded into the card's row of buttons, where the card has one */
-  $('#lvTabs').hidden=!wide&&!liveMin&&(full||!!card.querySelector('[data-lv="tabs"]'));
+  $('#lvTabs').hidden=wide||!liveMin&&(full||!!card.querySelector('[data-lv="tabs"]'));
   if(mo){lvMorph(card,r0,base!==lvBase,old);const tb=$('#lvTabs');if(!tb.hidden&&!wide){const r=tb.getBoundingClientRect();
     if(!tabs0)tb.animate([{opacity:0,scale:.9},{opacity:1,scale:1}],{duration:220,easing:LV_EASE});
     else if(Math.abs(r.left-tabs0.left)+Math.abs(r.top-tabs0.top)>2)tb.animate([{translate:`${tabs0.left-r.left}px ${tabs0.top-r.top}px`},{translate:'0 0'}],{duration:280,easing:LV_SPRING});}}
   /* coming in, the screen fades up like any home tab; on phones the tab bar stays put and its lens slides over from
      the tab that was open (the same bar, in the same place, as on the home screen) */
-  if(lvEnter&&lvMo()&&!card.hidden){lvEnter=false;lvRise(wide?[$('.lv-top'),card,$('#lvToday'),$('#lvTabs')]:[$('.lv-top'),$('.lv-btns'),card]);}
+  if(lvEnter&&lvMo()&&!card.hidden){lvEnter=false;lvRise(wide?lvFromTab?[]:[$('.lv-top'),card,$('#lvToday'),$('.htabs')]:[$('.lv-top'),$('.lv-btns'),card]);}
   {const tb=$('#lvTabs');if(!wide&&!tb.hidden){if(lvFromTab)lensAt(tb,lvFromTab);lvLens();}lvFromTab=null;}
   /* a new leg of the day: the map moves to it, unless the map was moved by hand a moment ago */
   const legK=liveDi+':'+st.phase+':'+st.k;if(lvLegK!=null&&legK!==lvLegK&&Date.now()-lvMoved>60e3&&!lvG)setTimeout(liveFit,lvMo()?300:0);lvLegK=legK;
@@ -11992,7 +12051,10 @@ function liveStartToday(){const n=new Date(),c=liveClock(n).day,d0=T.days[0];if(
   $('#lvLoc').onclick=()=>{lvAllOn=false;$('#lvAll').setAttribute('aria-pressed','false');if(liveDenied){liveSheetOpen('noloc');return;}liveFix(true);};
   $('#lvTabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;const t=b.dataset.tab;
     if(t==='live'){if(liveMin||liveFull){liveMin=false;liveFull=false;}else if(!lvWide.matches){liveTabsFold(true);return;}liveRender();return;}
-    leaveLive();liveView(t);leaveTrip();lensAt($('.htabs'),'live');setHomeTab(t);});}
+    liveLeaveTo(t);});}
+/* from the on-trip screen to a home tab */
+function liveLeaveTo(t){if(swCan()){liveSwap(()=>{leaveLive();leaveTrip(t);});return;}
+  leaveLive();liveView(t);leaveTrip();lensAt($('.htabs'),'live');setHomeTab(t);}
 /* the home button of a plan opened from here comes back here */
 {const hb=$('#homeBtn'),old=hb.onclick;hb.onclick=e=>{if(liveBack&&liveTrips().some(x=>x.id===curId)){liveBack=false;openLive(curId);return;}liveBack=false;old(e);};}
 
