@@ -2365,6 +2365,9 @@ body.live .mapwrap{position:absolute;inset:0}
 body.live .leaflet-marker-icon{pointer-events:none}
 .lv-top{position:absolute;top:max(12px,var(--sat));left:max(16px,env(safe-area-inset-left));right:max(16px,env(safe-area-inset-right));display:flex;align-items:center;justify-content:space-between;gap:var(--sp-2);pointer-events:none}
 .lv-top>*{pointer-events:auto}
+/* phones: the day and the clock stand in the middle of the screen. Where a side needs more room than that leaves, they give way */
+.live:not(.wide) .lv-top{display:grid;grid-template-columns:1fr minmax(0,auto) 1fr}
+.live:not(.wide) .lv-wx{grid-column:3;justify-self:end}
 .lv-fab{appearance:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;padding:0;color:var(--ink);cursor:pointer;flex:none}
 .lv-fab .ico{width:20px;height:20px}
 .lv-fab.spin .ico{animation:tspin var(--dur-3) linear infinite;animation-duration:calc(var(--dur-3) * 2.5)}

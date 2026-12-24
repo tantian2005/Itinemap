@@ -2166,6 +2166,10 @@ async function run(W){
      const hush=st=>{W.eval(`liveMin=${st==='min'};liveFull=${st==='full'};lvHush=true;liveRender();lvHush=false`);return look();};
      for(const tin of [false,true])for(const st of ['mid','full','min']){W.eval('liveTabsIn='+tin);const plain=hush(st);W.lvStage();W.eval(`lvPaint(lvStg.${st})`);const last=look();W.eval(`lvStg.to='${st}'`);W.lvSettle();
        ok(plain.every((v,i)=>!v&&!last[i]||near(v,last[i])),`动画最后一帧和停下后的样子一样：${st}${tin?'，底栏已收起':''}`,JSON.stringify([plain,last]));}
+     {const [r,dy,wx]=['#lvRefresh','#lvDay','#lvWx'].map(q=>doc.querySelector(q)),R=e=>e.getBoundingClientRect(),kh=wx.hidden,ki=wx.innerHTML,kd=dy.innerHTML,mid=()=>Math.abs((R(dy).left+R(dy).right)/2-R(doc.querySelector('#live')).width/2);
+       wx.hidden=false;wx.innerHTML='<b>11°</b>';dy.innerHTML='<span>D 5</span><b>14:11</b>';ok(mid()<1,'顶部的天数和时间在屏幕正中',[...[r,dy,wx].map(e=>[R(e).left,R(e).right])].join());wx.style.width='90px';ok(mid()<1,'天气更宽时也在正中',String(mid()));
+       dy.innerHTML='<span>Wednesday 24 December 2026, a long day name</span><b>14:11</b>';ok(R(dy).left>=R(r).right+7&&R(dy).right<=R(wx).left-7,'天数太长时不碰到两边的按钮',[R(r).right,R(dy).left,R(dy).right,R(wx).left].join());
+       wx.style.width='';wx.hidden=kh;wx.innerHTML=ki;dy.innerHTML=kd;}
      {const ps=Object.values(I.T.places),kl=ps.map(p=>p.nameLocal),sz=[];ps.forEach(p=>p.nameLocal='浅草寺');hush('mid');const id=card.querySelector('[data-lv="local"]').dataset.p,b=I.T.places[id];
        for(const n of ['浅草寺','วัดพระเชตุพนวิมลมังคลารามราชวรมหาวิหาร แขวงพระบรมมหาราชวัง','Donaudampfschifffahrtselektrizitätenhauptbetriebswerkbauunterbeamtengesellschaft']){b.nameLocal=n;W.eval(`lvLocOn=${JSON.stringify(id)}`);hush('mid');
          const e=card.querySelector('.lv-nm.loc>span');sz.push(e?parseFloat(W.getComputedStyle(e).fontSize):0);ok(e&&e.textContent===n&&e.scrollWidth<=e.clientWidth&&card.scrollWidth<=card.clientWidth&&e.scrollHeight<=e.offsetHeight+4,'当地名再长也不截断、不撑出卡片：'+n.slice(0,8),e&&[e.scrollWidth,e.clientWidth,e.scrollHeight,e.offsetHeight].join());}
