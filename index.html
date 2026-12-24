@@ -2491,6 +2491,8 @@ input.t24.tpk-on{background:var(--field);outline:1px solid var(--accent)}
 .lv-next .btn,.lv-row .btn{min-height:44px;border-radius:var(--r-pill)}
 .lv-row{display:flex;gap:var(--sp-2);flex-wrap:wrap;margin-top:var(--sp-1)}
 .lv-row .btn{flex:1}
+.lv-wxe{align-items:center;justify-content:space-between}
+.lv-wxe .btn{flex:none}
 .lv-sheet .lv-row .btn{font-size:var(--fs-m)}
 .lv-row .btn .ico{width:18px;height:18px}
 .lv-note{font-size:var(--fs-s);color:var(--muted);margin:0}
@@ -11962,7 +11964,7 @@ function wxRainText(h,from){const run=[];for(let i=Math.max(0,from);i<24;i++)if(
   return tr(`${t} 可能下${snow?'雪':'雨'}`,`${snow?'Snow':'Rain'} likely ${t}`);}
 function liveWxHTML(){const e=liveWxData();
   if(!e){const it=liveWxDay(),w=it&&!it.late&&wxFor(liveDi),day=w?`<div class="lv-wxr">${wxInfo(w.code)[0]}<b>${w.max}°</b><span>${esc(wxInfo(w.code)[1])}<small>${tr('最低','Low')} ${w.min}°${w.pp!=null?` · ${tr('降水','Rain')} ${w.pp}%`:''}</small></span></div>`:'';
-    return day+(isOff()?offNote(0):lvWxErr?`<div class="lv-row"><span>${tr('逐小时天气没取到','Could not get the hourly weather')}</span><button type="button" class="btn" data-lv="wxretry">${tr('重试','Try again')}</button></div>`:skel(3,'wx-sk'));}
+    return day+(isOff()?offNote(0):lvWxErr?`<div class="lv-row lv-wxe"><span>${tr('没取到逐小时天气','Could not get the hourly weather')}</span><button type="button" class="btn" data-lv="wxretry">${tr('重试','Try again')}</button></div>`:skel(3,'wx-sk'));}
   const h=e.h,now=liveWxNow(),cur=Math.floor(now/60),ts=h.map(x=>x.t).concat(e.end==null?[]:[e.end]),hi=Math.max(...h.map(x=>x.t)),lo=Math.min(...h.map(x=>x.t)),top=Math.max(...ts),bot=Math.min(...ts),sp=Math.max(4,top-bot);
   const y=t=>((top-t)/sp*100),xs=ts.map((t,i)=>[i/24*100,y(t)]),path=a=>'M'+a.map(p=>p.map(v=>v.toFixed(2)).join(' ')).join('L');
   /* what has passed is faded, up to the exact minute */
