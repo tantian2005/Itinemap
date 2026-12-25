@@ -2691,6 +2691,21 @@ async function run(W){
     const w0=W.innerWidth;W.dispatchEvent(new W.Event('resize'));ok(!!doc.querySelector('.menu'),'键盘弹出（宽度没变）不关菜单');
     W.closeMenu();a.remove();}
 
+  group('导入：粘贴按钮');
+  {const N=W.navigator,box=doc.querySelector('#paste'),btn=doc.querySelector('#pasteBtn'),tst=doc.querySelector('#toast'),was=box.value;
+    let give=async()=>'';const fake=(k,v)=>Object.defineProperty(N,k,{configurable:true,value:v});
+    fake('clipboard',{readText:()=>give()});fake('permissions',{query:async()=>({state:'denied'})});
+    const tap=async f=>{give=f;tst.textContent='';await btn.onclick();};
+    box.value='';await tap(async()=>'{"a":1}');eq([box.value,tst.textContent],['{"a":1}',''],'空框：点一下就填进去，不弹提示');
+    await tap(async()=>'新的回复');ok(box.value==='新的回复'&&!!tst.querySelector('.ta'),'框里有字：整段换成新的，可以撤销');
+    tst.querySelector('.ta').click();eq(box.value,'{"a":1}','撤销换回原来的文字');
+    await tap(async()=>' \n');ok(box.value==='{"a":1}'&&tst.textContent.trim()!=='','剪贴板是空的：框里不变，说一声');
+    const no=async()=>{throw new W.DOMException('x','NotAllowedError');};
+    await tap(no);ok(box.value==='{"a":1}'&&tst.textContent.trim()!=='','浏览器禁止读剪贴板：框里不变，说一声');
+    fake('permissions',{query:async()=>{throw new TypeError('x');}});
+    await tap(no);eq([box.value,tst.textContent],['{"a":1}',''],'Safari 里点别处取消粘贴：不弹提示');
+    delete N.clipboard;delete N.permissions;box.value=was;W.toastHide();}
+
   group('设计规范：机器能查的部分');
   {const keep=I.T,app=doc.querySelector('#app'),hid=app.hidden;
     const sm=I.SAMPLES[0];I.T=W.normalize(JSON.parse(doc.querySelector(sm.zh).textContent)).t;app.hidden=false;W.derive();W.renderAll();

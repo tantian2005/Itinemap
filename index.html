@@ -1928,11 +1928,16 @@ body.ro #panel input,body.ro #panel textarea,body.ro #panel select,body.ro #pane
 .imp-box{margin-top:14px;padding:6px;border-radius:var(--r-3xl);background:var(--panel);box-shadow:0 0 0 1px var(--lg-hair)}
 .imp-box .paste::placeholder{font-family:var(--font-ui);font-size:var(--fs-m);color:color-mix(in srgb,var(--muted) 80%,transparent)}
 #paste{resize:none}
-.imp-box .paste{margin:0;min-height:200px;border:0;resize:none;border-radius:var(--r-2xl);background:var(--fill-1);padding:14px 16px;resize:vertical}
-.imp-box .paste:focus{outline:none;box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--accent) 45%,transparent)}
+/* the grey field holds the text and, under it, the paste button, so the button never covers text */
+.imp-in{display:flex;flex-direction:column;border-radius:var(--r-2xl);background:var(--fill-1)}
+.imp-in:has(.paste:focus){box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--accent) 45%,transparent)}
+.imp-box .paste{margin:0;min-height:150px;border:0;border-radius:var(--r-2xl) var(--r-2xl) 0 0;background:none;padding:14px 16px 6px;resize:vertical}
+.imp-box .paste:focus{outline:none}
+#pasteBtn{align-self:flex-end;position:relative;margin:4px 10px 10px}
+#pasteBtn::before{content:"";position:absolute;inset:-4px}
 .imp-box #errs{margin:8px 10px 0}
 .btn.imp-go{display:flex;width:100%;justify-content:center;margin-top:6px;border-radius:var(--r-2xl);min-height:50px}
-@media (max-width:600px){.imp-tile{grid-template-columns:1fr;row-gap:2px;padding:14px}.imp-tile .ico{grid-row:auto;margin-bottom:10px}.imp-box .paste{min-height:170px}}
+@media (max-width:600px){.imp-tile{grid-template-columns:1fr;row-gap:2px;padding:14px}.imp-tile .ico{grid-row:auto;margin-bottom:10px}.imp-box .paste{min-height:120px}}
 /* the three home tabs share one page title size; guides are a section below */
 #saved-h{font-size:var(--fs-xl);font-weight:700;}
 #samples-h{font-size:var(--fs-l);font-weight:700;}
@@ -2983,7 +2988,8 @@ body.live.lvwide .toast{max-width:min(560px,calc(100vw - clamp(340px,32vw,420px)
       <details class="pv imp-pv"><summary data-t="查看提示词|Show prompt"></summary><pre id="promptPre"></pre></details>
       <div class="imp-dev" id="impDev" hidden></div>
       <div class="imp-box">
-        <textarea id="paste" class="paste" spellcheck="false" data-tph="粘贴 AI 的回复|Paste the AI’s reply" data-tal="粘贴 AI 的回复|Paste the AI’s reply"></textarea>
+        <div class="imp-in"><textarea id="paste" class="paste" spellcheck="false" data-tph="粘贴 AI 的回复|Paste the AI’s reply" data-tal="粘贴 AI 的回复|Paste the AI’s reply"></textarea>
+          <button type="button" class="st-retry" id="pasteBtn"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5H7a2 2 0 0 0-2 2v11.5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1.2"/></svg><span data-t="粘贴|Paste"></span></button></div>
         <input type="file" id="file" accept=".json,.txt,.md,.zip,application/json,text/plain,application/zip" hidden>
         <div id="errs" hidden></div>
         <button type="button" class="btn primary big imp-go" id="go"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg><span data-t="生成地图|Make map"></span></button>
@@ -4408,6 +4414,16 @@ function updOpen(entry,nw,W){if(updEl)updClose();
 $('#go').onclick=()=>importText($('#paste').value,'paste');
 
 $('#paste').addEventListener('input',()=>{$('#errs').hidden=true;});
+/* readText() must be the first thing the tap does, or Safari refuses it. Safari then shows its own 粘贴 bubble,
+   and tapping elsewhere rejects with the same NotAllowedError as a blocked clipboard: put the cursor in the box, so a normal paste is one step away */
+if(!(navigator.clipboard&&navigator.clipboard.readText))$('#pasteBtn').hidden=true;
+$('#pasteBtn').onclick=async()=>{const p=$('#paste');let s;
+  try{s=await navigator.clipboard.readText();}catch(e){p.focus({preventScroll:true});
+    try{if((await navigator.permissions.query({name:'clipboard-read'})).state==='denied')toast(tr('无法读取剪贴板，请在浏览器里允许','Could not read the clipboard. Allow it in the browser'));}catch(_){}return;}
+  if(!s.trim()){toast(tr('剪贴板里没有文字','No text on the clipboard'),null,null,'err');return;}
+  const old=p.value,put=v=>{p.value=v;p.scrollTop=0;p.dispatchEvent(new Event('input'));};
+  if(old===s)return;put(s);
+  if(old.trim())toast(tr('已替换原来的文字','Replaced the old text'),()=>put(old));};
 $('#paste').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();$('#go').click();}});
 $('#file').onchange=e=>{const f=e.target.files[0];if(f)readFile(f);e.target.value='';};
 function readFile(f){
