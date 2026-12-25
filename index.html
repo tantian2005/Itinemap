@@ -11622,13 +11622,13 @@ function liveLegNow(st){if(!st||!st.q||st.k==null||!['way','at'].includes(st.pha
 function liveGoing(){if(!liveOn()||!T.days[liveDi])return null;const d=T.days[liveDi],j=liveLegNow(liveState(d,liveNowMin()));return j==null?null:realStops(d)[j];}
 
 /* the places the map is about: the two ends of the way at hand (and a stop picked in the list); null = the whole day */
-let lvWhole=false,lvPeek=null;
+let lvLaidK=null,lvLaidT=0,lvWhole=false,lvPeek=null;
 function liveFocus(st){if(!liveOn()||lvWhole||!T.days[liveDi])return null;const d=T.days[liveDi],rs=realStops(d),j=liveLegNow(st||liveState(d,liveNowMin()));
   return j==null?null:new Set([rs[j].place,rs[j+1].place,lvPeek]);}
 /* the part of the map that nothing covers, in pixels of the map */
 function liveClear(){const m=map.getContainer().getBoundingClientRect(),R=e=>e&&e.getBoundingClientRect(),v={x0:0,y0:0,x1:m.width,y1:m.height};
   const c=R($('.lv-col'));if(lvWide.matches){if(c&&c.width)v.x0=c.right-m.left;return v;}
-  const t=R($('.lv-top')),k=R($('#lvCard'));if(t&&t.height)v.y0=t.bottom-m.top;if(k&&k.height)v.y1=Math.max(v.y0+80,k.top-m.top);return v;}
+  const t=R($('.lv-top')),k=R($('#lvSheet').hidden?$('#lvCard'):$('#lvSheet'));if(t&&t.height)v.y0=t.bottom-m.top;if(k&&k.height)v.y1=Math.max(v.y0+80,k.top-m.top);return v;}
 /* the base map's own names of towns and districts and its road numbers step back close in, where they only crowd the way;
    street names stay, and from afar the towns are needed */
 const LV_FAR=10;
@@ -11865,6 +11865,8 @@ function liveRender(){
   if(wide){const sc=td.scrollTop;td.innerHTML=`<div class="lv-tdh"><b>${tr('今天','Today')}</b>${liveSumHTML(d)?`<small>${liveSumHTML(d)}</small>`:''}</div>${liveDayHTML(d)}`;td.scrollTop=sc;td.hidden=false;lvPop(td);}
   else{td.hidden=true;td.innerHTML='';}
   if(!lvBare){liveDotDraw();liveMarks(st);}
+  /* the card stands lower or higher now: the names on the map get their places anew, once it is there */
+  if(!lvBare&&!full&&!card.hidden){const k=[wide,liveMin,$('#lvTabs').hidden,base].join();if(k!==lvLaidK){lvLaidK=k;clearTimeout(lvLaidT);lvLaidT=setTimeout(()=>{if(liveOn()&&map){tagsLay();labelsLay();}},340);}}
   if(liveSheet&&$('#lvSheet')&&!$('#lvSheet').hidden&&!['spend','reflow'].includes(liveSheet)&&!lvWxDrag)liveSheetOpen(liveSheet,true);}
 /* the row of buttons under the card: tickets only on a day that has some, the expense unless costs are hidden,
    and today's list where it is not on screen already */
