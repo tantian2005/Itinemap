@@ -1418,6 +1418,8 @@ body.pb-solo #mapwrap .ctl{visibility:hidden;opacity:0;pointer-events:none}
 .menu .tm-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(56px,1fr));gap:4px;padding:2px 0}
 .menu button.tm-tile{display:flex;flex-direction:column;align-items:center;gap:4px;padding:9px 2px 7px;font-size:var(--fs-xs);color:var(--ink);text-align:center}
 .menu button.tm-tile .ico{width:20px;height:20px;color:var(--muted)}
+.menu.sh-menu{min-width:216px}
+.menu button.mi .sh-go{margin-left:auto;width:16px;height:16px}
 .menu button.tm-tile:hover .ico,.menu button.tm-tile:focus-visible .ico{color:var(--accent)}
 .menu button.mi .mchk{margin-left:auto;color:var(--accent)}
 .menu button.on.mi{font-weight:600}
@@ -10179,10 +10181,43 @@ function dayRouteUrl(di){
 $('#shareBtn').setAttribute('aria-haspopup','menu');
 $('#shareBtn').onclick=e=>{e.stopPropagation();shareMenu(e.currentTarget);};
 function shareMenu(anchor){
+  if(mob.matches){shareMenuM(anchor);return;}
   openMenu(anchor,`<button type="button" role="menuitem" data-m="link">${tr('分享链接','Share a link')}</button>${curId!=='demo'&&!readOnly?`<button type="button" role="menuitem" data-m="qr">${tr('传到另一台设备','Send to another device')}</button>`:''}<button type="button" role="menuitem" data-m="text">${typeof activeDay==='number'?tr('复制这一天的文字','Copy this day as text'):tr('复制为文字','Copy as text')}</button>${typeof activeDay==='number'&&dayRouteUrl(activeDay)?`<button type="button" role="menuitem" data-m="gday">${tr('在 Google 地图看这一天','This day in Google Maps')}</button>`:''}<button type="button" role="menuitem" data-m="img">${tr('分享图片','Share as an image')}</button>${(typeof activeDay==='number'?realStops(T.days[activeDay]).length>1:activeDay==null&&playable('all'))&&PB_MIME()?`<button type="button" role="menuitem" data-m="vid">${typeof activeDay==='number'?tr('这一天的回放视频','Replay video of this day'):tr('整个旅程的回放视频','Replay video of the whole trip')}</button>`:''}<button type="button" role="menuitem" data-m="ics">${tr('导出到日历（.ics）','Export to calendar (.ics)')}</button><button type="button" role="menuitem" data-m="docx">${tr('导出 Word（.docx）','Export to Word (.docx)')}</button><button type="button" role="menuitem" data-m="xlsx">${tr('导出 Excel（.xlsx）','Export to Excel (.xlsx)')}</button><button type="button" role="menuitem" data-m="print">${tr('打印或存为 PDF','Print or save as PDF')}</button>`+
     /* backup joins this menu when its own dock button is turned off */
     (dockOn('exportBtn')?'':'<hr>'+backupItems()),
-    m=>{if(m==='gday'){const u=dayRouteUrl(activeDay);if(u)window.open(u,'_blank','noopener');return;}if(m==='dl'||m==='cp')backup(m);else if(m==='link')shareLink();else if(m==='qr')sendToDevice();else if(m==='text')copyTripText();else if(m==='img')shareImage();else if(m==='vid')playVideo(typeof activeDay==='number'?activeDay:'all');else if(m==='ics')exportICS();else if(m==='docx'||m==='xlsx')exportOffice(m);else printTrip();});}
+    shareDo);}
+function shareDo(m){
+  if(m==='gday'){const u=dayRouteUrl(activeDay);if(u)window.open(u,'_blank','noopener');}
+  else if(m==='dl'||m==='cp')backup(m);else if(m==='link')shareLink();else if(m==='qr')sendToDevice();else if(m==='text')copyTripText();else if(m==='img')shareImage();
+  else if(m==='vid')playVideo(typeof activeDay==='number'?activeDay:'all');else if(m==='ics')exportICS();else if(m==='docx'||m==='xlsx')exportOffice(m);else if(m==='print')printTrip();}
+/* phones: the usual ways to share first, the file formats one step further in the same menu. With a day picked, the items that cover only that day name it */
+function shareMenuM(anchor){
+  const day=typeof activeDay==='number'?activeDay:null,only=day!=null?`<span class="tm-v">${esc(dayName(T.days[day],day))}</span>`:'';
+  const ico=d=>`<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+  const row=(m,t,end)=>`<button type="button" role="menuitem" class="mi" data-m="${m}">${ico(MENU_ICO[m])}${t}${end||''}</button>`;
+  const step=(to,d,t,end)=>`<button type="button" role="menuitem" class="mi" data-sh="${to}">${ico(d)}${t}${end||''}</button>`;
+  const video=(day!=null?realStops(T.days[day]).length>1:activeDay==null&&playable('all'))&&PB_MIME();
+  const first=()=>row('link',tr('分享链接','Share a link'))+row('img',tr('分享图片','Share as an image'),only)+(video?row('vid',tr('回放视频','Replay video'),only):'')+
+    (day!=null&&dayRouteUrl(day)?row('gday',tr('Google 地图','Google Maps'),only):'')+(curId!=='demo'&&!readOnly?row('qr',tr('传到另一台设备','Send to another device')):'')+
+    '<hr>'+step('files',MENU_ICO.out,tr('导出文件','Export a file'),'<svg class="ico sh-go" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>');
+  const files=()=>step('first',MENU_ICO.leave,tr('导出文件','Export a file'))+'<hr>'+row('docx','Word')+row('xlsx','Excel')+row('print','PDF')+row('ics',tr('日历','Calendar'))+row('text',tr('复制文字','Copy text'),only)+
+    /* backup joins this menu when its own dock button is turned off */
+    (dockOn('exportBtn')?'':'<hr>'+row('dl',tr('下载 .json 文件','Download .json file'))+row('cp',tr('复制 JSON','Copy JSON')));
+  openMenu(anchor,first(),shareDo,false,'sh-menu');
+  const M=menuEl;if(!M)return;
+  M.addEventListener('click',e=>{const b=e.target.closest('[data-sh]');if(!b)return;
+    /* the button leaves the page with the old items: the click must not count as one outside the menu */
+    e.stopPropagation();
+    const h0=M.offsetHeight,end=parseFloat(M.style.top)+h0,to=b.dataset.sh,sa=safeInsets();
+    M.innerHTML=to==='files'?files():first();M.style.maxHeight=M.style.overflowY='';refit(M);
+    /* the edge next to the button stays where it is */
+    if(end<=anchor.getBoundingClientRect().top)M.style.top=Math.max(sa.t+8,end-M.offsetHeight)+'px';
+    const h=M.offsetHeight,f=M.querySelector(to==='files'?'button':'[data-sh]');if(f)f.focus({preventScroll:true});
+    if(!matchMedia('(prefers-reduced-motion:reduce)').matches){const o={duration:220,easing:'cubic-bezier(.2,.8,.2,1)'},t=parseFloat(M.style.top);
+      M.animate([{height:h0+'px',top:(end-h0)+'px',overflow:'hidden'},{height:h+'px',top:t+'px',overflow:'hidden'}],o);
+      [...M.children].forEach(x=>x.animate([{opacity:0,transform:`translateX(${to==='files'?14:-14}px)`},{opacity:1,transform:'none'}],o));}
+  });
+}
 async function shareImage(){
   const btn=$('#shareBtn');btn.disabled=true;toast(tr('正在生成图片…','Making the image…'));
   try{
