@@ -1246,7 +1246,7 @@ body.in-app:not(.lvwide):not(.lvout) .htabs{display:none}
 #playN{display:flex;flex-direction:column;min-width:0;flex:1 1 auto;overflow:hidden;line-height:1.3}
 #playN b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #playN small{font-size:var(--fs-xs);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
-.pb-ck{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums;margin-right:7px}
+.pb-ck{font-family:var(--font-sign);font-variant-numeric:tabular-nums;margin-right:7px}
 /* the replay's clock face: a real clock, light by day and dark at night, hands turned by the replay's time */
 .pb-clk{display:block}
 .pb-clk[hidden]{display:none}
@@ -1974,7 +1974,7 @@ body.ro #panel input,body.ro #panel textarea,body.ro #panel select,body.ro #pane
 .cp-h b{font-size:var(--fs-m);font-weight:700}
 .cp-h small{font-size:var(--fs-xs);color:var(--muted)}
 .cp-grab{display:none}
-.cp-x{position:absolute;top:12px;right:12px;border:0;min-width:36px;height:36px;padding:0 12px;border-radius:var(--r-pill);font:600 var(--fs-s)/1 var(--font-ui);color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent);cursor:pointer;display:grid;place-items:center}
+.cp-x{position:absolute;top:12px;right:12px;border:0;width:36px;height:36px;padding:0;border-radius:var(--r-pill);color:var(--ink);background:none;cursor:pointer;display:grid;place-items:center}
 .cp-x .ico{width:18px;height:18px}
 .cp-s{display:flex;align-items:center;gap:8px;margin:2px 16px 8px;padding:0 12px;height:40px;border-radius:var(--r-l);background:var(--fill-1);color:var(--muted)}
 .cp-s .ico{width:17px;height:17px;flex:none}
@@ -2512,7 +2512,6 @@ input.t24.tpk-on{background:var(--field);outline:1px solid var(--accent)}
 .lv-row{display:flex;gap:var(--sp-2);flex-wrap:wrap;margin-top:var(--sp-1)}
 .lv-row .btn{flex:1}
 .lv-wxe{align-items:center;justify-content:space-between}
-.lv-wxe .btn{flex:none}
 .lv-sheet .lv-row .btn{font-size:var(--fs-m)}
 .lv-row .btn .ico{width:18px;height:18px}
 .lv-note{font-size:var(--fs-s);color:var(--muted);margin:0}
@@ -2617,7 +2616,7 @@ input.t24.tpk-on{background:var(--field);outline:1px solid var(--accent)}
 .lv-seg button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .lv-sn{width:100%;margin:0;padding:var(--sp-2);border:1px solid var(--line);border-radius:var(--r-m);font-size:var(--fs-m);box-sizing:border-box}
 .lv-save{width:100%;min-height:48px;border-radius:var(--r-pill)}
-.lv-tk{display:flex;flex-direction:column;gap:var(--sp-2);padding:var(--sp-3);border-radius:var(--r-xl);border-left:4px solid var(--c);background:color-mix(in srgb,var(--ink) 4%,var(--panel))}
+.lv-tk{display:flex;flex-direction:column;gap:var(--sp-2);padding:var(--sp-3);border-radius:var(--r-xl);background:var(--fill-1)}
 .lv-tkh{display:flex;align-items:baseline;justify-content:space-between;gap:var(--sp-2)}
 .lv-tkh small{color:var(--muted);font-size:var(--fs-xs)}
 .lv-tk .btn{min-height:44px;border-radius:var(--r-pill)}
@@ -2878,6 +2877,28 @@ body.live.lvwide .toast{max-width:min(560px,calc(100vw - clamp(340px,32vw,420px)
 .visit .v-mbtn,.grp .ibtn.sm{color:var(--ink)}
 .visit .v-h{gap:6px}
 .visit .v-t input[type=text]{width:40px;padding-left:2px;padding-right:2px}
+/* anything you read or type in is solid: menus, edit cards, search results, the base map picker. Glass is for controls that float on the map */
+.menu,.ms-res,.laymenu,.hist{background:var(--panel);-webkit-backdrop-filter:none;backdrop-filter:none}
+.menu .tq-done:not(.ok){color:var(--ink)}
+.pv-ic[data-ms="cancel"]{background:none;border-color:transparent}
+/* picked, in two looks: a raised piece in a grey track when it is one of a few choices side by side, a pale blue fill everywhere else. Days keep their own colour */
+:root{--sel:color-mix(in srgb,var(--accent) 13%,transparent);--seg:var(--panel);--seg-sh:0 1px 3px rgba(10,20,30,.14),0 0 0 .5px rgba(10,20,30,.06)}
+:root[data-theme="dark"]{--sel:color-mix(in srgb,var(--accent) 22%,transparent);--seg:color-mix(in srgb,var(--ink) 16%,var(--panel))}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--sel:color-mix(in srgb,var(--accent) 22%,transparent);--seg:color-mix(in srgb,var(--ink) 16%,var(--panel))}}
+.cd-on,.seg.kinds button[aria-pressed="true"],.menu .mk-seg button[aria-pressed="true"],.lv-cur button[aria-pressed="true"],.rg-seg .rg[aria-pressed="true"]{background:var(--seg);color:var(--ink);box-shadow:var(--seg-sh)}
+.menu .lc-modes .lc-m[aria-pressed="true"],.set-dock button[aria-pressed="true"],.lv-cats button[aria-pressed="true"],.lv-seg button[aria-pressed="true"],.hp-r.on,.tpk .tpk-v button[aria-pressed="true"],.tpk .tpk-g button[aria-pressed="true"]{background:var(--sel);color:var(--accent);border-color:transparent;box-shadow:none}
+.pvd,.nt{border-color:transparent;background:var(--fill-1)}
+.pvd[aria-pressed="true"][style],.nt[aria-pressed="true"]{border-color:transparent;background:var(--c);color:var(--on-c)}
+.nt[data-half]{border-color:var(--muted)}
+.pvd[aria-pressed="true"] .dot,.nt[aria-pressed="true"] .dot{background:currentColor}
+/* one look for a field: a grey fill, no edge, a blue ring while you type */
+.tfind,.td-ref,.lv-sn,.lv-amt{border:0;border-radius:var(--r-m);background:var(--fill-1)}
+.lv-sn{padding:var(--sp-2) var(--sp-3)}
+.lv-amt{padding:var(--sp-1) var(--sp-1) var(--sp-1) var(--sp-3)}
+.tfind:focus,.td-ref:focus,.lv-sn:focus,.lv-amt:focus-within{outline:1.5px solid var(--accent);outline-offset:-1.5px;background:var(--fill-1)}
+/* round icon buttons: 32 inside a row, 36 in a head, 44 on the map */
+.st-leg>.leg-go,.xbtn.del{width:32px;height:32px}
+.side .ttl-play.ibtn,.home .hbtn{width:36px;height:36px}
 </style>
 </head>
 <body>
@@ -3275,7 +3296,8 @@ const hmAt=t=>{const d=new Date(t),n=new Date(),p=x=>String(x).padStart(2,'0'),h
 const isOff=()=>navigator.onLine===false;
 function skel(n,cls){return `<div class="skel${cls?' '+cls:''}" aria-hidden="true">${'<i></i>'.repeat(n||2)}</div><span class="sr">${tr('正在加载…','Loading…')}</span>`;}
 function offNote(at){return `<div class="st-off">${ICON_OFF}<span>${at?tr(`离线 · ${hmAt(at)} 的结果`,`Offline · as of ${hmAt(at)}`):tr('离线','Offline')}</span></div>`;}
-function errNote(msg,retry){return `<div class="st-err"><span>${msg}</span><button type="button" class="st-retry" data-retry="${retry}"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/></svg>${tr('重试','Retry')}</button></div>`;}
+const ICO_RETRY='<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/></svg>';
+function errNote(msg,retry){return `<div class="st-err"><span>${msg}</span><button type="button" class="st-retry" data-retry="${retry}">${ICO_RETRY}${tr('重试','Retry')}</button></div>`;}
 {const f=()=>document.documentElement.classList.toggle('is-off',isOff());f();addEventListener('online',f);addEventListener('offline',f);}
 async function copyText(s){
   try{await navigator.clipboard.writeText(s);return true;}catch(e){
@@ -5065,7 +5087,7 @@ let cpEl=null;
 function curPicker(kind,o={}){if(cpEl)cpClose();
   const multi=kind==='fav',ttl=multi?tr('常用货币','Favourite currencies'):kind==='pick'?tr('货币','Currency'):tr('合计换算成','Show totals in');
   const back=document.createElement('div');back.className='cp-back';
-  back.innerHTML=`<div class="cp" role="dialog" aria-modal="true" aria-label="${esc(ttl)}"><div class="cp-h"><i class="cp-grab" aria-hidden="true"></i><b>${esc(ttl)}</b>${multi?`<small>${tr('排在货币列表最前面','Listed first wherever you pick a currency')}</small>`:''}<button type="button" class="cp-x" data-cp-done aria-label="${tr('完成','Done')}">${multi?tr('完成','Done'):'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg>'}</button></div>
+  back.innerHTML=`<div class="cp" role="dialog" aria-modal="true" aria-label="${esc(ttl)}"><div class="cp-h"><i class="cp-grab" aria-hidden="true"></i><b>${esc(ttl)}</b>${multi?`<small>${tr('排在货币列表最前面','Listed first wherever you pick a currency')}</small>`:''}<button type="button" class="cp-x" data-cp-done aria-label="${tr('关闭','Close')}"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button></div>
     <label class="cp-s"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg><input type="search" data-cp-q placeholder="${tr('搜索货币、国家或代码','Search currency or code')}" aria-label="${tr('搜索货币','Search currencies')}" autocomplete="off"></label>
     <div class="cp-l" role="listbox" aria-multiselectable="${multi}"></div></div>`;
   document.body.append(back);cpEl=back;back._k=kind;
@@ -12161,7 +12183,7 @@ function wxRainText(h,from){const run=[];for(let i=Math.max(0,from);i<24;i++)if(
   return tr(`${t} 可能下${snow?'雪':'雨'}`,`${snow?'Snow':'Rain'} likely ${t}`);}
 function liveWxHTML(){const e=liveWxData();
   if(!e){const it=liveWxDay(),w=it&&!it.late&&wxFor(liveDi),day=w?`<div class="lv-wxr">${wxInfo(w.code)[0]}<b>${w.max}°</b><span>${esc(wxInfo(w.code)[1])}<small>${tr('最低','Low')} ${w.min}°${w.pp!=null?` · ${tr('降水','Rain')} ${w.pp}%`:''}</small></span></div>`:'';
-    return day+(isOff()?offNote(0):lvWxErr?`<div class="lv-row lv-wxe"><span>${tr('没取到逐小时天气','Could not get the hourly weather')}</span><button type="button" class="btn" data-lv="wxretry">${tr('重试','Try again')}</button></div>`:skel(3,'wx-sk'));}
+    return day+(isOff()?offNote(0):lvWxErr?`<div class="lv-row lv-wxe"><span>${tr('没取到逐小时天气','Could not get the hourly weather')}</span><button type="button" class="st-retry" data-lv="wxretry">${ICO_RETRY}${tr('重试','Retry')}</button></div>`:skel(3,'wx-sk'));}
   const h=e.h,now=liveWxNow(),cur=Math.floor(now/60),C=wxCurve(e),hi=Math.max(...h.map(x=>x.t)),lo=Math.min(...h.map(x=>x.t)),mp=Math.max(...h.map(x=>x.pp||0)),wet=mp>=20,pk=h.findIndex(x=>x.pp===mp);
   const lab=(v,c)=>{const i=h.findIndex(x=>x.t===v);return `<small class="${c}" style="left:${Math.max(4,Math.min(96,i/24*100)).toFixed(1)}%;top:${C.y(v).toFixed(1)}%">${Math.round(v)}°</small>`;};
   /* what has passed is faded, up to the exact minute */
