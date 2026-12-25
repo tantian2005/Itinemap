@@ -2425,6 +2425,11 @@ async function run(W){
        const m=I.map;W.eval('activeDay=0;lvWhole=false;lvPeek=null');W.renderMap();const M=()=>W.eval('markers'),far=id=>M()[id].getElement().classList.contains('lv-far'),legs=()=>new Set([...doc.querySelectorAll('.rt[class*="lg"]')].map(e=>(e.getAttribute('class').match(/lg\d+/)||[])[0])).size;
        ok(!!m&&!far('a')&&!far('b')&&far('c')&&legs()===1,'旅行中的地图：只画正在走的这段，别的站是小点',[far('a'),far('b'),far('c'),legs()].join());
        W.liveFit(true);ok(!far('c')&&legs()===2,'全览：今天的站和路线都在',[far('c'),legs()].join());W.liveFit(false);ok(far('c')&&legs()===1,'再点一下回到这一段');
+       {const d=I.T.days[0],E=id=>M()[id].getElement(),cs=id=>W.getComputedStyle(E(id));d.stops[1].done='00:02';I.T.places.b.approx=true;W.renderMap();W.liveFit(true);
+         ok(E('b').classList.contains('lv-done')&&cs('b').opacity==='1'&&W.getComputedStyle(E('b').querySelector('.mk')).borderStyle==='solid','去过的站是实的，不透出后面的路线；旅行中不画大致位置的虚线',cs('b').opacity);
+         d.stops[2].done='00:03';W.liveFit(false);hush('mid');ok(doc.body.classList.contains('lv-end')&&!E('b').classList.contains('lv-done')&&legs()===2,'今天结束：整天的路线和实心的站');
+         W.liveFit(true);ok(!doc.body.classList.contains('lv-end'),'今天结束后点全览：全部显示');W.liveFit(false);
+         delete d.stops[1].done;delete d.stops[2].done;delete I.T.places.b.approx;W.renderMap();hush('mid');}
        W.liveShow(2);ok(!far('c'),'在列表里点一站：地图上它不再是小点');W.eval('lvPeek=null;activeDay=null');}
      if(W.eval('lvMo()&&!document.hidden')){W.eval('liveTabsIn=false');hush('mid');W.eval('liveFull=true');W.liveRender();ok(W.eval('!!lvStg'),'换高度时滑过去，不直接替换');W.liveRender();ok(W.eval('!!lvStg'),'滑动中来了新定位，不打断');
        const t0=performance.now();while(W.eval('!!lvStg')&&performance.now()-t0<1500)await wait(30);ok(!W.eval('!!lvStg')&&card.classList.contains('full')&&!card.style.height,'滑完停在最高，不留临时样式');}

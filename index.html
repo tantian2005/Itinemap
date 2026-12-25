@@ -2645,11 +2645,19 @@ input.t24.tpk-on{background:var(--field);outline:1px solid var(--accent)}
 .lv-me{position:relative;width:22px;height:22px}
 .lv-me i{position:absolute;inset:3px;border-radius:50%;background:#2B7BF2;border:3px solid #fff;box-shadow:0 0 0 8px rgba(43,123,242,.16)}
 .lv-me span{position:absolute;right:26px;top:0;white-space:nowrap;background:color-mix(in srgb,var(--panel) 92%,transparent);border-radius:var(--r-pill);padding:3px 8px;font-size:var(--fs-xs);font-weight:600;color:var(--muted)}
-.leaflet-marker-icon.lv-done{opacity:.45}
+/* a stop that is behind: a pale face with its number in the day's colour, never see-through, or the route shows in it. Whether
+   a pin is only roughly placed (dashed) matters while planning, not on the way */
+:is(body.live,body.lvout) .mk.approx{border-style:solid}
+:is(body.live,body.lvout) .mk.approx:not(.hotel,.transport){background:var(--c);color:var(--on-c);border-color:var(--panel)}
+:is(body.live,body.lvout) .lv-done>.mk:not(.hotel,.transport),:is(body.live,body.lvout) .lv-skip>.mk:not(.hotel,.transport){background:color-mix(in srgb,var(--c) 16%,var(--panel));color:var(--c);border-color:var(--c)}
+/* the day is over: a quiet picture of it, one thin line and the stops in full colour (全览 shows all of it) */
+body.lv-end .rt{stroke-width:3px}
+body.lv-end .rt-case{stroke-width:6px}
+body.lv-end .rt-arw{display:none}
 :is(body.live,body.lvout) .leaflet-marker-icon.lv-off{display:none}
 /* the map shows the way at hand: today's other stops are plain dots until 全览 is tapped */
-.leaflet-marker-icon.lv-far{opacity:.55;z-index:0!important}
-.leaflet-marker-icon.lv-far>*{width:10px;height:10px;margin:9px;border-radius:50%;border:2px solid var(--panel);background:var(--c);box-shadow:none;font-size:0}
+.leaflet-marker-icon.lv-far{z-index:0!important}
+:is(body.live,body.lvout) .leaflet-marker-icon.lv-far>.mk:is(*,.approx,.hotel,.transport){width:10px;height:10px;margin:9px;border-radius:50%;border:2px solid var(--panel);background:color-mix(in srgb,var(--c) 65%,var(--panel));box-shadow:none;font-size:0}
 .leaflet-marker-icon.lv-far>*>*,.leaflet-marker-icon.lv-far>*::after{display:none}
 /* on the trip: the way being travelled is drawn bold in the accent colour, today's other ways fade back */
 :is(body.live,body.lvout).lv-hl .rt{opacity:.35;transition:opacity var(--dur-2)}
@@ -2659,7 +2667,7 @@ input.t24.tpk-on{background:var(--field);outline:1px solid var(--accent)}
 :is(body.live,body.lvout).lv-hl .rt.lv-on.rt-ink{stroke:var(--ink)}
 :is(body.live,body.lvout).lv-hl .rt-arw{opacity:.35}
 :is(body.live,body.lvout)[data-lvd="d1"] .rt:not(.d1),:is(body.live,body.lvout)[data-lvd="d2"] .rt:not(.d2),:is(body.live,body.lvout)[data-lvd="d3"] .rt:not(.d3),:is(body.live,body.lvout)[data-lvd="d4"] .rt:not(.d4),:is(body.live,body.lvout)[data-lvd="d5"] .rt:not(.d5),:is(body.live,body.lvout)[data-lvd="d6"] .rt:not(.d6),:is(body.live,body.lvout)[data-lvd="d7"] .rt:not(.d7){display:none}
-.leaflet-marker-icon.lv-skip{opacity:.5;filter:grayscale(1)}
+.leaflet-marker-icon.lv-skip{filter:grayscale(1)}
 /* the icon inside is enlarged, not the marker: `scale` on the marker would also stretch the offset Leaflet gives it */
 .leaflet-marker-icon.lv-next{z-index:9000!important}
 .leaflet-marker-icon.lv-next>*{scale:1.3}
@@ -7190,7 +7198,8 @@ function labelsLay(){if(!map||!T)return;const L0=[],hit=(a,b)=>a.x0<b.x1&&a.x1>b
   const wire=L0.length?lblLines.map(l=>({n:l.n,p:l.pts.map(x=>map.latLngToLayerPoint(x))})):[],rings=stopDots.map(o=>map.latLngToLayerPoint(o.ll)),view=lblView();lblPut=[];const btns=L0.length?mapBtns(view):[];
   lineTags.forEach(t=>{const e=t.on&&t.m.getElement();if(!e)return;const p=map.latLngToLayerPoint(t.on),w=e.firstElementChild.offsetWidth/2,h=e.firstElementChild.offsetHeight/2;solid.push({x0:p.x-w,y0:p.y-h,x1:p.x+w,y1:p.y+h});});
   /* on the trip only the two ends of the way at hand are named */
-  const fo=liveFocus();if(fo)for(let i=L0.length;i--;)if(!fo.has(L0[i].id)){L0[i].el.classList.add('lbl-off');L0.splice(i,1);}
+  const fo=liveFocus(),over=liveOver();if(over)for(let i=L0.length;i--;)if(T.places[L0[i].id].kind==='transport'){L0[i].el.classList.add('lbl-off');L0.splice(i,1);}
+  if(fo)for(let i=L0.length;i--;)if(!fo.has(L0[i].id)){L0[i].el.classList.add('lbl-off');L0.splice(i,1);}
   L0.map((l,i)=>({...l,i})).sort((a,b)=>pr(a.id)-pr(b.id)||a.i-b.i).forEach(({id,tt,el,c,w,h})=>{const g=LBL_GAP+6;
     const inX=c.x>view.x0&&c.x<view.x1,midX=inX?c.x-w/2+Math.max(-(w/2-14),Math.min(w/2-14,Math.max(0,view.x0+6-(c.x-w/2))-Math.max(0,c.x+w/2-(view.x1-6)))):c.x-w/2;
     const box={right:[c.x+g,c.y-h/2],left:[c.x-g-w,c.y-h/2],bottom:[midX,c.y+g],top:[midX,c.y-g-h]};
@@ -7198,6 +7207,8 @@ function labelsLay(){if(!map||!T)return;const L0=[],hit=(a,b)=>a.x0<b.x1&&a.x1>b
     let side=null,b=null,least=Infinity;['right','left','bottom','top'].forEach(d=>{const x=free(d);if(!x)return;
       const n=(faint.some(o=>hit(x,o))?4:0)+wire.reduce((a,l)=>a+(l.p.some((p,k)=>k&&segHits(l.p[k-1],p,x))?l.n:0),0)+(rings.some(p=>p.x>x.x0-5&&p.x<x.x1+5&&p.y>x.y0-5&&p.y<x.y1+5)?3:0)+(btns.some(o=>hit(x,o))?4:0)+(lblCut(c,x,view)?20:0);
       if(n<least){least=n;side=d;b=x;}});
+    /* the day is over: a name that would lie on the way stays out */
+    if(over&&least>=1&&T.places[id].kind!=='hotel')side=null;
     el.classList.toggle('lbl-off',!side);if(!side)return;put.push(b);lblPut.push([c,b]);
     const dx=side==='right'?LBL_GAP:side==='left'?-LBL_GAP:Math.round(midX-(c.x-w/2));if(tt.options.direction!==side||tt.options.offset.x!==dx){tt.options.direction=side;tt.options.offset=L.point(dx,side==='bottom'?LBL_GAP:side==='top'?-LBL_GAP:0);tt.update();}});}
 /* what a screen reader hears on a marker: its name, kind, and each day it is on with its number that day */
@@ -11770,7 +11781,7 @@ function openLive(id,di){
    Not under an open form: once it is closed */
 function liveRoll(){if(!liveOn()||liveSheet||lvStg||liveDay===ymd(liveClock().day))return false;
   const L=liveTrips();if(L.length)openLive((L.find(x=>x.id===liveId)||L[0]).id);else{liveTabSync();showHome('gallery');}return true;}
-function leaveLive(){if(!liveOn())return;lvSettle();clearTimeout(lvAutoT);lvLocOn=null;document.body.classList.remove('live','lvwide');liveBase();clearInterval(liveTick);liveSheetClose();
+function leaveLive(){if(!liveOn())return;lvSettle();clearTimeout(lvAutoT);lvLocOn=null;document.body.classList.remove('live','lvwide','lv-end');liveBase();clearInterval(liveTick);liveSheetClose();
   $('#live').hidden=true;if(mob.matches)setSheet('half');requestAnimationFrame(()=>{if(map)map.invalidateSize();});}
 /* the planning view of the same trip; its home button comes back here */
 function livePlan(di,i){const id=liveId;swEnd();leaveLive();liveBack=true;liveView('plan');
@@ -11789,7 +11800,7 @@ function liveFit(all){if(!map||!T||!T.days[liveDi])return;const d=T.days[liveDi]
   /* keep the points clear of what covers the map: the card at the foot on phones, the column on the left on wide screens */
   let tl=[40,liveClear().y0+44],br;
   if(lvWide.matches){const c=$('.lv-col'),r=c?c.getBoundingClientRect():null,m=map.getContainer().getBoundingClientRect();tl=[(r?r.right-m.left:420)+40,80];br=[160,80];}
-  else{const card=$('#lvCard'),ch=lvStg?lvStg.F-lvStg[lvStg.to||'mid']-(lvStg.to==='mid'?lvStg.midB:0):card&&!card.hidden?card.getBoundingClientRect().height:200;br=[40,ch+110];}
+  else{const card=$('#lvCard'),ch=lvStg?lvStg.F-lvStg[lvStg.to||'mid']-(lvStg.to==='mid'?lvStg.midB:0):card&&!card.hidden?card.getBoundingClientRect().height:200;br=[40,Math.max(ch+110,lvStg||!card||card.hidden?0:map.getSize().y-liveClear().y1+48)];}
   try{map.fitBounds(L.latLngBounds(pts.map(p=>[p.lat,p.lng])),{paddingTopLeft:tl,paddingBottomRight:br,maxZoom:16,animate:false});}catch(e){}tagsLay();labelsLay();}
 lvWide.addEventListener('change',()=>{if(!liveOn())return;lvSettle();liveMin=false;liveFull=false;if(liveSheet==='day')liveSheetClose();liveRender();
   if(liveSheet)liveSheetOpen(liveSheet,true);requestAnimationFrame(()=>{if(map){map.invalidateSize();liveFit();}});});
@@ -11820,8 +11831,8 @@ function liveDotDraw(){if(liveDot){liveDot.remove();liveDot=null;}if(!map||!live
   liveDot=L.marker(liveGeo.ll,{icon:L.divIcon({className:'mkw',html:`<div class="lv-me"><i></i><span>${esc(liveAgo(liveGeo.at))}</span></div>`,iconSize:[22,22],iconAnchor:[11,11]}),interactive:false,keyboard:false,zIndexOffset:80000}).addTo(map);}
 /* the markers of the day: stops reached fade, skipped ones are dashed, the next one stands out */
 function liveMarks(st){if(!liveOn()||!T.days[liveDi])return;const q=liveSeq(T.days[liveDi]),cls={};
-  q.forEach((x,k)=>{const c=liveSkip(x)?'lv-skip':liveDone(x)?'lv-done':st&&k===st.k&&st.phase!=='end'?'lv-next':'';if(c&&!(cls[x.s.place]==='lv-next'))cls[x.s.place]=c;});
-  const today=new Set(q.map(x=>x.s.place)),fo=liveFocus(st);document.body.dataset.lvd=dcls(liveDi);
+  q.forEach((x,k)=>{const c=liveSkip(x)?'lv-skip':liveDone(x)&&!(st&&st.phase==='end')?'lv-done':st&&k===st.k&&st.phase!=='end'?'lv-next':'';if(c&&!(cls[x.s.place]==='lv-next'))cls[x.s.place]=c;});
+  const today=new Set(q.map(x=>x.s.place)),fo=liveFocus(st);document.body.dataset.lvd=dcls(liveDi);document.body.classList.toggle('lv-end',liveOver(st));
   Object.entries(markers).forEach(([id,m])=>{const el=m.getElement&&m.getElement();if(!el)return;el.classList.remove('lv-done','lv-skip','lv-next','lv-off','lv-far');if(fo&&!fo.has(id))el.classList.add('lv-far');if(cls[id])el.classList.add(cls[id]);if(!today.has(id))el.classList.add('lv-off');});
   /* the way being travelled now (or next, at a stop) stands out; the rest of today's routes step back */
   const lg=liveLegNow(st),dc=dcls(liveDi);
@@ -11838,18 +11849,20 @@ function liveLegNow(st){if(!st||!st.q||st.k==null||!['way','at'].includes(st.pha
 function liveGoing(){if(!liveOn()||!T.days[liveDi])return null;const d=T.days[liveDi],j=liveLegNow(liveState(d,liveNowMin()));return j==null?null:realStops(d)[j];}
 
 /* the places the map is about: the two ends of the way at hand (and a stop picked in the list); null = the whole day */
-let lvLaidK=null,lvLaidT=0,lvWhole=false,lvPeek=null;
+let lvLaidMin=false,lvLaidK=null,lvLaidT=0,lvWhole=false,lvPeek=null;
 function liveFocus(st){if(!liveOn()||lvWhole||!T.days[liveDi])return null;const d=T.days[liveDi],rs=realStops(d),j=liveLegNow(st||liveState(d,liveNowMin()));
   return j==null?null:new Set([rs[j].place,rs[j+1].place,lvPeek]);}
+/* today is behind and 全览 is not on: the map keeps to the outline of the day */
+const liveOver=st=>liveOn()&&!lvWhole&&!!T.days[liveDi]&&(st||liveState(T.days[liveDi],liveNowMin())).phase==='end';
 /* the part of the map that nothing covers, in pixels of the map */
 function liveClear(){const m=map.getContainer().getBoundingClientRect(),R=e=>e&&e.getBoundingClientRect(),v={x0:0,y0:0,x1:m.width,y1:m.height};
   const c=R($('.lv-col'));if(lvWide.matches){if(c&&c.width)v.x0=c.right-m.left;return v;}
   const t=R($('.lv-top')),k=R($('#lvSheet').hidden?$('#lvCard'):$('#lvSheet'));if(t&&t.height)v.y0=t.bottom-m.top;if(k&&k.height)v.y1=Math.max(v.y0+80,k.top-m.top);return v;}
-/* the base map's own names of towns and districts and its road numbers step back close in, where they only crowd the way;
+/* the base map's own names of towns and districts and its road numbers and canals step back close in, where they only crowd the way;
    street names stay, and from afar the towns are needed */
 const LV_FAR=10;
 function liveBase(){const gl=tileLayer&&tileLayer.getMaplibreMap&&tileLayer.getMaplibreMap(),on=liveOn();if(!gl||!gl.getStyle)return;
-  try{(gl.getStyle().layers||[]).forEach(l=>{if(l.type!=='symbol'||l['source-layer']!=='place'&&!/shield/.test(l.id))return;
+  try{(gl.getStyle().layers||[]).forEach(l=>{if(l.type!=='symbol'||l['source-layer']!=='place'&&!/shield|^waterway_|water_name_line/.test(l.id))return;
     const z=liveBase.z[l.id]||(liveBase.z[l.id]=[l.minzoom??0,l.maxzoom??24]);gl.setLayerZoomRange(l.id,Math.min(z[0],on?LV_FAR:24),on?Math.min(z[1],LV_FAR):z[1]);});}catch(e){}}
 liveBase.z={};
 
@@ -12075,14 +12088,16 @@ function liveRender(){
   if(lvEnter&&lvMo()&&!card.hidden){lvEnter=false;lvRise(wide?lvFromTab?[]:[$('.lv-top'),card,$('#lvToday'),$('.htabs')]:[$('.lv-top'),$('.lv-btns'),card]);}
   {const tb=$('#lvTabs');if(!wide&&!tb.hidden){if(lvFromTab)lensAt(tb,lvFromTab);lvLens();}lvFromTab=null;}
   /* a new leg of the day: the map moves to it, unless the map was moved by hand a moment ago */
-  const legK=liveDi+':'+st.phase+':'+st.k;if(lvLegK!=null&&legK!==lvLegK&&Date.now()-lvMoved>60e3&&!lvG)setTimeout(liveFit,lvMo()?300:0);lvLegK=legK;
+  const legK=liveDi+':'+st.phase+':'+st.k;if(lvLegK!=null&&legK!==lvLegK&&(st.phase==='end'||Date.now()-lvMoved>60e3)&&!lvG)setTimeout(liveFit,lvMo()?300:0);lvLegK=legK;
   lvEnter=false;lvKey=key;lvBase=base;lvShown=lvWant();if(turn&&!lvMo())lvFade();
   const td=$('#lvToday');
   if(wide){const sc=td.scrollTop;td.innerHTML=`<div class="lv-tdh"><b>${tr('今天','Today')}</b>${liveSumHTML(d)?`<small>${liveSumHTML(d)}</small>`:''}</div>${liveDayHTML(d)}`;td.scrollTop=sc;td.hidden=false;lvPop(td);}
   else{td.hidden=true;td.innerHTML='';}
   if(!lvBare){liveDotDraw();liveMarks(st);}
   /* the card stands lower or higher now: the names on the map get their places anew, once it is there */
-  if(!lvBare&&!full&&!card.hidden){const k=[wide,liveMin,$('#lvTabs').hidden,base].join();if(k!==lvLaidK){lvLaidK=k;clearTimeout(lvLaidT);lvLaidT=setTimeout(()=>{if(liveOn()&&map){tagsLay();labelsLay();}},340);}}
+  if(!lvBare&&!full&&!card.hidden){const k=[wide,liveMin,$('#lvTabs').hidden,base].join();if(k!==lvLaidK){lvLaidK=k;clearTimeout(lvLaidT);const up=lvLaidMin&&!liveMin&&st.phase==='end';lvLaidMin=liveMin;
+    /* the day is over and the card is up again: the whole day fits above it */
+    lvLaidT=setTimeout(()=>{if(liveOn()&&map){if(up)liveFit(lvWhole);else{tagsLay();labelsLay();}}},340);}}
   if(liveSheet&&$('#lvSheet')&&!$('#lvSheet').hidden&&!['spend','reflow'].includes(liveSheet)&&!lvWxDrag)liveSheetOpen(liveSheet,true);}
 /* the row of buttons under the card: tickets only on a day that has some, the expense unless costs are hidden,
    and today's list where it is not on screen already */
