@@ -802,7 +802,7 @@ async function run(W){
          eq(['','待定','五一假期','12.21–12.24','12.28–1.3','12.21–25','5/4-5/7','5.4 ~ 5.7','5月4日–5月7日','5月4日至7日','5月','2027年5月','2027','2026-12-28–2027-01-03','2026.5.4–5.7','5.4–5.7 · 4 天','2.29','May 4–7','4–7 May 2027','28 Dec – 3 Jan','Day 1'].filter(v=>bad(v)),[],'这些照常能填');
          eq([bad('2.29',y27),bad('2.29',y28)],[true,false],'2.29 只有闰年才有');
          eq(['2.30','2026-02-30','2026-13-01'].map(x=>W.dayDate({date:x},{days:[]})),[null,null,null],'不存在的日期不会顺延成下个月');}ok(m&&!m.querySelector('[data-m^="t:"]'),'行程菜单不再列出其他行程');
-        ok(m&&m.querySelectorAll('.tm-tiles [data-m]').length===8,'隐藏的添加、移动、连线、圈选、周边、测距、住哪、回放排成一组');ok(m&&m.querySelector('[data-m=cur] .tm-v'),'币种在右边显示当前值');W.closeMenu();I.T=keep;}
+        ok(m&&[...m.querySelectorAll('.tm-tiles')].map(x=>x.children.length).join()==='4,10','行程自己的四项一行；隐藏的八个地图工具和新建、导入接着排');ok(m&&m.querySelector('[data-m=cur] .tm-v'),'币种在右边显示当前值');W.closeMenu();I.T=keep;}
       el.querySelector('[data-dock=pick]').click();
       ok(!$d('pick').hidden,'打开“添加”后底栏出现');eq(seps(),[true,true],'分隔线跟着出现');eq(JSON.parse(W.localStorage.getItem(K)),['undo','redo','pick','shareBtn','exportBtn'],'选择被记住，顺序不乱');
       ok(!W.dockMenuItems().includes('data-m="pick"'),'底栏有了就不在行程菜单重复');ok(el.querySelector('[data-dock-reset]'),'改过后可以恢复默认');

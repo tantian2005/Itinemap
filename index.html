@@ -1414,8 +1414,9 @@ body.pb-solo #mapwrap .ctl{visibility:hidden;opacity:0;pointer-events:none}
 .menu button.tm-yr.add{color:var(--muted);background:var(--fill-1)}
 .menu .tm-head span{font-size:var(--fs-xs);color:var(--muted);font-variant-numeric:tabular-nums}
 .menu button .tm-v{margin-left:auto;padding-left:12px;color:var(--muted);font-size:var(--fs-s);font-variant-numeric:tabular-nums}
-.menu .tm-tiles{display:grid;grid-template-columns:repeat(var(--n,5),minmax(0,1fr));gap:4px;padding:2px 0}
-.menu.tmenu{width:min(308px,calc(100vw - 16px))}
+.menu .tm-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:2px 0}
+.menu.tmenu{width:min(264px,calc(100vw - 16px))}
+.menu button.tm-tile .tm-v{margin:0;padding:0;font-size:inherit;font-weight:inherit;color:inherit}
 .menu button.tm-tile{display:flex;flex-direction:column;align-items:center;gap:4px;padding:9px 2px 7px;font-size:var(--fs-xs);color:var(--ink);text-align:center}
 .menu button.tm-tile .ico{width:20px;height:20px;color:var(--muted)}
 .menu.sh-menu{min-width:216px}
@@ -2896,6 +2897,13 @@ body.live.lvwide .toast{max-width:min(560px,calc(100vw - clamp(340px,32vw,420px)
 .lv-sn{padding:var(--sp-2) var(--sp-3)}
 .lv-amt{padding:var(--sp-1) var(--sp-1) var(--sp-1) var(--sp-3)}
 .tfind:focus,.td-ref:focus,.lv-sn:focus,.lv-amt:focus-within{outline:1.5px solid var(--accent);outline-offset:-1.5px;background:var(--fill-1)}
+/* a classic scrollbar (Windows) sits inside the right margin instead of adding to it: left and right stay equal */
+.lv-sheet{scrollbar-gutter:auto}
+.live.wide .lv-sheet{padding-right:var(--sp-5)}
+.lv-sc{margin-right:calc(-1*min(var(--sbw,0px),var(--sp-4)))}
+.lv-today{padding-right:max(0px,calc(var(--sp-5) - var(--sbw,0px)))}
+.lv-sh .ibtn{margin-right:-8px}
+.hp-l{scrollbar-gutter:auto}
 /* round icon buttons: 32 inside a row, 36 in a head, 44 on the map */
 .st-leg>.leg-go,.xbtn.del{width:32px;height:32px}
 .side .ttl-play.ibtn,.home .hbtn{width:36px;height:36px}
@@ -8393,6 +8401,8 @@ function safeInsets(){
   let p=safeInsets.p;if(!p){p=safeInsets.p=document.createElement('div');p.style.cssText='position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)';document.body.append(p);}
   const cs=getComputedStyle(p);return {t:parseFloat(cs.paddingTop)||0,b:parseFloat(cs.paddingBottom)||0};
 }
+/* how wide a scrollbar is here: 0 on phones and Macs, about 15 on Windows */
+{const d=document.createElement('div');d.style.cssText='position:absolute;top:-99px;width:50px;height:50px;overflow:auto;scrollbar-gutter:stable';document.body.append(d);document.documentElement.style.setProperty('--sbw',d.offsetWidth-d.clientWidth+'px');d.remove();}
 function openMenu(anchor,html,onPick,left,cls){
   if(menuEl){const same=menuEl._a===anchor;closeMenu();if(same)return;}
   const r=anchor.getBoundingClientRect();
@@ -8567,17 +8577,14 @@ function glassSelect(sel){
   document.addEventListener('click',e=>{const s=hit(e);if(!s)return;e.preventDefault();e.stopPropagation();glassSelect(s);},true);
   document.addEventListener('keydown',e=>{const s=hit(e);if(!s||!['Enter',' ','ArrowDown','ArrowUp'].includes(e.key))return;e.preventDefault();glassSelect(s);},true);}
 const PICK_ICO='<svg class="ico" viewBox="0 0 24 24"><path d="M12 21.5s-6.5-6-6.5-11.5a6.5 6.5 0 0 1 13 0c0 5.5-6.5 11.5-6.5 11.5z"/><path d="M12 7v6M9 10h6"/></svg>',SHARE_ICO='<svg class="ico" viewBox="0 0 24 24"><path d="M12 3.5v11M8 7.5l4-4 4 4"/><path d="M8.5 10.5H6.5a1.5 1.5 0 0 0-1.5 1.5v7a1.5 1.5 0 0 0 1.5 1.5h11a1.5 1.5 0 0 0 1.5-1.5v-7a1.5 1.5 0 0 0-1.5-1.5h-2"/></svg>',MOVE_ICO='<svg class="ico" viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg>',LINK_ICO='<svg class="ico" viewBox="0 0 24 24"><circle cx="5" cy="18" r="2.2"/><circle cx="12" cy="7" r="2.2"/><circle cx="19" cy="15" r="2.2"/><path d="M6.3 16.2l4.4-7.4M13.6 8.6l4 4.8"/></svg>';
-/* tools left out of the dock (setting) stay reachable from the trip menu, as a row of tiles */
+/* tools left out of the dock (setting) stay reachable from the trip menu, as tiles */
 function dockMenuItems(){
   const L=[['pick','pick',PICK_ICO,tr('添加','Add'),tr('在地图上添加地点','Add a place on the map')],['moveBtn','move',MOVE_ICO,tr('移动','Move'),tr('移动地图标记','Move map markers')],['linkBtn','link',LINK_ICO,tr('连线','Connect'),tr('连线','Connect')],['boxBtn','box',LASSO_ICO,tr('圈选','Select'),tr('圈选多站','Select several places')]].filter(()=>!readOnly);
   L.push(['ringBtn','ring',RING_ICO,tr('周边','Nearby'),tr('步行能到哪','Within walking distance')],['measBtn','meas',MEAS_ICO,tr('测距','Measure'),tr('测距离','Measure a distance')],['stayBtn','stay',STAY_ICO,tr('住哪','Stay'),tr('住哪最方便','Where to stay')],['playBtn','play',PLAY_ICO,tr('回放','Replay'),tr('按时间回放','Replay in time order')]);
   L.push(['shareBtn','share',SHARE_ICO,tr('分享','Share'),dockOn('exportBtn')?tr('分享…','Share…'):tr('分享与备份…','Share and back up…')]);
-  const H=L.filter(x=>!dockOn(x[0]));if(!H.length)return '';
-  /* two or more: a row of tiles; just one: an ordinary item */
-  /* full rows only: seven tools are 4 + 3, never 6 + 1 */
-  const per=lang==='en'?4:6,cols=Math.ceil(H.length/Math.ceil(H.length/per));
-  return H.length>1?`<hr><div class="tm-tiles" style="--n:${cols}">${H.map(x=>`<button type="button" role="menuitem" class="tm-tile" data-m="${x[1]}">${x[2]}<span>${x[3]}</span></button>`).join('')}</div>`
-    :`<hr><button type="button" role="menuitem" class="mi" data-m="${H[0][1]}">${H[0][2]}${H[0][4]}</button>`;}
+  return L.filter(x=>!dockOn(x[0])).map(x=>tmTile(x[1],x[2],x[3],x[4])).join('');}
+/* a tile: an icon over one or two words; the full name is its label */
+const tmTile=(m,ico,t,full)=>`<button type="button" role="menuitem" class="tm-tile" data-m="${m}" aria-label="${esc(full||t)}" title="${esc(full||t)}">${ico||`<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${MENU_ICO[m]}</svg>`}<span>${t}</span></button>`;
 /* the trip title menu: this trip on top (title, dates), its settings, map tools left out of the dock, then new/import; no list of other trips (Home has them) */
 function tripMenu(e){
   e.stopPropagation();
@@ -8586,17 +8593,17 @@ function tripMenu(e){
   /* the head is the trip itself: title and dates edit right here, the year is a pill beside them */
   const head=readOnly?`<div class="tm-head"><b>${esc(T.title||tr('未命名行程','Untitled trip'))}</b><span>${esc([y?yearLabel(y,T):'',T.dateRange||autoRange(T.days),nd].filter(Boolean).join(' · '))}</span></div>`
     :`<div class="tm-head tm-ed"><input class="tm-title" data-tm="title" value="${esc(T.title)}" placeholder="${tr('行程标题','Trip title')}" aria-label="${tr('行程标题','Trip title')}" autocomplete="off" enterkeyhint="done">
-      <div class="tm-row"><button type="button" class="tm-yr${y?'':' add'}" data-m="yr" aria-label="${y?tr(`年份 ${yearLabel(y,T)}`,`Year ${yearLabel(y,T)}`):tr('填写年份','Set the year')}">${y?yearLabel(y,T):tr('＋ 年份','+ Year')}</button><input class="tm-range" data-tm="dateRange" value="${esc(T.dateRange)}" placeholder="${esc(autoRange(T.days).split(' · ')[0]||tr('日期，如 11.19–11.22','Dates, e.g. 11.19–11.22'))}" aria-label="${tr('日期范围','Dates')}" autocomplete="off" enterkeyhint="done"><span>${esc(nd)}</span><button type="button" class="tm-cal" aria-expanded="false" aria-label="${tr('在日历上选出发日期','Pick the start date')}" title="${tr('在日历上选出发日期','Pick the start date')}">${CAL_ICO}</button></div><div class="cal" data-cal="trip" hidden></div></div>`;
+      <div class="tm-row"><button type="button" class="tm-yr${y?'':' add'}" data-m="yr" aria-label="${y?tr(`年份 ${yearLabel(y,T)}`,`Year ${yearLabel(y,T)}`):tr('填写年份','Set the year')}">${y?yearLabel(y,T):tr('＋ 年份','+ Year')}</button><input class="tm-range" data-tm="dateRange" value="${esc(T.dateRange)}" placeholder="${esc(autoRange(T.days).split(' · ')[0]||tr('如 11.19–11.22','e.g. 11.19–11.22'))}" aria-label="${tr('日期范围','Dates')}" autocomplete="off" enterkeyhint="done"><span>${esc(nd)}</span><button type="button" class="tm-cal" aria-expanded="false" aria-label="${tr('在日历上选出发日期','Pick the start date')}" title="${tr('在日历上选出发日期','Pick the start date')}">${CAL_ICO}</button></div><div class="cal" data-cal="trip" hidden></div></div>`;
   openMenu(e.currentTarget,head+'<hr>'+
     (demo?`<button type="button" role="menuitem" data-m="keep">${tr('保存为我的行程','Save as my trip')}</button>`:'')+
-    `<button type="button" role="menuitem" data-m="cur">${tr('货币','Currency')}${val(T.cur||defCur())}</button>`+
-    (demo?'':`<button type="button" role="menuitem" data-m="copy">${tr('复制一份','Make a copy')}</button>`)+
-    (demo||readOnly?'':`<button type="button" role="menuitem" data-m="ai">${tr('交给 AI 修改','Edit with an AI')}</button>`)+
-    (readOnly?'':`<button type="button" role="menuitem" data-m="hist">${tr('历史记录','History')}</button>`)+
     (demo||readOnly||T.days.some(d=>dayDate(d,T))||!T.days.length?'':`<button type="button" role="menuitem" data-m="today">${tr('今天开始这个行程','Start this trip today')}</button>`)+
     (demo||readOnly||!vecOK()||!vecWanted()||!vecPlan().length?'':`<button type="button" role="menuitem" data-m="offline">${tr('离线地图','Offline map')}${val(vecState().left.length?tr('下载','Download'):tr('已下载','Downloaded'))}</button>`)+
-    dockMenuItems()+
-    `<hr><button type="button" role="menuitem" data-m="blank">${tr('新建空白行程','New blank trip')}</button><button type="button" role="menuitem" data-m="import">${tr('导入行程…','Import a trip…')}</button>`,
+    /* four in a row: this trip first, then the map tools left out of the dock, then new and import */
+    `<div class="tm-tiles">${tmTile('cur','',`<b class="tm-v">${esc(T.cur||defCur())}</b>`,tr('货币','Currency')+' '+(T.cur||defCur()))+
+      (demo?'':tmTile('copy','',tr('复制','Copy'),tr('复制一份','Make a copy')))+
+      (demo||readOnly?'':tmTile('ai','',tr('AI 修改','AI edit'),tr('交给 AI 修改','Edit with an AI')))+
+      (readOnly?'':tmTile('hist','',tr('历史','History'),tr('历史记录','History')))}</div><hr><div class="tm-tiles">${dockMenuItems()+
+      tmTile('blank','',tr('新建','New'),tr('新建空白行程','New blank trip'))+tmTile('import','',tr('导入','Import'),tr('导入行程…','Import a trip…'))}</div>`,
     m=>{if(m==='today'){liveStartToday();return;}if(m==='hist'){setTimeout(()=>histOpen(true),0);return;}if(m==='offline'){vecDownload();return;}if(m==='pick'){setPick(true);return;}if(m==='move'){setMove(true);return;}if(m==='link'){setLink(true);return;}if(m==='box'){setBox(true);return;}if(m==='ring'){setRing(true);return;}if(m==='meas'){setMeas(true);return;}if(m==='stay'){setStay(true);return;}if(m==='play'){setPlay(true);return;}if(m==='share'){const a=$('#tripMenu');setTimeout(()=>shareMenu(a),0);return;}if(m==='cur'){const a=$('#tripMenu');setTimeout(()=>tripCurMenu(a),0);return;}if(m==='year'||m==='yr'){const a=$('#tripMenu');setTimeout(()=>setYear(a),0);return;}if(m==='blank')newBlank();else if(m==='import')goImport();else if(m==='keep'){openTrip(keepDemo());toast(tr('已保存到我的行程','Saved to My trips'),null,null,'ok');}else if(m==='rename'){editTrip=true;renderHead();$('#tTitle').focus();$('#tTitle').select();}else if(m==='ai'){aiEditCopy();return;}if(m==='copy'){openTrip(copyTrip());toast(tr('已复制，现在编辑的是副本','Copied; you are now editing the copy'),null,null,'ok');}},true,'tmenu');
   const M=menuEl;if(!M||readOnly)return;
   M.addEventListener('change',ev=>{const k=ev.target.dataset.tm;if(!k)return;const v=ev.target.value.trim();
