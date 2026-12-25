@@ -41,7 +41,7 @@
   --bg:#F3F4F2; --panel:#FFFFFF; --ink:#17202B; --muted:#5A6470; --line:#E0E3DF; --field:#F3F4F2;
   --accent:#1F4E9E; --accent-ink:#FFFFFF; --backup:#6E6A86; --hotel:#17202B; --free:#6B737C; --on-c:#FFFFFF;
   --warn:#E0A100; --warn-bg:#FFF6DB; --warn-ink:#6B4E00; --danger:#BE123C;
-  --d1:#7A2A8F; --d2:#A83A08; --d3:#008270; --d4:#1469D4; --d5:#9E6A00; --d6:#D81F86; --d7:#0E5A2B;
+  --d1:#7A2A8F; --d2:#A83A08; --d3:#008270; --d4:#1469D4; --d5:#9E6A00; --d6:#D81F86; --d7:#0B4A2E;
   --fill-1:rgba(23,32,43,.055); --fill-2:rgba(23,32,43,.10);
   --shadow:0 1px 2px rgba(20,30,40,.08),0 4px 14px rgba(20,30,40,.08);
   --tiles:saturate(.55) contrast(.97);
@@ -9892,7 +9892,7 @@ panel.addEventListener('toggle',e=>{const d=e.target;if(d.classList&&d.classList
 function headStop(){if(!headOn)return;removeEventListener(headOn.k,headOn.f);headOn=null;}
 
 /* ================= share image ================= */
-const POSTER_C=['#7A2A8F','#A83A08','#008270','#1469D4','#9E6A00','#D81F86','#0E5A2B'];
+const POSTER_C=['#7A2A8F','#A83A08','#008270','#1469D4','#9E6A00','#D81F86','#0B4A2E'];
 const MODE_EMOJI={walk:'🚶',bike:'🚲',subway:'🚇',bus:'🚌',tram:'🚋',cable:'🚡',train:'🚆',hsr:'🚄',car:'🚗',motor:'↓',boat:'⛴️',flight:'✈️',route:'↓'};
 const pfont=(w,s)=>`${w} ${s}px 'Itinemap Sans',"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC","Noto Sans CJK SC",system-ui,sans-serif`;
 function loadImg(src){return new Promise(r=>{const i=new Image();i.crossOrigin='anonymous';i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src;});}
