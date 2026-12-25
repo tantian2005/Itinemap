@@ -108,6 +108,7 @@ async function run(W){
   eq([W.normMode('cable'),W.normMode('gondola'),W.normMode('索道'),W.normMode('funicular')],['cable','cable','cable','cable'],'导入的 mode 认得缆车');
   eq([I.modeName('cable')!=='',!!I.MODE_ICON.cable,I.MODE_EMOJI.cable],[true,true,'🚡'],'缆车有名字和图标');
   eq([cm('2号线 春熙路–天府广场'),cm('G1234 成都东–重庆北'),cm('C6203'),cm('K818'),cm('滴滴'),cm('机场摆渡车')],['subway','hsr','hsr','train','car','bus'],'国内关键词：号线、车次、滴滴、摆渡车');
+  eq([cm('16:30–17:30 Uber Boat 到 Canary Wharf'),cm('Uber 到酒店'),cm('乘坐 40 路前往酒店'),cm('经 2 路口')],['boat','car','bus',cm('')],'Uber Boat 是船，Uber 是汽车；「40 路」中间有空格也是公交，「2 路口」不是');
   eq(cm('',{forced:'bus',dk:50}),'bus','手动选的方式优先');
   eq([I.MODE_ICON.motor===I.MODE_ICON.route,I.modeName('motor'),I.MODE_EMOJI.motor],[true,'','↓'],'认不出交通工具：画箭头，不写机动车');
   {const t=trip({a:P('A',1,1),b:P('B',1.3,1)},[{date:'',weekday:'',title:'',notes:'',stops:[{place:'a',time:'',leg:''},{place:'b',time:'',leg:''}]}]);
