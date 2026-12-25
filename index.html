@@ -2737,6 +2737,8 @@ body.lv-end .rt-arw{display:none}
 }
 .live:not(.wide,body) .lv-card{--lvp:0;padding-inline:18px;background:color-mix(in srgb,var(--panel) calc(var(--lvp) * 100%),var(--lg-ctl));transition:--lvp var(--dur-3) var(--ease-out)}
 .live:not(.wide,body) .lv-card.full{--lvp:1}
+/* the one line keeps its own margin, the one it has on the move (lvStage): 18 px more and the name jumped sideways at every touch */
+.live:not(.wide,body) .lv-card.min{padding-inline:var(--sp-1);scrollbar-gutter:auto}
 /* iPhone (html.iosr, see --scr-r): sheets in from the edges with corners around the screen's */
 :root{--ios-gap:8px;--ios-top:30px}
 html.iosr{--r-iosb:calc(var(--scr-r) - var(--ios-gap));--r-iosc:calc(var(--scr-r) - 18px)}
@@ -2770,7 +2772,7 @@ html.iosr .live:not(.wide,body) .lv-sheet{left:var(--ios-gap);right:var(--ios-ga
 .live .lv-bot.stage>.lv-tabs button{flex:none;min-width:0;padding-inline:0;white-space:nowrap}
 .live:not(.wide,body) .lv-bot.stage>.lv-card{z-index:1;max-height:none;overflow:hidden;overscroll-behavior:none;transition:none}
 .lv-bot.stage>.lv-card>*{box-sizing:border-box}
-.lv-bot.stage>.lv-card>.lv-bar{position:absolute;top:var(--sp-1);right:var(--sp-1);pointer-events:none}
+.lv-bot.stage>.lv-card>.lv-bar{position:absolute;top:var(--sp-1);left:var(--sp-1);pointer-events:none}
 .stage .lv-acts{display:block;position:relative}
 .stage .lv-acts>.lv-a{position:absolute;top:var(--ty);left:0;height:44px;background:none;transition:none}
 .stage .lv-acts>.lv-tabsbtn{width:44px}
@@ -12193,7 +12195,9 @@ async function liveLocalFetch(){
 function liveCardHTML(d,st,now){
   const q=st.q||[],x=st.k!=null?q[st.k]:null,nm=x?stopName(x.s):'',wide=lvWide.matches;
   const grab=wide?'':`<button type="button" class="lv-grab" data-lv="grab" aria-label="${liveFull?tr('收起今天的安排','Hide today’s plan'):tr('展开今天的安排','Show today’s plan')}" aria-expanded="${liveFull}"><i></i></button>`;
-  if(liveMin&&!wide){const t=x&&x.a!=null?liveHM(x.a):'';return `<button type="button" class="lv-bar" data-lv="expand"><span class="lv-bn">${esc(nm||tr('今天','Today'))}</span>${t?`<b>${t}</b>`:''}${st.eta!=null&&st.eta>0?`<small>${lvMin(st.eta)}</small>`:''}</button>`;}
+  /* the day is over: the one line says so, as the open card does, not the name of the last stop */
+  if(liveMin&&!wide){if(st.phase==='end')return `<button type="button" class="lv-bar" data-lv="expand"><span class="lv-bn">${liveEndName()}</span></button>`;
+    const t=x&&x.a!=null?liveHM(x.a):'';return `<button type="button" class="lv-bar" data-lv="expand"><span class="lv-bn">${esc(nm||tr('今天','Today'))}</span>${t?`<b>${t}</b>`:''}${st.eta!=null&&st.eta>0?`<small>${lvMin(st.eta)}</small>`:''}</button>`;}
   if(st.phase==='none')return `${grab}<div class="lv-name">${tr('这天没有安排','Nothing planned today')}</div><div class="lv-row"><button type="button" class="btn" data-lv="plan">${LV_I.pen}${tr('去规划','Plan the day')}</button></div>`;
   if(st.phase==='start'){const back=q[q.length-1],home=back&&T.places[back.s.place]&&T.places[back.s.place].kind==='hotel'&&back.a!=null,ns=q.length-1-(home?1:0);
     const need=q.filter(y=>liveTixNeed(d,y));
@@ -12223,12 +12227,13 @@ function liveCardHTML(d,st,now){
 function liveWayHTML(d,st){const q=st.q,pv=q[st.k-1];let m=null;try{const t=pv&&travelMin(d,pv.i);m=t&&t.min>0?Math.round(t.min):null;}catch(e){}
   const n=q.length-1;return `${m!=null?`<span>${tr('路上约','About')}</span><b>${lvMin(m)}</b>`:''}<span class="lv-of">${tr(`第 ${st.k}/${n} 站`,`Stop ${st.k} of ${n}`)}</span>`;}
 function liveAskHTML(){return `<div class="lv-ask"><b>${tr('到了吗？','Here yet?')}</b><button type="button" class="btn" data-lv="notyet">${tr('还没','Not yet')}</button><button type="button" class="btn primary" data-lv="here">${tr('到了','Here')}</button></div>`;}
+const liveEndName=()=>T.days[liveDi+1]?tr('今天结束','Day done'):tr('旅行结束','Trip over');
 function liveEndHTML(d,st){
   const q=st.q,n=q.length-1,done=q.slice(1).filter(liveDone).length,skip=q.slice(1).filter(liveSkip),miss=q.slice(1).filter(y=>!liveDone(y)&&!liveSkip(y)&&y!==q[q.length-1]);
   const noCost=hidden('cost'),spent=noCost?{}:liveSpent(T,liveDi),plan=noCost?{}:costSums([d]),last=q[q.length-1];
   const nd=T.days[liveDi+1],nq=nd?liveSeq(nd):[],fixed=nq.filter((y,k)=>k>0&&y.a!=null&&(T.places[y.s.place]||{}).kind==='transport').slice(0,2),due=nd?bookingsDue({...T,days:[nd]}):[];
   return `<div class="lv-k">${esc(last.s.done?tr(`${last.s.done} 回到${zl(stopName(last.s))}`,`Back at ${stopName(last.s)} ${last.s.done}`):lvDayName(d,liveDi))}</div>
-    <div class="lv-name">${nd?tr('今天结束','Day done'):tr('旅行结束','Trip over')}</div>
+    <div class="lv-name">${liveEndName()}</div>
     <div class="lv-stats"><span><b>${done}/${n}</b>${tr('站','stops')}</span>${skip.length?`<span><b>${skip.length}</b>${tr('跳过','skipped')}</span>`:''}${Object.keys(spent).length?`<span><b>${esc(money(spent))}</b>${Object.keys(plan).length?`<small>/ ${esc(money(plan))}</small>`:''}</span>`:''}</div>
     ${[...skip,...miss].slice(0,3).map(y=>`<div class="lv-tli"><span>${esc(stopName(y.s))}</span><small>${liveSkip(y)?tr('跳过','Skipped'):tr('没去','Missed')}</small><button type="button" class="linkbtn" data-lv="bk" data-i="${y.i}">${tr('放回备选','Move to backups')}</button></div>`).join('')}
     ${nd?`<div class="lv-tl"><div class="lv-tlh"><b>${esc(tr('明天','Tomorrow'))}</b><small>${esc(nd.title||'')}</small></div>
