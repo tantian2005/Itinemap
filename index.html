@@ -2884,9 +2884,23 @@ body.live.lvwide .toast{max-width:min(560px,calc(100vw - clamp(340px,32vw,420px)
 .eyebrow{color:var(--muted);text-transform:none}
 /* a day's chip is filled with the day's own colour when it is picked, so chip, list and route read as one thing */
 .chip{border-color:transparent;background:var(--fill-1)}
-.chip[aria-pressed="true"]{border-color:transparent}
-.chip[aria-pressed="true"]:has(.dot){background:var(--c,var(--ink));color:var(--on-c)}
-.chip[aria-pressed="true"] .dot{background:currentColor}
+/* one pill for the whole row: a second row of the same labels in the picked colours, clipped to the picked chip.
+   Moving the clip slides the pill and turns each label as it passes; the front edge leads, so the pill stretches on the way and settles */
+@property --pl{syntax:"<length>";inherits:false;initial-value:0px}
+@property --pr{syntax:"<length>";inherits:false;initial-value:0px}
+.chips{position:relative}
+.chips .chip[aria-pressed="true"]{background:var(--fill-1);color:var(--ink);border-color:transparent}
+.chips-on{position:absolute;left:0;top:0;display:flex;gap:inherit;padding:inherit;width:max-content;pointer-events:none;background:var(--c,var(--ink));color:var(--panel);
+  clip-path:inset(var(--py,0px) calc(100% - var(--pr)) var(--py,0px) var(--pl) round 99px);
+  transition:--pl var(--dur-3) var(--lg-ease),--pr var(--dur-3) var(--lg-ease),background-color var(--dur-2),color var(--dur-2)}
+.chips-on[style*="--c"]{color:var(--on-c)}
+.chips-on.fwd{transition-duration:var(--dur-3),var(--dur-2),var(--dur-2),var(--dur-2)}
+.chips-on.back{transition-duration:var(--dur-2),var(--dur-3),var(--dur-2),var(--dur-2)}
+.chips-on.still{transition:none}
+.chips-on .chip{flex:none;background:none;color:inherit;transition:none}
+.chips-on .dot{background:currentColor}
+/* a stop dragged onto the picked day: the chip under the pill shows the drop */
+.chip:is(.drop-on,.drop-done)[aria-pressed="true"]~.chips-on{opacity:0}
 .card,.sample,.trips.gal .trip{box-shadow:none}
 .set-bk{box-shadow:none;background:color-mix(in srgb,var(--accent) 11%,var(--panel))}
 .visit .v-mbtn,.grp .ibtn.sm{color:var(--ink)}
@@ -4819,13 +4833,30 @@ function renderChips(){
   const items=[{v:'all',l:tr('全部','All')}].concat(T.days.map((d,i)=>({v:String(i),l:dayName(d,i),c:dvar(i)})));
   if(backupIds().length)items.push({v:'b',l:tr('备选','Backup'),c:'var(--backup)'});
   const cur=activeDay==null?'all':String(activeDay);
-  const box=$('#chips'),ch=items.map(it=>`<button type="button" class="chip" data-v="${it.v}" aria-pressed="${cur===it.v}" ${it.c?`style="--c:${it.c}"`:''}>${it.c?'<i class="dot"></i>':''}${esc(it.l)}</button>`).join('')+`<button type="button" class="chip chip-add" data-v="add" aria-label="${tr('添加一天','Add a day')}" title="${tr('添加一天','Add a day')}">${DI.add}</button>`;
+  const box=$('#chips'),lab=it=>`${it.c?'<i class="dot"></i>':''}${esc(it.l)}`,col=it=>it.c?`style="--c:${it.c}"`:'',
+    ch=items.map(it=>`<button type="button" class="chip" data-v="${it.v}" ${col(it)}>${lab(it)}</button>`).join('')+`<button type="button" class="chip chip-add" data-v="add" aria-label="${tr('添加一天','Add a day')}" title="${tr('添加一天','Add a day')}">${DI.add}</button><div class="chips-on still" aria-hidden="true">${items.map(it=>`<span class="chip">${lab(it)}</span>`).join('')}</div>`;
   /* unchanged chips are left alone: drawing them again would also lay out the whole page to scroll the chosen one into view */
-  if(box._h===ch)return;box._h=ch;box.innerHTML=ch;
-  /* keep the chosen day in view */
-  const on=box.querySelector('[aria-pressed="true"]');if(on&&on.dataset.v!=='all'){const l=on.offsetLeft-box.offsetLeft,r=l+on.offsetWidth;if(l<box.scrollLeft||r>box.scrollLeft+box.clientWidth)box.scrollLeft=l-box.clientWidth/2+on.offsetWidth/2;}else box.scrollLeft=0;
-  chipEdges();
+  const same=box._h===ch;if(same&&box._cur===cur)return;box._h=ch;box._cur=cur;
+  if(!same){box.innerHTML=ch;chipRO.disconnect();chipRO.observe(box.querySelector('.chips-on'));}
+  box.querySelectorAll('button.chip:not(.chip-add)').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.v===cur);b.classList.remove('pb-now');});
+  const on=box.querySelector('[aria-pressed="true"]'),pill=box.querySelector('.chips-on'),c=on&&on.style.getPropertyValue('--c');
+  if(c)pill.style.setProperty('--c',c);else pill.style.removeProperty('--c');
+  chipPill(same);if(on)chipShow(on,same);chipEdges();
 }
+/* the pill goes under the picked chip: sliding when another day was picked, at once when the row itself changed */
+function chipPill(slide){const box=$('#chips'),p=box.querySelector('.chips-on'),on=box.querySelector('[aria-pressed="true"]');if(!p)return;
+  if(!on||!on.offsetWidth){p._k='';return;}
+  const l=on.offsetLeft,r=l+on.offsetWidth,k=l+','+r;if(p._k===k)return;
+  const go=slide&&!!p._k,was=p._l;p._k=k;p._l=l;
+  p.classList.toggle('fwd',go&&l>was);p.classList.toggle('back',go&&l<was);p.classList.toggle('still',!go);
+  p.style.setProperty('--pl',l+'px');p.style.setProperty('--pr',r+'px');p.style.setProperty('--py',on.offsetTop+'px');
+  if(!go){void p.offsetWidth;p.classList.remove('still');}}
+/* the row can change size on its own (it was hidden, the font arrived, the window crossed a layout) */
+const chipRO=new ResizeObserver(()=>chipPill(false));
+/* a chip is brought to the middle when it is outside the row or under its faded edge */
+function chipShow(c,slide){const box=$('#chips'),l=c.offsetLeft,r=l+c.offsetWidth,m=40;let to=null;
+  if(c.dataset.v==='all')to=0;else if(l<box.scrollLeft+m||r>box.scrollLeft+box.clientWidth-m)to=l-box.clientWidth/2+c.offsetWidth/2;
+  if(to!=null)box.scrollTo({left:to,behavior:slide&&!matchMedia('(prefers-reduced-motion: reduce)').matches?'smooth':'instant'});}
 function chipEdges(){const b=$('#chips'),m=b.scrollWidth-b.clientWidth;b.classList.toggle('more-l',b.scrollLeft>2);b.classList.toggle('more-r',b.scrollLeft<m-2);}
 $('#chips').addEventListener('scroll',chipEdges,{passive:true});
 addEventListener('resize',chipEdges);
@@ -9647,8 +9678,7 @@ function playList(s){const id=s.k==='stay'?(s.night?null:s.id):s.from;if(!id)ret
   r.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});}
 /* the whole trip: the day being played is marked in the day row */
 function playChip(){const box=$('#chips');if(!box)return;box.querySelectorAll('.chip.pb-now').forEach(c=>c.classList.remove('pb-now'));
-  if(!playP||playP.di!=='all'||playNow==null)return;const c=box.querySelector(`.chip[data-v="${playNow}"]`);if(!c)return;c.classList.add('pb-now');
-  const l=c.offsetLeft-box.offsetLeft,r=l+c.offsetWidth;if(l<box.scrollLeft||r>box.scrollLeft+box.clientWidth)box.scrollTo({left:l-box.clientWidth/2+c.offsetWidth/2,behavior:'smooth'});}
+  if(!playP||playP.di!=='all'||playNow==null)return;const c=box.querySelector(`.chip[data-v="${playNow}"]`);if(!c)return;c.classList.add('pb-now');chipShow(c,true);}
 function playTick(now){
   if(!playRun)return;const dt=playLast?Math.min(100,now-playLast):16;playLast=now;
   /* the camera is gliding to the next leg: hold the replay until it is there (at most 2 s) */
