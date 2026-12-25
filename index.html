@@ -1410,6 +1410,7 @@ body.pb-solo #mapwrap .ctl{visibility:hidden;opacity:0;pointer-events:none}
 .menu .tm-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(56px,1fr));gap:4px;padding:2px 0}
 .menu button.tm-tile{display:flex;flex-direction:column;align-items:center;gap:4px;padding:9px 2px 7px;font-size:var(--fs-xs);color:var(--ink);text-align:center}
 .menu button.tm-tile .ico{width:20px;height:20px;color:var(--muted)}
+.menu .sh-tiles{grid-template-columns:repeat(4,minmax(0,1fr));width:min(290px,calc(100vw - 28px));word-break:keep-all}
 .menu button.tm-tile:hover .ico,.menu button.tm-tile:focus-visible .ico{color:var(--accent)}
 .menu button.mi .mchk{margin-left:auto;color:var(--accent)}
 .menu button.on.mi{font-weight:600}
@@ -8305,6 +8306,7 @@ const MENU_ICO={
   img:'<rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="M20.5 16l-5-5-8 8"/>',
   ics:'<rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>',
   print:'<path d="M7 9V4h10v5"/><rect x="3.5" y="9" width="17" height="8" rx="2"/><path d="M7 14h10v6H7z"/>',
+  bak:'<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
   dl:'<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',out:'<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
   cp:'<rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M15 9V6.5A2.5 2.5 0 0 0 12.5 4h-6A2.5 2.5 0 0 0 4 6.5v6A2.5 2.5 0 0 0 6.5 15H9"/>',
   in:'<path d="M12 15V4M7 9l5-5 5 5M5 20h14"/>',
@@ -10151,11 +10153,25 @@ function dayRouteUrl(di){
 /* Share: the image for friends, the trip into the calendar, or on paper */
 $('#shareBtn').setAttribute('aria-haspopup','menu');
 $('#shareBtn').onclick=e=>{e.stopPropagation();shareMenu(e.currentTarget);};
+/* links and backup are rows; everything that turns into a file or text is one tap on a tile. With a day picked, what covers only that day stands apart from what covers the trip */
 function shareMenu(anchor){
-  openMenu(anchor,`<button type="button" role="menuitem" data-m="link">${tr('分享链接','Share a link')}</button>${curId!=='demo'&&!readOnly?`<button type="button" role="menuitem" data-m="qr">${tr('传到另一台设备','Send to another device')}</button>`:''}<button type="button" role="menuitem" data-m="text">${typeof activeDay==='number'?tr('复制这一天的文字','Copy this day as text'):tr('复制为文字','Copy as text')}</button>${typeof activeDay==='number'&&dayRouteUrl(activeDay)?`<button type="button" role="menuitem" data-m="gday">${tr('在 Google 地图看这一天','This day in Google Maps')}</button>`:''}<button type="button" role="menuitem" data-m="img">${tr('分享图片','Share as an image')}</button>${(typeof activeDay==='number'?realStops(T.days[activeDay]).length>1:activeDay==null&&playable('all'))&&PB_MIME()?`<button type="button" role="menuitem" data-m="vid">${typeof activeDay==='number'?tr('这一天的回放视频','Replay video of this day'):tr('整个旅程的回放视频','Replay video of the whole trip')}</button>`:''}<button type="button" role="menuitem" data-m="ics">${tr('导出到日历（.ics）','Export to calendar (.ics)')}</button><button type="button" role="menuitem" data-m="docx">${tr('导出 Word（.docx）','Export to Word (.docx)')}</button><button type="button" role="menuitem" data-m="xlsx">${tr('导出 Excel（.xlsx）','Export to Excel (.xlsx)')}</button><button type="button" role="menuitem" data-m="print">${tr('打印或存为 PDF','Print or save as PDF')}</button>`+
+  const day=typeof activeDay==='number'?activeDay:null;
+  const row=(m,t)=>`<button type="button" role="menuitem" data-m="${m}">${t}</button>`;
+  const tile=([m,t,full])=>`<button type="button" role="menuitem" class="tm-tile" data-m="${m}" aria-label="${full}" title="${full}"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${MENU_ICO[m]}</svg><span>${t}</span></button>`;
+  const grid=L=>`<div class="tm-tiles sh-tiles">${L.map(tile).join('')}</div>`;
+  const see=[['img',tr('图片','Image'),tr('分享图片','Share as an image')]];
+  if((day!=null?realStops(T.days[day]).length>1:activeDay==null&&playable('all'))&&PB_MIME())see.push(['vid',tr('视频','Video'),day!=null?tr('这一天的回放视频','Replay video of this day'):tr('整个旅程的回放视频','Replay video of the whole trip')]);
+  see.push(['text',tr('复制文字','Copy text'),day!=null?tr('复制这一天的文字','Copy this day as text'):tr('复制为文字','Copy as text')]);
+  if(day!=null&&dayRouteUrl(day))see.push(['gday',tr('Google 地图','Google Maps'),tr('在 Google 地图看这一天','This day in Google Maps')]);
+  const files=[['ics',tr('日历','Calendar'),tr('导出到日历（.ics）','Export to calendar (.ics)')],['docx','Word',tr('导出 Word（.docx）','Export to Word (.docx)')],['xlsx','Excel',tr('导出 Excel（.xlsx）','Export to Excel (.xlsx)')],['print','PDF',tr('打印或存为 PDF','Print or save as PDF')]];
+  openMenu(anchor,row('link',tr('分享链接','Share a link'))+(curId!=='demo'&&!readOnly?row('qr',tr('传到另一台设备','Send to another device')):'')+
+    (day!=null?`<hr><div class="mh">${tr('这一天','This day')}</div>${grid(see)}<div class="mh">${tr('整个行程','Whole trip')}</div>${grid(files)}`:'<hr>'+grid([...see,...files]))+
     /* backup joins this menu when its own dock button is turned off */
-    (dockOn('exportBtn')?'':'<hr>'+backupItems()),
-    m=>{if(m==='gday'){const u=dayRouteUrl(activeDay);if(u)window.open(u,'_blank','noopener');return;}if(m==='dl'||m==='cp')backup(m);else if(m==='link')shareLink();else if(m==='qr')sendToDevice();else if(m==='text')copyTripText();else if(m==='img')shareImage();else if(m==='vid')playVideo(typeof activeDay==='number'?activeDay:'all');else if(m==='ics')exportICS();else if(m==='docx'||m==='xlsx')exportOffice(m);else printTrip();});}
+    (dockOn('exportBtn')?'':'<hr>'+row('bak',tr('备份','Backup'))),
+    m=>{if(m==='bak')setTimeout(()=>openMenu(anchor,backupItems(),backup),0);
+      else if(m==='gday'){const u=dayRouteUrl(day);if(u)window.open(u,'_blank','noopener');}
+      else if(m==='link')shareLink();else if(m==='qr')sendToDevice();else if(m==='text')copyTripText();else if(m==='img')shareImage();else if(m==='vid')playVideo(day!=null?day:'all');
+      else if(m==='ics')exportICS();else if(m==='docx'||m==='xlsx')exportOffice(m);else if(m==='print')printTrip();});}
 async function shareImage(){
   const btn=$('#shareBtn');btn.disabled=true;toast(tr('正在生成图片…','Making the image…'));
   try{
