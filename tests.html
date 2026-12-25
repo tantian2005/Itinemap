@@ -2028,6 +2028,13 @@ async function run(W){
     eq([...doc.querySelectorAll('#panel section.day')].map(x=>x.dataset.sec),['0','1'],'删掉一天后各天的编号跟着变');
     ok(doc.querySelectorAll('#panel > *').length===new Set([...doc.querySelectorAll('#panel > *')]).size&&!doc.querySelector('#panel section.day[data-sec="2"]'),'没有留下多余的块');
     W.openPlace(Object.keys(I.T.places)[0]);W.closePlace();ok(sec(0)&&sec(1),'从地点详情回到列表，列表完整');
+    {const bx=doc.querySelector('#chips'),pill=()=>bx.querySelector('.chips-on'),on=()=>[...bx.querySelectorAll('[aria-pressed="true"]')],
+        at=()=>pill().style.getPropertyValue('--pl')+' '+pill().style.getPropertyValue('--pr'),want=()=>on()[0].offsetLeft+'px '+(on()[0].offsetLeft+on()[0].offsetWidth)+'px',p0=pill(),c0=bx.firstElementChild;
+      W.setDay(null);W.setDay(1);ok(pill()===p0&&bx.firstElementChild===c0,'换一天：药丸滑过去，整排不重画');
+      eq([on().length,on()[0].dataset.v,at()],[1,'1',want()],'药丸停在选中的那天');ok(pill().classList.contains('fwd'),'往后滑时前缘先走');
+      W.setDay(0);W.setDay(1);W.setDay(0);eq([on()[0].dataset.v,at()],['0',want()],'连着点几天，停在最后点的那天');
+      const B=[...bx.querySelectorAll('button.chip:not(.chip-add)')],S=[...pill().children];ok(B.length===S.length&&B.every((b,i)=>Math.abs(b.getBoundingClientRect().left-S[i].getBoundingClientRect().left)<.5&&Math.abs(b.offsetWidth-S[i].offsetWidth)<1),'药丸里的字和底下的字对齐');
+      W.setDay(null);}
     W.showHome();I.T=keep;I.store=keepStore;}
 
   group('官方攻略');
