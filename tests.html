@@ -141,6 +141,17 @@ async function run(W){
     {const n=W.navigator,mob=W.eval('mob'),got=[],put=(o,k,v)=>Object.defineProperty(o,k,{configurable:true,value:v});put(n,'canShare',()=>true);put(n,'share',async d=>{got.push(d);});put(mob,'matches',true);
       try{await W.exportAll(false);}finally{delete n.canShare;delete n.share;delete mob.matches;}
       eq([got.length,Object.keys(got[0]||{}),got[0]&&got[0].files.length],[1,['files'],1],'手机上备份只分享备份文件，不带标题');}
+    /* Word and Excel: phones and tablets go straight to the share sheet, with share() called inside the tap; else a download */
+    {const n=W.navigator,mm=W.matchMedia,dl=W.download,oT=I.T,put=(k,v)=>Object.defineProperty(n,k,{configurable:true,value:v});let got=[],saved=[],coarse=true,can=true,err=null;
+      W.matchMedia=q=>/pointer/.test(q)?{matches:coarse,addEventListener(){},removeEventListener(){}}:mm.call(W,q);W.download=(f,k)=>{saved.push(k);};
+      put('canShare',()=>can);put('share',d=>{got.push(d);return err?Promise.reject(err):Promise.resolve();});
+      const run=async k=>{got=[];saved=[];const p=W.exportOffice(k),now=got.length;await p;return [now,got.length?Object.keys(got[0]).join():'',(got[0]?got[0].files[0].name:saved[0]||'').split('.').pop(),saved.length];};
+      try{I.T=trip({},[{date:'x',weekday:'',title:'',notes:'',stops:[]}]);
+        eq([await run('docx'),await run('xlsx')],[[1,'files','docx',0],[1,'files','xlsx',0]],'手机和平板导出 Word、Excel 直接打开分享，不下载');
+        err=new W.DOMException('x','NotAllowedError');eq((await run('docx')).slice(0,1).concat(saved.length),[1,1],'分享被拒时改为下载');
+        can=false;eq(await run('xlsx'),[0,'','xlsx',1],'不能分享文件的浏览器直接下载');
+        can=true;coarse=false;eq(await run('docx'),[0,'','docx',1],'电脑上照旧下载');
+      }finally{delete n.canShare;delete n.share;W.matchMedia=mm;W.download=dl;I.T=oT;W.toastHide();}}
     {const bad={title:null,places:{a:{name:'甲',lat:1,lng:1},b:{name:'没有坐标'}},days:[{stops:[{place:'a'},{place:'zz'},null]},{},null]};
       I.store={trips:[]};W.restoreAll({kind:'itinera-backup',trips:[{id:'bad',updated:1,trip:bad}]});const t=I.store.trips[0].trip;
       eq([Object.keys(t.places),t.days.map(d=>d.stops.length),t.backups],[['a'],[1,0],[]],'备份里残缺的行程补齐后才放进来');
