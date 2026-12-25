@@ -11836,7 +11836,7 @@ function liveRender(){
   const w=hidden('wx')?null:wxFor(liveDi),off=isOff();
   $('#lvDay').innerHTML=`<span>${esc(lvDayName(d,liveDi))}</span>${wide&&d.title?`<small>${esc(d.title)}</small>`:''}<b>${lvP2(nowD.getHours())}:${lvP2(nowD.getMinutes())}</b>`;
   const wx=$('#lvWx');wx.hidden=!off&&!w;wx.classList.toggle('off',off);wx.innerHTML=off?tr('离线','Offline'):w?`<span aria-hidden="true">${wxInfo(w.code)[0]}</span><b>${w.max}°</b>`:'';
-  wx.disabled=!w||off&&!liveWxData();if(!off&&w)wx.setAttribute('aria-label',tr(`今天的天气：${wxInfo(w.code)[1]}，最高 ${w.max}°`,`Today’s weather: ${wxInfo(w.code)[1]}, high ${w.max}°`));else wx.removeAttribute('aria-label');
+  wx.disabled=!w||off&&!liveWxData();if(!off&&w)wx.setAttribute('aria-label',tr(`今日天气：${wxInfo(w.code)[1]}，最高 ${w.max}°`,`Today’s weather: ${wxInfo(w.code)[1]}, high ${w.max}°`));else wx.removeAttribute('aria-label');
   if(off)wx.title=tr('离线：行程和下载过的地图照常能用','Offline: the trip and downloaded maps still work');else wx.removeAttribute('title');
   const lb=$('#lvLoc');lb.innerHTML=liveDenied?LV_I.locOff:LV_I.loc;const la=$('#lvAll');if(!la.firstChild)la.innerHTML=LV_I.all;lb.classList.toggle('denied',liveDenied);
   /* the card, and on wide screens the day under it; when what it says changes (not just the clock), it moves */
@@ -12048,7 +12048,7 @@ function liveSheetOpen(k,keep){const s=$('#lvSheet');if(!s)return;lvSettle();con
   liveSheet=k;const d=T.days[liveDi];
   const html=k==='day'?liveDayHTML(d):k==='spend'?liveSpendHTML(d):k==='tix'?liveTixHTML(d):k==='reflow'?liveReflowHTML(d):k==='noloc'?liveNoLocHTML():k==='wx'?liveWxHTML():'';
   if(!html){liveSheetClose();return;}
-  const ttl={day:esc(d.title||lvDayName(d,liveDi)),spend:tr('记一笔','Expense'),tix:tr('门票','Tickets'),reflow:tr('从现在重排','Rearrange from now'),noloc:tr('定位已关闭','Location is off'),wx:tr('今天的天气','Today’s weather')}[k];
+  const ttl={day:esc(d.title||lvDayName(d,liveDi)),spend:tr('记一笔','Expense'),tix:tr('门票','Tickets'),reflow:tr('从现在重排','Rearrange from now'),noloc:tr('定位已关闭','Location is off'),wx:tr('今日天气','Today’s weather')}[k];
   /* phones: the card itself turns into the panel */
   const card=$('#lvCard'),turn=!keep&&s.hidden&&k!=='noloc'&&!lvWide.matches&&lvMo()&&!card.hidden,r0=turn?lvSnap(card):null,old=turn?[...card.cloneNode(true).childNodes]:null,tops=turn?lvTops():null;
   s.innerHTML=`<div class="lv-sh"><b id="lvShT">${ttl}</b>${k==='day'&&liveSumHTML(d)?`<small>${liveSumHTML(d)}</small>`:''}<button type="button" class="ibtn sm" data-lv="close" aria-label="${tr('关闭','Close')}">${LV_I.x}</button></div><div class="lv-sc">${html}</div>`;
