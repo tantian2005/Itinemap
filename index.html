@@ -2446,7 +2446,8 @@ input.t24.tpk-on{background:var(--field);outline:1px solid var(--accent)}
 
 /* ================= on the trip (旅行中) ================= */
 .live{position:absolute;inset:0;z-index:1300;pointer-events:none;font-family:var(--font-ui)}
-.live>*{pointer-events:auto}
+/* not body.live: that let the toast, once faded out, still take the taps on the map buttons under it */
+.live:not(body)>*{pointer-events:auto}
 :is(body.live,body.lvout) .side,:is(body.live,body.lvout) .split,:is(body.live,body.lvout) #tbar,:is(body.live,body.lvout) #dockX,:is(body.live,body.lvout) .msearch,:is(body.live,body.lvout) .ctl,:is(body.live,body.lvout) #homeBtn,:is(body.live,body.lvout) .legend,:is(body.live,body.lvout) .laymenu,:is(body.live,body.lvout) .pick-hint,:is(body.live,body.lvout) .drag-hint,:is(body.live,body.lvout) .hist,:is(body.live,body.lvout) .ro-bar{display:none!important}
 :is(body.live,body.lvout) .app{display:block}
 :is(body.live,body.lvout) .mapwrap{position:absolute;inset:0}
