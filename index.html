@@ -4674,8 +4674,8 @@ $('#homeNote').addEventListener('click',e=>{const b=e.target.closest('[data-hn]'
   if(a!=='backup')renderHomeNote();});
 /* all trips in one file: share it (phones) or download it, then open it on the other device to restore */
 const BACKUP_KIND='itinera-backup';
-function backupFile(){const d=new Date(),day=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-  return {txt:JSON.stringify({kind:BACKUP_KIND,version:1,exported:d.toISOString(),trips:store.trips},null,1),name:`itinemap-${day}.json`};}
+/* the name stays the same, so a new backup can replace the one before; when it was made is in `exported` */
+function backupFile(){return {txt:JSON.stringify({kind:BACKUP_KIND,version:1,exported:new Date().toISOString(),trips:store.trips},null,1),name:'itinemap-backup.json'};}
 async function exportAll(withTix){
   if(!store.trips.length){toast(tr('还没有行程','No trips yet'));return;}
   /* trips with tickets: a zip with the files, unless unticked */
@@ -11398,7 +11398,7 @@ async function abkResume(){if(!abkDir)return;try{abkPerm=await abkDir.requestPer
 function abkStop(){abkDir=null;abkPerm='';IDB.del(ABK_IDB).catch(()=>{});renderSettings();}
 function abkSoon(ms=4000){if(!abkDir||abkPerm!=='granted')return;clearTimeout(abkSoon.t);abkSoon.t=setTimeout(abkWrite,ms);}
 async function abkWrite(){if(!abkDir||abkPerm!=='granted'||!store.trips.length)return;
-  try{const {txt,name}=backupFile(),f=await abkDir.getFileHandle(name,{create:true}),w=await f.createWritable();await w.write(txt);await w.close();
+  try{const d=new Date(),name=`itinemap-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.json`,{txt}=backupFile(),f=await abkDir.getFileHandle(name,{create:true}),w=await f.createWritable();await w.write(txt);await w.close();
     lsSet('itinmap.backupAt',Date.now());renderHomeNote();}
   catch(e){if(e&&(e.name==='NotAllowedError'||e.name==='SecurityError'))abkPerm='prompt';
     else if(e&&e.name==='NotFoundError'){abkStop();toast(tr('无法找到自动备份的文件夹','Could not find the auto-backup folder'),null,null,'err');return;}
