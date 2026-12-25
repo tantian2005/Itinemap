@@ -2517,7 +2517,7 @@ async function run(W){
       eq(pl2.a.nameLocal,'Musée du Louvre','没有当地名字的地点：在图钉旁边按名字查到，记进行程（离线也有）');
       ok(!pl2.b.nameLocal,'查到的名字对不上：不乱填');ok(asked.every(u=>/bounded=1/.test(u)&&/namedetails=1/.test(u)),'只在图钉附近查，要地图上的原名');
       await new Promise(r=>setTimeout(r,1200));}
-    ok(!doc.documentElement.classList.contains('iosr')&&[...doc.styleSheets].some(x=>{try{return [...x.cssRules].some(r=>/html\.iosr \.live:not\(\.wide\) \.lv-sheet/.test(r.cssText));}catch(e){return false;}}),'iPhone 的贴边大圆角只在 iPhone 上开，别的设备不变');
+    ok(!doc.documentElement.classList.contains('iosr')&&[...doc.styleSheets].some(x=>{try{return [...x.cssRules].some(r=>/html\.iosr \.live:not\(\.wide, ?body\) \.lv-sheet/.test(r.cssText));}catch(e){return false;}}),'iPhone 的贴边大圆角只在 iPhone 上开，别的设备不变');
     ok(doc.querySelector('#tabLive [data-t]').dataset.t.startsWith('旅行中|')&&doc.querySelector('#lvTabs [data-tab="live"] [data-t]').dataset.t.startsWith('旅行中|'),'这一栏叫「旅行中」，和「行程」分得开');
     /* the tab shows up on trip days only */
     I.store={trips:[{id:'lv1',updated:Date.now(),trip:mk()}]};W.liveTabSync();ok(!doc.querySelector('#tabLive').hidden,'日期含今天的行程：首页多一栏「旅行中」');
