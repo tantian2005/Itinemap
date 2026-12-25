@@ -129,7 +129,7 @@ node tools/run_tests.mjs
 - 天气：[Open-Meteo](https://open-meteo.com)（CC BY 4.0）
 - 汇率：[ExchangeRate-API](https://www.exchangerate-api.com)
 
-仓库里带了这些组件：[Leaflet](https://leafletjs.com)（BSD-2）、[MapLibre GL JS](https://maplibre.org)（BSD-3）和它的 Leaflet 插件（ISC）、[qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator)（MIT）、[jsQR](https://github.com/cozmo/jsQR)（Apache-2.0）、[pdf.js](https://mozilla.github.io/pdf.js/)（Apache-2.0），以及 Barlow Condensed 字体（[SIL OFL 1.1](fonts/OFL.txt)）。
+仓库里带了这些组件：[Leaflet](https://leafletjs.com)（BSD-2）、[MapLibre GL JS](https://maplibre.org)（BSD-3）和它的 Leaflet 插件（ISC）、[qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator)（MIT）、[jsQR](https://github.com/cozmo/jsQR)（Apache-2.0）、[pdf.js](https://mozilla.github.io/pdf.js/)（Apache-2.0），以及 Itinemap Sans（由 Barlow Semi Condensed 改制，见 `tools/font.py`） 字体（[SIL OFL 1.1](fonts/OFL.txt)）。
 
 ## 许可
 

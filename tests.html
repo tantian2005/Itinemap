@@ -778,8 +778,8 @@ async function run(W){
       if(kt==null)W.localStorage.removeItem('itinmap.curTo');else W.localStorage.setItem('itinmap.curTo',kt);}
     W.localStorage.removeItem('itinmap.curFav');W.renderSettings();
     ok(!el.innerHTML.includes('slack'),'设置里只有这台设备的选项');
-    {const keepF=W.localStorage.getItem('itinmap.follow'),bk=el.querySelector('.set-bk'),b=el.querySelector('[data-sk=follow]:not([aria-checked=true])');b.click();
-      ok(el.querySelector('.set-bk')===bk,'设置里点开关只更新变了的地方，不重建整页（以前会跳回顶部）');ok(el.querySelector('[data-sk=follow][data-sv="'+b.dataset.sv+'"]').getAttribute('aria-checked')==='true','开关的状态跟着变');
+    {const keepF=W.localStorage.getItem('itinmap.follow'),bk=el.querySelector('.set-bk'),b=el.querySelector('[data-sk=follow]'),want=b.dataset.sv==='on';b.click();
+      ok(el.querySelector('.set-bk')===bk,'设置里点开关只更新变了的地方，不重建整页（以前会跳回顶部）');ok(el.querySelector('[data-sk=follow]')===b&&b.getAttribute('role')==='switch'&&b.getAttribute('aria-checked')===String(want)&&W.localStorage.getItem('itinmap.follow')===(want?'1':'0'),'开关的状态跟着变');
       if(keepF==null)W.localStorage.removeItem('itinmap.follow');else W.localStorage.setItem('itinmap.follow',keepF);W.renderSettings();}
     {const keep=I.T;I.T=trip({a:P('A',48.86,2.35)},[{date:'',title:'',stops:[{place:'a',time:'',leg:''}]}]);W.tripCurMenu(doc.body);const m=doc.querySelector('.menu');ok(m&&m.querySelector('[data-m=EUR]'),'行程币种在标题菜单里选');W.closeMenu();I.T=keep;}
     {const K=W.matchMedia('(max-width:820px)').matches?'itinmap.dockBtnsM':'itinmap.dockBtns',phone=K.endsWith('M'),keepD=W.localStorage.getItem(K);W.localStorage.removeItem(K);W.applyDock();W.renderSettings();
@@ -802,13 +802,21 @@ async function run(W){
          eq(['','待定','五一假期','12.21–12.24','12.28–1.3','12.21–25','5/4-5/7','5.4 ~ 5.7','5月4日–5月7日','5月4日至7日','5月','2027年5月','2027','2026-12-28–2027-01-03','2026.5.4–5.7','5.4–5.7 · 4 天','2.29','May 4–7','4–7 May 2027','28 Dec – 3 Jan','Day 1'].filter(v=>bad(v)),[],'这些照常能填');
          eq([bad('2.29',y27),bad('2.29',y28)],[true,false],'2.29 只有闰年才有');
          eq(['2.30','2026-02-30','2026-13-01'].map(x=>W.dayDate({date:x},{days:[]})),[null,null,null],'不存在的日期不会顺延成下个月');}ok(m&&!m.querySelector('[data-m^="t:"]'),'行程菜单不再列出其他行程');
-        ok(m&&m.querySelectorAll('.tm-tiles [data-m]').length===8,'隐藏的添加、移动、连线、圈选、周边、测距、住哪、回放排成一组');ok(m&&m.querySelector('[data-m=cur] .tm-v'),'币种在右边显示当前值');W.closeMenu();I.T=keep;}
+        ok(m&&[...m.querySelectorAll('.tm-tiles')].map(x=>x.children.length).join()==='4,10','行程自己的四项一行；隐藏的八个地图工具和新建、导入接着排');ok(m&&m.querySelector('[data-m=cur] .tm-v'),'币种在右边显示当前值');W.closeMenu();I.T=keep;}
       el.querySelector('[data-dock=pick]').click();
       ok(!$d('pick').hidden,'打开“添加”后底栏出现');eq(seps(),[true,true],'分隔线跟着出现');eq(JSON.parse(W.localStorage.getItem(K)),['undo','redo','pick','shareBtn','exportBtn'],'选择被记住，顺序不乱');
       ok(!W.dockMenuItems().includes('data-m="pick"'),'底栏有了就不在行程菜单重复');ok(el.querySelector('[data-dock-reset]'),'改过后可以恢复默认');
       el.querySelector('[data-dock=exportBtn]').click();ok($d('exportBtn').hidden,'可以关掉备份');
-      W.shareMenu(doc.body);ok(doc.querySelector('.menu [data-m=dl]'),'备份关掉后，分享菜单里有备份');W.closeMenu();
-      el.querySelector('[data-dock=exportBtn]').click();W.shareMenu(doc.body);ok(!doc.querySelector('.menu [data-m=dl]'),'备份按钮在时分享菜单不重复');W.closeMenu();
+      {const mob=W.eval('mob'),as=v=>Object.defineProperty(mob,'matches',{configurable:true,value:v}),has=q=>!!doc.querySelector('.menu '+q),keep=I.T;
+        try{as(false);W.shareMenu(doc.body);ok(has('[data-m=dl]')&&has('[data-m=docx]'),'备份关掉后，分享菜单里有备份');W.closeMenu();
+          el.querySelector('[data-dock=exportBtn]').click();W.shareMenu(doc.body);ok(!has('[data-m=dl]'),'备份按钮在时分享菜单不重复');W.closeMenu();el.querySelector('[data-dock=exportBtn]').click();
+          I.T=trip({a:P('A',48.86,2.35),b:P('B',48.87,2.36)},[{date:'',title:'',stops:[{place:'a',time:'09:00',leg:''},{place:'b',time:'11:00',leg:''}]}]);
+          as(true);W.eval('activeDay=null');W.shareMenu(doc.body);ok(has('[data-m=link]')&&has('[data-m=img]')&&!has('[data-m=docx]')&&!has('.tm-v'),'手机上分享菜单先只列常用的');
+          doc.querySelector('.menu [data-sh=files]').click();eq([...doc.querySelectorAll('.menu [data-m]')].map(b=>b.dataset.m),['docx','xlsx','print','ics','text','dl','cp'],'点“导出文件”，同一个菜单里换成各种文件');
+          doc.querySelector('.menu [data-sh=first]').click();ok(has('[data-m=link]'),'能返回');W.closeMenu();
+          W.eval('activeDay=0');W.shareMenu(doc.body);ok(has('[data-m=img] .tm-v')&&has('[data-m=gday] .tm-v')&&!has('[data-m=link] .tm-v'),'选了某一天时，只含这一天的项写出是哪天');W.closeMenu();
+        }finally{delete mob.matches;W.closeMenu();I.T=keep;W.eval('activeDay=null');}
+        el.querySelector('[data-dock=exportBtn]').click();}
       el.querySelector('[data-dock=shareBtn]').click();ok(W.dockMenuItems().includes('data-m="share"'),'分享关掉后行程菜单里有分享');
       el.querySelector('[data-dock-reset]').click();eq(W.dockBtns().length,phone?6:7,'恢复默认');
       W.localStorage.setItem(K,'[]');W.applyDock();ok($d('tbar').classList.contains('none'),'全部关掉时底栏整个不显示');
@@ -899,6 +907,9 @@ async function run(W){
         ok(sec.isConnected&&!doc.querySelector('#panel').classList.contains('swap'),`点${n}列表不重绘`);W.closeMenu();}
       W.setDay(null);}
     W.dayCard(doc.querySelector('#panel [data-day-menu="0"]'),0);{const m=doc.querySelector('.menu.dc-menu');ok(!!m,'标题、日期和备注的卡片');
+      if(m){const R=q=>m.querySelector(q).getBoundingClientRect(),d=R('[data-dc=date]'),x=R('.tq-done');
+        for(const q of ['.dc-title','.dc-notes']){eq(Math.round(R(q).left),Math.round(d.left),q+' 和日期左边对齐');eq(Math.round(R(q).right),Math.round(x.right),q+' 和退出键右边对齐');}
+        ok(Math.abs(x.top-d.top)<3,'退出键和日期在同一行，不另占一行');}
       {const da=m.querySelector('[data-dc=date]'),d0=I.T.days[0].date,v0=da.value;da.value='2.30';da.dispatchEvent(new W.Event('change',{bubbles:true}));eq([I.T.days[0].date,da.getAttribute('aria-invalid')],[d0,'true'],'当天卡片里不存在的日期也不保存');da.value=v0;da.dispatchEvent(new W.Event('change',{bubbles:true}));eq(da.getAttribute('aria-invalid'),null,'改回原来的日期，红框消失');}
       if(m){const f=m.querySelector('[data-dc=title]');f.value='新标题';f.dispatchEvent(new Event('change',{bubbles:true}));eq(I.T.days[0].title,'新标题','改标题');
         const n=m.querySelector('[data-dc=notes]');n.value='带护照';n.dispatchEvent(new Event('change',{bubbles:true}));eq(I.T.days[0].notes,'带护照','改备注');}
@@ -908,7 +919,7 @@ async function run(W){
       if(m){m.click();const b=doc.querySelector('.cal[data-cal=trip] [data-cal-d$="20"]');b.click();const k=+b.dataset.calD,d0=new Date(Math.floor(k/1e4),Math.floor(k/100)%100,k%100),n=I.T.days.length;
         eq([I.T.year,I.T.days[0].date,W.dayDate(I.T.days[n-1],I.T).getTime()],[d0.getFullYear(),`${d0.getMonth()+1}.20`,new Date(d0.getFullYear(),d0.getMonth(),20+n-1).getTime()],'选出发日期后每一天按顺序改日期');}
       W.closeMenu();}
-    W.dayMenu(doc.querySelector('#panel [data-day-menu="0"]'),0);{const m=doc.querySelector('.menu');ok(m&&m.querySelector('[data-m=opt]').disabled,'不到 4 站不能优化顺序');ok(m&&m.querySelector('[data-m=up]').disabled,'第一天不能和前一天对调');
+    W.dayMenu(doc.querySelector('#panel [data-day-menu="0"]'),0);{const m=doc.querySelector('.menu');ok(m&&m.offsetWidth<=264,'每天菜单的宽度不被顶上的信息撑开');ok(m&&m.querySelector('[data-m=opt]').disabled,'不到 4 站不能优化顺序');ok(m&&m.querySelector('[data-m=up]').disabled,'第一天不能和前一天对调');
       m.querySelector('[data-m=down]').click();eq(I.T.days[1].title,'新标题','和后一天对调');W.undo();eq(I.T.days[0].title,'新标题','能撤销');}
     W.shiftDay(I.T.days[0],15);eq(I.T.days[0].stops[0].time,'09:15','整天推后');
     W.insertDay(0,true);eq(I.T.days.length,3,'在后面复制一天');eq(I.T.days[1].stops.length,3,'复制了站点');W.deleteDay(1);eq(I.T.days.length,2,'删除这一天');
@@ -2361,6 +2372,24 @@ async function run(W){
        ok(off.every((v,i)=>v>=0&&(!i||v<=off[i-1])),'收成小条时地点名从卡片里往上滑到位，不跑出卡片',off.map(Math.round).join());W.eval("lvStg.to='mid'");W.lvSettle();}
      if(W.eval('lvMo()')){W.liveSheetOpen('spend');const sh=doc.querySelector('#lvSheet');ok(!sh.hidden&&!!sh.querySelector('.lv-old'),'打开记一笔：卡片变成面板，旧内容在里面淡出，不先空一下');ok(doc.querySelectorAll('#lvAmt').length===1,'淡出的旧内容不带重复的 id');
        W.liveSheetClose();ok(!card.hidden&&!!card.querySelector('.lv-old')&&!card.querySelector('#lvAmt'),'关掉记一笔：面板变回卡片');await wait(420);ok(!doc.querySelector('.lv-old'),'过渡完旧内容清掉');}
+     if(W.eval('lvMo()')){/* the weather panel is measured with its numbers in it */
+       const it=W.wxHours({time:Array(48).fill('t'),temperature_2m:Array(48).fill(12).map((v,i)=>v+(i%24===13?1:0)),precipitation_probability:Array(48).fill(4),precipitation:Array(48).fill(0),weather_code:Array(48).fill(3)});W.__v=it;
+       W.eval("window.__k=wxNow;wxNow=[{di:0,date:'2001-01-01',key:'t',c:{lat:1,lng:1}}];WXH['t|2001-01-01']={at:Date.now(),...window.__v};WXH['t|2001-01-02']=WXH['t|2001-01-01']");
+       hush('mid');W.liveSheetOpen('wx');const sh=doc.querySelector('#lvSheet'),to=sh.getAnimations().map(a=>a.effect.getKeyframes().pop().height).find(Boolean),real=(sh.getAnimations().forEach(a=>a.cancel()),sh.getBoundingClientRect().height);
+       ok(!to||Math.abs(parseFloat(to)-real)<1,'打开天气：动画长到的高度就是最后的高度，不在末尾跳一下',[to,real].join());ok(!sh.querySelector('.lv-wxp'),'降水概率很低的一天：不画空的降水图');
+       const c=sh.querySelector('.lv-wxc'),b=c.getBoundingClientRect(),pe=(t,x)=>c.dispatchEvent(new W.PointerEvent(t,{bubbles:true,pointerType:'touch',clientX:x,clientY:b.top+9}));
+       pe('pointerdown',b.left+b.width*3.5/24);ok(sh.querySelector('.lv-wxr em').textContent==='03:00','按住曲线：读出那个小时');pe('pointerup',b.left+9);ok(W.eval('lvWxH')===null,'松手：回到现在');
+       W.liveSheetClose();W.eval("delete WXH['t|2001-01-01'];delete WXH['t|2001-01-02'];wxNow=window.__k");delete W.__v;delete W.__k;await wait(300);
+       /* a local name that needs more lines: the card grows, what stands under the name keeps still */
+       const id=card.querySelector('.lv-name')&&I.T.days[0].stops[1].place,p=I.T.places[id],kl=p.nameLocal;p.nameLocal='วัดพระเชตุพนวิมลมังคลารามราชวรมหาวิหาร แขวงพระบรมมหาราชวัง';W.eval('lvLocOn=null');hush('mid');
+       const nb=card.querySelector('[data-lv="local"]');if(nb){const y=()=>card.querySelector('.lv-acts').getBoundingClientRect().top,y0=y();W.liveAct('local',nb);ok(Math.abs(y()-y0)<1.5,'换成很长的当地名：下面的按钮不跳',[y0,y()].join());
+         await wait(140);ok(Math.abs(y()-y0)<1.5,'动画中途也不动',[y0,y()].join());await wait(320);ok(!card.querySelector('.was'),'换完旧名字清掉');}else ok(false,'有当地名的站能换名字');
+       p.nameLocal=kl;W.eval('lvLocOn=null');hush('mid');}
+     {/* the map: the way at hand alone, the whole day with 全览 */
+       const m=I.map;W.eval('activeDay=0;lvWhole=false;lvPeek=null');W.renderMap();const M=()=>W.eval('markers'),far=id=>M()[id].getElement().classList.contains('lv-far'),legs=()=>new Set([...doc.querySelectorAll('.rt[class*="lg"]')].map(e=>(e.getAttribute('class').match(/lg\d+/)||[])[0])).size;
+       ok(!!m&&!far('a')&&!far('b')&&far('c')&&legs()===1,'旅行中的地图：只画正在走的这段，别的站是小点',[far('a'),far('b'),far('c'),legs()].join());
+       W.liveFit(true);ok(!far('c')&&legs()===2,'全览：今天的站和路线都在',[far('c'),legs()].join());W.liveFit(false);ok(far('c')&&legs()===1,'再点一下回到这一段');
+       W.liveShow(2);ok(!far('c'),'在列表里点一站：地图上它不再是小点');W.eval('lvPeek=null;activeDay=null');}
      if(W.eval('lvMo()&&!document.hidden')){W.eval('liveTabsIn=false');hush('mid');W.eval('liveFull=true');W.liveRender();ok(W.eval('!!lvStg'),'换高度时滑过去，不直接替换');W.liveRender();ok(W.eval('!!lvStg'),'滑动中来了新定位，不打断');
        const t0=performance.now();while(W.eval('!!lvStg')&&performance.now()-t0<1500)await wait(30);ok(!W.eval('!!lvStg')&&card.classList.contains('full')&&!card.style.height,'滑完停在最高，不留临时样式');}
      hush('mid');}
@@ -2458,6 +2487,7 @@ async function run(W){
     {const m=mk();I.T=m;const d=m.days[1];const st=W.liveState(d,8*60);if(st.phase==='way'&&st.q[st.k]){const x=st.q[st.k];d.stops[x.i].time='';d.stops[x.i].end='';}
       const s2=W.liveState(d,8*60);if(s2.phase==='way'){const h=W.liveCardHTML(d,s2,8*60);ok(/data-lv="here"/.test(h)&&/lv-of/.test(h),'去一个没写时间的站：卡片写第几站、给「到了」，不空着');}}
     {const m=mk();I.T=m;const d=m.days[1];W.eval('liveDi=1');const st=W.liveState(d,9*60+20,{snoozed:true});if(st.phase==='way')eq(W.liveLegNow(st),st.k-1,'路上：高亮的是去下一站的这一段');}
+    {const cv=W.wxCurve({h:Array.from({length:24},(_,i)=>({t:i<12?i:24-i})),end:0});ok(Math.abs(cv.at(12)-0)<1&&Math.abs(cv.at(0)-100)<1&&cv.at(24)>99,'温度曲线：最高在上，最低在下',[cv.at(0),cv.at(12),cv.at(24)].join());}
     {const H={time:[],temperature_2m:[],precipitation_probability:[],precipitation:[],weather_code:[]};for(let i=0;i<48;i++){H.time.push('t'+i);H.temperature_2m.push(10+Math.min(i,8)-(i>15?5:0));H.precipitation_probability.push(i>=16&&i<=18?70:5);H.precipitation.push(i===16?1.2:0);H.weather_code.push(i>=15&&i<18?61:1);}
       const v=W.wxHours(H);eq([v.h.length,v.h[15].pp,v.h[15].mm,v.h[18].pp],[24,70,1.2,5],'逐小时天气：降水是前一小时的数，15 点那一格用 16:00 的值');
       eq(W.wxHours({time:['a']}),null,'逐小时天气不全：不画');
@@ -2473,7 +2503,7 @@ async function run(W){
         ok(!/data-lv="local"/.test(W.liveCardHTML(d,st,9*60+20)),'没有当地名字：标题不能点');
         p.nameLocal=p.name;ok(!/data-lv="local"/.test(W.liveCardHTML(d,st,9*60+20)),'当地名字和显示的一样：不用切换');
         p.nameLocal='浅草寺';let h=W.liveCardHTML(d,st,9*60+20);ok(/data-lv="local"/.test(h)&&!h.includes('浅草寺'),'有当地名字：标题能点，先显示平常的名字');
-        W.eval(`lvLocOn=${JSON.stringify(x.s.place)}`);h=W.liveCardHTML(d,st,9*60+20);ok(h.includes('浅草寺')&&/aria-pressed="true"/.test(h)&&h.includes(`<small>${p.name}</small>`),'点一下：大字显示当地名字，原来的名字小字在下面');
+        W.eval(`lvLocOn=${JSON.stringify(x.s.place)}`);h=W.liveCardHTML(d,st,9*60+20);ok(h.includes('浅草寺')&&/aria-pressed="true"/.test(h)&&!h.includes('<small>'),'点一下：标题换成当地名字，不多出一行，卡片不变高');
         p.lat=35.71;p.lng=139.79;ok(W.liveCardHTML(d,st,9*60+20).includes('lang="ja"'),'日本的汉字名按日文字形显示');W.eval('lvLocOn=null');
         p.nameLocal='12, Rue X, 75001 Paris, France';ok(!/data-lv="local"/.test(W.liveCardHTML(d,st,9*60+20)),'像地址的不当名字用');
         p.nameLocal='Hoofdweg 9, 1000 AB Amsterdam';ok(!/data-lv="local"/.test(W.liveCardHTML(d,st,9*60+20)),'只有一个逗号的地址也不当名字用');
@@ -2487,7 +2517,7 @@ async function run(W){
       eq(pl2.a.nameLocal,'Musée du Louvre','没有当地名字的地点：在图钉旁边按名字查到，记进行程（离线也有）');
       ok(!pl2.b.nameLocal,'查到的名字对不上：不乱填');ok(asked.every(u=>/bounded=1/.test(u)&&/namedetails=1/.test(u)),'只在图钉附近查，要地图上的原名');
       await new Promise(r=>setTimeout(r,1200));}
-    ok(!doc.documentElement.classList.contains('iosr')&&[...doc.styleSheets].some(x=>{try{return [...x.cssRules].some(r=>/html\.iosr \.live:not\(\.wide\) \.lv-sheet/.test(r.cssText));}catch(e){return false;}}),'iPhone 的贴边大圆角只在 iPhone 上开，别的设备不变');
+    ok(!doc.documentElement.classList.contains('iosr')&&[...doc.styleSheets].some(x=>{try{return [...x.cssRules].some(r=>/html\.iosr \.live:not\(\.wide, ?body\) \.lv-sheet/.test(r.cssText));}catch(e){return false;}}),'iPhone 的贴边大圆角只在 iPhone 上开，别的设备不变');
     ok(doc.querySelector('#tabLive [data-t]').dataset.t.startsWith('旅行中|')&&doc.querySelector('#lvTabs [data-tab="live"] [data-t]').dataset.t.startsWith('旅行中|'),'这一栏叫「旅行中」，和「行程」分得开');
     /* the tab shows up on trip days only */
     I.store={trips:[{id:'lv1',updated:Date.now(),trip:mk()}]};W.liveTabSync();ok(!doc.querySelector('#tabLive').hidden,'日期含今天的行程：首页多一栏「旅行中」');
