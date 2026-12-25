@@ -2455,7 +2455,8 @@ input.t24.tpk-on{background:var(--field);outline:1px solid var(--accent)}
 .lv-nm.loc.m>span{font-size:var(--fs-m)}
 .lv-nm.fit>span{overflow-wrap:normal}
 .lv-nm.loc>.ico{color:var(--accent);order:1}
-.lv-nm.loc>small{order:2;flex-basis:100%;font:400 var(--fs-s)/1.3 var(--font-ui);color:var(--muted);overflow-wrap:anywhere}
+.lv-nm.was{position:absolute;margin:0;pointer-events:none}
+.lv-nm.was>.ico{visibility:hidden}
 .lv-time{display:flex;align-items:center;gap:var(--sp-3);flex-wrap:wrap}
 .lv-time b{font:700 var(--fs-xl)/1 var(--font-sign)}
 .lv-time span{font-size:var(--fs-s);color:var(--muted)}
@@ -2548,33 +2549,33 @@ input.t24.tpk-on{background:var(--field);outline:1px solid var(--accent)}
 .lv-ti.unsure .lv-tt{color:var(--warn-ink)}
 .lv-now{display:flex;align-items:center;gap:var(--sp-2);color:var(--danger);font:600 var(--fs-s)/1 var(--font-sign)}
 .lv-now::after{content:'';flex:1;height:2px;background:var(--danger)}
-/* today's weather, hour by hour: the temperature as a line, the chance of rain as bars under it on the same hours */
+/* today's weather, hour by hour: the temperature as a curve, the chance of rain as bars behind its foot on days that have
+   any, and the sky every three hours */
 .lv-wxr{display:flex;align-items:center;gap:var(--sp-2);min-height:44px}
-.lv-wxr .wi{width:30px;height:30px;margin:0}
+.lv-wxr .wi{width:32px;height:32px;margin:0}
 .lv-wxr b{font:700 var(--fs-xl)/1 var(--font-sign)}
 .lv-wxr span{min-width:0;font-size:var(--fs-s);line-height:1.3}
 .lv-wxr span small{display:block;color:var(--muted);font-size:var(--fs-xs)}
 .lv-wxr em{margin-left:auto;flex:none;font:600 var(--fs-m)/1 var(--font-sign);color:var(--muted)}
-.lv-wxr .btn{flex:none}
-.lv-wxs{margin:0 0 var(--sp-1);font-size:var(--fs-s);color:var(--ink)}
 .lv-wxc{position:relative;touch-action:pan-y;cursor:crosshair;user-select:none;-webkit-user-select:none;border-radius:var(--r-s)}
-.lv-wxt{position:relative;height:92px;margin-top:20px}
-.lv-wxt svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-.lv-wxt path{fill:none;stroke:var(--d2);stroke-width:2;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
-.lv-wxt path.past{opacity:.4}
-.lv-wxt small{position:absolute;transform:translate(-50%,-100%);margin-top:-6px;font:600 var(--fs-s)/1 var(--font-sign);color:var(--ink)}
+.lv-wxt{position:relative;height:48px;margin:20px 0 22px}
+.lv-wxc.wet .lv-wxt{margin-bottom:58px}
+.lv-wxt svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;z-index:1}
+.lv-wxt svg.past{opacity:.35}
+.lv-wxt path{fill:none;stroke:var(--d2);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.lv-wxt small{position:absolute;z-index:1;transform:translate(-50%,-100%);margin-top:-6px;font:600 var(--fs-s)/1 var(--font-sign);color:var(--ink)}
 .lv-wxt small.lo{transform:translate(-50%,0);margin-top:8px}
-.lv-wxt i{position:absolute;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:var(--d2);box-shadow:0 0 0 2px var(--panel);pointer-events:none}
-.lv-wxl{display:flex;justify-content:space-between;margin-top:30px;font-size:var(--fs-xs);color:var(--muted)}
-.lv-wxp{display:flex;align-items:flex-end;height:44px;border-bottom:1px solid var(--line);margin-top:var(--sp-1)}
-.lv-wxp i{flex:1;margin:0 1px;border-radius:4px 4px 0 0;background:var(--d4);min-height:0}
-.lv-wxp i.past{opacity:.4}
-.lv-wxx{position:relative;height:18px;font:600 var(--fs-xs)/18px var(--font-sign);color:var(--muted)}
-.lv-wxx span{position:absolute;transform:translateX(-50%)}
-.lv-wxx span:first-child{transform:none}
-.lv-wxx span:last-child{transform:translateX(-100%)}
-.lv-wxn{position:absolute;top:0;bottom:18px;width:2px;margin-left:-1px;background:var(--danger);pointer-events:none}
-.lv-wxn.sel{background:var(--ink);width:1px;margin-left:0}
+.lv-wxt i{position:absolute;z-index:2;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:var(--d2);box-shadow:0 0 0 3px var(--panel);pointer-events:none}
+.lv-wxt u{position:absolute;width:2px;margin-left:-1px;border-radius:1px;background:color-mix(in srgb,var(--ink) 22%,transparent);pointer-events:none}
+.lv-wxp{position:absolute;inset:auto 0 0;height:32px;display:flex;align-items:flex-end}
+.lv-wxp i{flex:1;margin:0 1px;border-radius:3px 3px 0 0;background:var(--d4);opacity:.55}
+.lv-wxp i.past{opacity:.2}
+.lv-wxp small{position:absolute;transform:translate(-50%,-100%);margin-top:-4px;font:600 var(--fs-xs)/1 var(--font-sign);color:var(--d4)}
+.lv-wxb{position:relative;display:flow-root}
+.lv-wxx{position:relative;height:42px;padding-top:var(--sp-1);border-top:1px solid var(--line);font:600 var(--fs-xs)/16px var(--font-sign);color:var(--muted)}
+.lv-wxx span{position:absolute;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center}
+.lv-wxx .wi{width:22px;height:22px;margin:0}
+.lv-wxx .past{opacity:.45}
 .lv-amt{display:flex;align-items:center;gap:var(--sp-2);border-bottom:2px solid var(--accent);padding:var(--sp-1) 0}
 .lv-amtin{flex:1;min-width:0;display:flex;align-items:center;gap:var(--sp-2)}
 .lv-amt b{font:700 var(--fs-xl)/1 var(--font-sign)}
@@ -2624,6 +2625,10 @@ input.t24.tpk-on{background:var(--field);outline:1px solid var(--accent)}
 .lv-me span{position:absolute;right:26px;top:0;white-space:nowrap;background:color-mix(in srgb,var(--panel) 92%,transparent);border-radius:var(--r-pill);padding:3px 8px;font-size:var(--fs-xs);font-weight:600;color:var(--muted)}
 .leaflet-marker-icon.lv-done{opacity:.45}
 :is(body.live,body.lvout) .leaflet-marker-icon.lv-off{display:none}
+/* the map shows the way at hand: today's other stops are plain dots until 全览 is tapped */
+.leaflet-marker-icon.lv-far{opacity:.55;z-index:0!important}
+.leaflet-marker-icon.lv-far>*{width:10px;height:10px;margin:9px;border-radius:50%;border:2px solid var(--panel);background:var(--c);box-shadow:none;font-size:0}
+.leaflet-marker-icon.lv-far>*>*,.leaflet-marker-icon.lv-far>*::after{display:none}
 /* on the trip: the way being travelled is drawn bold in the accent colour, today's other ways fade back */
 :is(body.live,body.lvout).lv-hl .rt{opacity:.35;transition:opacity var(--dur-2)}
 :is(body.live,body.lvout).lv-hl .rt.lv-on{opacity:1;stroke:var(--accent);stroke-width:6px;stroke-dasharray:none}
@@ -2688,7 +2693,7 @@ input.t24.tpk-on{background:var(--field);outline:1px solid var(--accent)}
   .sheet-dim{display:block;z-index:1099;transition:opacity var(--dur-3) var(--ease-out)}
   .sheet-dim.now{transition:none}
   .lv-dim{z-index:0}
-  .live:has(.lv-bot.full) .lv-dim{opacity:1}
+  .live:has(.lv-bot.full:not(.under)) .lv-dim{opacity:1}
   body.live #sheetDim,body.pb-solo #sheetDim{display:none}
   :root{--sh-gap:0px}
   #app .side{background:none;box-shadow:none;overflow:visible}
@@ -6506,7 +6511,7 @@ function setTiles(){
   }else if(baseMode==='vec'&&vecOK()&&!vecWait){
     /* no style after 1.5 s (weak network), or none to be had: the 清晰 map stands in until the vector map can start */
     const wait=()=>{if(my!==setTiles.n||vecWait)return;vecWait=true;setTiles();vecTry();},t=setTimeout(wait,1500);
-    vecMake().then(lay=>{clearTimeout(t);if(my!==setTiles.n||!map)return;tileLayer=lay.addTo(map);overlayLayer=new CnOver({pane:'tilePane',zIndex:2}).addTo(map);
+    vecMake().then(lay=>{clearTimeout(t);if(my!==setTiles.n||!map)return;tileLayer=lay.addTo(map);lay.getMaplibreMap().once('style.load',liveBase);overlayLayer=new CnOver({pane:'tilePane',zIndex:2}).addTo(map);
       const gl=lay.getMaplibreMap();if(gl){gl.once('idle',drop);gl.on('idle',vecUnderCheck);}placeAttr();},()=>{clearTimeout(t);wait();})
       /* the layer itself failed (WebGL): the raster map from now on */
       .catch(()=>{if(my!==setTiles.n)return;vecBad=true;setTiles();});
@@ -7011,7 +7016,7 @@ const labelsOn=()=>!!map&&map.getZoom()>=(typeof activeDay==='number'||activeDay
    then the day's stops, backups last. Places move together while the map is dragged, so this runs after a zoom or a redraw, and after a drag that left a name cut off (lblCut). */
 let lblLines=[],lblPut=[];
 /* the part of the map in sight, as a box of layer points */
-const lblView=()=>{const z=map.getSize(),a=map.containerPointToLayerPoint([0,0]);return {x0:a.x,y0:a.y,x1:a.x+z.x,y1:a.y+Math.max(40,z.y-sheetOffset())};};
+const lblView=()=>{const z=map.getSize(),a=map.containerPointToLayerPoint([0,0]);if(liveOn()){const v=liveClear(),c=map.containerPointToLayerPoint([v.x0,v.y0]),e=map.containerPointToLayerPoint([v.x1,v.y1]);return {x0:c.x,y0:c.y,x1:e.x,y1:e.y};}return {x0:a.x,y0:a.y,x1:a.x+z.x,y1:a.y+Math.max(40,z.y-sheetOffset())};};
 /* a name runs over the edge while its marker is in sight */
 const lblCut=(c,b,v)=>c.x>v.x0&&c.x<v.x1&&c.y>v.y0&&c.y<v.y1&&(b.x0<v.x0||b.x1>v.x1||b.y0<v.y0||b.y1>v.y1);
 /* does a line from p to q touch the box */
@@ -7022,9 +7027,11 @@ const LBL_GAP=11;
 function labelsLay(){if(!map||!T)return;const L0=[],hit=(a,b)=>a.x0<b.x1&&a.x1>b.x0&&a.y0<b.y1&&a.y1>b.y0,solid=[],faint=[];
   Object.keys(markers).filter(id=>T.places[id]).forEach(id=>{const m=markers[id],c=map.latLngToLayerPoint(m.getLatLng()),r=T.places[id].kind==='transport'?10:14,tt=m.getTooltip(),el=tt&&tt.options.permanent&&tt.getElement();
     (dimmed(id)?faint:solid).push({id,x0:c.x-r,y0:c.y-r,x1:c.x+r,y1:c.y+r});if(el)L0.push({id,tt,el,c,w:el.offsetWidth,h:el.offsetHeight});});
-  const pr=id=>selected===id?0:(pdays[id]||[]).length?T.places[id].kind==='transport'?2:1:3,put=[];
+  const pr=id=>selected===id||liveOn()&&markers[id].getElement().classList.contains('lv-next')?0:(pdays[id]||[]).length?T.places[id].kind==='transport'?2:1:3,put=[];
   const wire=L0.length?lblLines.map(l=>({n:l.n,p:l.pts.map(x=>map.latLngToLayerPoint(x))})):[],rings=stopDots.map(o=>map.latLngToLayerPoint(o.ll)),view=lblView();lblPut=[];const btns=L0.length?mapBtns(view):[];
   lineTags.forEach(t=>{const e=t.on&&t.m.getElement();if(!e)return;const p=map.latLngToLayerPoint(t.on),w=e.firstElementChild.offsetWidth/2,h=e.firstElementChild.offsetHeight/2;solid.push({x0:p.x-w,y0:p.y-h,x1:p.x+w,y1:p.y+h});});
+  /* on the trip only the two ends of the way at hand are named */
+  const fo=liveFocus();if(fo)for(let i=L0.length;i--;)if(!fo.has(L0[i].id)){L0[i].el.classList.add('lbl-off');L0.splice(i,1);}
   L0.map((l,i)=>({...l,i})).sort((a,b)=>pr(a.id)-pr(b.id)||a.i-b.i).forEach(({id,tt,el,c,w,h})=>{const g=LBL_GAP+6;
     const inX=c.x>view.x0&&c.x<view.x1,midX=inX?c.x-w/2+Math.max(-(w/2-14),Math.min(w/2-14,Math.max(0,view.x0+6-(c.x-w/2))-Math.max(0,c.x+w/2-(view.x1-6)))):c.x-w/2;
     const box={right:[c.x+g,c.y-h/2],left:[c.x-g-w,c.y-h/2],bottom:[midX,c.y+g],top:[midX,c.y-g-h]};
@@ -7125,19 +7132,19 @@ function tagsLay(){if(!map||!T||!lineTags.length)return false;const v=lblView(),
     if(!!to!==!!t.on||to&&!to.equals(t.on)){moved=true;t.on=to;if(to)t.m.setLatLng(to);}
     e.classList.toggle('ln-off',!to);if(to)no.push(box(P(to)));});return moved;}
 /* the buttons and the search box over the map, as boxes of layer points */
-function mapBtns(view){const o=map.getContainer().getBoundingClientRect();return [...document.querySelectorAll('#mapwrap .ctl .cg,#mapwrap .ms-box,#homeBtn')].map(e=>e.getBoundingClientRect()).filter(r=>r.width).map(r=>({x0:view.x0+r.left-o.left,y0:view.y0+r.top-o.top,x1:view.x0+r.right-o.left,y1:view.y0+r.bottom-o.top}));}
+function mapBtns(view){const o=map.getContainer().getBoundingClientRect();return [...document.querySelectorAll('#mapwrap .ctl .cg,#mapwrap .ms-box,#homeBtn,#live .lv-mapg')].map(e=>e.getBoundingClientRect()).filter(r=>r.width).map(r=>({x0:view.x0+r.left-o.left,y0:view.y0+r.top-o.top,x1:view.x0+r.right-o.left,y1:view.y0+r.bottom-o.top}));}
 function legPick(s){if(legSel===s)return;legSel=s;renderMap();}
 /* a leg tapped on the map; the tools keep the tap for themselves */
 function legTap(e,s){if(selMode||ringMode||measMode||stayMode||linkMode||moveMode||pickMode||playMode)return;L.DomEvent.stopPropagation(e);legPick(legSel===s?null:s);}
 function mapSig(){
-  return JSON.stringify([activeDay,selected,moveMode,mapBand(),legSel&&T.days.map(d=>d.stops.indexOf(legSel)),liveGoing.k=liveOn()?T.days[liveDi]&&T.days[liveDi].stops.indexOf(liveGoing()):null,lang,readOnly,mob.matches,walkVer,T.days.map(d=>realStops(d).map(s=>[s.place,s.leg||'',s.mode||''])),
+  return JSON.stringify([activeDay,selected,moveMode,mapBand(),legSel&&T.days.map(d=>d.stops.indexOf(legSel)),liveGoing.k=liveOn()?T.days[liveDi]&&T.days[liveDi].stops.indexOf(liveGoing()):null,liveOn()&&lvWhole,lang,readOnly,mob.matches,walkVer,T.days.map(d=>realStops(d).map(s=>[s.place,s.leg||'',s.mode||''])),
     Object.keys(T.places).map(id=>{const p=T.places[id];return [id,p.lat,p.lng,p.kind,p.name,dimmed(id),markerHTML(id),markerLabel(id)];})]);}
 function drawRoutesAndMarkers(refocus){
   routeLayer.clearLayers();markerLayer.clearLayers();markers={};hlId=null;
   lastLabels=labelsOn();lastBand=mapBand();
   /* the picked leg is gone (undone, deleted, another trip) */
   if(legSel&&!T.days.some(d=>d.stops.includes(legSel)))legSel=null;
-  const order=T.days.map((_,i)=>i),wantW=[],dots=[],tags=[],arws=[],over=[],one=typeof activeDay==='number';let nWalk=0;lblLines=[];const zoom=map.getZoom(),live=liveOn(),going=liveGoing();
+  const order=T.days.map((_,i)=>i),wantW=[],dots=[],tags=[],arws=[],over=[],one=typeof activeDay==='number';let nWalk=0;lblLines=[];const zoom=map.getZoom(),live=liveOn(),going=liveGoing(),only=live&&going&&!lvWhole;
   if(typeof activeDay==='number'){order.splice(activeDay,1);order.push(activeDay);}
   order.forEach(di=>{
     const d={stops:realStops(T.days[di])},faded=activeDay!=null&&activeDay!==di;
@@ -7146,6 +7153,8 @@ function drawRoutesAndMarkers(refocus){
       if(!a||!b||(a.lat===b.lat&&a.lng===b.lng))continue;
       const long=isLong(a,b,d.stops[i-1].leg)||d.stops[i-1].mode==='flight',info=legInfo(d,i-1),lw=legLine(a,b,info,long?.2:.16),pts=lw.line;
       if(lw.real)nWalk++;if(lw.real?lw.old:lw.walk)wantW.push([a,b,di===activeDay,lw.pf]);
+      /* on the trip: the way at hand alone, the others with 全览 */
+      if(only&&d.stops[i-1]!==going)continue;
       const road=!long||lw.real,stop=d.stops[i-1],on=stop===legSel||stop===going,pale=faded&&!on||legSel&&!on,fine=on?zoom>=12||lw.lines.length>1:!live&&!pale&&zoom>=(one?15:16),cls='rt '+dcls(di)+' lg'+(i-1);
       /* close in, a line in the background keeps to the streets as well, only without dots and stops */
       const parts=fine?lw.parts:zoom>=15?lw.parts.map(x=>({walk:false,pts:x.pts})):[{walk:false,pts:lw.plain,ln:on?lw.lines[0]:null}],attribution=lw.real?(lw.osm?METRO_SRC():isPt(lw.pf)?PT_SRC():WALK_SRC()):undefined;
@@ -11536,7 +11545,7 @@ function openLive(id,di){
   liveId=pick.id;liveDi=di??pick.di;liveDay=ymd(liveClock().day);liveBack=false;
   if(curId!==liveId||$('#app').hidden||readOnly)openTrip(liveId);
   lvSettle();liveMin=false;liveFull=false;liveTabsIn=false;liveSheet=null;lvKey=null;lvLegK=null;lvSeen=null;lvEnter=true;
-  document.body.classList.add('live');liveView('live');
+  document.body.classList.add('live');lvWhole=false;lvPeek=null;liveBase();liveView('live');
   activeDay=liveDi;selected=null;renderAll();
   requestAnimationFrame(()=>{if(map){map.invalidateSize();liveFit();}});setTimeout(()=>{if(map&&liveOn()){map.invalidateSize();liveFit();}},350);
   if(map&&!map._lv){map._lv=1;map.on('dragstart',()=>{lvMoved=Date.now();if(lvAllOn){lvAllOn=false;const ab=$('#lvAll');if(ab)ab.setAttribute('aria-pressed','false');}if(liveOn()&&!liveSheet&&!lvWide.matches&&!liveMin&&!lvG){liveMin=true;liveFull=false;liveRender();}});}
@@ -11545,7 +11554,7 @@ function openLive(id,di){
    Not under an open form: once it is closed */
 function liveRoll(){if(!liveOn()||liveSheet||lvStg||liveDay===ymd(liveClock().day))return false;
   const L=liveTrips();if(L.length)openLive((L.find(x=>x.id===liveId)||L[0]).id);else{liveTabSync();showHome('gallery');}return true;}
-function leaveLive(){if(!liveOn())return;lvSettle();clearTimeout(lvAutoT);lvLocOn=null;document.body.classList.remove('live','lvwide');clearInterval(liveTick);liveSheetClose();
+function leaveLive(){if(!liveOn())return;lvSettle();clearTimeout(lvAutoT);lvLocOn=null;document.body.classList.remove('live','lvwide');liveBase();clearInterval(liveTick);liveSheetClose();
   $('#live').hidden=true;if(mob.matches)setSheet('half');requestAnimationFrame(()=>{if(map)map.invalidateSize();});}
 /* the planning view of the same trip; its home button comes back here */
 function livePlan(di,i){const id=liveId;swEnd();leaveLive();liveBack=true;liveView('plan');
@@ -11555,16 +11564,17 @@ function livePlan(di,i){const id=liveId;swEnd();leaveLive();liveBack=true;liveVi
 /* the map on the way at hand; with all, the whole day (the 全览 button, a second tap goes back) */
 let lvAllOn=false;
 function liveFit(all){if(!map||!T||!T.days[liveDi])return;const d=T.days[liveDi],st=liveState(d,liveNowMin());
+  if(lvWhole!==!!all||lvPeek){lvWhole=!!all;lvPeek=null;renderMap();}
   lvAllOn=!!all;const ab=$('#lvAll');if(ab)ab.setAttribute('aria-pressed',String(lvAllOn));
   const q=liveSeq(d),pair=all?null:st.phase==='way'?[q[st.k-1],q[st.k]]:st.phase==='at'?[q[st.k],q[st.k+1]]:null;
   let pts=(pair&&pair[0]&&pair[1]?pair:q.filter((x,k)=>all||st.phase==='start'||st.phase==='end'||k>=Math.max(0,(st.k||1)-1))).map(x=>T.places[x.s.place]).filter(p=>p&&p.lat!=null);
   if(!pts.length)pts=realStops(d).map(s=>T.places[s.place]).filter(p=>p&&p.lat!=null);
   const far=pts.filter(p=>p.kind!=='transport');if(far.length>=2&&!pair)pts=far;if(!pts.length)return;
   /* keep the points clear of what covers the map: the card at the foot on phones, the column on the left on wide screens */
-  let tl=[40,110],br;
+  let tl=[40,liveClear().y0+44],br;
   if(lvWide.matches){const c=$('.lv-col'),r=c?c.getBoundingClientRect():null,m=map.getContainer().getBoundingClientRect();tl=[(r?r.right-m.left:420)+40,80];br=[160,80];}
   else{const card=$('#lvCard'),ch=lvStg?lvStg.F-lvStg[lvStg.to||'mid']-(lvStg.to==='mid'?lvStg.midB:0):card&&!card.hidden?card.getBoundingClientRect().height:200;br=[40,ch+110];}
-  try{map.fitBounds(L.latLngBounds(pts.map(p=>[p.lat,p.lng])),{paddingTopLeft:tl,paddingBottomRight:br,maxZoom:16,animate:false});}catch(e){}}
+  try{map.fitBounds(L.latLngBounds(pts.map(p=>[p.lat,p.lng])),{paddingTopLeft:tl,paddingBottomRight:br,maxZoom:16,animate:false});}catch(e){}tagsLay();labelsLay();}
 lvWide.addEventListener('change',()=>{if(!liveOn())return;lvSettle();liveMin=false;liveFull=false;if(liveSheet==='day')liveSheetClose();liveRender();
   if(liveSheet)liveSheetOpen(liveSheet,true);requestAnimationFrame(()=>{if(map){map.invalidateSize();liveFit();}});});
 /* one reading of the position: only where permission was given before, unless the button asked */
@@ -11595,8 +11605,8 @@ function liveDotDraw(){if(liveDot){liveDot.remove();liveDot=null;}if(!map||!live
 /* the markers of the day: stops reached fade, skipped ones are dashed, the next one stands out */
 function liveMarks(st){if(!liveOn()||!T.days[liveDi])return;const q=liveSeq(T.days[liveDi]),cls={};
   q.forEach((x,k)=>{const c=liveSkip(x)?'lv-skip':liveDone(x)?'lv-done':st&&k===st.k&&st.phase!=='end'?'lv-next':'';if(c&&!(cls[x.s.place]==='lv-next'))cls[x.s.place]=c;});
-  const today=new Set(q.map(x=>x.s.place));document.body.dataset.lvd=dcls(liveDi);
-  Object.entries(markers).forEach(([id,m])=>{const el=m.getElement&&m.getElement();if(!el)return;el.classList.remove('lv-done','lv-skip','lv-next','lv-off');if(cls[id])el.classList.add(cls[id]);if(!today.has(id))el.classList.add('lv-off');});
+  const today=new Set(q.map(x=>x.s.place)),fo=liveFocus(st);document.body.dataset.lvd=dcls(liveDi);
+  Object.entries(markers).forEach(([id,m])=>{const el=m.getElement&&m.getElement();if(!el)return;el.classList.remove('lv-done','lv-skip','lv-next','lv-off','lv-far');if(fo&&!fo.has(id))el.classList.add('lv-far');if(cls[id])el.classList.add(cls[id]);if(!today.has(id))el.classList.add('lv-off');});
   /* the way being travelled now (or next, at a stop) stands out; the rest of today's routes step back */
   const lg=liveLegNow(st),dc=dcls(liveDi);
   /* another leg now: it is drawn in detail, the last one plainly again */
@@ -11610,6 +11620,22 @@ function liveLegNow(st){if(!st||!st.q||st.k==null||!['way','at'].includes(st.pha
 
 /* the stop the leg being travelled now leaves from, or null */
 function liveGoing(){if(!liveOn()||!T.days[liveDi])return null;const d=T.days[liveDi],j=liveLegNow(liveState(d,liveNowMin()));return j==null?null:realStops(d)[j];}
+
+/* the places the map is about: the two ends of the way at hand (and a stop picked in the list); null = the whole day */
+let lvWhole=false,lvPeek=null;
+function liveFocus(st){if(!liveOn()||lvWhole||!T.days[liveDi])return null;const d=T.days[liveDi],rs=realStops(d),j=liveLegNow(st||liveState(d,liveNowMin()));
+  return j==null?null:new Set([rs[j].place,rs[j+1].place,lvPeek]);}
+/* the part of the map that nothing covers, in pixels of the map */
+function liveClear(){const m=map.getContainer().getBoundingClientRect(),R=e=>e&&e.getBoundingClientRect(),v={x0:0,y0:0,x1:m.width,y1:m.height};
+  const c=R($('.lv-col'));if(lvWide.matches){if(c&&c.width)v.x0=c.right-m.left;return v;}
+  const t=R($('.lv-top')),k=R($('#lvCard'));if(t&&t.height)v.y0=t.bottom-m.top;if(k&&k.height)v.y1=Math.max(v.y0+80,k.top-m.top);return v;}
+/* the base map's own names of towns and districts and its road numbers step back close in, where they only crowd the way;
+   street names stay, and from afar the towns are needed */
+const LV_FAR=10;
+function liveBase(){const gl=tileLayer&&tileLayer.getMaplibreMap&&tileLayer.getMaplibreMap(),on=liveOn();if(!gl||!gl.getStyle)return;
+  try{(gl.getStyle().layers||[]).forEach(l=>{if(l.type!=='symbol'||l['source-layer']!=='place'&&!/shield/.test(l.id))return;
+    const z=liveBase.z[l.id]||(liveBase.z[l.id]=[l.minzoom??0,l.maxzoom??24]);gl.setLayerZoomRange(l.id,Math.min(z[0],on?LV_FAR:24),on?Math.min(z[1],LV_FAR):z[1]);});}catch(e){}}
+liveBase.z={};
 
 /* ---------- drawing the tab ---------- */
 /* Two layouts. Narrow screens: the map with one card at the foot; today's timeline, the expense form and the tickets
@@ -11658,9 +11684,9 @@ function lvMorph(card,r0,fade=true,old){if(!card.isConnected||card.hidden)return
   const r1=lvSnap(card),dx=r0.left-r1.left,dy=lvWide.matches?0:r0.bottom-r1.bottom;/* phones: laid out from its lower edge, which moves too when the tabs come or go */
   if(Math.abs(r1.height-r0.height)>2||Math.abs(r1.width-r0.width)>2||Math.abs(dy)>2)card.animate([{height:r0.height+'px',width:r0.width+'px',translate:`${dx}px ${dy}px`,overflow:'hidden',borderRadius:r0.rad,backgroundColor:r0.bg},{height:r1.height+'px',width:r1.width+'px',translate:'0 0',overflow:'hidden',borderRadius:r1.rad,backgroundColor:r1.bg}],{duration:280,easing:LV_EASE});
   if(!fade)return;
-  [...card.children].forEach((e,k)=>e.animate([{opacity:0,translate:'0 6px'},{opacity:1,translate:'0 0'}],{duration:200,delay:old?70:k*20,easing:LV_EASE,fill:'backwards'}));
+  [...card.children].forEach((e,k)=>e.animate([{opacity:0,translate:'0 6px'},{opacity:1,translate:'0 0'}],{duration:180,delay:old?90:k*20,easing:LV_EASE,fill:'backwards'}));
   if(old&&old.length){const o=document.createElement('div');o.className='lv-old';o.inert=true;o.setAttribute('aria-hidden','true');o.style.width=r0.width+'px';o.style.padding=r0.pad;o.append(...old);o.querySelectorAll('[id]').forEach(e=>e.removeAttribute('id'));card.append(o);
-    o.animate([{opacity:1},{opacity:0}],{duration:120,easing:'ease-out',fill:'forwards'}).finished.then(()=>o.remove(),()=>o.remove());}}
+    o.animate([{opacity:1},{opacity:0}],{duration:100,easing:'ease-out',fill:'forwards'}).finished.then(()=>o.remove(),()=>o.remove());}}
 /* the map buttons and the tab bar step aside for a panel (out, from where they stood) and come back after it */
 function lvAside(tops){[$('.lv-btns'),$('#lvTabs')].forEach((e,k)=>{if(!e||e.hidden)return;
   if(tops){const y=`0 ${tops[k]-e.getBoundingClientRect().top}px`;e.animate([{visibility:'visible',opacity:1,translate:y},{visibility:'visible',opacity:0,translate:y}],{duration:140,easing:'ease-out'});}
@@ -11905,7 +11931,7 @@ function lvLang(l,p){if(/[\u3040-\u30ff]/.test(l))return 'ja';if(/[\uac00-\ud7af
   if(/\p{Script=Han}/u.test(l))return p&&p.lat>24&&p.lat<46&&p.lng>123&&p.lng<146?'ja':p&&p.lat>21.8&&p.lat<25.4&&p.lng>119.9&&p.lng<122.1?'zh-Hant':'zh';return '';}
 function lvNameHTML(x,nm){const id=x&&!isMeal(x.s)?x.s.place:null,p=id&&T.places[id],l=lvLocal(p);
   if(!l)return `<div class="lv-name"><span>${esc(nm)}</span></div>`;const on=lvLocOn===id,lg=lvLang(l,p);
-  return `<button type="button" class="lv-name lv-nm${on?' loc':''}" data-lv="local" data-p="${esc(id)}" aria-pressed="${on}" title="${on?tr('换回','Back to')+' '+esc(nm):tr('当地语言','Local language')}">${on?`<span${lg?` lang="${lg}"`:''}>${esc(l)}</span><small>${esc(nm)}</small>`:`<span>${esc(nm)}</span>`}${LV_I.lang}</button>`;}
+  return `<button type="button" class="lv-name lv-nm${on?' loc':''}" data-lv="local" data-p="${esc(id)}" aria-pressed="${on}" title="${on?tr('换回','Back to')+' '+esc(nm):tr('当地语言','Local language')}">${on?`<span${lg?` lang="${lg}"`:''}>${esc(l)}</span>`:`<span>${esc(nm)}</span>`}${LV_I.lang}</button>`;}
 /* held up to someone, it is never cut short: two lines at the largest size that takes it without breaking a word, and at
    the smallest size as many lines as it needs */
 function lvFit(root){const b=root.querySelector('.lv-nm.loc'),e=b&&b.firstElementChild;if(!e)return;
@@ -11983,8 +12009,14 @@ function liveMark(i,fn,msg){const d=T.days[liveDi];if(!d||!d.stops[i])return;com
 function liveAct(a,el){
   const d=T.days[liveDi];if(!d)return;const now=liveNowMin(),st=liveState(d,now),x=st.k!=null&&st.q?st.q[st.k]:null,nowHM=liveHM(now);
   if(a==='expand'){liveMin=false;liveRender();return;}
-  if(a==='local'){const id=el&&el.dataset.p;lvLocOn=lvLocOn===id?null:id;lvForce=true;liveRender();
-    const n=$('#lvCard .lv-nm>span');if(n&&lvMo())n.animate([{opacity:0,translate:'0 6px'},{opacity:1,translate:'0 0'}],{duration:200,easing:LV_EASE});
+  if(a==='local'){const id=el&&el.dataset.p,c=$('#lvCard'),mo=lvMo()&&!!el,was=mo?el.cloneNode(true):null,box=mo&&[el.offsetLeft,el.offsetTop,el.offsetWidth];
+    /* the names change places; a longer one makes the card grow upwards, and all that stands under it keeps still */
+    const under=()=>{const k=[...c.children],n=k.findIndex(e=>e.matches('.lv-nm:not(.was)'));return n<0?[]:k.slice(n+1).filter(e=>!e.matches('.lv-old,.was'));},y0=mo?under().map(e=>e.offsetTop):[];
+    lvLocOn=lvLocOn===id?null:id;lvForce=true;liveRender();
+    if(mo){const n=c.querySelector('.lv-nm>span');if(n)n.animate([{opacity:0},{opacity:1}],{duration:160,delay:70,easing:'ease-out',fill:'backwards'});
+      under().forEach((e,k)=>{const dy=y0[k]-e.offsetTop;if(dy)e.animate([{translate:`0 ${dy}px`},{translate:'0 0'}],{duration:280,easing:LV_EASE});});
+      c.querySelectorAll('.was').forEach(e=>e.remove());was.classList.add('was');was.inert=true;was.setAttribute('aria-hidden','true');Object.assign(was.style,{left:box[0]+'px',top:box[1]+'px',width:box[2]+'px'});c.append(was);
+      was.animate([{opacity:1},{opacity:0}],{duration:90,easing:'ease-out',fill:'forwards'}).finished.then(()=>was.remove(),()=>was.remove());}
     if(el&&el.matches(':focus-visible')){const b=$('#lvCard .lv-nm');if(b)b.focus({preventScroll:true});}return;}
   if(a==='grab'||(a==='day'&&!lvWide.matches)){liveFull=a==='grab'?!liveFull:true;liveMin=false;liveRender();return;}
   if(a==='tabs'){if(liveFull){liveFull=false;liveTabsIn=false;liveRender();lvAuto();return;}liveTabsFold(false);const t=$('#lvTabs [data-tab="live"]');if(t)t.focus({preventScroll:true});return;}
@@ -12022,10 +12054,12 @@ function liveSheetOpen(k,keep){const s=$('#lvSheet');if(!s)return;lvSettle();con
   s.innerHTML=`<div class="lv-sh"><b id="lvShT">${ttl}</b>${k==='day'&&liveSumHTML(d)?`<small>${liveSumHTML(d)}</small>`:''}<button type="button" class="ibtn sm" data-lv="close" aria-label="${tr('关闭','Close')}">${LV_I.x}</button></div><div class="lv-sc">${html}</div>`;
   s.setAttribute('role','dialog');s.setAttribute('aria-labelledby','lvShT');
   const fresh=s.hidden;s.hidden=false;if(fresh&&!keep&&!turn&&lvMo())s.animate([{opacity:0,translate:'0 24px',scale:.98},{opacity:1,translate:'0 0',scale:1}],{duration:260,easing:LV_EASE});
-  const under=k!=='noloc'&&!lvWide.matches;$('#lvCard').hidden=under;$('.lv-bot').classList.toggle('under',under);if(turn){lvMorph(s,r0,true,old);lvAside(tops);}const n=s.querySelector('.lv-sc');if(n)n.scrollTop=top;
+  const under=k!=='noloc'&&!lvWide.matches;$('#lvCard').hidden=under;$('.lv-bot').classList.toggle('under',under);
+  /* filled in before it is measured, or it grows to the wrong height and jumps at the end */
+  if(k==='tix')liveTixThumbs(s);if(k==='wx')liveWxDraw();
+  if(turn){lvMorph(s,r0,true,old);lvAside(tops);}const n=s.querySelector('.lv-sc');if(n)n.scrollTop=top;
   if(k==='spend'){const a=s.querySelector('#lvAmt');if(a&&!keep)setTimeout(()=>a.focus(),60);}
   else if(!keep&&!matchMedia('(pointer:coarse)').matches){const b=s.querySelector('[data-lv="close"]');if(b)b.focus({preventScroll:true});}
-  if(k==='tix')liveTixThumbs(s);if(k==='wx')liveWxDraw();
   if(k==='day'){if(!keep)lvSeen=null;lvPop(s);}}
 /* ---------- today's weather by the hour ----------
    Open-Meteo, for the same spot as the day's own forecast (the pill's), in the place's local time; one hour old at most, and
@@ -12045,7 +12079,7 @@ async function liveWxFetch(){const it=liveWxDay();if(!it||TESTMODE||hidden('wx')
   try{const r=await tfetch(`https://api.open-meteo.com/v1/forecast?latitude=${it.c.lat.toFixed(3)}&longitude=${it.c.lng.toFixed(3)}&hourly=temperature_2m,precipitation_probability,precipitation,weather_code&timezone=auto&start_date=${it.date}&end_date=${ymd(x)}`);
     const v=r.ok&&wxHours((await r.json()).hourly);if(v){WXH[k]={at:Date.now(),...v};ok=true;
       Object.keys(WXH).sort((a,b)=>WXH[b].at-WXH[a].at).slice(4).forEach(y=>delete WXH[y]);lsSet('itinmap.wxh',JSON.stringify(WXH));}}catch(e){}
-  lvWxBusy='';lvWxErr=!ok;if(liveOn()&&liveSheet==='wx'&&!lvWxDrag)liveSheetOpen('wx',true);}
+  lvWxBusy='';lvWxErr=!ok;if(liveOn()&&liveSheet==='wx'&&!lvWxDrag){const s=$('#lvSheet'),r0=lvMo()&&!s.hidden?lvSnap(s):null;liveSheetOpen('wx',true);if(r0)lvMorph(s,r0,false);}}
 /* the hours still to come with an even chance of rain or more, in words */
 function wxRainText(h,from){const run=[];for(let i=Math.max(0,from);i<24;i++)if((h[i].pp||0)>=50){const l=run[run.length-1];if(l&&l[1]===i)l[1]=i+1;else run.push([i,i+1]);}
   if(!run.length)return Math.max(...h.slice(Math.min(23,Math.max(0,from))).map(x=>x.pp||0))<20?tr('接下来不太会下雨','Rain is unlikely for the rest of today'):'';
@@ -12054,27 +12088,29 @@ function wxRainText(h,from){const run=[];for(let i=Math.max(0,from);i<24;i++)if(
 function liveWxHTML(){const e=liveWxData();
   if(!e){const it=liveWxDay(),w=it&&!it.late&&wxFor(liveDi),day=w?`<div class="lv-wxr">${wxInfo(w.code)[0]}<b>${w.max}°</b><span>${esc(wxInfo(w.code)[1])}<small>${tr('最低','Low')} ${w.min}°${w.pp!=null?` · ${tr('降水','Rain')} ${w.pp}%`:''}</small></span></div>`:'';
     return day+(isOff()?offNote(0):lvWxErr?`<div class="lv-row lv-wxe"><span>${tr('没取到逐小时天气','Could not get the hourly weather')}</span><button type="button" class="btn" data-lv="wxretry">${tr('重试','Try again')}</button></div>`:skel(3,'wx-sk'));}
-  const h=e.h,now=liveWxNow(),cur=Math.floor(now/60),ts=h.map(x=>x.t).concat(e.end==null?[]:[e.end]),hi=Math.max(...h.map(x=>x.t)),lo=Math.min(...h.map(x=>x.t)),top=Math.max(...ts),bot=Math.min(...ts),sp=Math.max(4,top-bot);
-  const y=t=>((top-t)/sp*100),xs=ts.map((t,i)=>[i/24*100,y(t)]),path=a=>'M'+a.map(p=>p.map(v=>v.toFixed(2)).join(' ')).join('L');
+  const h=e.h,now=liveWxNow(),cur=Math.floor(now/60),C=wxCurve(e),hi=Math.max(...h.map(x=>x.t)),lo=Math.min(...h.map(x=>x.t)),mp=Math.max(...h.map(x=>x.pp||0)),wet=mp>=20,pk=h.findIndex(x=>x.pp===mp);
+  const lab=(v,c)=>{const i=h.findIndex(x=>x.t===v);return `<small class="${c}" style="left:${Math.max(4,Math.min(96,i/24*100)).toFixed(1)}%;top:${C.y(v).toFixed(1)}%">${Math.round(v)}°</small>`;};
   /* what has passed is faded, up to the exact minute */
-  let a=null,b=xs;if(cur<xs.length-1){const f=now/60-cur,m=[now/1440*100,xs[cur][1]+(xs[cur+1][1]-xs[cur][1])*f];a=[...xs.slice(0,cur+1),m];b=[m,...xs.slice(cur+1)];}
-  const lab=(v,c)=>{const i=h.findIndex(x=>x.t===v);return `<small class="${c}" style="left:${Math.max(4,Math.min(96,i/24*100)).toFixed(1)}%;top:${y(v).toFixed(1)}%">${Math.round(v)}°</small>`;};
-  const mp=Math.max(...h.map(x=>x.pp||0)),rain=wxRainText(h,cur);
-  return `<div id="lvWxR"></div>${rain?`<p class="lv-wxs">${esc(rain)}</p>`:''}
-    <div class="lv-wxc" tabindex="0" role="slider" aria-label="${tr('逐小时天气','Weather by the hour')}" aria-valuemin="0" aria-valuemax="23">
-      <div class="lv-wxt"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${a?`<path class="past" d="${path(a)}"/>`:''}<path d="${path(b)}"/></svg>${lab(hi,'hi')}${Math.round(hi)!==Math.round(lo)?lab(lo,'lo'):''}<i id="lvWxD"></i></div>
-      <div class="lv-wxl"><span>${tr('降水概率','Chance of rain')}</span><span>${tr('最高','up to')} ${mp}%</span></div>
-      <div class="lv-wxp" aria-hidden="true">${h.map((x,i)=>`<i${i<cur?' class="past"':''} style="height:${x.pp||0}%"></i>`).join('')}</div>
-      <div class="lv-wxx" aria-hidden="true">${[0,6,12,18,24].map(v=>`<span style="left:${v/24*100}%">${v}:00</span>`).join('')}</div>
-      <div class="lv-wxn" id="lvWxN"></div></div>${isOff()||Date.now()-e.at>3*WX_TTL?offNoteWx(e.at):''}`;}
+  const line=(c,l,r)=>`<svg class="${c}" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" style="clip-path:inset(-9px ${r}% -9px ${l}%)"><path d="${C.path}"/></svg>`,p=(now/14.4).toFixed(2);
+  return `<div id="lvWxR"></div>
+    <div class="lv-wxc${wet?' wet':''}" tabindex="0" role="slider" aria-label="${tr('逐小时天气','Weather by the hour')}" aria-valuemin="0" aria-valuemax="23">
+      <div class="lv-wxb"><div class="lv-wxt">${line('past',-3,(100-p).toFixed(2))}${line('',p,-3)}${lab(hi,'hi')}${Math.round(hi)!==Math.round(lo)?lab(lo,'lo'):''}<u id="lvWxN"></u><i id="lvWxD"></i></div>
+      ${wet?`<div class="lv-wxp" aria-hidden="true">${h.map((x,i)=>`<i${i<cur?' class="past"':''} style="height:${x.pp||0}%"></i>`).join('')}<small style="left:${Math.max(5,Math.min(95,(pk+.5)/24*100)).toFixed(1)}%;top:${100-mp}%">${mp}%</small></div>`:''}</div>
+      <div class="lv-wxx" aria-hidden="true">${[3,6,9,12,15,18,21].map(v=>`<span${v<cur?' class="past"':''} style="left:${v/24*100}%">${wxInfo(h[v].code)[0]}${v}:00</span>`).join('')}</div>
+    </div>${isOff()||Date.now()-e.at>3*WX_TTL?offNoteWx(e.at):''}`;}
+/* the day's temperature as a smooth curve in a 100 × 100 box; a day that hardly changes runs through the middle. at(hours) is a point on it */
+function wxCurve(e){const ts=e.h.map(x=>x.t).concat(e.end==null?[]:[e.end]),top=Math.max(...ts),bot=Math.min(...ts),sp=Math.max(4,top-bot),y=t=>50+((top+bot)/2-t)/sp*100,Y=ts.map(y),n=ts.length-1;
+  const c=i=>{const a=Y[Math.max(0,i-1)],b=Y[i],d=Y[i+1],g=Y[Math.min(n,i+2)],q=v=>Math.max(0,Math.min(100,v));return [b,q(b+(d-a)/6),q(d-(g-b)/6),d];};
+  const path='M0 '+Y[0].toFixed(2)+Array.from({length:n},(_,i)=>{const k=c(i);return `C${[(i+1/3)/.24,k[1],(i+2/3)/.24,k[2],(i+1)/.24,k[3]].map(v=>v.toFixed(2)).join(' ')}`;}).join('');
+  return {y,path,at:h=>{const i=Math.min(n-1,Math.floor(h)),f=Math.min(1,h-i),g=1-f,k=c(i);return g*g*g*k[0]+3*g*g*f*k[1]+3*g*f*f*k[2]+f*f*f*k[3];}};}
 function offNoteWx(at){return isOff()?offNote(at):`<p class="lv-note">${esc(tr(`${hmAt(at)} 的预报`,`Forecast as of ${hmAt(at)}`))}</p>`;}
 /* the line that reads one hour out: now, or the hour under the finger */
 function liveWxDraw(){const s=$('#lvSheet'),r=$('#lvWxR'),e=liveWxData();if(!s||!r||!e)return;
   const now=liveWxNow(),live=lvWxH==null,h=live?Math.floor(now/60):lvWxH,x=e.h[h],nx=h<23?e.h[h+1].t:e.end,f=live?now/60-h:0,t=x.t+((nx==null?x.t:nx)-x.t)*f,w=wxInfo(x.code);
-  const hh=live?tr('现在','Now'):`${lvP2(h)}:00`,rain=x.pp==null?'':tr(`降水 ${x.pp}%`,`Rain ${x.pp}%`)+(x.mm>0?` · ${x.mm} mm`:'');
-  r.innerHTML=`<div class="lv-wxr">${w[0]}<b>${Math.round(t)}°</b><span>${esc(w[1])}${rain?`<small>${rain}</small>`:''}</span><em>${hh}</em>${live?'':`<button type="button" class="btn" data-lv="wxnow">${tr('回到现在','Back to now')}</button>`}</div>`;
-  const ts=e.h.map(y=>y.t).concat(e.end==null?[]:[e.end]),top=Math.max(...ts),sp=Math.max(4,top-Math.min(...ts)),left=(h+f)/24*100+'%',d=$('#lvWxD'),n=$('#lvWxN');
-  d.style.left=left;d.style.top=(top-t)/sp*100+'%';n.style.left=left;n.classList.toggle('sel',!live);
+  const hh=live?tr('现在','Now'):`${lvP2(h)}:00`,rain=x.pp==null?'':tr(`降水 ${x.pp}%`,`Rain ${x.pp}%`)+(x.mm>0?` · ${x.mm} mm`:''),sub=live&&wxRainText(e.h,h)||rain;
+  r.innerHTML=`<div class="lv-wxr">${w[0]}<b>${Math.round(t)}°</b><span>${esc(w[1])}${sub?`<small>${esc(sub)}</small>`:''}</span><em>${hh}</em></div>`;
+  const y=wxCurve(e).at(h+f),left=(h+f)/24*100+'%',d=$('#lvWxD'),n=$('#lvWxN'),foot=n.parentElement;
+  d.style.left=n.style.left=left;d.style.top=n.style.top=y+'%';n.style.bottom=foot.offsetHeight+foot.offsetTop-foot.parentElement.offsetHeight+'px';
   const c=s.querySelector('.lv-wxc');c.setAttribute('aria-valuenow',h);c.setAttribute('aria-valuetext',`${hh}, ${Math.round(t)}°, ${w[1]}${rain?', '+rain:''}`);}
 function liveSumHTML(d){if(hidden('cost'))return '';const sp=liveSpent(T,liveDi),pl=costSums([d]);if(!Object.keys(sp).length&&!Object.keys(pl).length)return '';
   return esc(tr(`花了 ${money(sp)||'0'}${Object.keys(pl).length?' / '+money(pl):''}`,`Spent ${money(sp)||'0'}${Object.keys(pl).length?' of '+money(pl):''}`));}
@@ -12170,6 +12206,7 @@ let lvRf={};
 function liveNoLocHTML(){return `<p class="lv-note">${tr('在浏览器的网站设置里允许定位。没有定位也能用，到了点「到了」。','Allow location for this site in the browser settings. Without it, tap Here at each stop.')}</p><div class="lv-row"><button type="button" class="btn" data-lv="howloc">${tr('怎么打开','How')}</button><button type="button" class="btn primary" data-lv="close">${tr('好','OK')}</button></div>`;}
 /* a stop of today on the map; on phones the sheet over the map goes first */
 function liveShow(i){const s=T.days[liveDi]&&T.days[liveDi].stops[i],p=s&&T.places[s.place];if(!p||p.lat==null||!map)return;
+  if(lvPeek!==s.place){lvPeek=s.place;liveMarks(liveState(T.days[liveDi],liveNowMin()));labelsLay();}
   if(!lvWide.matches&&liveSheet)liveSheetClose();if(!lvWide.matches&&liveFull){liveFull=false;liveRender();}
   const c=$('.lv-col'),w=lvWide.matches&&c?c.getBoundingClientRect().width/2:0,z=Math.max(map.getZoom(),15),pt=map.project([p.lat,p.lng],z).subtract([w,lvWide.matches?0:-120]);
   map.setView(map.unproject(pt,z),z,{animate:!matchMedia('(prefers-reduced-motion: reduce)').matches});}
@@ -12190,7 +12227,6 @@ function liveStartToday(){const n=new Date(),c=liveClock(n).day,d0=T.days[0];if(
     const b=t.closest('[data-lv]');if(!b)return;const a=b.dataset.lv;
     if(a==='go'){liveAct('go');return;}
     if(a==='close'){lvRf={};liveSheetClose();return;}
-    if(a==='wxnow'){lvWxH=null;liveSheetOpen('wx',true);return;}
     if(a==='wxretry'){lvWxErr=false;liveSheetOpen('wx',true);liveWxFetch();return;}
     if(a==='spsave'){liveSpendSave();return;}
     if(a==='curpick'){const am=$('#lvAmt'),n=$('#lvNote');if(am)lvSp.amt=am.value;if(n)lvSp.note=n.value;
@@ -12209,7 +12245,11 @@ function liveStartToday(){const n=new Date(),c=liveClock(n).day,d0=T.days[0];if(
   {const sh=$('#lvSheet'),set=h=>{if(h===lvWxH)return;lvWxH=h;liveWxDraw();},at=e=>{const c=sh.querySelector('.lv-wxc');if(!c)return;const r=c.getBoundingClientRect();set(Math.max(0,Math.min(23,Math.floor((e.clientX-r.left)/r.width*24))));};
     sh.addEventListener('pointerdown',e=>{if(!e.target.closest('.lv-wxc'))return;lvWxDrag=true;at(e);});
     sh.addEventListener('pointermove',e=>{if(lvWxDrag||e.pointerType==='mouse'&&e.target.closest('.lv-wxc'))at(e);});
-    ['pointerup','pointercancel'].forEach(k=>addEventListener(k,()=>{lvWxDrag=false;}));
+    /* let go: back to now */
+    const back=()=>{lvWxDrag=false;if(liveSheet==='wx')set(null);};
+    ['pointerup','pointercancel'].forEach(k=>addEventListener(k,e=>{if(lvWxDrag&&!(e.pointerType==='mouse'&&e.target.closest&&e.target.closest('.lv-wxc')))back();lvWxDrag=false;}));
+    sh.addEventListener('pointerout',e=>{if(!lvWxDrag&&e.pointerType==='mouse'&&e.target.closest('.lv-wxc')&&!(e.relatedTarget&&e.relatedTarget.closest&&e.relatedTarget.closest('.lv-wxc')))back();});
+    sh.addEventListener('focusout',e=>{if(!lvWxDrag&&e.target.matches('.lv-wxc'))back();});
     sh.addEventListener('keydown',e=>{if(!e.target.closest('.lv-wxc'))return;const k={ArrowLeft:-1,ArrowRight:1}[e.key];if(!k&&e.key!=='Home'&&e.key!=='End')return;e.preventDefault();e.stopPropagation();
       const h=lvWxH==null?Math.floor(liveWxNow()/60):lvWxH;set(e.key==='Home'?0:e.key==='End'?23:Math.max(0,Math.min(23,h+k)));});}
   /* phones: the panels (tickets, expense…) follow the finger down by their title row, and close past a short pull */

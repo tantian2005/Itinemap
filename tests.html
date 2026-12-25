@@ -2361,6 +2361,24 @@ async function run(W){
        ok(off.every((v,i)=>v>=0&&(!i||v<=off[i-1])),'收成小条时地点名从卡片里往上滑到位，不跑出卡片',off.map(Math.round).join());W.eval("lvStg.to='mid'");W.lvSettle();}
      if(W.eval('lvMo()')){W.liveSheetOpen('spend');const sh=doc.querySelector('#lvSheet');ok(!sh.hidden&&!!sh.querySelector('.lv-old'),'打开记一笔：卡片变成面板，旧内容在里面淡出，不先空一下');ok(doc.querySelectorAll('#lvAmt').length===1,'淡出的旧内容不带重复的 id');
        W.liveSheetClose();ok(!card.hidden&&!!card.querySelector('.lv-old')&&!card.querySelector('#lvAmt'),'关掉记一笔：面板变回卡片');await wait(420);ok(!doc.querySelector('.lv-old'),'过渡完旧内容清掉');}
+     if(W.eval('lvMo()')){/* the weather panel is measured with its numbers in it */
+       const it=W.wxHours({time:Array(48).fill('t'),temperature_2m:Array(48).fill(12).map((v,i)=>v+(i%24===13?1:0)),precipitation_probability:Array(48).fill(4),precipitation:Array(48).fill(0),weather_code:Array(48).fill(3)});W.__v=it;
+       W.eval("window.__k=wxNow;wxNow=[{di:0,date:'2001-01-01',key:'t',c:{lat:1,lng:1}}];WXH['t|2001-01-01']={at:Date.now(),...window.__v};WXH['t|2001-01-02']=WXH['t|2001-01-01']");
+       hush('mid');W.liveSheetOpen('wx');const sh=doc.querySelector('#lvSheet'),to=sh.getAnimations().map(a=>a.effect.getKeyframes().pop().height).find(Boolean),real=(sh.getAnimations().forEach(a=>a.cancel()),sh.getBoundingClientRect().height);
+       ok(!to||Math.abs(parseFloat(to)-real)<1,'打开天气：动画长到的高度就是最后的高度，不在末尾跳一下',[to,real].join());ok(!sh.querySelector('.lv-wxp'),'降水概率很低的一天：不画空的降水图');
+       const c=sh.querySelector('.lv-wxc'),b=c.getBoundingClientRect(),pe=(t,x)=>c.dispatchEvent(new W.PointerEvent(t,{bubbles:true,pointerType:'touch',clientX:x,clientY:b.top+9}));
+       pe('pointerdown',b.left+b.width*3.5/24);ok(sh.querySelector('.lv-wxr em').textContent==='03:00','按住曲线：读出那个小时');pe('pointerup',b.left+9);ok(W.eval('lvWxH')===null,'松手：回到现在');
+       W.liveSheetClose();W.eval("delete WXH['t|2001-01-01'];delete WXH['t|2001-01-02'];wxNow=window.__k");delete W.__v;delete W.__k;await wait(300);
+       /* a local name that needs more lines: the card grows, what stands under the name keeps still */
+       const id=card.querySelector('.lv-name')&&I.T.days[0].stops[1].place,p=I.T.places[id],kl=p.nameLocal;p.nameLocal='วัดพระเชตุพนวิมลมังคลารามราชวรมหาวิหาร แขวงพระบรมมหาราชวัง';W.eval('lvLocOn=null');hush('mid');
+       const nb=card.querySelector('[data-lv="local"]');if(nb){const y=()=>card.querySelector('.lv-acts').getBoundingClientRect().top,y0=y();W.liveAct('local',nb);ok(Math.abs(y()-y0)<1.5,'换成很长的当地名：下面的按钮不跳',[y0,y()].join());
+         await wait(140);ok(Math.abs(y()-y0)<1.5,'动画中途也不动',[y0,y()].join());await wait(320);ok(!card.querySelector('.was'),'换完旧名字清掉');}else ok(false,'有当地名的站能换名字');
+       p.nameLocal=kl;W.eval('lvLocOn=null');hush('mid');}
+     {/* the map: the way at hand alone, the whole day with 全览 */
+       const m=I.map;W.eval('activeDay=0;lvWhole=false;lvPeek=null');W.renderMap();const M=()=>W.eval('markers'),far=id=>M()[id].getElement().classList.contains('lv-far'),legs=()=>new Set([...doc.querySelectorAll('.rt[class*="lg"]')].map(e=>(e.getAttribute('class').match(/lg\d+/)||[])[0])).size;
+       ok(!!m&&!far('a')&&!far('b')&&far('c')&&legs()===1,'旅行中的地图：只画正在走的这段，别的站是小点',[far('a'),far('b'),far('c'),legs()].join());
+       W.liveFit(true);ok(!far('c')&&legs()===2,'全览：今天的站和路线都在',[far('c'),legs()].join());W.liveFit(false);ok(far('c')&&legs()===1,'再点一下回到这一段');
+       W.liveShow(2);ok(!far('c'),'在列表里点一站：地图上它不再是小点');W.eval('lvPeek=null;activeDay=null');}
      if(W.eval('lvMo()&&!document.hidden')){W.eval('liveTabsIn=false');hush('mid');W.eval('liveFull=true');W.liveRender();ok(W.eval('!!lvStg'),'换高度时滑过去，不直接替换');W.liveRender();ok(W.eval('!!lvStg'),'滑动中来了新定位，不打断');
        const t0=performance.now();while(W.eval('!!lvStg')&&performance.now()-t0<1500)await wait(30);ok(!W.eval('!!lvStg')&&card.classList.contains('full')&&!card.style.height,'滑完停在最高，不留临时样式');}
      hush('mid');}
@@ -2458,6 +2476,7 @@ async function run(W){
     {const m=mk();I.T=m;const d=m.days[1];const st=W.liveState(d,8*60);if(st.phase==='way'&&st.q[st.k]){const x=st.q[st.k];d.stops[x.i].time='';d.stops[x.i].end='';}
       const s2=W.liveState(d,8*60);if(s2.phase==='way'){const h=W.liveCardHTML(d,s2,8*60);ok(/data-lv="here"/.test(h)&&/lv-of/.test(h),'去一个没写时间的站：卡片写第几站、给「到了」，不空着');}}
     {const m=mk();I.T=m;const d=m.days[1];W.eval('liveDi=1');const st=W.liveState(d,9*60+20,{snoozed:true});if(st.phase==='way')eq(W.liveLegNow(st),st.k-1,'路上：高亮的是去下一站的这一段');}
+    {const cv=W.wxCurve({h:Array.from({length:24},(_,i)=>({t:i<12?i:24-i})),end:0});ok(Math.abs(cv.at(12)-0)<1&&Math.abs(cv.at(0)-100)<1&&cv.at(24)>99,'温度曲线：最高在上，最低在下',[cv.at(0),cv.at(12),cv.at(24)].join());}
     {const H={time:[],temperature_2m:[],precipitation_probability:[],precipitation:[],weather_code:[]};for(let i=0;i<48;i++){H.time.push('t'+i);H.temperature_2m.push(10+Math.min(i,8)-(i>15?5:0));H.precipitation_probability.push(i>=16&&i<=18?70:5);H.precipitation.push(i===16?1.2:0);H.weather_code.push(i>=15&&i<18?61:1);}
       const v=W.wxHours(H);eq([v.h.length,v.h[15].pp,v.h[15].mm,v.h[18].pp],[24,70,1.2,5],'逐小时天气：降水是前一小时的数，15 点那一格用 16:00 的值');
       eq(W.wxHours({time:['a']}),null,'逐小时天气不全：不画');
@@ -2473,7 +2492,7 @@ async function run(W){
         ok(!/data-lv="local"/.test(W.liveCardHTML(d,st,9*60+20)),'没有当地名字：标题不能点');
         p.nameLocal=p.name;ok(!/data-lv="local"/.test(W.liveCardHTML(d,st,9*60+20)),'当地名字和显示的一样：不用切换');
         p.nameLocal='浅草寺';let h=W.liveCardHTML(d,st,9*60+20);ok(/data-lv="local"/.test(h)&&!h.includes('浅草寺'),'有当地名字：标题能点，先显示平常的名字');
-        W.eval(`lvLocOn=${JSON.stringify(x.s.place)}`);h=W.liveCardHTML(d,st,9*60+20);ok(h.includes('浅草寺')&&/aria-pressed="true"/.test(h)&&h.includes(`<small>${p.name}</small>`),'点一下：大字显示当地名字，原来的名字小字在下面');
+        W.eval(`lvLocOn=${JSON.stringify(x.s.place)}`);h=W.liveCardHTML(d,st,9*60+20);ok(h.includes('浅草寺')&&/aria-pressed="true"/.test(h)&&!h.includes('<small>'),'点一下：标题换成当地名字，不多出一行，卡片不变高');
         p.lat=35.71;p.lng=139.79;ok(W.liveCardHTML(d,st,9*60+20).includes('lang="ja"'),'日本的汉字名按日文字形显示');W.eval('lvLocOn=null');
         p.nameLocal='12, Rue X, 75001 Paris, France';ok(!/data-lv="local"/.test(W.liveCardHTML(d,st,9*60+20)),'像地址的不当名字用');
         p.nameLocal='Hoofdweg 9, 1000 AB Amsterdam';ok(!/data-lv="local"/.test(W.liveCardHTML(d,st,9*60+20)),'只有一个逗号的地址也不当名字用');
