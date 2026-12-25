@@ -2127,6 +2127,12 @@ async function run(W){
     eq(I.ptPick({itineraries:[{...A,legs:[lg('FUNICULAR',2,9,bus,'R82')]}]},'pt-train',p,q)!=null,true,'齿轨火车在数据里是缆车，火车也认（瑞吉）');
     eq(I.ptPick({itineraries:[{...A,legs:[lg('TRAM',2,9,bus,'741')]}]},'pt-bus',p,q)!=null,true,'数据把公交标成电车也认（首尔）');
     eq(I.ptPick({itineraries:[]},'pt-train',p,q),null,'查不到就不画');
+    {/* nothing written: the best way; a way written is never replaced */
+      const c=I.ptPick({itineraries:[B,A]},'pt-any',p,q);ok(c&&c.some(x=>x[0]===48.858),'没写交通方式：选最好的（最快的公交）',JSON.stringify(c));
+      eq(I.ptPick({itineraries:[{...A,duration:7200}]},'pt-any',p,q),null,'没写方式、坐车还不如走路快：不画');
+      eq(['motor','route','car','bus'].map(m=>W.ptPf(m,{dk:3,items:[{text:'',mode:m}]})),['pt-any','pt-any','','pt-bus'],'没写方式才查最好的；写了公交还是查公交，自驾不查');
+      eq(W.ptPf('motor',{dk:500,items:[{text:'',mode:'motor'}]}),'','太远的不查');
+      ok(W.metroFor({lat:31.23,lng:121.47},{lat:31.2,lng:121.44},'pt-any')?.id==='sha','没写方式：上海也用自带的地铁线路');}
     eq(I.ptHints({items:[{text:'08:10–08:40 U5 Alexanderplatz'}]}),['u5'],'从交通说明里认出线路号，不把时间当线路');
     eq(I.ptHints({items:[{text:'地铁 2 号线'}]}),['2'],'中文的几号线也认');
     {const w=I.ptWhen({lat:48.86,lng:2.34},new Date('2026-12-17T08:00:00Z'));eq(w,'2027-01-05T09:00:00Z','查一周后的周二上午十点（避开年底节假日），巴黎冬天是 UTC+1');
@@ -2259,12 +2265,26 @@ async function run(W){
       const S1=I.ptxOf({dk:3,long:false,items:[{text:'Central line Bank→Tottenham Court Road',mode:'subway'}]}),HO=[51.5177,-.1194],BA=[good.lat,good.lon],TC=[51.5163,-.1306];
       const eliz={...ride('REGIONAL_RAIL','','London Liverpool Street','Tottenham Court Road (Elizabeth line)',BA,TC),routeLongName:'Elizabeth line'},cen=ride('SUBWAY','Central',good.name,'Holborn Underground Station',BA,HO);
       eq(I.ptxOne({itineraries:[{duration:900,legs:[eliz]},{duration:1000,legs:[cen]}]},S1.R[0]).parts[0][3],'Central','写了线路名（Central）就挑那条线');
+      {/* the line written comes before a quicker one */
+        const of=(t,m)=>I.ptxOf({dk:5,long:false,items:[{text:t,mode:m}]}),a1=ride('SUBWAY','1','Châtelet','Charles de Gaulle - Étoile',BA,TC),aA=ride('REGIONAL_RAIL','A','Châtelet - Les Halles','Charles de Gaulle - Étoile',BA,TC),R=of('RER A Châtelet→Charles de Gaulle Étoile','train');
+        eq(R.R[0].hs,['a'],'RER A：认得字母线路');eq(I.ptxOne({itineraries:[{duration:600,legs:[a1]},{duration:900,legs:[aA]}]},R.R[0]).parts[0][3],'A','写了 RER A，就不画更快的 1 号线');
+        const y=of('山手线 Tokyo→Shibuya','train'),jy={...ride('REGIONAL_RAIL','JY','東京 Tōkyō','渋谷 Shibuya',BA,TC),routeLongName:'JR山手線 JR Yamanote Line'},jk=ride('REGIONAL_RAIL','JK','東京 Tōkyō','渋谷 Shibuya',BA,TC);
+        eq(I.ptxPick({itineraries:[{duration:600,legs:[jk]},{duration:900,legs:[jy]}]},y).parts[0][3],'JY','山手线 = 山手線');
+        eq(I.ptxPick({itineraries:[{duration:900,legs:[jy]}]},of('Yamanote line Tokyo→Shibuya','train')).ok,true,'Yamanote line 也认得');
+        ok(W.ptxSame('Friedrichstraße','S+U Friedrichstr. Bhf (Berlin)'),'德国站名的缩写算同一站');eq([W.eval('ptxLine')('s5','U5'),W.eval('ptxLine')('s5','S5'),W.eval('ptxLine')('cc82','R82')],[false,true,true],'S5 不是 U5');
+        const o=I.ptxOne({itineraries:[{duration:600,legs:[ride('BUS','108','a','b',BA,TC)]}]},of('383 路 a→b','bus').R[0]);eq([o.hit,o.parts[0].slice(3)],[0,['','']],'查不到 383 路：不标别的线路号');
+        const x=I.ptxOne({itineraries:[{duration:600,legs:[ride('BUS','38','Châtelet','Les Halles',[P1.lat,P1.lng],BA),{...aA,from:{name:'Châtelet - Les Halles',lat:BA[0],lon:BA[1]},to:{name:'Charles de Gaulle - Étoile',lat:TC[0],lon:TC[1]}}]}]},R.R[0],P1,{lat:TC[0],lng:TC[1]});eq([x.cut,x.parts.map(z=>z[0])],[true,['train']],'没写的一小段公交改成走路');}
       const kf=W.fetch,asked=[],k1=Object.keys(W.walkStore());W.fetch=async u=>{u=String(u);asked.push(u);return {ok:true,status:200,json:async()=>/geocode/.test(u)?(/station/.test(u)?[good]:L1):/routing/.test(u)?{code:'NoRoute'}:{itineraries:[{duration:1000,legs:[cen]}]}};};
       try{const c=await W.ptxChain(P1,Q1,S1,{itineraries:[]});ok(c&&c.every(x=>x[1]<-.07),'伦敦：不绕去 Stratford',JSON.stringify(c));ok(asked.some(u=>/text=Bank%20station/.test(u)),'没有同名的站，再加 station 搜一次');
-        const n=asked.filter(u=>/geocode/.test(u)).length;await W.ptxChain(P1,Q1,S1,{itineraries:[{legs:[{...cen,from:good}]}]});eq(asked.filter(u=>/geocode/.test(u)).length,n,'整段的答案里有这个站，就不用搜');}
+        const n=asked.filter(u=>/geocode/.test(u)).length;await W.ptxChain(P1,Q1,S1,{itineraries:[{legs:[{...cen,from:good,to:{name:'Tottenham Court Road',lat:TC[0],lng:TC[1]}}]}]});eq(asked.filter(u=>/geocode/.test(u)).length,n,'整段的答案里有这个站，就不用搜');}
       finally{W.fetch=kf;const st=W.walkStore();Object.keys(st).forEach(x=>{if(!k1.includes(x))delete st[x];});}
-      const K=n=>'pt-x'+n+'|51.51300,-0.08000,51.51940,-0.12700',m={[K('a')]:{c:[[51.5419,-.0128],TC]},[K('b')]:{c:[BA,HO]},[K('c')]:{c:[[51.5419,-.0128],TC],k:1}};
-      ok(W.ptxMend(m)&&!m[K('a')]&&m[K('b')]&&m[K('c')],'以前存错的绕远线路丢掉重查，别的留着');}
+      {/* gets off at the station written, no bus for the last stretch */
+        const tcr={name:'Tottenham Court Road Station',lat:TC[0],lng:TC[1]},cenT=ride('SUBWAY','Central',good.name,tcr.name,BA,TC),bus=ride('BUS','14',tcr.name,'Museum Street',TC,[51.5174,-.1246]);let to='';
+        W.fetch=async u=>{u=String(u);if(/routing/.test(u))return {ok:true,status:200,json:async()=>({code:'NoRoute'})};to=u;return {ok:true,status:200,json:async()=>({itineraries:/toPlace=51\.516300/.test(u)?[{duration:900,legs:[cenT]}]:[{duration:900,legs:[cenT,bus]}]})};};
+        try{const c=await W.ptxChain(P1,Q1,S1,{itineraries:[{legs:[{...cenT,from:good,to:tcr}]}]});ok(/toPlace=51\.516300/.test(to)&&c&&!c.parts.some(x=>x[0]==='bus'),'写了在哪站下车，就在那站下，后面走路，不接公交',JSON.stringify(c&&c.parts));}
+        finally{W.fetch=kf;const st=W.walkStore();Object.keys(st).forEach(x=>{if(!k1.includes(x))delete st[x];});}}
+      const K=n=>'pt-x'+n+'|51.51300,-0.08000,51.51940,-0.12700',m={[K('a')]:{c:[[51.5419,-.0128],TC]},[K('b')]:{c:[BA,HO]},[K('c')]:{c:[[51.5419,-.0128],TC],k:2},[K('d')]:{c:[BA,HO],k:1}};
+      ok(W.ptxMend(m)&&!m[K('a')]&&m[K('b')]&&m[K('c')]&&!m[K('d')],'以前存错的绕远线路和 1.1.1 存的丢掉重查，别的留着');}
     {const info2={...info,items:info.items.map(x=>({...x,text:x.text.replace(/\d\d:\d\d/g,m=>m==='07:27'?'07:57':m)}))};eq(I.ptxPf(info2),I.ptxPf(info),'只改时间，存下的线路照用');}
     const o=W.localStorage.getItem(I.PT_KEY),kf=W.fetch,k0=Object.keys(W.walkStore());
     try{W.localStorage.setItem(I.PT_KEY,'0');ok(!I.legRoute(p,q,info).walk,'关掉、没存过：保持弧线');
