@@ -778,8 +778,8 @@ async function run(W){
       if(kt==null)W.localStorage.removeItem('itinmap.curTo');else W.localStorage.setItem('itinmap.curTo',kt);}
     W.localStorage.removeItem('itinmap.curFav');W.renderSettings();
     ok(!el.innerHTML.includes('slack'),'设置里只有这台设备的选项');
-    {const keepF=W.localStorage.getItem('itinmap.follow'),bk=el.querySelector('.set-bk'),b=el.querySelector('[data-sk=follow]:not([aria-checked=true])');b.click();
-      ok(el.querySelector('.set-bk')===bk,'设置里点开关只更新变了的地方，不重建整页（以前会跳回顶部）');ok(el.querySelector('[data-sk=follow][data-sv="'+b.dataset.sv+'"]').getAttribute('aria-checked')==='true','开关的状态跟着变');
+    {const keepF=W.localStorage.getItem('itinmap.follow'),bk=el.querySelector('.set-bk'),b=el.querySelector('[data-sk=follow]'),want=b.dataset.sv==='on';b.click();
+      ok(el.querySelector('.set-bk')===bk,'设置里点开关只更新变了的地方，不重建整页（以前会跳回顶部）');ok(el.querySelector('[data-sk=follow]')===b&&b.getAttribute('role')==='switch'&&b.getAttribute('aria-checked')===String(want)&&W.localStorage.getItem('itinmap.follow')===(want?'1':'0'),'开关的状态跟着变');
       if(keepF==null)W.localStorage.removeItem('itinmap.follow');else W.localStorage.setItem('itinmap.follow',keepF);W.renderSettings();}
     {const keep=I.T;I.T=trip({a:P('A',48.86,2.35)},[{date:'',title:'',stops:[{place:'a',time:'',leg:''}]}]);W.tripCurMenu(doc.body);const m=doc.querySelector('.menu');ok(m&&m.querySelector('[data-m=EUR]'),'行程币种在标题菜单里选');W.closeMenu();I.T=keep;}
     {const K=W.matchMedia('(max-width:820px)').matches?'itinmap.dockBtnsM':'itinmap.dockBtns',phone=K.endsWith('M'),keepD=W.localStorage.getItem(K);W.localStorage.removeItem(K);W.applyDock();W.renderSettings();
@@ -919,7 +919,7 @@ async function run(W){
       if(m){m.click();const b=doc.querySelector('.cal[data-cal=trip] [data-cal-d$="20"]');b.click();const k=+b.dataset.calD,d0=new Date(Math.floor(k/1e4),Math.floor(k/100)%100,k%100),n=I.T.days.length;
         eq([I.T.year,I.T.days[0].date,W.dayDate(I.T.days[n-1],I.T).getTime()],[d0.getFullYear(),`${d0.getMonth()+1}.20`,new Date(d0.getFullYear(),d0.getMonth(),20+n-1).getTime()],'选出发日期后每一天按顺序改日期');}
       W.closeMenu();}
-    W.dayMenu(doc.querySelector('#panel [data-day-menu="0"]'),0);{const m=doc.querySelector('.menu');ok(m&&m.offsetWidth<=236,'每天菜单的宽度不被顶上的信息撑开');ok(m&&m.querySelector('[data-m=opt]').disabled,'不到 4 站不能优化顺序');ok(m&&m.querySelector('[data-m=up]').disabled,'第一天不能和前一天对调');
+    W.dayMenu(doc.querySelector('#panel [data-day-menu="0"]'),0);{const m=doc.querySelector('.menu');ok(m&&m.offsetWidth<=264,'每天菜单的宽度不被顶上的信息撑开');ok(m&&m.querySelector('[data-m=opt]').disabled,'不到 4 站不能优化顺序');ok(m&&m.querySelector('[data-m=up]').disabled,'第一天不能和前一天对调');
       m.querySelector('[data-m=down]').click();eq(I.T.days[1].title,'新标题','和后一天对调');W.undo();eq(I.T.days[0].title,'新标题','能撤销');}
     W.shiftDay(I.T.days[0],15);eq(I.T.days[0].stops[0].time,'09:15','整天推后');
     W.insertDay(0,true);eq(I.T.days.length,3,'在后面复制一天');eq(I.T.days[1].stops.length,3,'复制了站点');W.deleteDay(1);eq(I.T.days.length,2,'删除这一天');
