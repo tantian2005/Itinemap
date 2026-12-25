@@ -16,7 +16,7 @@ const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '
   '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.woff2': 'font/woff2', '.svg': 'image/svg+xml' };
 
 const MIN_HIT = 40;
-const TOUCH_KNOWN = new Set(['a', 'button.linkbtn', '#grab']);  // small before this check existed
+const TOUCH_KNOWN = new Set(['a', '#grab']);  // small before this check existed
 
 const server = http.createServer((q, r) => {
   const p = path.join(ROOT, decodeURIComponent(new URL(q.url, 'http://x').pathname));
