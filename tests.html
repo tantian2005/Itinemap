@@ -930,7 +930,10 @@ async function run(W){
       g.querySelector('[data-cal-d$="15"]').click();const D=I.T.days[0];ok(/\.15$/.test(D.date)&&!!D.weekday&&g.hidden,'在日历上选了日期，星期自动填，日历收起');
       ok(db.textContent.includes(D.date)&&db.textContent.includes(W.wdShow(D)),'日期和星期一起显示',db.textContent);
       const was=[D.date,D.weekday];db.click();g.querySelector('.dc-none').click();eq([I.T.days[0].date,I.T.days[0].weekday,g.hidden],['','',true],'可以不填日期');ok(db.classList.contains('nil'),'没有日期时显示选择日期');
-      W.undo();eq([I.T.days[0].date,I.T.days[0].weekday],was,'清除日期能撤销');}W.closeMenu();
+      W.undo();eq([I.T.days[0].date,I.T.days[0].weekday],was,'清除日期能撤销');ok(!doc.querySelector('.menu.dc-menu'),'撤销后日期卡片关上，不留着旧内容');}W.closeMenu();
+      {const E=(t,k)=>t.dispatchEvent(new W.MouseEvent(k,{bubbles:true,cancelable:true})),kw=fr.style.width;fr.style.width='390px';await new Promise(r=>setTimeout(r,80));let n=0;
+        W.dayCard(doc.querySelector('#panel [data-day-menu="0"]'),0,'date');W.toast('已填好',()=>n++);const u=doc.querySelector('#toast .ta');E(u,'pointerdown');E(u,'click');
+        eq([n,!!doc.querySelector('.menu')],[1,false],'手机上卡片开着时点提示里的撤销：一下就生效，卡片关上');W.toastHide();fr.style.width=kw;await new Promise(r=>setTimeout(r,80));}
       const D=I.T.days[1],d0=D.date,w0=D.weekday;D.date='待定';D.weekday='周末';W.dayCard(doc.querySelector('#panel [data-day-menu="1"]'),1,'date');
       const m3=doc.querySelector('.menu.dc-menu');ok(m3&&/待定/.test(m3.querySelector('.dc-day').textContent)&&/周末/.test(m3.querySelector('.dc-day').textContent),'不是日期的旧文字照样显示');
       ok(m3&&!m3.querySelector('.dc-pick').hidden,'从日期块打开时直接是日历');W.closeMenu();eq([D.date,D.weekday],['待定','周末'],'打开又关上不会改掉旧文字');D.date=d0;D.weekday=w0;}}
@@ -2040,6 +2043,8 @@ async function run(W){
       W.setDay(null);W.setDay(1);ok(pill()===p0&&bx.firstElementChild===c0,'换一天：药丸滑过去，整排不重画');
       eq([on().length,on()[0].dataset.v,at()],[1,'1',want()],'药丸停在选中的那天');ok(pill().classList.contains('fwd'),'往后滑时前缘先走');
       W.setDay(0);W.setDay(1);W.setDay(0);eq([on()[0].dataset.v,at()],['0',want()],'连着点几天，停在最后点的那天');
+      {const w=bx.style.width;bx.style.width='150px';bx.scrollLeft=0;W.setDay(I.T.days.length-1);W.setDay(0);await new Promise(r=>setTimeout(r,500));const c=on()[0];
+        ok(c.offsetLeft>=bx.scrollLeft&&c.offsetLeft+c.offsetWidth<=bx.scrollLeft+bx.clientWidth+1,'快点最后一天再点第一天：选中的天留在画面里',[c.offsetLeft,bx.scrollLeft].join());bx.style.width=w;}
       const B=[...bx.querySelectorAll('button.chip:not(.chip-add)')],S=[...pill().children];ok(B.length===S.length&&B.every((b,i)=>Math.abs(b.getBoundingClientRect().left-S[i].getBoundingClientRect().left)<.5&&Math.abs(b.offsetWidth-S[i].offsetWidth)<1),'药丸里的字和底下的字对齐');
       W.setDay(null);}
     W.showHome();I.T=keep;I.store=keepStore;}

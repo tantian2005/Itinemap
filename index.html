@@ -4062,6 +4062,8 @@ function syncUndo(){exitSync();menuExitSync();$('#undo').disabled=!undoStack.len
 function afterHistory(){
   if(selected&&!T.places[selected])selected=null;
   if(typeof activeDay==='number'&&activeDay>=T.days.length)activeDay=null;
+  /* an edit card holds the day or stop from before: what is typed there now would be lost */
+  if(menuEl&&menuEl.classList.contains('tq-menu'))closeMenu();
   persist();renderAll();
 }
 
@@ -4886,6 +4888,9 @@ const chipRO=new ResizeObserver(()=>chipPill(false));
 /* a chip is brought to the middle when it is outside the row or under its faded edge */
 function chipShow(c,slide){const box=$('#chips'),l=c.offsetLeft,r=l+c.offsetWidth,m=40;let to=null;
   if(c.dataset.v==='all')to=0;else if(l<box.scrollLeft+m||r>box.scrollLeft+box.clientWidth-m)to=l-box.clientWidth/2+c.offsetWidth/2;
+  /* tapped again while the row still glides to the day before: the chip is in sight now, so the row stops here instead of carrying it off */
+  if(to==null&&box._to!=null&&Math.abs(box._to-box.scrollLeft)>1){box._to=null;box.scrollTo({left:box.scrollLeft,behavior:'instant'});return;}
+  box._to=to==null?null:Math.max(0,Math.min(box.scrollWidth-box.clientWidth,to));
   if(to!=null)box.scrollTo({left:to,behavior:slide&&!matchMedia('(prefers-reduced-motion: reduce)').matches?'smooth':'instant'});}
 function chipEdges(){const b=$('#chips'),m=b.scrollWidth-b.clientWidth;b.classList.toggle('more-l',b.scrollLeft>2);b.classList.toggle('more-r',b.scrollLeft<m-2);}
 $('#chips').addEventListener('scroll',chipEdges,{passive:true});
@@ -8873,7 +8878,8 @@ addEventListener('click',e=>{if(menuEl&&menuEl._ev!==e&&!menuEl.contains(e.targe
 let tapShut=false;
 addEventListener('pointerdown',e=>{tapShut=!!(menuEl&&mob.matches&&!tpkEl&&!menuEl.contains(e.target));},true);
 addEventListener('click',e=>{if(!tapShut)return;tapShut=false;if(!mob.matches)return;
-  e.stopPropagation();e.preventDefault();
+  /* 撤销 in the toast belongs to what the card just did: it works at the first tap */
+  if(!e.target.closest('#toast .ta')){e.stopPropagation();e.preventDefault();}
   const f=document.activeElement;if(f&&f!==document.body&&menuEl&&menuEl.contains(f))f.blur();
   closeMenu();
   const g=document.activeElement;if(g&&/^(INPUT|TEXTAREA|SELECT)$/.test(g.tagName))g.blur();},true);
@@ -11866,7 +11872,10 @@ function liveFit(all){if(!map||!T||!T.days[liveDi])return;const d=T.days[liveDi]
   let tl=[40,liveClear().y0+44],br;
   if(lvWide.matches){const c=$('.lv-col'),r=c?c.getBoundingClientRect():null,m=map.getContainer().getBoundingClientRect();tl=[(r?r.right-m.left:420)+40,80];br=[160,80];}
   else{const card=$('#lvCard'),ch=lvStg?lvStg.F-lvStg[lvStg.to||'mid']-(lvStg.to==='mid'?lvStg.midB:0):card&&!card.hidden?card.getBoundingClientRect().height:200;br=[40,Math.max(ch+110,lvStg||!card||card.hidden?0:map.getSize().y-liveClear().y1+48)];}
-  try{map.fitBounds(L.latLngBounds(pts.map(p=>[p.lat,p.lng])),{paddingTopLeft:tl,paddingBottomRight:br,maxZoom:16,animate:false});}catch(e){}tagsLay();labelsLay();}
+  try{map.fitBounds(L.latLngBounds(pts.map(p=>[p.lat,p.lng])),{paddingTopLeft:tl,paddingBottomRight:br,maxZoom:16,animate:false});}catch(e){}tagsLay();labelsLay();
+  /* the card was still growing or shrinking when it was measured (a slow phone): once more when it stands */
+  const mv=!lvWide.matches&&$('#lvCard').getAnimations().find(a=>!(a instanceof CSSTransition)&&a.playState!=='finished'),at=lvMoved;
+  if(mv&&!mv._fit){mv._fit=true;mv.finished.then(()=>{if(liveOn()&&map&&lvMoved===at)liveFit(lvAllOn);},()=>{});}}
 lvWide.addEventListener('change',()=>{if(!liveOn())return;lvSettle();liveMin=false;liveFull=false;if(liveSheet==='day')liveSheetClose();liveRender();
   if(liveSheet)liveSheetOpen(liveSheet,true);requestAnimationFrame(()=>{if(map){map.invalidateSize();liveFit();}});});
 /* one reading of the position: only where permission was given before, unless the button asked */
