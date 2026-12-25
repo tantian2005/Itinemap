@@ -11206,54 +11206,67 @@ function buildXlsx(t){
 }
 /* ---- Word: title, the days at a glance, then each day as a heading in its colour and a table (time | place, note, ride | cost) ---- */
 function buildDocx(t){
-  const GRAY='5B6672',LINE='E5E8EC',W=9638,W1=1420,rels=[];
-  const R=(s,o={})=>s===''||s==null?'':String(s).split('\n').map((line,k)=>`<w:r><w:rPr>${o.f?`<w:rFonts w:ascii="${o.f}" w:hAnsi="${o.f}" w:eastAsia="${o.f}" w:cs="${o.f}"/>`:''}${o.b?'<w:b/>':''}${o.c?`<w:color w:val="${o.c}"/>`:''}${o.sz?`<w:sz w:val="${o.sz}"/><w:szCs w:val="${o.sz}"/>`:''}</w:rPr>${k?'<w:br/>':''}<w:t xml:space="preserve">${xe(line)}</w:t></w:r>`).join('');
+  /* Apple's preview (Files, Mail, the share sheet) reads only what each run and cell says itself. Document defaults, table-wide
+     borders and margins, and the shading of a paragraph are lost, a missing font turns into Times, and a column shrinks to its
+     text. So runs name their font, size and colour, cells carry their own borders and margins, and a strut holds each column open */
+  const F='Arial',EA='Microsoft YaHei',INK='1B2430';
+  const GRAY='5B6672',LINE='E5E8EC',W=9638,W1=1560,rels=[];
+  const R=(s,o={})=>s===''||s==null?'':String(s).split('\n').map((line,k)=>`<w:r><w:rPr><w:rFonts w:ascii="${o.f||F}" w:hAnsi="${o.f||F}" w:eastAsia="${o.f||EA}" w:cs="${o.f||F}"/>${o.b?'<w:b/>':''}<w:color w:val="${o.c||INK}"/><w:sz w:val="${o.sz||22}"/><w:szCs w:val="${o.sz||22}"/></w:rPr>${k?'<w:br/>':''}<w:t xml:space="preserve">${xe(line)}</w:t></w:r>`).join('');
   const P=(runs,st,ex='')=>`<w:p>${st||ex?`<w:pPr>${st?`<w:pStyle w:val="${st}"/>`:''}${ex}</w:pPr>`:''}${runs}</w:p>`;
   const KEEP='<w:keepNext/>',RIGHT='<w:jc w:val="right"/>',GAP=n=>`<w:spacing w:before="${n}"/>`;
-  const link=(u,runs)=>{const h=offLink(u);if(!h)return runs;let k=rels.indexOf(h);if(k<0)k=rels.push(h)-1;return `<w:hyperlink r:id="rIdL${k}" w:history="1">${runs}</w:hyperlink>`;};
-  /* the gap above a heading is a paragraph of its own: Word stretches a coloured bar over the heading's space before */
-  const HGAP=P('','','<w:spacing w:before="0" w:after="0" w:line="440" w:lineRule="exact"/>');
-  /* a tinted box: borders in the fill's own colour give the text room */
-  const noteBox=f=>`<w:pBdr>${['top','left','bottom','right'].map(x=>`<w:${x} w:val="single" w:sz="4" w:space="5" w:color="${f}"/>`).join('')}</w:pBdr><w:shd w:val="clear" w:color="auto" w:fill="${f}"/><w:spacing w:before="140" w:after="140"/><w:ind w:left="150" w:right="150"/>`;
+  /* the preview drops the spacing of a paragraph that is nothing but a link, hence the speck after it */
+  const link=(u,runs)=>{const h=offLink(u);if(!h)return runs;let k=rels.indexOf(h);if(k<0)k=rels.push(h)-1;return `<w:hyperlink r:id="rIdL${k}" w:history="1">${runs}</w:hyperlink>`+R('\u00A0',{sz:2});};
+  /* space as a paragraph of its own: Word stretches a coloured bar over the heading's space before, and joins two tables that touch */
+  const gap=(n,ex='')=>P(R('\u00A0',{sz:2}),'',`${ex}<w:spacing w:before="${n-20}" w:after="0" w:line="20" w:lineRule="exact"/>`),HGAP=gap(440);
   /* keep a table row on the page of the next one: no day starts or ends with a single row on its own page */
   const stick=x=>x.replace(/<w:p>(<w:pPr>)?/g,(m,a)=>a?m+KEEP:`<w:p><w:pPr>${KEEP}</w:pPr>`);
-  const row=(ws,cells,head)=>`<w:tr><w:trPr><w:cantSplit/>${head?'<w:tblHeader/>':''}</w:trPr>${cells.map((c,k)=>`<w:tc><w:tcPr><w:tcW w:w="${ws[k]}" w:type="dxa"/>${(c||'').includes(RIGHT)?'<w:tcMar><w:right w:w="0" w:type="dxa"/></w:tcMar>':''}</w:tcPr>${c||P('')}</w:tc>`).join('')}</w:tr>`;
-  const table=(ws,rs)=>`<w:tbl><w:tblPr><w:tblW w:w="${ws.reduce((a,x)=>a+x,0)}" w:type="dxa"/><w:tblBorders><w:insideH w:val="single" w:sz="4" w:space="0" w:color="${LINE}"/></w:tblBorders><w:tblLayout w:type="fixed"/><w:tblCellMar><w:top w:w="90" w:type="dxa"/><w:left w:w="0" w:type="dxa"/><w:bottom w:w="90" w:type="dxa"/><w:right w:w="120" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${ws.map(w=>`<w:gridCol w:w="${w}"/>`).join('')}</w:tblGrid>${rs.join('')}</w:tbl>`;
-  const rows=officeRows(t),body=[P(R(t.title),'Title')],seen=new Set(),all=costSums(t.days),paid=Object.values(all).some(v=>v>0);
+  const strut=(w,k='')=>P(R('\u00A0',{sz:2}),'',`${k}<w:spacing w:before="0" w:after="0" w:line="20" w:lineRule="exact"/><w:ind w:left="${w}"/>`);
+  /* room above and below a cell's text belongs to its first and last paragraph: the preview skips a cell's top and bottom margin */
+  const roomy=(x,y)=>{const ps=x.match(/<w:p>[\s\S]*?<\/w:p>/g);return ps.map((p,k)=>{const at=(p.match(/<w:spacing w:before="(\d+)"\/>/)||[])[1]||0;
+    const sp=`<w:spacing w:before="${k?at:y}" w:after="${k<ps.length-1?30:y}"/>`;p=p.replace(/<w:spacing w:before="\d+"\/>/,'').replace(/^<w:p>(?!<w:pPr>)/,'<w:p><w:pPr></w:pPr>');
+    return p.includes('<w:jc ')?p.replace('<w:jc ',sp+'<w:jc '):p.replace('</w:pPr>',sp+'</w:pPr>');}).join('');};
+  const cell=(w,x,o={})=>`<w:tc><w:tcPr><w:tcW w:w="${w}" w:type="dxa"/>${o.line?`<w:tcBorders><w:bottom w:val="single" w:sz="4" w:space="0" w:color="${LINE}"/></w:tcBorders>`:''}${o.fill?`<w:shd w:val="clear" w:color="auto" w:fill="${o.fill}"/>`:''}<w:tcMar><w:left w:w="${o.l||0}" w:type="dxa"/><w:right w:w="${o.r||0}" w:type="dxa"/></w:tcMar></w:tcPr>${x}</w:tc>`;
+  const row=(cells,head)=>`<w:tr><w:trPr><w:cantSplit/>${head?'<w:tblHeader/>':''}</w:trPr>${cells.join('')}</w:tr>`;
+  const tbl=(ws,rs)=>`<w:tbl><w:tblPr><w:tblW w:w="${ws.reduce((a,x)=>a+x,0)}" w:type="dxa"/><w:tblLayout w:type="fixed"/><w:tblCellMar><w:left w:w="0" w:type="dxa"/><w:right w:w="0" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${ws.map(w=>`<w:gridCol w:w="${w}"/>`).join('')}</w:tblGrid>${rs.join('')}</w:tbl>`;
+  /* rows of cells with a hairline between them; every column but the last keeps 120 free on its right */
+  const table=(ws,rs)=>tbl(ws,rs.map((cs,i)=>row(cs.map((c,k)=>cell(ws[k],roomy(c||P(''),90)+(i?'':strut(ws[k]-(k<ws.length-1?160:40),(c||'').includes(KEEP)?KEEP:'')),{line:i<rs.length-1,r:k<ws.length-1?120:0})),rs.head&&!i)));
+  const noteBox=(x,f)=>tbl([W],[row([cell(W,roomy(x,100)+strut(W-340,x.includes(KEEP)?KEEP:''),{fill:f,l:150,r:150})])]);
+  const rows=officeRows(t),body=[P(R(t.title,{b:1,sz:48}),'Title')],seen=new Set(),all=costSums(t.days),paid=Object.values(all).some(v=>v>0);
   const col=di=>POSTER_C[di%7].slice(1),hasD=t.days.some(d=>d.date);
   const range=dShort(t.dateRange)||autoRange(t.days);
   body.push(P(R([range,tr(`${t.days.length} 天`,`${t.days.length} day${t.days.length===1?'':'s'}`),paid?money(all):''].filter(Boolean).join('  ·  '),{c:GRAY})));
   const dayTitle=d=>d.title||(realStops(d).length?autoTitle(d):'');
   /* where the night is spent: the day's last stop when it is a place to stay */
   const night=d=>{const s=realStops(d).pop(),p=s&&t.places[s.place];return p&&p.kind==='hotel'?p.name:'';};
-  if(t.days.length>2&&t.days.some(d=>realStops(d).length)){const stay=t.days.some(night),ws=stay?[W1,5000,W-W1-5000]:[W1,W-W1],h=x=>P(R(x,{c:GRAY,sz:18}),'',KEEP);
-    body.push(P('','',GAP(60)),table(ws,[row(ws,[h(hasD?tr('日期','Date'):tr('天','Day')),h(tr('行程','Plan')),...(stay?[h(tr('住宿','Stay'))]:[])],1),
-      ...t.days.map((d,di)=>row(ws,[P(R(dayName(d,di),{b:1,c:col(di)})+R(d.date&&wdShow(d)?'  '+wdShow(d):'',{c:GRAY,sz:18})),P(`<w:hyperlink w:anchor="day${di+1}" w:history="1">${R(dayTitle(d))}</w:hyperlink>`),...(stay?[P(R(night(d),{c:GRAY}))]:[])]))]));}
+  if(t.days.length>2&&t.days.some(d=>realStops(d).length)){const stay=t.days.some(night),ws=stay?[W1,5000,W-W1-5000]:[W1,W-W1],h=x=>P(R(x,{c:GRAY,sz:19}),'',KEEP);
+    body.push(gap(200),table(ws,Object.assign([[h(hasD?tr('日期','Date'):tr('天','Day')),h(tr('行程','Plan')),...(stay?[h(tr('住宿','Stay'))]:[])],
+      ...t.days.map((d,di)=>[P(R(dayName(d,di),{b:1,c:col(di)})+R(d.date&&wdShow(d)?'  '+wdShow(d):'',{c:GRAY,sz:19})),P(R(dayTitle(d))),...(stay?[P(R(night(d),{c:GRAY}))]:[])])],{head:1})));}
   t.days.forEach((d,di)=>{const rs=rows.filter(r=>r.di===di),c=col(di),st=rs.filter(r=>r.type==='stop'),notes=rs.filter(r=>r.type==='note'),ps=rs.filter(r=>r.type==='pass'),more=st.length||notes.length||ps.length;
-    body.push(HGAP,P(`<w:bookmarkStart w:id="${di}" w:name="day${di+1}"/>`+R([dayName(d,di),wdShow(d)].filter(Boolean).join(' '),{c})+(dayTitle(d)?R('   '+dayTitle(d)):'')+`<w:bookmarkEnd w:id="${di}"/>`,'Heading1',`<w:pBdr><w:left w:val="single" w:sz="36" w:space="8" w:color="${c}"/></w:pBdr><w:ind w:left="250"/>`));
-    if(st.length)body.push(P(R(daySpan(d).replace(/<\/span><span[^>]*>/g,'  ·  ').replace(/<[^>]+>/g,'').replace(/&amp;/g,'&'),{c:GRAY,sz:18}),'',KEEP));
-    notes.forEach(r=>body.push(P(R(r.note),'',(st.length||ps.length?KEEP:'')+noteBox(mixW('#'+c,.08)))));
+    body.push(HGAP,P(R([dayName(d,di),wdShow(d)].filter(Boolean).join(' '),{b:1,sz:28,c})+(dayTitle(d)?R('   '+dayTitle(d),{b:1,sz:28}):''),'Heading1',`<w:pBdr><w:left w:val="single" w:sz="36" w:space="8" w:color="${c}"/></w:pBdr>`));
+    if(st.length)body.push(P(R(daySpan(d).replace(/<\/span><span[^>]*>/g,'  ·  ').replace(/<[^>]+>/g,'').replace(/&amp;/g,'&'),{c:GRAY,sz:19}),'',KEEP));
+    notes.forEach(r=>{const k=st.length||ps.length?KEEP:'';body.push(gap(140,k),noteBox(P(R(r.note),'',k),mixW('#'+c,.08)),gap(70,k));});
     ps.forEach(r=>body.push(P(R(r.name)+(r.cost?R('  '+money({[r.cur]:r.cost}),{c:GRAY}):''),'',st.length?KEEP:'')));
     if(!st.length){if(!more)body.push(P(''));return;}
     const pay=st.some(r=>r.cost||r.legCost),ws=pay?[W1,W-W1-1700,1700]:[W1,W-W1];
     body.push(table(ws,st.map((r,k)=>{const tm=r.time&&r.end?`${r.time}–${r.end}`:r.time||(r.end?tr(`${r.end} 出发`,`Leave ${r.end}`):'');
       /* a place's own description once, at its first visit; a stop's own note every time */
       const note=r.ownNote||(r.place&&!seen.has(r.place)?r.note:''),local=r.local&&!seen.has(r.place)?r.local:'';if(r.place)seen.add(r.place);
-      let x=P(link(r.link,R(r.name,{b:1}))+(local?R('  '+local,{c:GRAY,sz:18}):''))+(note?P(R(note)):'')+(r.ref?P(R(tr(`预订号 ${r.ref}`,`Ref ${r.ref}`),{c:GRAY,sz:18})):'');
+      let x=P(link(r.link,R(r.name,{b:1}))+(local?R('  '+local,{c:GRAY,sz:19}):''))+(note?P(R(note)):'')+(r.ref?P(R(tr(`预订号 ${r.ref}`,`Ref ${r.ref}`),{c:GRAY,sz:19})):'');
       const own=r.cost?money({[r.cur]:r.cost}):'',fare=r.legCost?money({[r.legCur]:r.legCost}):'';
-      if(r.legs.length||fare)x+=P(R(r.legs.map(l=>'↓ '+l).join('\n')||'↓',{c:GRAY,sz:18})+R(r.legPass?tr(`  含在${zr(zl(r.legPass))}里`,`  on the ${r.legPass}`):fare?tr(`  车费 ${fare}`,`  fare ${fare}`):'',{c:GRAY,sz:18}),'',GAP(60));
-      const xml=row(ws,[P(R(tm,{b:1,c})),x,...(pay?[P(R(own),'',RIGHT)]:[])]);return k<st.length-1&&(!k||k===st.length-2)?stick(xml):xml;})));
+      if(r.legs.length||fare)x+=P(R(r.legs.map(l=>'↓ '+l).join('\n')||'↓',{c:GRAY,sz:19})+R(r.legPass?tr(`  含在${zr(zl(r.legPass))}里`,`  on the ${r.legPass}`):fare?tr(`  车费 ${fare}`,`  fare ${fare}`):'',{c:GRAY,sz:19}),'',GAP(60));
+      const cs=[P(R(tm,{b:1,c})),x,...(pay?[P(R(own),'',RIGHT)]:[])];return k<st.length-1&&(!k||k===st.length-2)?cs.map(stick):cs;})));
   });
-  if(paid){const bk=costByKind(t),ks=['hotel','transport','sight','food','other'].filter(k=>bk[k]),ws=[4200,W-4200],line=(a,b,o)=>row(ws,[P(R(a,o),'',KEEP),P(R(b,o),'',(o?'':KEEP)+RIGHT)]);
-    body.push(HGAP,P(R(tr('费用','Costs')),'Heading1'),table(ws,[...ks.map(k=>line(k==='other'?tr('其他','Other'):kindName(k),money(bk[k]))),line(tr('合计','Total'),money(all),{b:1})]));}
-  if((t.todo||[]).length){body.push(HGAP,P(R(tr('行前清单','Before you go')),'Heading1'));
+  if(paid){const bk=costByKind(t),ks=['hotel','transport','sight','food','other'].filter(k=>bk[k]),ws=[4200,W-4200],line=(a,b,o)=>[P(R(a,o),'',KEEP),P(R(b,o),'',(o?'':KEEP)+RIGHT)];
+    body.push(HGAP,P(R(tr('费用','Costs'),{b:1,sz:28}),'Heading1'),table(ws,[...ks.map(k=>line(k==='other'?tr('其他','Other'):kindName(k),money(bk[k]))),line(tr('合计','Total'),money(all),{b:1})]));}
+  if((t.todo||[]).length){body.push(HGAP,P(R(tr('行前清单','Before you go'),{b:1,sz:28}),'Heading1'));
     t.todo.forEach((x,k)=>body.push(P(R(x.done?'✓':'☐',{f:'Segoe UI Symbol',c:x.done?GRAY:''})+`<w:r><w:tab/></w:r>`+R(x.text,{c:x.done?GRAY:''}),'',(k<Math.min(12,t.todo.length)-1?KEEP:'')+'<w:tabs><w:tab w:val="left" w:pos="400"/></w:tabs><w:ind w:left="400" w:hanging="400"/>')));}
   const NS=`xmlns:w="${OOX}wordprocessingml/2006/main" xmlns:r="${OREL}"`;
   const doc=`${XMLH}<w:document ${NS}><w:body>${body.join('')}${P('','','<w:spacing w:before="0" w:after="0" w:line="20" w:lineRule="exact"/>')}<w:sectPr><w:footerReference w:type="default" r:id="rIdF"/><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="567" w:footer="567" w:gutter="0"/></w:sectPr></w:body></w:document>`;
-  const fld=x=>`<w:fldSimple w:instr=" ${x} ">${R('1',{c:GRAY,sz:17})}</w:fldSimple>`;
-  const foot=`${XMLH}<w:ftr ${NS}>${P(R(t.title.length>40?t.title.slice(0,39)+'…':t.title,{c:GRAY,sz:17})+'<w:r><w:tab/></w:r>'+fld('PAGE')+R(' / ',{c:GRAY,sz:17})+fld('NUMPAGES'),'',`<w:tabs><w:tab w:val="right" w:pos="${W}"/></w:tabs>`)}</w:ftr>`;
-  const F=OFF_FONT(),st=(id,name,p,r)=>`<w:style w:type="paragraph" w:styleId="${id}"><w:name w:val="${name}"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr>${p}</w:pPr><w:rPr>${r}</w:rPr></w:style>`;
-  const styles=`${XMLH}<w:styles xmlns:w="${OOX}wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="${F}" w:hAnsi="${F}" w:eastAsia="Microsoft YaHei" w:cs="${F}"/><w:color w:val="1B2430"/><w:sz w:val="${tr(20,22)}"/><w:szCs w:val="${tr(20,22)}"/><w:lang w:val="${lang==='en'?'en-GB':'zh-CN'}" w:eastAsia="zh-CN"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="30" w:line="${tr(240,259)}" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style>${st('Title','Title','<w:spacing w:after="60"/>','<w:b/><w:sz w:val="48"/><w:szCs w:val="48"/>')}${st('Heading1','heading 1','<w:keepNext/><w:keepLines/><w:spacing w:before="0" w:after="60"/><w:outlineLvl w:val="0"/>','<w:b/><w:sz w:val="28"/><w:szCs w:val="28"/>')}</w:styles>`;
+  /* every part of the page number names its font: Word formats the number like the field's own characters */
+  const fld=x=>['<w:fldChar w:fldCharType="begin"/>',`<w:instrText xml:space="preserve"> ${x} </w:instrText>`,'<w:fldChar w:fldCharType="separate"/>','','<w:fldChar w:fldCharType="end"/>'].map(c=>{const r=R('1',{c:GRAY,sz:17});return c?r.replace(/<w:t .*<\/w:t>/,c):r;}).join('');
+  const foot=`${XMLH}<w:ftr ${NS}>${P(R(t.title.length>40?t.title.slice(0,39)+'…':t.title,{c:GRAY,sz:17})+'<w:r><w:tab/></w:r>'+fld('PAGE')+R(' / ',{c:GRAY,sz:17})+fld('NUMPAGES'),'Footer',`<w:tabs><w:tab w:val="right" w:pos="${W}"/></w:tabs>`)}</w:ftr>`;
+  const st=(id,name,p,r)=>`<w:style w:type="paragraph" w:styleId="${id}"><w:name w:val="${name}"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr>${p}</w:pPr><w:rPr>${r}</w:rPr></w:style>`;
+  const styles=`${XMLH}<w:styles xmlns:w="${OOX}wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="${F}" w:hAnsi="${F}" w:eastAsia="${EA}" w:cs="${F}"/><w:color w:val="${INK}"/><w:sz w:val="22"/><w:szCs w:val="22"/><w:lang w:val="${lang==='en'?'en-GB':'zh-CN'}" w:eastAsia="zh-CN"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="30" w:line="${tr(240,259)}" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style>${st('Title','Title','<w:spacing w:after="60"/>','<w:b/><w:sz w:val="48"/><w:szCs w:val="48"/>')}${st('Heading1','heading 1','<w:keepNext/><w:keepLines/><w:spacing w:before="0" w:after="60"/><w:outlineLvl w:val="0"/>','<w:b/><w:sz w:val="28"/><w:szCs w:val="28"/>')}${st('Footer','footer','',`<w:color w:val="${GRAY}"/><w:sz w:val="17"/><w:szCs w:val="17"/>`)}</w:styles>`;
   return zipStore([
     ['[Content_Types].xml',`${XMLH}<Types xmlns="${OOX}package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/>${CORE_TYPE}</Types>`],
     ['_rels/.rels',relsXml([['rId1',OREL+'/officeDocument','word/document.xml'],CORE_REL])],['docProps/core.xml',coreXml(t)],

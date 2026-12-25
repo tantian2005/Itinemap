@@ -1297,14 +1297,18 @@ async function run(W){
       ok(xs.includes('xl/worksheets/sheet3.xml')&&/<f>SUMIFS\([^<]*<\/f><v>450<\/v>/.test(xs)&&/<f>SUM\([^<]*<\/f><v>590<\/v>/.test(xs),'第三张表：按类型的费用公式，合计和行程里的一致');
       ok(xs.includes('Target="https://x.cz/" TargetMode="External"')&&ds.includes('Target="https://x.cz/" TargetMode="External"'),'链接可以点开');
       ok(/<c r="A2" s="\d+"><v>\d{5}<\/v>/.test(xs),'1.5 写成真正的日期');ok(xs.includes('<v>'+13/24+'</v>'),'13:00 写成真正的时间');
-      ok(ds.includes('NUMPAGES')&&ds.includes('w:anchor="day1"')===false,'docx：页码；只有一天时没有总览表');}
+      ok(ds.includes('NUMPAGES')&&!ds.includes('<w:tblHeader/>'),'docx：页码；只有一天时没有总览表');
+      /* Apple's preview reads neither the document defaults nor table-wide borders, margins or paragraph shading */
+      const xml=ds.slice(ds.indexOf('<w:document'),ds.indexOf('</w:document>')),runs=xml.match(/<w:r>.*?<\/w:r>/gs).filter(x=>x.includes('<w:t '));
+      ok(runs.length>10&&runs.every(x=>/w:ascii="(Arial|Segoe UI Symbol)"/.test(x)&&x.includes('<w:sz ')&&x.includes('<w:color ')),'docx：每段文字自己写明字体、字号和颜色（苹果预览不认文档默认值）');
+      ok(!/<w:tblBorders>|<w:pPr>(?:(?!<\/w:pPr>).)*<w:shd /s.test(xml)&&(xml.match(/<w:tbl>.*?<\/w:tr>/gs)||[]).every(x=>/<w:ind w:left="\d{3,}"\/>/.test(x)),'docx：表格的线、底色和列宽写在单元格里');}
     {const P0=[xs,ds].map(z=>[...z.matchAll(/<\?xml[^]*?(?=PK\x03\x04|PK\x01\x02)/g)].map(m=>m[0]));
       ok(P0.every(l=>l.length>5&&l.every(x=>!new DOMParser().parseFromString(x,'application/xml').querySelector('parsererror'))),'文件里的每一份 XML 都合法');}
     /* links that would make Office call the file damaged stay plain text; a fare without ride text still counts; a free day keeps its row */
     {const q={a:P('A',50,14),b:P('B',50.02,14.4,'transport')};q.a.link='javascript:alert(1)';q.b.link='https://'+'x'.repeat(2100)+'.cz';
       I.T=trip(q,[{date:'',stops:[{place:'a',time:'早上',mode:'train',legCost:'7',legCur:'EUR',leg:''},{place:'b'}]},{date:'',stops:[]},{date:'',stops:[{place:'a',cost:'1234567',cur:'JPY'}]}]);
       const r=W.officeRows(I.T);eq([r[0].legCost,r[0].legCur,r[0].legs.length,r[2].type],[7,'EUR',1,'empty'],'没写交通文字的车费也导出，空的一天留一行');
-      const a=await txt(W.buildXlsx(I.T)),b=await txt(W.buildDocx(I.T));ok(!/TargetMode/.test(a+b),'坏链接不做成超链接');ok(a.includes('早上'),'不是钟点的时间保持文字');ok(b.includes('w:anchor="day3"')&&b.includes('w:name="day3"'),'docx：总览表能跳到每一天');}
+      const a=await txt(W.buildXlsx(I.T)),b=await txt(W.buildDocx(I.T));ok(!/TargetMode/.test(a+b),'坏链接不做成超链接');ok(a.includes('早上'),'不是钟点的时间保持文字');ok(b.includes('<w:tblHeader/>')&&!b.includes('w:anchor='),'docx：总览表是普通文字，不是链接');}
     eq(['https://x y/a','https://a..b/','https://u:p@x.cz/','https://x.cz/a%zz?q=[1]|2#a#b','https://例子.中国/菜单?a=1&b=2'].map(u=>W.eval('offLink')(u)),['','','','https://x.cz/a%25zz?q=%5B1%5D%7C2#a%23b','https://xn--fsqu00a.xn--fiqs8s/%E8%8F%9C%E5%8D%95?a=1&b=2'],'域名不合法的链接不写进文件（Excel 会打不开整个文件），其余特殊字符编码');
     I.T=keep;}
 
