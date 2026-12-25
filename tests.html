@@ -141,7 +141,8 @@ async function run(W){
     /* on a phone the share sheet gets the file alone: iPhone saves a title or text beside it as a second file */
     {const n=W.navigator,mob=W.eval('mob'),got=[],put=(o,k,v)=>Object.defineProperty(o,k,{configurable:true,value:v});put(n,'canShare',()=>true);put(n,'share',async d=>{got.push(d);});put(mob,'matches',true);
       try{await W.exportAll(false);}finally{delete n.canShare;delete n.share;delete mob.matches;}
-      eq([got.length,Object.keys(got[0]||{}),got[0]&&got[0].files.length],[1,['files'],1],'手机上备份只分享备份文件，不带标题');}
+      eq([got.length,Object.keys(got[0]||{}),got[0]&&got[0].files.length],[1,['files'],1],'手机上备份只分享备份文件，不带标题');
+      eq([got[0]&&got[0].files[0].name,(await W.backupZip()).name],['itinemap-backup.json','itinemap-backup.zip'],'备份文件名固定、不带日期，新的能直接替换旧的');}
     /* Word and Excel: phones and tablets go straight to the share sheet, with share() called inside the tap; else a download */
     {const n=W.navigator,mm=W.matchMedia,dl=W.download,oT=I.T,put=(k,v)=>Object.defineProperty(n,k,{configurable:true,value:v});let got=[],saved=[],coarse=true,can=true,err=null;
       W.matchMedia=q=>/pointer/.test(q)?{matches:coarse,addEventListener(){},removeEventListener(){}}:mm.call(W,q);W.download=(f,k)=>{saved.push(k);};
@@ -1770,7 +1771,7 @@ async function run(W){
   {const files={},dir={name:'行程备份',getFileHandle:async(n,o)=>({createWritable:async()=>({write:async x=>{files[n]=x;},close:async()=>{}})}),queryPermission:async()=>'granted'};
     const keep=[I.abkDir,I.abkPerm,I.store],at=W.localStorage.getItem('itinmap.backupAt');
     try{if(!I.store.trips.length)I.store={...I.store,trips:[{id:'abk',updated:Date.now(),trip:{title:'X',days:[],places:{}}}]};I.abkDir=dir;I.abkPerm='granted';await W.abkWrite();const ks=Object.keys(files);
-      ok(ks.length===1&&/^itinemap-\d{4}-\d{2}-\d{2}\.json$/.test(ks[0]),'按天写一个备份文件',ks.join());
+      ok(ks.length===1&&/^itinemap-\d{4}-\d{2}-\d{2}\.json$/.test(ks[0]),'自动备份按天写一个文件，前几天的留着',ks.join());
       {const j=JSON.parse(files[ks[0]]);ok(j.kind==='itinera-backup'&&j.trips.length===I.store.trips.length,'内容和手动备份一样，能直接恢复');}
       ok(+W.localStorage.getItem('itinmap.backupAt')>Date.now()-5000,'记下备份时间，首页不再提醒');
       if(I.ABK_OK){W.showHome('settings');W.renderSettings();ok(/行程备份/.test(doc.querySelector('.set-bk .bk-auto').textContent),'备份卡片写出备份到哪个文件夹');
