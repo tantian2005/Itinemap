@@ -1382,7 +1382,7 @@ body.pb-solo #mapwrap .ctl{visibility:hidden;opacity:0;pointer-events:none}
 .menu hr{border-top-color:color-mix(in srgb,var(--ink) 10%,transparent)}
 /* menus and the search results: the same flat glass as the toast, one hairline and a soft drop */
 .menu,.ms-res,.laymenu{border:1px solid var(--lg-hair);box-shadow:0 14px 34px -10px var(--lg-tsh)}
-.menu{padding:5px;min-width:200px}
+.menu{padding:5px;min-width:168px}
 .menu{max-width:min(340px,calc(100vw - 16px));box-sizing:border-box}
 .menu button,.menu a{box-sizing:border-box;max-width:100%;padding:9px 12px;font-size:var(--fs-s);line-height:1.3}
 .menu button.mi{display:flex;align-items:center;gap:11px}
@@ -1390,7 +1390,6 @@ body.pb-solo #mapwrap .ctl{visibility:hidden;opacity:0;pointer-events:none}
 .menu button.mi:hover .ico,.menu button.mi:focus-visible .ico{color:var(--accent)}
 .menu button.danger.mi .ico{color:var(--danger)}
 .menu .mdot{width:18px;height:18px;flex:none;display:grid;place-items:center}
-.menu.tmenu{min-width:252px}
 .menu .tm-head{display:flex;flex-direction:column;gap:2px;padding:8px 10px 6px;min-width:0}
 .menu .tm-head b{font-size:var(--fs-m);font-weight:700;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .menu .tm-ed{gap:4px;padding:4px 4px 6px}
@@ -1407,7 +1406,8 @@ body.pb-solo #mapwrap .ctl{visibility:hidden;opacity:0;pointer-events:none}
 .menu button.tm-yr.add{color:var(--muted);background:color-mix(in srgb,var(--ink) 6%,transparent)}
 .menu .tm-head span{font-size:var(--fs-xs);color:var(--muted);font-variant-numeric:tabular-nums}
 .menu button .tm-v{margin-left:auto;padding-left:12px;color:var(--muted);font-size:var(--fs-s);font-variant-numeric:tabular-nums}
-.menu .tm-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(56px,1fr));gap:4px;padding:2px 0}
+.menu .tm-tiles{display:grid;grid-template-columns:repeat(var(--n,5),minmax(0,1fr));gap:4px;padding:2px 0}
+.menu.tmenu{width:min(308px,calc(100vw - 16px))}
 .menu button.tm-tile{display:flex;flex-direction:column;align-items:center;gap:4px;padding:9px 2px 7px;font-size:var(--fs-xs);color:var(--ink);text-align:center}
 .menu button.tm-tile .ico{width:20px;height:20px;color:var(--muted)}
 .menu button.tm-tile:hover .ico,.menu button.tm-tile:focus-visible .ico{color:var(--accent)}
@@ -1589,7 +1589,7 @@ li.stop.past:hover,li.stop.past:focus-within{opacity:1}
 .visit .v-cost .qi{width:72px}
 .visit .v-cost select{border:0;background:transparent;font-size:var(--fs-s);color:var(--muted);padding:4px 2px}
 .visit .row{border-top-color:color-mix(in srgb,var(--c) 14%,transparent)}
-.menu a{display:block;padding:8px 10px;border-radius:var(--r-l);color:var(--ink);text-decoration:none;font-size:var(--fs-s)}
+.menu a{display:block;padding:9px 12px;border-radius:var(--r-l);color:var(--ink);text-decoration:none;font-size:var(--fs-s)}
 .menu a:hover,.menu a:focus-visible{background:var(--lg-lens,color-mix(in srgb,var(--accent) 10%,transparent));outline:none}
 @media (max-width:820px){
   .d-hero .qi.h2{font-size:var(--fs-xl)}
@@ -1616,6 +1616,7 @@ li.stop.past:hover,li.stop.past:focus-within{opacity:1}
   .day-t p>.dkm,.day-t p>.dcost,.day-t p>.sun,.day-t p>.dig,.day-t .wx-pp{display:none}
   .day-t p .wi{width:1.15em;height:1.15em}
 }}
+.menu.day-menu{width:min(236px,calc(100vw - 16px))}
 .dm-info{display:flex;flex-wrap:wrap;gap:4px 12px;padding:0 12px 6px;font-size:var(--fs-s);line-height:1.3;color:var(--ink);font-variant-numeric:tabular-nums}
 .dm-info>span{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
 .dm-info .wx{display:inline-flex;align-items:center;gap:4px}
@@ -1807,6 +1808,7 @@ button.st-time:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 @media (pointer:coarse){.pass::after{content:"";position:absolute;inset:-6px -2px}}
 .leg-fee.in-pass{display:inline-flex;align-items:center;gap:3px;vertical-align:-2px}
 .leg-fee.in-pass .ico{width:14px;height:14px;color:var(--accent)}
+.leg-chip span+em.leg-fee{border-left:0;padding-left:0}
 .leg-fee.in-pass s{opacity:.75}
 .pass-tg{all:unset;box-sizing:border-box;position:relative;display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;margin:-4px 0 -4px -4px;border-radius:var(--r-pill);cursor:pointer;color:var(--muted)}
 .pass-tg.on{color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent)}
@@ -1816,7 +1818,7 @@ button.st-time:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .ps-card{gap:8px}
 .ps-name{font-size:var(--fs-m);font-weight:600;font-family:inherit;color:var(--ink);background:color-mix(in srgb,var(--ink) 5%,transparent);border:0;border-radius:var(--r-m);padding:9px 10px;width:100%;box-sizing:border-box}
 .ps-price{display:flex;gap:6px}
-.tq-f .ps-price input{min-width:0;width:84px}
+.tq-f .ps-price input{min-width:0;width:0;flex:1}
 .tq-f .ps-price select{min-width:0;width:auto;text-align:left}
 .ps-modes{display:flex;flex-wrap:wrap;gap:6px}
 .ps-m{position:relative;display:inline-flex;align-items:center;gap:5px;min-height:34px;padding:0 10px 0 8px;border-radius:var(--r-pill);font-size:var(--fs-s);cursor:pointer;color:var(--muted);background:color-mix(in srgb,var(--ink) 5%,transparent)}
@@ -1828,12 +1830,18 @@ button.st-time:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 @media (max-width:820px){.ps-name{font-size:var(--fs-m)}}
 .tq-f[hidden]{display:none}
 .ps-rides{margin:0;font-size:var(--fs-xs);color:var(--muted)}
-.ps-foot{display:flex;gap:6px}
-.menu .ps-foot button{flex:1;justify-content:center;text-align:center}
-@media (pointer:coarse){.menu .ps-foot button{min-height:44px;box-sizing:border-box;display:flex;align-items:center}}
 body.ro .pass{pointer-events:none}
 .tq-menu{min-width:240px;padding:8px}
-.tq-card{display:flex;flex-direction:column;gap:6px;padding:4px 4px 8px}
+.tq-card{display:flex;flex-direction:column;gap:6px;padding:4px}
+/* in a card everything shares the same left and right edge, and the exit button sits in the first line */
+.tq-card .qi{width:100%;margin:0}
+.menu.tq-menu>.mh{display:flex;align-items:center;min-height:40px;padding:0 48px 0 4px;box-sizing:border-box}
+.menu.tq-menu .tq-done{position:absolute;top:8px;right:12px;width:40px;height:40px;min-height:0;padding:0;border-radius:var(--r-m)}
+.menu.dc-menu .tq-done{top:12px}
+.menu.dc-menu{width:min(316px,calc(100vw - 16px))}
+.dc-card .dc-date{min-height:40px;padding-right:46px}
+.menu.meal-menu .mk-seg{margin:4px 4px 6px}
+.tq-f>input,.tq-f>select,.tq-f>.ps-price{box-sizing:border-box;width:168px}
 .tq-f{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:var(--fs-s);color:var(--muted)}
 .tq-f input,.tq-f select{font:600 var(--fs-m)/1.3 var(--font-sign);font-variant-numeric:tabular-nums;color:var(--ink);background:color-mix(in srgb,var(--ink) 5%,transparent);border:0;border-radius:var(--r-m);padding:7px 10px;min-width:118px;text-align:right}
 .tq-f select{font-family:inherit;font-size:var(--fs-s)}
@@ -1845,8 +1853,7 @@ body.dnd-chips #chips .chip:not(.drop-on){opacity:.75}
 #chips .chip.drop-on{background:color-mix(in srgb,var(--c,var(--accent)) 22%,var(--panel));box-shadow:inset 0 0 0 2px var(--c,var(--accent))}
 #chips .chip.drop-done{animation:chipPop .6s var(--ease-out)}
 @keyframes chipPop{0%{background:color-mix(in srgb,var(--c,var(--accent)) 35%,var(--panel));box-shadow:inset 0 0 0 2px var(--c,var(--accent))}100%{box-shadow:inset 0 0 0 2px transparent}}
-.menu button.tq-done{justify-content:center;width:100%}
-.menu button.tq-done{display:flex;align-items:center}.menu button.tq-done .ico{width:18px;height:18px;stroke-width:2.2}
+.menu button.tq-done{display:flex;align-items:center;justify-content:center}.menu button.tq-done .ico{width:18px;height:18px;stroke-width:2.2}
 .menu button.tq-done.ok{background:var(--accent);color:var(--accent-ink)}
 .dnd-tag{position:fixed;z-index:6000;pointer-events:none;padding:7px 14px;border-radius:var(--r-pill);font-weight:600;font-size:var(--fs-s);white-space:nowrap;color:var(--ink);
   background:var(--panel);border:1px solid var(--lg-hair,var(--line));box-shadow:0 10px 26px -8px rgba(0,0,0,.35);opacity:0;scale:.9;transition:opacity .15s,scale .15s}
@@ -2056,6 +2063,7 @@ body.ro #panel input,body.ro #panel textarea,body.ro #panel select,body.ro #pane
   .pv summary{min-height:40px}
   /* menus and settings */
   .menu>button,.menu button.mi{min-height:44px}
+  .menu>a{min-height:44px;display:flex;align-items:center}
   .set-seg button{min-height:40px}
   .v-cost select{min-height:40px}
   .cs-cur{height:40px}
@@ -5357,7 +5365,7 @@ function dayView(d,di){
    and every change can be undone from its toast ---------- */
 /* a card that got wider or taller after it was placed stays on screen */
 function refit(M){const sa=safeInsets(),room=innerHeight-sa.t-sa.b-16;
-  /* taller than the screen (a phone on its side, long notes): it scrolls, so the button at its end can be reached */
+  /* taller than the screen (a phone on its side, long notes): it scrolls */
   if(M.scrollHeight>room){M.style.maxHeight=room+'px';M.style.overflowY='auto';M.style.overscrollBehavior='contain';}
   const h=M.offsetHeight,w=M.offsetWidth,t=parseFloat(M.style.top),l=parseFloat(M.style.left);
   if(t+h>innerHeight-sa.b-8)M.style.top=Math.max(sa.t+8,innerHeight-sa.b-h-8)+'px';if(l+w>innerWidth-8)M.style.left=Math.max(8,innerWidth-w-8)+'px';}
@@ -5490,7 +5498,7 @@ function dayInfo(di){const d=T.days[di],n=realStops(d).length,k=dayKm(d),c=hidde
 function dayMenu(a,di){
   const D=T.days[di];if(!D)return;
   const head=`<div class="mh">${esc(dayName(D,di)+(D.title?' '+D.title:''))}</div>${dayInfo(di)}`,ign=issues.filter(x=>x.ign&&x.di===di).length;
-  if(readOnly){openMenu(a,head,()=>{},true);return;}
+  if(readOnly){openMenu(a,head,()=>{},true,'day-menu');return;}
   const n=D.stops.length,it=(m,ico,l,dis,cls)=>`<button type="button" role="menuitem" class="mi${cls?' '+cls:''}" data-m="${m}" ${dis?'disabled':''}>${ico}${l}</button>`;
   openMenu(a,head
     +it('card',ICON.edit,tr('编辑日期与标题','Edit date and title'))
@@ -5513,7 +5521,7 @@ function dayMenu(a,di){
       else if(m==='unign'){const b=panel.querySelector(`.ign-pill[data-unign="${di}"]`);if(b)b.click();}
       else if(m==='up'||m==='down')swapDayWith(di,m==='up'?di-1:di+1);
       else if(m==='ins')again(b=>openMenu(b,`<div class="mh">${tr('在后面插入','Insert after')}</div><button type="button" role="menuitem" data-m="blank">${tr('空白日','Blank day')}</button><button type="button" role="menuitem" data-m="dup">${tr('复制这一天','Duplicate this day')}</button>`,h=>insertDay(di,h==='dup'),true));
-      else if(m==='del')deleteDay(di);},true);
+      else if(m==='del')deleteDay(di);},true,'day-menu');
 }
 /* di: one day, or null for every day of the trip */
 function autoDayMenu(b,di){const dis=di==null?T.days.map((_,i)=>i):T.days[di]?[di]:[];if(!dis.length)return;const cur=slackOf(T);
@@ -8379,7 +8387,7 @@ function passEdit(anchor,a,j){
     <label class="tq-f ps-start" ${hh?'':'hidden'}><span>${tr('开始','Starts')}</span><input ${T24} data-p="start" value="${mins(p.start)!=null?p.start:''}" aria-label="${tr('开始时间，不填就从第一次乘车算','Start time; empty means from the first ride')}" title="${tr('不填就从第一次乘车算','Empty: from the first ride')}"></label>
     <div class="ps-modes" role="group" aria-label="${tr('可用于','Covers')}">${PASS_MODES.map(m=>`<label class="ps-m" title="${modeName(m)}"><input type="checkbox" data-p="mode" value="${m}" ${ms.includes(m)?'checked':''}>${MODE_ICON[m]}<span>${modeName(m)}</span></label>`).join('')}</div>
     <p class="ps-rides">${esc(rides())}</p></div>
-    <div class="ps-foot"><button type="button" data-m="del" class="danger">${tr('删除','Delete')}</button><button type="button" data-m="done" class="tq-done">${tr('完成','Done')}</button></div>`,
+    <button type="button" data-m="done" class="tq-done">${tr('完成','Done')}</button><hr><button type="button" data-m="del" class="danger">${tr('删除','Delete')}</button>`,
     m=>{if(m!=='del')return;const nm=passName(P()||p);commit(()=>{const d=T.days[a];d.passes.splice(j,1);if(!d.passes.length)delete d.passes;});toast(tr(`已删除「${nm}」`,`Deleted “${nm}”`),undo);},true);
   if(!menuEl)return;const M=menuEl;M.setAttribute('role','dialog');M.classList.add('tq-menu','ps-menu');refit(M);
   const f=M.querySelector('.ps-name');if(f&&!mob.matches&&!p.name)f.focus();
@@ -8418,7 +8426,7 @@ function mealCard(anchor,di,k){
     <div class="tq-card">${tin('time',tr('开始','From'))}${tin('end',tr('结束','To'))}<input class="qi mk-note" data-q="note" value="${esc(m.note||'')}" placeholder="${tr('备注','Note')}" aria-label="${tr('备注','Note')}"></div>
     <hr><button type="button" role="menuitem" data-m="find" class="mi">${DI.search}${tr('搜索地点','Search places')}</button>
     ${own.length?`<div class="mk-own">${own.map(id=>`<button type="button" role="menuitem" data-m="p:${esc(id)}" class="mi"><i class="ring ${T.places[id].kind==='backup'?'backup':'free'}"></i>${esc(T.places[id].name)}</button>`).join('')}</div>`:''}
-    <hr><button type="button" role="menuitem" data-m="rm">${tr('删除','Remove')}</button>`,v=>{
+    <hr><button type="button" role="menuitem" class="danger" data-m="rm">${tr('删除','Remove')}</button>`,v=>{
       const M2=T.days[di]&&T.days[di].stops[k];if(!isMeal(M2))return;
       if(v==='rm'){commit(()=>{D.stops.splice(k,1);},tr(`已删除${mealName(M2.meal)}`,`Removed ${mealName(M2.meal).toLowerCase()}`));return;}
       if(v==='find'){newPlace(di);pendingMeal={di,k,m:M2};mealPh(M2);return;}
@@ -8506,7 +8514,9 @@ function dockMenuItems(){
   L.push(['shareBtn','share',SHARE_ICO,tr('分享','Share'),dockOn('exportBtn')?tr('分享…','Share…'):tr('分享与备份…','Share and back up…')]);
   const H=L.filter(x=>!dockOn(x[0]));if(!H.length)return '';
   /* two or more: a row of tiles; just one: an ordinary item */
-  return H.length>1?`<hr><div class="tm-tiles">${H.map(x=>`<button type="button" role="menuitem" class="tm-tile" data-m="${x[1]}">${x[2]}<span>${x[3]}</span></button>`).join('')}</div>`
+  /* full rows only: seven tools are 4 + 3, never 6 + 1 */
+  const per=lang==='en'?4:6,cols=Math.ceil(H.length/Math.ceil(H.length/per));
+  return H.length>1?`<hr><div class="tm-tiles" style="--n:${cols}">${H.map(x=>`<button type="button" role="menuitem" class="tm-tile" data-m="${x[1]}">${x[2]}<span>${x[3]}</span></button>`).join('')}</div>`
     :`<hr><button type="button" role="menuitem" class="mi" data-m="${H[0][1]}">${H[0][2]}${H[0][4]}</button>`;}
 /* the trip title menu: this trip on top (title, dates), its settings, map tools left out of the dock, then new/import; no list of other trips (Home has them) */
 function tripMenu(e){
@@ -8516,7 +8526,7 @@ function tripMenu(e){
   /* the head is the trip itself: title and dates edit right here, the year is a pill beside them */
   const head=readOnly?`<div class="tm-head"><b>${esc(T.title||tr('未命名行程','Untitled trip'))}</b><span>${esc([y?yearLabel(y,T):'',T.dateRange||autoRange(T.days),nd].filter(Boolean).join(' · '))}</span></div>`
     :`<div class="tm-head tm-ed"><input class="tm-title" data-tm="title" value="${esc(T.title)}" placeholder="${tr('行程标题','Trip title')}" aria-label="${tr('行程标题','Trip title')}" autocomplete="off" enterkeyhint="done">
-      <div class="tm-row"><button type="button" class="tm-yr${y?'':' add'}" data-m="yr" aria-label="${y?tr(`年份 ${yearLabel(y,T)}`,`Year ${yearLabel(y,T)}`):tr('填写年份','Set the year')}">${y?yearLabel(y,T):tr('＋ 年份','+ Year')}</button><input class="tm-range" data-tm="dateRange" value="${esc(T.dateRange)}" placeholder="${esc(autoRange(T.days)||tr('日期，如 11.19–11.22','Dates, e.g. 11.19–11.22'))}" aria-label="${tr('日期范围','Dates')}" autocomplete="off" enterkeyhint="done"><span>${esc(nd)}</span><button type="button" class="tm-cal" aria-expanded="false" aria-label="${tr('在日历上选出发日期','Pick the start date')}" title="${tr('在日历上选出发日期','Pick the start date')}">${CAL_ICO}</button></div><div class="cal" data-cal="trip" hidden></div></div>`;
+      <div class="tm-row"><button type="button" class="tm-yr${y?'':' add'}" data-m="yr" aria-label="${y?tr(`年份 ${yearLabel(y,T)}`,`Year ${yearLabel(y,T)}`):tr('填写年份','Set the year')}">${y?yearLabel(y,T):tr('＋ 年份','+ Year')}</button><input class="tm-range" data-tm="dateRange" value="${esc(T.dateRange)}" placeholder="${esc(autoRange(T.days).split(' · ')[0]||tr('日期，如 11.19–11.22','Dates, e.g. 11.19–11.22'))}" aria-label="${tr('日期范围','Dates')}" autocomplete="off" enterkeyhint="done"><span>${esc(nd)}</span><button type="button" class="tm-cal" aria-expanded="false" aria-label="${tr('在日历上选出发日期','Pick the start date')}" title="${tr('在日历上选出发日期','Pick the start date')}">${CAL_ICO}</button></div><div class="cal" data-cal="trip" hidden></div></div>`;
   openMenu(e.currentTarget,head+'<hr>'+
     (demo?`<button type="button" role="menuitem" data-m="keep">${tr('保存为我的行程','Save as my trip')}</button>`:'')+
     `<button type="button" role="menuitem" data-m="cur">${tr('货币','Currency')}${val(T.cur||defCur())}</button>`+
@@ -11105,7 +11115,7 @@ const SET_ICON={follow:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
   cloud:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18.5a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 10a4 4 0 0 1-.5 8.5z"/><path d="M12 11v5M9.8 13.8 12 16l2.2-2.2"/></svg>'};
 /* the open trip's main currency, from its title menu */
 function tripCurMenu(anchor){const c=T.cur||defCur();
-  openMenu(anchor,`<div class="mh">${tr('行程货币','Trip currency')}</div>${curOrder(c).map(x=>`<button type="button" role="menuitemradio" aria-checked="${x===c}" data-m="${x}">${x}${x===c?ICON.done:''}</button>`).join('')}`,
+  openMenu(anchor,`<div class="mh">${tr('行程货币','Trip currency')}</div>${curOrder(c).map(x=>`<button type="button" role="menuitemradio" aria-checked="${x===c}" data-m="${x}">${x===c?'✓ ':''}${x}</button>`).join('')}`,
     v=>{if(v&&v!==T.cur)commit(()=>{T.cur=v;},tr(`行程货币改为 ${v}`,`Trip currency set to ${v}`));},false,'gsel');}
 function setSeg(key,cur,items){return `<div class="set-seg" role="radiogroup">${items.map(([v,l])=>`<button type="button" role="radio" aria-checked="${v===cur}" tabindex="${v===cur?0:-1}" data-sk="${key}" data-sv="${v}">${l}</button>`).join('')}</div>`;}
 /* backup sits first in settings: when the trips were last saved to a file, and whether they changed since */

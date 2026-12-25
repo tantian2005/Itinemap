@@ -899,6 +899,9 @@ async function run(W){
         ok(sec.isConnected&&!doc.querySelector('#panel').classList.contains('swap'),`点${n}列表不重绘`);W.closeMenu();}
       W.setDay(null);}
     W.dayCard(doc.querySelector('#panel [data-day-menu="0"]'),0);{const m=doc.querySelector('.menu.dc-menu');ok(!!m,'标题、日期和备注的卡片');
+      if(m){const R=q=>m.querySelector(q).getBoundingClientRect(),d=R('[data-dc=date]'),x=R('.tq-done');
+        for(const q of ['.dc-title','.dc-notes']){eq(Math.round(R(q).left),Math.round(d.left),q+' 和日期左边对齐');eq(Math.round(R(q).right),Math.round(x.right),q+' 和退出键右边对齐');}
+        ok(Math.abs(x.top-d.top)<3,'退出键和日期在同一行，不另占一行');}
       {const da=m.querySelector('[data-dc=date]'),d0=I.T.days[0].date,v0=da.value;da.value='2.30';da.dispatchEvent(new W.Event('change',{bubbles:true}));eq([I.T.days[0].date,da.getAttribute('aria-invalid')],[d0,'true'],'当天卡片里不存在的日期也不保存');da.value=v0;da.dispatchEvent(new W.Event('change',{bubbles:true}));eq(da.getAttribute('aria-invalid'),null,'改回原来的日期，红框消失');}
       if(m){const f=m.querySelector('[data-dc=title]');f.value='新标题';f.dispatchEvent(new Event('change',{bubbles:true}));eq(I.T.days[0].title,'新标题','改标题');
         const n=m.querySelector('[data-dc=notes]');n.value='带护照';n.dispatchEvent(new Event('change',{bubbles:true}));eq(I.T.days[0].notes,'带护照','改备注');}
@@ -908,7 +911,7 @@ async function run(W){
       if(m){m.click();const b=doc.querySelector('.cal[data-cal=trip] [data-cal-d$="20"]');b.click();const k=+b.dataset.calD,d0=new Date(Math.floor(k/1e4),Math.floor(k/100)%100,k%100),n=I.T.days.length;
         eq([I.T.year,I.T.days[0].date,W.dayDate(I.T.days[n-1],I.T).getTime()],[d0.getFullYear(),`${d0.getMonth()+1}.20`,new Date(d0.getFullYear(),d0.getMonth(),20+n-1).getTime()],'选出发日期后每一天按顺序改日期');}
       W.closeMenu();}
-    W.dayMenu(doc.querySelector('#panel [data-day-menu="0"]'),0);{const m=doc.querySelector('.menu');ok(m&&m.querySelector('[data-m=opt]').disabled,'不到 4 站不能优化顺序');ok(m&&m.querySelector('[data-m=up]').disabled,'第一天不能和前一天对调');
+    W.dayMenu(doc.querySelector('#panel [data-day-menu="0"]'),0);{const m=doc.querySelector('.menu');ok(m&&m.offsetWidth<=236,'每天菜单的宽度不被顶上的信息撑开');ok(m&&m.querySelector('[data-m=opt]').disabled,'不到 4 站不能优化顺序');ok(m&&m.querySelector('[data-m=up]').disabled,'第一天不能和前一天对调');
       m.querySelector('[data-m=down]').click();eq(I.T.days[1].title,'新标题','和后一天对调');W.undo();eq(I.T.days[0].title,'新标题','能撤销');}
     W.shiftDay(I.T.days[0],15);eq(I.T.days[0].stops[0].time,'09:15','整天推后');
     W.insertDay(0,true);eq(I.T.days.length,3,'在后面复制一天');eq(I.T.days[1].stops.length,3,'复制了站点');W.deleteDay(1);eq(I.T.days.length,2,'删除这一天');
