@@ -129,7 +129,7 @@ You rarely need to write this by hand: the prompt on the Import page tells the A
 - Weather: [Open-Meteo](https://open-meteo.com) (CC BY 4.0)
 - Exchange rates: [ExchangeRate-API](https://www.exchangerate-api.com)
 
-The repository includes [Leaflet](https://leafletjs.com) (BSD-2), [MapLibre GL JS](https://maplibre.org) (BSD-3) and its Leaflet plugin (ISC), [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) (MIT), [jsQR](https://github.com/cozmo/jsQR) (Apache-2.0), [pdf.js](https://mozilla.github.io/pdf.js/) (Apache-2.0) and the Barlow Condensed font ([SIL OFL 1.1](fonts/OFL.txt)).
+The repository includes [Leaflet](https://leafletjs.com) (BSD-2), [MapLibre GL JS](https://maplibre.org) (BSD-3) and its Leaflet plugin (ISC), [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) (MIT), [jsQR](https://github.com/cozmo/jsQR) (Apache-2.0), [pdf.js](https://mozilla.github.io/pdf.js/) (Apache-2.0) and the Itinemap Sans (Barlow Semi Condensed, adapted by `tools/font.py`) font ([SIL OFL 1.1](fonts/OFL.txt)).
 
 ## Licence
 
