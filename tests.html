@@ -807,12 +807,16 @@ async function run(W){
       ok(!$d('pick').hidden,'打开“添加”后底栏出现');eq(seps(),[true,true],'分隔线跟着出现');eq(JSON.parse(W.localStorage.getItem(K)),['undo','redo','pick','shareBtn','exportBtn'],'选择被记住，顺序不乱');
       ok(!W.dockMenuItems().includes('data-m="pick"'),'底栏有了就不在行程菜单重复');ok(el.querySelector('[data-dock-reset]'),'改过后可以恢复默认');
       el.querySelector('[data-dock=exportBtn]').click();ok($d('exportBtn').hidden,'可以关掉备份');
-      W.shareMenu(doc.body);{const b=doc.querySelector('.menu [data-m=bak]');ok(b,'备份关掉后，分享菜单里有备份');b.click();await new Promise(r=>setTimeout(r,20));ok(doc.querySelector('.menu [data-m=dl]')&&doc.querySelector('.menu [data-m=cp]'),'点备份再选下载或复制');}W.closeMenu();
-      {const keep=I.T;I.T=trip({a:P('A',48.86,2.35),b:P('B',48.87,2.36)},[{date:'',title:'',stops:[{place:'a',time:'09:00',leg:''},{place:'b',time:'11:00',leg:''}]}]);
-        const see=()=>{W.shareMenu(doc.body);const M=doc.querySelector('.menu'),g=[...M.querySelectorAll('.sh-tiles')].map(x=>[...x.querySelectorAll('[data-m]')].map(b=>b.dataset.m).filter(k=>k!=='vid'));W.closeMenu();return g;};
-        W.eval('activeDay=null');eq(see(),[['img','text','ics','docx','xlsx','print']],'分享菜单：图片、文字和各种文件排成一组图标');
-        W.eval('activeDay=0');eq(see(),[['img','text','gday'],['ics','docx','xlsx','print']],'选了某一天时，这一天的和整个行程的分开');I.T=keep;W.eval('activeDay=null');}
-      el.querySelector('[data-dock=exportBtn]').click();W.shareMenu(doc.body);ok(!doc.querySelector('.menu [data-m=bak]'),'备份按钮在时分享菜单不重复');W.closeMenu();
+      {const mob=W.eval('mob'),as=v=>Object.defineProperty(mob,'matches',{configurable:true,value:v}),has=q=>!!doc.querySelector('.menu '+q),keep=I.T;
+        try{as(false);W.shareMenu(doc.body);ok(has('[data-m=dl]')&&has('[data-m=docx]'),'备份关掉后，分享菜单里有备份');W.closeMenu();
+          el.querySelector('[data-dock=exportBtn]').click();W.shareMenu(doc.body);ok(!has('[data-m=dl]'),'备份按钮在时分享菜单不重复');W.closeMenu();el.querySelector('[data-dock=exportBtn]').click();
+          I.T=trip({a:P('A',48.86,2.35),b:P('B',48.87,2.36)},[{date:'',title:'',stops:[{place:'a',time:'09:00',leg:''},{place:'b',time:'11:00',leg:''}]}]);
+          as(true);W.eval('activeDay=null');W.shareMenu(doc.body);ok(has('[data-m=link]')&&has('[data-m=img]')&&!has('[data-m=docx]')&&!has('.tm-v'),'手机上分享菜单先只列常用的');
+          doc.querySelector('.menu [data-sh=files]').click();eq([...doc.querySelectorAll('.menu [data-m]')].map(b=>b.dataset.m),['docx','xlsx','print','ics','text','dl','cp'],'点“导出文件”，同一个菜单里换成各种文件');
+          doc.querySelector('.menu [data-sh=first]').click();ok(has('[data-m=link]'),'能返回');W.closeMenu();
+          W.eval('activeDay=0');W.shareMenu(doc.body);ok(has('[data-m=img] .tm-v')&&has('[data-m=gday] .tm-v')&&!has('[data-m=link] .tm-v'),'选了某一天时，只含这一天的项写出是哪天');W.closeMenu();
+        }finally{delete mob.matches;W.closeMenu();I.T=keep;W.eval('activeDay=null');}
+        el.querySelector('[data-dock=exportBtn]').click();}
       el.querySelector('[data-dock=shareBtn]').click();ok(W.dockMenuItems().includes('data-m="share"'),'分享关掉后行程菜单里有分享');
       el.querySelector('[data-dock-reset]').click();eq(W.dockBtns().length,phone?6:7,'恢复默认');
       W.localStorage.setItem(K,'[]');W.applyDock();ok($d('tbar').classList.contains('none'),'全部关掉时底栏整个不显示');
