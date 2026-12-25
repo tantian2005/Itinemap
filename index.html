@@ -44,6 +44,7 @@
   --d1:#7A2A8F; --d2:#A83A08; --d3:#008270; --d4:#1469D4; --d5:#9E6A00; --d6:#D81F86; --d7:#0B4A2E;
   --fill-1:rgba(23,32,43,.055); --fill-2:rgba(23,32,43,.10);
   --shadow:0 1px 2px rgba(20,30,40,.08),0 4px 14px rgba(20,30,40,.08);
+  --scrim:rgba(10,20,30,.32);
   --tiles:saturate(.55) contrast(.97);
   --font-cjk:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC","Noto Sans CJK SC",system-ui,sans-serif;
   --font-ui:'Itinemap Sans',var(--font-cjk);--font-sign:var(--font-ui);
@@ -57,6 +58,7 @@
   --d1:#E3ADF5; --d2:#F5822B; --d3:#6AEBDC; --d4:#4AA6FC; --d5:#E6C21E; --d6:#FB78AE; --d7:#7FE07A;
   --fill-1:rgba(232,236,239,.07); --fill-2:rgba(232,236,239,.13);
   --shadow:0 1px 2px rgba(0,0,0,.4),0 6px 18px rgba(0,0,0,.35);
+  --scrim:rgba(0,0,0,.55);
   --tiles:invert(1) hue-rotate(180deg) brightness(.92) contrast(.86) saturate(.45);
   color-scheme:dark}}
 :root[data-theme="dark"]{
@@ -66,6 +68,7 @@
   --d1:#E3ADF5; --d2:#F5822B; --d3:#6AEBDC; --d4:#4AA6FC; --d5:#E6C21E; --d6:#FB78AE; --d7:#7FE07A;
   --fill-1:rgba(232,236,239,.07); --fill-2:rgba(232,236,239,.13);
   --shadow:0 1px 2px rgba(0,0,0,.4),0 6px 18px rgba(0,0,0,.35);
+  --scrim:rgba(0,0,0,.55);
   --tiles:invert(1) hue-rotate(180deg) brightness(.92) contrast(.86) saturate(.45);
   color-scheme:dark}
 *{box-sizing:border-box}
@@ -1408,7 +1411,7 @@ body.pb-solo #mapwrap .ctl{visibility:hidden;opacity:0;pointer-events:none}
 .menu .tm-ed input{all:unset;box-sizing:border-box;width:100%;border-radius:var(--r-m);padding:5px 6px;cursor:text;transition:background-color var(--dur-1)}
 .menu .tm-ed input:hover{background:var(--fill-1)}
 .menu .tm-ed input:focus{background:var(--fill-1);box-shadow:inset 0 0 0 1.5px var(--accent)}
-.menu .tm-ed input[aria-invalid],.menu .dc-date input[aria-invalid]{color:var(--danger);box-shadow:none;outline:1.5px solid var(--danger);outline-offset:-1.5px}
+.menu .tm-ed input[aria-invalid]{color:var(--danger);box-shadow:none;outline:1.5px solid var(--danger);outline-offset:-1.5px}
 .menu .tm-ed input::placeholder{color:var(--muted);opacity:.7}
 .menu .tm-ed .tm-title{font-size:var(--fs-m);font-weight:700;color:var(--ink)}
 .menu .tm-row{display:flex;align-items:center;gap:4px}
@@ -1850,11 +1853,16 @@ body.ro .pass{pointer-events:none}
 .tq-card{display:flex;flex-direction:column;gap:6px;padding:4px}
 /* in a card everything shares the same left and right edge, and the exit button sits in the first line */
 .tq-card .qi{width:100%;margin:0}
-.menu.tq-menu>.mh{display:flex;align-items:center;min-height:40px;padding:0 48px 0 4px;box-sizing:border-box}
+.menu.tq-menu>.mh{display:flex;align-items:center;min-height:40px;padding:0 48px 0 4px;box-sizing:border-box;font-size:var(--fs-m);line-height:1.3;font-weight:700;color:var(--ink)}
+/* phone: a card is a layer above the sheet, so everything under it steps back; a tap there only closes the card */
+@media (max-width:820px){
+  body:has(>.menu.tq-menu)::after{content:"";position:fixed;inset:0;z-index:3099;background:var(--scrim);animation:scrimIn var(--dur-2) var(--ease-out)}
+  body:has(>.menu.tq-menu){cursor:pointer}  /* iOS sends no click from the bare page without it */
+  @keyframes scrimIn{from{opacity:0}}
+}
 .menu.tq-menu .tq-done{position:absolute;top:8px;right:12px;width:40px;height:40px;min-height:0;padding:0;border-radius:var(--r-m)}
 .menu.dc-menu .tq-done{top:12px}
 .menu.dc-menu{width:min(316px,calc(100vw - 16px))}
-.dc-card .dc-date{min-height:40px;padding-right:46px}
 .menu.meal-menu .mk-seg{margin:4px 4px 6px}
 .tq-f>input,.tq-f>select,.tq-f>.ps-price{box-sizing:border-box;width:168px}
 .tq-f{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:var(--fs-s);color:var(--muted)}
@@ -2392,8 +2400,8 @@ input.t24.tpk-on{background:var(--field);outline:1px solid var(--accent)}
 .menu .lc-modes .lc-m .ico{width:20px;height:20px;color:var(--ink)}
 .menu .lc-modes .lc-m[aria-pressed="true"]{background:color-mix(in srgb,var(--accent) 18%,transparent);color:var(--ink);box-shadow:inset 0 0 0 1px var(--accent)}
 .menu .lc-modes .lc-m[aria-pressed="true"] .ico{color:var(--accent)}
-.lc-t,.dc-title,.dc-notes,.dc-date input{width:100%;box-sizing:border-box;font:inherit;font-size:var(--fs-m);color:var(--ink);background:var(--fill-1);border:0;border-radius:var(--r-m);padding:8px 10px;resize:none;outline:none}
-.lc-t:focus,.dc-title:focus,.dc-notes:focus,.dc-date input:focus{box-shadow:inset 0 0 0 1px var(--accent)}
+.lc-t,.dc-title,.dc-notes{width:100%;box-sizing:border-box;font:inherit;font-size:var(--fs-m);color:var(--ink);background:var(--fill-1);border:0;border-radius:var(--r-m);padding:8px 10px;resize:none;outline:none}
+.lc-t:focus,.dc-notes:focus{box-shadow:inset 0 0 0 1px var(--accent)}
 .lc-fl{display:inline-flex;align-items:center;gap:6px}
 .lc-tw{position:relative}.lc-tw .lc-t{margin:0;padding-right:96px}
 .lc-q,.menu .lc-q{box-sizing:border-box;position:absolute;top:6px;right:6px;display:flex;align-items:center;gap:4px;height:32px;padding:0 10px 0 8px;border:0;border-radius:var(--r-pill);background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--accent);font:inherit;font-size:var(--fs-xs);font-weight:600;white-space:nowrap;text-decoration:none;cursor:pointer}
@@ -2405,18 +2413,24 @@ input.t24.tpk-on{background:var(--field);outline:1px solid var(--accent)}
 /* position: its enlarged touch area is laid out from it; without one that area covers the whole card and takes every tap */
 .lc-fl .pass-tg{all:unset;position:relative;display:inline-flex;cursor:pointer;color:var(--muted)}.lc-fl .pass-tg.on{color:var(--accent)}
 .dc-menu{width:min(340px,calc(100vw - 16px))}
-.dc-date{display:flex;gap:6px}.dc-date input{flex:1;min-width:0}.dc-date input+input{flex:.7}
-.dc-date .dc-cal{all:unset;box-sizing:border-box;flex:none;width:40px;display:grid;place-items:center;border-radius:var(--r-m);cursor:pointer;color:var(--accent);background:var(--fill-1)}
-.dc-cal .ico,.menu .tm-cal .ico{width:18px;height:18px}
+.menu .tm-cal .ico{width:18px;height:18px}
 .menu .tm-cal{all:unset;box-sizing:border-box;flex:none;width:32px;height:32px;display:grid;place-items:center;border-radius:var(--r-m);cursor:pointer;color:var(--accent)}
 .menu .tm-cal[aria-expanded="true"]{background:color-mix(in srgb,var(--accent) 14%,transparent)}
 .menu .tm-cal:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .tm-head .cal{margin-top:8px;border:0;padding:0;background:none}
-.dc-date .dc-cal[aria-expanded="true"]{background:color-mix(in srgb,var(--accent) 14%,transparent)}
-.dc-date .dc-cal:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.dc-card .cal{margin-top:6px;border:0;padding:4px 0 0;background:none}
-.dc-title{font-weight:600;font-size:var(--fs-m)}
-@media (max-width:820px){.lc-t,.dc-title,.dc-notes,.dc-date input{font-size:var(--fs-m)}}
+/* the title is the card's heading, as in the trip menu; the date and the notes sit under it in boxes */
+.tq-card .dc-title{width:calc(100% - 48px);height:40px;padding:0;border-radius:0;background:none;font-weight:700;text-overflow:ellipsis}
+.tq-card .dc-title:focus{box-shadow:0 1.5px 0 var(--accent)}
+.menu .dc-day{display:flex;align-items:center;gap:8px;min-height:40px;padding:0 10px;border-radius:var(--r-m);background:var(--fill-1);font-size:var(--fs-m);font-weight:600;font-variant-numeric:tabular-nums}
+.dc-day span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dc-day.nil span{color:var(--muted);font-weight:400}
+.dc-day .ico{width:18px;height:18px;flex:none;color:var(--c)}
+.dc-day .ico:last-child{color:var(--muted);transition:rotate var(--dur-1)}
+.dc-day[aria-expanded="true"] .ico:last-child{rotate:180deg}
+.dc-card .cal{border:0;padding:0;background:none}
+.menu .dc-none{display:block;margin:0 auto;min-height:40px;color:var(--muted);text-align:center}
+.menu .dc-none[hidden]{display:none}
+@media (max-width:820px){.lc-t,.dc-title,.dc-notes{font-size:var(--fs-m)}}
 #panel [data-lm]{cursor:pointer}
 @media (hover:hover){#panel [data-lm]:hover{background:var(--fill-2)}}
 /* clearer glass (Tian, Dec 13): the floating controls let more of the map through. The fill is thinner, the blur a
@@ -5635,28 +5649,31 @@ async function transitLookup(di,i,btn,quiet){
 function dayCard(a,di,focus='title'){
   const D=T.days[di];if(!D)return;if(readOnly){ROTOAST();return;}
   openMenu(a,`<div class="tq-card dc-card">
-    <div class="dc-date"><input data-dc="date" value="${esc(D.date||'')}" placeholder="${tr('日期','Date')}" aria-label="${tr('日期','Date')}"><input data-dc="weekday" value="${esc(D.weekday||'')}" placeholder="${tr('星期','Day')}" aria-label="${tr('星期','Weekday')}"><button type="button" class="dc-cal" aria-expanded="false" aria-label="${tr('在日历上选','Pick on a calendar')}" title="${tr('在日历上选','Pick on a calendar')}">${CAL_ICO}</button></div><div class="cal" data-cal="day" hidden></div>
     <input class="qi dc-title" data-dc="title" value="${esc(D.title||'')}" placeholder="${esc(autoTitle(D))}" aria-label="${tr('标题','Title')}" enterkeyhint="done">
+    <button type="button" class="dc-day" data-dc="date" aria-expanded="false" style="--c:${dvar(di)}">${CAL_ICO}<span></span>${ICON.down}</button>
+    <div class="dc-pick" hidden><div class="cal" data-cal="day"></div><button type="button" class="dc-none">${tr('不填日期','No date')}</button></div>
     <textarea class="qi dc-notes" data-dc="notes" rows="2" placeholder="${tr('备注','Notes')}" aria-label="${tr('备注','Notes')}">${esc(D.notes||'')}</textarea></div>
     <button type="button" data-m="done" class="tq-done">${tr('完成','Done')}</button>`,()=>{},true);
   if(!menuEl)return;const M=menuEl;M.setAttribute('role','dialog');M.classList.add('tq-menu','dc-menu');M._day=di;
   const ta=M.querySelector('textarea'),grow=()=>{ta.style.height='auto';ta.style.height=ta.scrollHeight+2+'px';};grow();M.addEventListener('input',ev=>{if(ev.target===ta){const y=M.scrollTop;grow();refit(M);M.scrollTop=y;}});
   refit(M);
-  const f=M.querySelector(`[data-dc=${focus}]`);if(f&&!COARSE)f.focus();
-  M.addEventListener('change',ev=>{const el=ev.target,k=el.dataset.dc;if(!k)return;const v=el.value.trim();if((D[k]||'')===v){el.removeAttribute('aria-invalid');return;}if(k==='date'&&dateRefuse(el,T))return;let n=0;
-    commit(()=>{D[k]=v;if(k==='date'||k==='weekday')n=fillDates(T.days,di);},null);
-    if(n)toast(tr(`已按顺序填好后面 ${n} 天的日期`,`Filled in the dates of the next ${n} day${n>1?'s':''}`),undo);
-    const w=M.querySelector('[data-dc=weekday]');if(w&&k==='date')w.value=D.weekday||'';});
+  M.addEventListener('change',ev=>{const el=ev.target,k=el.dataset.dc;if(!k)return;const v=el.value.trim();if((D[k]||'')!==v)commit(()=>{D[k]=v;},null);});
   M.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.matches('input')&&!ev.isComposing){ev.preventDefault();ev.target.blur();}});
-  {const cb=M.querySelector('.dc-cal'),box=M.querySelector('.cal[data-cal=day]'),da=M.querySelector('[data-dc=date]'),wk=M.querySelector('[data-dc=weekday]');
-    cb.addEventListener('click',ev=>{ev.stopPropagation();const open=box.hidden;box.hidden=!open;cb.setAttribute('aria-expanded',open);
-      if(open){const p=di>0&&dayDate(T.days[di-1],T),x=dayDate(D,T)||(p?dAdd(p,1):new Date());
-        CALS.day={c:{view:new Date(x.getFullYear(),x.getMonth(),1),s:dayDate(D,T)},done(c){const y=c.s.getFullYear();let n=0;
-          commit(()=>{if(!T.year||(di===0&&T.year!==y))T.year=y;D.date=`${c.s.getMonth()+1}.${c.s.getDate()}`;D.weekday='';n=fillDates(T.days,di);},null);
-          da.value=D.date;da.removeAttribute('aria-invalid');wk.value=D.weekday||'';box.hidden=true;cb.setAttribute('aria-expanded','false');refit(M);
-          if(n)toast(tr(`已按顺序填好后面 ${n} 天的日期`,`Filled in the dates of the next ${n} day${n>1?'s':''}`),undo);}};
-        box.innerHTML=calHTML(CALS.day.c);}
-      refit(M);});}
+  /* the date comes from the calendar and brings its weekday; text that is no date (an old trip's 待定) is shown as it is until a day is picked */
+  const db=M.querySelector('.dc-day'),box=M.querySelector('.dc-pick'),none=M.querySelector('.dc-none');
+  const show=()=>{const t=[dShort(D.date),wdShow(D)].filter(Boolean).join(' ');db.querySelector('span').textContent=t||tr('选择日期','Pick a date');db.classList.toggle('nil',!t);none.hidden=!t;};
+  const open=on=>{box.hidden=!on;db.setAttribute('aria-expanded',on);
+    if(on){const p=di>0&&dayDate(T.days[di-1],T),x=dayDate(D,T)||(p?dAdd(p,1):new Date());
+      CALS.day={c:{view:new Date(x.getFullYear(),x.getMonth(),1),s:dayDate(D,T)},done(c){const y=c.s.getFullYear();let n=0;
+        commit(()=>{if(!T.year||(di===0&&T.year!==y))T.year=y;D.date=`${c.s.getMonth()+1}.${c.s.getDate()}`;D.weekday='';n=fillDates(T.days,di);},null);
+        show();open(false);
+        if(n)toast(tr(`已按顺序填好后面 ${n} 天的日期`,`Filled in the dates of the next ${n} day${n>1?'s':''}`),undo);}};
+      box.querySelector('.cal').innerHTML=calHTML(CALS.day.c);}
+    refit(M);};
+  db.addEventListener('click',ev=>{ev.stopPropagation();open(box.hidden);});
+  none.addEventListener('click',ev=>{ev.stopPropagation();commit(()=>{D.date='';D.weekday='';},tr('已清除日期','Date cleared'));show();open(false);});
+  show();if(focus==='date')open(true);
+  const f=M.querySelector(`[data-dc=${focus}]`);if(f&&!COARSE)f.focus();
 }
 /* the day's ⋯ menu: everything the old day editor did, one tap away, the risky ones last */
 /* the day in numbers, at the top of its menu: what the header leaves out when it is narrow */
