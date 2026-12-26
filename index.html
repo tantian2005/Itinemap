@@ -2448,6 +2448,8 @@ input.t24.tpk-on{background:var(--field);outline:1px solid var(--accent)}
 .live{position:absolute;inset:0;z-index:1300;pointer-events:none;font-family:var(--font-ui)}
 /* not body.live: that let the toast, once faded out, still take the taps on the map buttons under it */
 .live:not(body)>*{pointer-events:auto}
+/* .live is also a class of the body: without this every menu, dialog and toast there lets the tap through to the map */
+body.live{pointer-events:auto}
 :is(body.live,body.lvout) .side,:is(body.live,body.lvout) .split,:is(body.live,body.lvout) #tbar,:is(body.live,body.lvout) #dockX,:is(body.live,body.lvout) .msearch,:is(body.live,body.lvout) .ctl,:is(body.live,body.lvout) #homeBtn,:is(body.live,body.lvout) .legend,:is(body.live,body.lvout) .laymenu,:is(body.live,body.lvout) .pick-hint,:is(body.live,body.lvout) .drag-hint,:is(body.live,body.lvout) .hist,:is(body.live,body.lvout) .ro-bar{display:none!important}
 :is(body.live,body.lvout) .app{display:block}
 :is(body.live,body.lvout) .mapwrap{position:absolute;inset:0}
@@ -12583,7 +12585,7 @@ function liveStartToday(){const n=new Date(),c=liveClock(n).day,d0=T.days[0];if(
   box.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.target.id==='lvAmt'||e.target.id==='lvNote')&&!e.isComposing){e.preventDefault();liveSpendSave();}if(e.key==='Escape'&&liveSheet){liveSheetClose();e.stopPropagation();}});
   $('#lvRefresh').onclick=()=>liveRefresh();
   $('#lvDay').onclick=e=>{const L=liveTrips();if(L.length<2){if(lvWide.matches)liveSheetOpen('day');else{liveFull=!liveFull;liveMin=false;liveRender();}return;}e.stopPropagation();
-    openMenu(e.currentTarget,L.map(x=>`<button type="button" role="menuitem" data-m="${esc(x.id)}" aria-checked="${x.id===liveId}">${esc(x.t.title)} · ${esc(tr(`第 ${x.di+1} 天`,`Day ${x.di+1}`))}</button>`).join(''),m=>{lsSet('itinmap.liveTrip',m);openLive(m);});};
+    openMenu(e.currentTarget,L.map(x=>`<button type="button" role="menuitem" data-m="${esc(x.id)}" aria-checked="${x.id===liveId}">${x.id===liveId?'✓ ':''}${esc(x.t.title)} · ${esc(tr(`第 ${x.di+1} 天`,`Day ${x.di+1}`))}</button>`).join(''),m=>{lsSet('itinmap.liveTrip',m);openLive(m);});};
   $('#lvWx').onclick=()=>{if(liveSheet==='wx')liveSheetClose();else liveSheetOpen('wx');};
   $('#lvAll').onclick=()=>{lvMoved=Date.now();if(liveMin){liveMin=false;liveRender();}liveFit(!lvAllOn);};
   $('#lvLoc').onclick=()=>{lvAllOn=false;$('#lvAll').setAttribute('aria-pressed','false');if(liveDenied){liveSheetOpen('noloc');return;}liveFix(true);};

@@ -2406,6 +2406,7 @@ async function run(W){
    I.T=trip({a:P('A',48.86,2.33),b:P('B',48.87,2.34),c:P('C',48.88,2.35)},[{date:`${n.getFullYear()}-${p(n.getMonth()+1)}-${p(n.getDate())}`,stops:[{place:'a',time:'00:01',leg:''},{place:'b',time:'23:57',leg:''},{place:'c',time:'23:58',leg:''}]}]);app.hidden=false;
    W.eval("liveId='t';liveDi=0;liveMin=liveFull=liveTabsIn=false;lvKey=null;lvEnter=false;document.body.classList.add('live')");W.liveRender();
    W.toast('到了',()=>{});W.toastHide();eq(W.getComputedStyle(doc.querySelector('#toast')).pointerEvents,'none','旅行中：提示消失后不再挡住下面的按钮，点不到看不见的撤销');
+   {W.openMenu(doc.querySelector('#lvDay'),'<button type="button" data-m="x">x</button>',()=>{});const b=doc.querySelector('.menu button'),r=b.getBoundingClientRect(),h=doc.elementFromPoint(r.left+r.width/2,r.top+r.height/2);ok(h===b,'旅行中：顶上切换行程的菜单点得到，不会穿到地图上',h&&(h.id||h.className)+'');W.closeMenu();}
    if(W.eval('liveOn()&&!lvWide.matches')){const card=doc.querySelector('#lvCard'),box=e=>{const r=e&&e.getBoundingClientRect();return r&&r.width?[r.left,r.top,r.width,r.height].map(Math.round):null;},near=(a,b)=>!!a&&!!b&&a.every((v,i)=>Math.abs(v-b[i])<=1);
      const look=()=>['#lvCard','#lvTabs','#lvCard [data-lv="spend"]','#lvCard .lv-tabsbtn','.lv-mapg','#lvCard .lv-bar'].map(q=>{const e=doc.querySelector(q),o=e&&e.closest('.lv-btns,.lv-acts')||e;return e&&W.getComputedStyle(o).opacity*W.getComputedStyle(e).opacity>.01?box(e):null;});
      const hush=st=>{W.eval(`liveMin=${st==='min'};liveFull=${st==='full'};lvHush=true;liveRender();lvHush=false`);return look();};
