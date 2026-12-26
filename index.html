@@ -1240,7 +1240,7 @@ body.in-app:not(.lvwide):not(.lvout) .htabs{display:none}
 /* replaying: the map shows the replay as the video draws it (canvas .pb-cv); the usual routes, stops and labels step aside */
 .pb-probe{pointer-events:none}
 #map.playing .leaflet-overlay-pane svg,#map.playing .leaflet-tooltip-pane,#map.playing .rt-arw,#map.playing .mk-st,#map.playing .pb-w{display:none}
-/* the numbers of a leg picked before: the replay draws its own. Still laid out, so they are in place on leaving.
+/* the numbers of a leg picked before: the replay draws its own (pbTag, pbNums), over its lines and in their colour. Still laid out, so they are in place on leaving.
    Where the person is now, and how long ago, is not part of a replay either */
 #map.playing .ln-tag,#map.playing .lv-me{visibility:hidden}
 .pb-cv{position:absolute;inset:0;width:100%;height:100%;z-index:450;pointer-events:none}
@@ -9486,10 +9486,10 @@ function pbClockSet(el,m,sd){if(!el)return;if(m==null||!isFinite(m)){el.hidden=t
 /* fetch the walking legs in order; each one found replaces its curve while the replay runs */
 function playWalks(P,done){const todo=P.segs.filter(s=>s.walk&&!s.real);
   return Promise.all(todo.map(s=>walkFetch(T.places[s.from],T.places[s.to],s.pf).then(w=>{if(w){segLine(s,w);s.rides=legRides(T.places[s.from],T.places[s.to],s.pf,w);s.real=true;if(done)done(s);}})));}
-/* the rides on a transit leg's line that have a colour of their own: {i, j: first and last point, n: number, c: colour} */
+/* the rides on a transit leg's line that have a number or a colour of their own: {i, j: first and last point, n: number, c: colour}, '' when unknown */
 function legRides(a,b,pf,line){const v=isPt(pf)&&walkStore()[walkK(a,b,pf)];if(!v||!v.s||!v.c||v.c.length+2!==line.length)return [];
   /* the line has the two places added at its ends, so its points are one further on */
-  return v.s.filter(x=>x[0]!=='walk'&&/^[0-9a-f]{6}$/.test(x[4]||'')).map(([,i,j,n,c])=>({i:i+1,j:j+1,n:n||'',c}));}
+  return v.s.filter(x=>x[0]!=='walk').map(([,i,j,n,c])=>({i:i+1,j:j+1,n:n||'',c:/^[0-9a-f]{6}$/.test(c||'')?c:''})).filter(x=>x.n||x.c);}
 
 /* one day as segments: a stay at each place, then the way to the next. ms: where the segment starts on screen.
    sc: screen time scale (the whole trip plays each day a little quicker) */
@@ -9581,10 +9581,17 @@ function playRuns(P,st){const o=new Map(),add=(di,pts)=>{if(!o.has(di))o.set(di,
    show (a: they fade back into the day's colour on arriving) and the ride the dot is on (on, f: how far along it). Only when one
    day plays: across the trip the colours tell the days apart, and it goes too fast to read a number. */
 function playRides(P,st){const none={runs:[],a:0,on:null,f:0};if(P.di==='all')return none;
-  const go=st.s.k==='go',s=go?st.s:P.segs[st.n-1];if(!s||s.k!=='go'||!s.rides||!s.rides.length)return none;
-  if(!go){const a=1-st.f*st.s.dur/Math.min(400,st.s.dur*.4);return a>0?{runs:s.rides.map(r=>({pts:s.line.slice(r.i,r.j+1),n:r.n,c:r.c})),a,on:null,f:0}:none;}
-  const k=lineAt(s,st.g).k,d=st.g*s.cum[s.cum.length-1],on=s.rides.find(r=>k>=r.i&&k<r.j)||null;
-  return {runs:s.rides.filter(r=>k>=r.i).map(r=>({pts:k>=r.j?s.line.slice(r.i,r.j+1):[...s.line.slice(r.i,k+1),st.ll],n:r.n,c:r.c})),a:1,on,f:on?(d-s.cum[on.i])/((s.cum[on.j]-s.cum[on.i])||1):0};}
+  const go=st.s.k==='go',s=go?st.s:P.segs[st.n-1];const rs=s&&s.k==='go'&&s.rides?s.rides.filter(r=>r.c):[];if(!rs.length)return none;
+  if(!go){const a=1-st.f*st.s.dur/Math.min(400,st.s.dur*.4);return a>0?{runs:rs.map(r=>({pts:s.line.slice(r.i,r.j+1),n:r.n,c:r.c})),a,on:null,f:0}:none;}
+  const k=lineAt(s,st.g).k,d=st.g*s.cum[s.cum.length-1],on=rs.find(r=>k>=r.i&&k<r.j)||null;
+  return {runs:rs.filter(r=>k>=r.i).map(r=>({pts:k>=r.j?s.line.slice(r.i,r.j+1):[...s.line.slice(r.i,k+1),st.ll],n:r.n,c:r.c})),a:1,on,f:on?(d-s.cum[on.i])/((s.cum[on.j]-s.cum[on.i])||1):0};}
+/* across the trip, the numbers of the lines ridden so far on the day being played: {n, a: how strongly it shows (it comes in as the
+   dot leaves its spot), at: spots along the ride, the best first}. They wear the day's colour, like the line they sit on. */
+function playNums(P,st){const out=[];if(P.di!=='all')return out;
+  for(let q=0;q<=st.n;q++){const s=P.segs[q];if(s.k!=='go'||s.di!==st.s.di||!s.rides)continue;const all=s.cum[s.cum.length-1],d=q<st.n?Infinity:st.g*all;
+    s.rides.forEach(r=>{const c0=s.cum[r.i],len=s.cum[r.j]-c0;if(!r.n||!len)return;const a=Math.min(1,(d-c0-len*.5)/(len*.15));
+      if(a>0)out.push({n:r.n,a,s,r,at:[.5,.35,.65].map(f=>lineAt(s,(c0+len*f)/all).ll)});});}
+  return out;}
 function playPath(P,st){return [...playRuns(P,st).values()].flat();}
 function playCap(P,st){const s=st.s,nm=id=>T.places[id]?T.places[id].name:'';
   if(s.k==='stay'){if(s.night)return {head:nm(s.id),sub:tr('过夜','Overnight')};
@@ -9918,7 +9925,7 @@ function pbScene(ctx,o){const {P,st,k,xy,col,bg,ink}=o,s=st.s,[X0,Y0,X1,Y1]=o.bo
     if(!seen.has(mk.id)){ctx.globalAlpha=.5;ctx.fillStyle=bg;ctx.strokeStyle=c;ctx.lineWidth=2.5*k;ctx.beginPath();ctx.arc(x,y,5.5*k,0,7);ctx.fill();ctx.stroke();ctx.globalAlpha=1;return;}
     ctx.lineWidth=3.5*k;if(T.places[mk.id]&&T.places[mk.id].kind==='hotel'){ctx.fillStyle=bg;ctx.strokeStyle=ink;rr(ctx,x-10*k,y-10*k,20*k,20*k,6*k);ctx.fill();ctx.stroke();}
     else{ctx.fillStyle=bg;ctx.strokeStyle=c;ctx.beginPath();ctx.arc(x,y,9*k,0,7);ctx.fill();ctx.stroke();ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,4*k,0,7);ctx.fill();}});
-  const names=pbLabels(ctx,o);names.forEach(({t1,tw,lx,y})=>{
+  const names=pbLabels(ctx,o);pbNums(ctx,o,names);ctx.font=pfont(600,Math.round(24*k));names.forEach(({t1,tw,lx,y})=>{
     ctx.globalAlpha=.95;ctx.fillStyle=bg;ctx.shadowColor='rgba(0,0,0,.16)';ctx.shadowBlur=10*k;rr(ctx,lx-12*k,y-21*k,tw+24*k,42*k,21*k);ctx.fill();ctx.shadowBlur=0;ctx.globalAlpha=1;ctx.fillStyle=ink;ctx.fillText(t1,lx,y+8*k);});
   {const [x,y]=xy(st.ll),c=R.on?'#'+R.on.c:col(s.di);
     if(s.k==='stay'){const r=(24+10*Math.sin(Math.min(1,st.f*2)*Math.PI))*k;ctx.fillStyle=c;ctx.globalAlpha=.2;ctx.beginPath();ctx.arc(x,y,r+8*k,0,7);ctx.fill();ctx.globalAlpha=1;}
@@ -9934,8 +9941,18 @@ function pbTag(ctx,o,{on,f},names){const {k,xy,st}=o,s=st.s,[X0,Y0,X1,Y1]=o.box,
   const hits=up=>{let n=0;for(let i=0;i<=12;i++){const p=xy(s.line[Math.round(on.i+(on.j-on.i)*i/12)]),[x,y]=at(p,up);
     if(y<Y0||y+h>Y1||names.some(({r})=>x<r[0]+r[2]&&x+w>r[0]&&y<r[1]+r[3]&&y+h>r[1]))n++;}return n;};
   const [x,y]=at(xy(st.ll),hits(true)<=hits(false));
-  ctx.globalAlpha=Math.max(0,Math.min(1,f/.08,(1-f)/.08));ctx.shadowColor='rgba(0,0,0,.3)';ctx.shadowBlur=4*k;ctx.fillStyle='#'+on.c;rr(ctx,x,y,w,h,7*k);ctx.fill();ctx.shadowBlur=0;
-  ctx.strokeStyle=lineTone(on.c)===' ln-lt'?'#11151f':'#fff';ctx.lineWidth=2.5*k;ctx.stroke();ctx.fillStyle=inkOn(on.c);ctx.fillText(on.n,x+(w-tw)/2,y+h/2+8.5*k);ctx.globalAlpha=1;}
+  pbSign(ctx,k,[x,y,w,h],on.n,tw,'#'+on.c,lineTone(on.c)===' ln-lt'?'#11151f':'#fff',Math.max(0,Math.min(1,f/.08,(1-f)/.08)));}
+/* one sign: a line's number on its colour (#rrggbb), with an edge, a: how strongly it shows */
+function pbSign(ctx,k,[x,y,w,h],n,tw,c,edge,a){ctx.globalAlpha=a;ctx.shadowColor='rgba(0,0,0,.3)';ctx.shadowBlur=4*k;ctx.fillStyle=c;rr(ctx,x,y,w,h,7*k);ctx.fill();ctx.shadowBlur=0;
+  ctx.strokeStyle=edge;ctx.lineWidth=2.5*k;ctx.stroke();ctx.fillStyle=inkOn(c.slice(1));ctx.fillText(n,x+(w-tw)/2,y+h/2+8.5*k);ctx.globalAlpha=1;}
+/* the signs on the lines ridden across the trip, in the line's own colour on the map and edged like it. One is left out where the
+   ride is too short on screen for it, or where it would cover a name, a place or another sign. */
+function pbNums(ctx,o,names){const {P,st,k,xy,col,bg}=o,[X0,Y0,X1,Y1]=o.box,h=34*k,N=playNums(P,st);if(!N.length)return;ctx.font=pfont(700,Math.round(24*k));
+  const seen=playSeen(P,st.n),no=[...names.map(x=>x.r),...o.marks.filter(m=>seen.has(m.id)).map(m=>{const [x,y]=xy(m.ll);return [x-12*k,y-12*k,24*k,24*k];})];
+  N.forEach(({n,a,s,r,at})=>{const tw=ctx.measureText(n).width,w=Math.max(h,tw+18*k),q=s.line.slice(r.i,r.j+1).map(xy);
+    let len=0;for(let i=1;i<q.length;i++)len+=Math.hypot(q[i][0]-q[i-1][0],q[i][1]-q[i-1][1]);if(len<w*1.8)return;
+    const b=at.map(ll=>{const [x,y]=xy(ll);return [x-w/2,y-h/2,w,h];}).find(([x,y])=>x>=X0&&x+w<=X1&&y>=Y0&&y+h<=Y1&&!no.some(c=>x<c[0]+c[2]+4*k&&x+w+4*k>c[0]&&y<c[1]+c[3]+4*k&&y+h+4*k>c[1]));
+    if(b){no.push(b);pbSign(ctx,k,b,n,tw,col(s.di),bg,a);}});}
 /* ---- the video drawn by several threads at once ----
    The main thread works out each frame as before, but onto a recorder (vidRec) that keeps the drawing calls instead of
    drawing; workers replay them on their own OffscreenCanvas, all at the same time, and send back the picture, which is
