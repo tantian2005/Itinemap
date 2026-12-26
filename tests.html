@@ -141,7 +141,8 @@ async function run(W){
     /* on a phone the share sheet gets the file alone: iPhone saves a title or text beside it as a second file */
     {const n=W.navigator,mob=W.eval('mob'),got=[],put=(o,k,v)=>Object.defineProperty(o,k,{configurable:true,value:v});put(n,'canShare',()=>true);put(n,'share',async d=>{got.push(d);});put(mob,'matches',true);
       try{await W.exportAll(false);}finally{delete n.canShare;delete n.share;delete mob.matches;}
-      eq([got.length,Object.keys(got[0]||{}),got[0]&&got[0].files.length],[1,['files'],1],'手机上备份只分享备份文件，不带标题');}
+      eq([got.length,Object.keys(got[0]||{}),got[0]&&got[0].files.length],[1,['files'],1],'手机上备份只分享备份文件，不带标题');
+      eq([got[0]&&got[0].files[0].name,(await W.backupZip()).name],['itinemap-backup.json','itinemap-backup.zip'],'备份文件名固定、不带日期，新的能直接替换旧的');}
     /* Word and Excel: phones and tablets go straight to the share sheet, with share() called inside the tap; else a download */
     {const n=W.navigator,mm=W.matchMedia,dl=W.download,oT=I.T,put=(k,v)=>Object.defineProperty(n,k,{configurable:true,value:v});let got=[],saved=[],coarse=true,can=true,err=null;
       W.matchMedia=q=>/pointer/.test(q)?{matches:coarse,addEventListener(){},removeEventListener(){}}:mm.call(W,q);W.download=(f,k)=>{saved.push(k);};
@@ -919,14 +920,23 @@ async function run(W){
         ok(sec.isConnected&&!doc.querySelector('#panel').classList.contains('swap'),`点${n}列表不重绘`);W.closeMenu();}
       W.setDay(null);}
     W.dayCard(doc.querySelector('#panel [data-day-menu="0"]'),0);{const m=doc.querySelector('.menu.dc-menu');ok(!!m,'标题、日期和备注的卡片');
-      if(m){const R=q=>m.querySelector(q).getBoundingClientRect(),d=R('[data-dc=date]'),x=R('.tq-done');
-        for(const q of ['.dc-title','.dc-notes']){eq(Math.round(R(q).left),Math.round(d.left),q+' 和日期左边对齐');eq(Math.round(R(q).right),Math.round(x.right),q+' 和退出键右边对齐');}
-        ok(Math.abs(x.top-d.top)<3,'退出键和日期在同一行，不另占一行');}
-      {const da=m.querySelector('[data-dc=date]'),d0=I.T.days[0].date,v0=da.value;da.value='2.30';da.dispatchEvent(new W.Event('change',{bubbles:true}));eq([I.T.days[0].date,da.getAttribute('aria-invalid')],[d0,'true'],'当天卡片里不存在的日期也不保存');da.value=v0;da.dispatchEvent(new W.Event('change',{bubbles:true}));eq(da.getAttribute('aria-invalid'),null,'改回原来的日期，红框消失');}
+      if(m){const R=q=>m.querySelector(q).getBoundingClientRect(),d=R('.dc-day'),x=R('.tq-done'),t=R('.dc-title'),n=R('.dc-notes');
+        eq([t.left,n.left].map(Math.round),[d.left,d.left].map(Math.round),'标题、日期、备注左边对齐');eq([n.right,x.right].map(Math.round),[d.right,d.right].map(Math.round),'日期、备注和退出键右边对齐');
+        ok(Math.abs(x.top-t.top)<5&&t.right<=x.left,'退出键和标题在同一行，互不遮挡');
+        ok(!m.querySelector('input[data-dc=date],[data-dc=weekday]'),'日期和星期不用手填');}
       if(m){const f=m.querySelector('[data-dc=title]');f.value='新标题';f.dispatchEvent(new Event('change',{bubbles:true}));eq(I.T.days[0].title,'新标题','改标题');
         const n=m.querySelector('[data-dc=notes]');n.value='带护照';n.dispatchEvent(new Event('change',{bubbles:true}));eq(I.T.days[0].notes,'带护照','改备注');}
-    {const m2=doc.querySelector('.menu.dc-menu');if(m2){m2.querySelector('.dc-cal').click();const g=m2.querySelector('.cal[data-cal=day]');ok(!g.hidden&&g.querySelector('[data-cal-d]'),'当天卡片里能打开日历');
-      const b=g.querySelector('[data-cal-d$="15"]');b.click();ok(/\.15$/.test(I.T.days[0].date)&&!!I.T.days[0].weekday&&g.hidden,'在日历上选了日期，星期自动填，日历收起');}}W.closeMenu();}
+    {const m2=doc.querySelector('.menu.dc-menu');if(m2){const db=m2.querySelector('.dc-day'),g=m2.querySelector('.dc-pick');db.click();ok(!g.hidden&&g.querySelector('[data-cal-d]'),'点日期打开日历');
+      g.querySelector('[data-cal-d$="15"]').click();const D=I.T.days[0];ok(/\.15$/.test(D.date)&&!!D.weekday&&g.hidden,'在日历上选了日期，星期自动填，日历收起');
+      ok(db.textContent.includes(D.date)&&db.textContent.includes(W.wdShow(D)),'日期和星期一起显示',db.textContent);
+      const was=[D.date,D.weekday];db.click();g.querySelector('.dc-none').click();eq([I.T.days[0].date,I.T.days[0].weekday,g.hidden],['','',true],'可以不填日期');ok(db.classList.contains('nil'),'没有日期时显示选择日期');
+      W.undo();eq([I.T.days[0].date,I.T.days[0].weekday],was,'清除日期能撤销');ok(!doc.querySelector('.menu.dc-menu'),'撤销后日期卡片关上，不留着旧内容');}W.closeMenu();
+      {const E=(t,k)=>t.dispatchEvent(new W.MouseEvent(k,{bubbles:true,cancelable:true})),kw=fr.style.width;fr.style.width='390px';await new Promise(r=>setTimeout(r,80));let n=0;
+        W.dayCard(doc.querySelector('#panel [data-day-menu="0"]'),0,'date');W.toast('已填好',()=>n++);const u=doc.querySelector('#toast .ta');E(u,'pointerdown');E(u,'click');
+        eq([n,!!doc.querySelector('.menu')],[1,false],'手机上卡片开着时点提示里的撤销：一下就生效，卡片关上');W.toastHide();fr.style.width=kw;await new Promise(r=>setTimeout(r,80));}
+      const D=I.T.days[1],d0=D.date,w0=D.weekday;D.date='待定';D.weekday='周末';W.dayCard(doc.querySelector('#panel [data-day-menu="1"]'),1,'date');
+      const m3=doc.querySelector('.menu.dc-menu');ok(m3&&/待定/.test(m3.querySelector('.dc-day').textContent)&&/周末/.test(m3.querySelector('.dc-day').textContent),'不是日期的旧文字照样显示');
+      ok(m3&&!m3.querySelector('.dc-pick').hidden,'从日期块打开时直接是日历');W.closeMenu();eq([D.date,D.weekday],['待定','周末'],'打开又关上不会改掉旧文字');D.date=d0;D.weekday=w0;}}
     {W.tripMenu({stopPropagation(){},currentTarget:doc.querySelector('#tripMenu')});const m=doc.querySelector('.menu .tm-cal');ok(!!m,'行程菜单里有选出发日期的日历');
       if(m){m.click();const b=doc.querySelector('.cal[data-cal=trip] [data-cal-d$="20"]');b.click();const k=+b.dataset.calD,d0=new Date(Math.floor(k/1e4),Math.floor(k/100)%100,k%100),n=I.T.days.length;
         eq([I.T.year,I.T.days[0].date,W.dayDate(I.T.days[n-1],I.T).getTime()],[d0.getFullYear(),`${d0.getMonth()+1}.20`,new Date(d0.getFullYear(),d0.getMonth(),20+n-1).getTime()],'选出发日期后每一天按顺序改日期');}
@@ -1569,6 +1579,14 @@ async function run(W){
       const e=W.playState(P0,P0.total);eq(e.s.id,'h','放完停在最后一站');}
     {const P1=W.playPlan(1);ok(P1.guess&&P1.segs.filter(s=>s.k==='stay').every(s=>s.t0!=null),'没写时间的一天按推算的时间放',JSON.stringify(P1.segs.map(s=>s.t0)));}
     eq(W.playPlan(2).segs.length,1,'只有一站的一天没有路');
+    /* a leg picked on the map before the replay: its line numbers must not stay under the replay's own drawing */
+    {const st=W.walkStore(),leg=I.T.days[0].stops[1],seg0=W.playPlan(0).segs[3],key=I.walkK(I.T.places.a,I.T.places.b,seg0.pf),old=st[key];
+      try{W.setPlay(false);st[key]={t:Date.now(),c:[[48.861,2.342],[48.8655,2.356],[48.8695,2.369]],s:[['train',0,2,'RE28','ec0016']]};W.setDay(null);W.legPick(leg);W.renderMap();
+        const tag=()=>doc.querySelector('#map .ln-tag');ok(tag()&&tag().textContent==='RE28','点中的一段标着线路号');
+        W.setPlay(true);ok(!tag()||W.getComputedStyle(tag()).visibility==='hidden','回放时，之前点中的一段的线路号藏起来');
+        {const e=doc.createElement('div');e.className='lv-me';doc.querySelector('#map .leaflet-marker-pane').append(e);ok(W.getComputedStyle(e).visibility==='hidden','回放时不显示「我的位置 · 刚刚」');e.remove();}
+        W.setPlay(false);ok(tag()&&(tag().classList.contains('ln-off')||W.getComputedStyle(tag()).visibility==='visible'),'退出回放后线路号回来');
+      }finally{W.setPlay(false);W.legPick(null);if(old)st[key]=old;else delete st[key];}}
     W.setDay(0);W.setPlay(true);
     ok(W.playMode&&!$d('playHint').hidden&&$d('playBtn').getAttribute('aria-pressed')==='true','回放：按钮按下，提示条出现');
     ok(doc.querySelector('#map .pb-dot'),'地图上有一个点');
@@ -1613,19 +1631,24 @@ async function run(W){
     {const st=W.walkStore(),A=I.T.places.a,B=I.T.places.b,seg0=W.playPlan(0).segs[3],key=I.walkK(A,B,seg0.pf),old=st[key];
       try{st[key]={t:Date.now(),c:[[48.861,2.342],[48.862,2.346],[48.864,2.352],[48.866,2.358],[48.868,2.364],[48.8695,2.369]],s:[['walk',0,1],['subway',1,2,'1','ffcd00'],['bus',2,3,'72',''],['subway',3,4,'14','62259d'],['walk',4,5]]};
         const P=W.playPlan(0),s=P.segs[3],at=d=>W.playState(P,s.ms+s.dur*d),R=d=>W.playRides(P,at(d));
-        ok(s.real&&s.line.length===8,'地铁一段用存好的真实线路');eq(s.rides.map(r=>[r.i,r.j,r.n,r.c]),[[2,3,'1','ffcd00'],[4,5,'14','62259d']],'只记有官方颜色的乘车段，步行和没有颜色的线路照旧');
+        ok(s.real&&s.line.length===8,'地铁一段用存好的真实线路');eq(s.rides.map(r=>[r.i,r.j,r.n,r.c]),[[2,3,'1','ffcd00'],[3,4,'72',''],[4,5,'14','62259d']],'记下每段车的线路号和颜色，步行不算');
+        ok([.1,.3,.5,.7,.9].every(d=>R(d).runs.every(r=>r.c)),'单独回放一天时，没有颜色的线路照旧');
         eq([R(0).runs.length,R(0).on],[0,null],'还在步行去车站时不换颜色');
         let i=0;while(i<=100&&!(R(i/100).on&&R(i/100).on.n==='14'))i++;const m=R(i/100);
         ok(i<100&&m.runs.map(r=>r.c).join()==='ffcd00,62259d','换乘后，两段各用各的线路颜色',i);
         ok(m.runs[1].pts[m.runs[1].pts.length-1].equals(at(i/100).ll),'线路颜色只画到点所在的地方');
         const d1=P.segs[4],e=ms=>W.playRides(P,W.playState(P,d1.ms+ms)).a;
         ok(e(1)>.9&&e(150)<e(1)&&e(150)>0&&e(450)===0,'到站后线路颜色淡回当天的颜色',[e(1),e(150),e(450)].join());
-        const Q=W.playPlanAll(),q=Q.segs.find(x=>x.k==='go'&&x.from==='a');ok(q.rides.length===2&&[.2,.4,.6,.8].every(d=>!W.playRides(Q,W.playState(Q,q.ms+q.dur*d)).runs.length),'整趟回放仍用每天的颜色');
+        const Q=W.playPlanAll(),q=Q.segs.find(x=>x.k==='go'&&x.from==='a');ok(q.rides.length===3&&[.2,.4,.6,.8].every(d=>!W.playRides(Q,W.playState(Q,q.ms+q.dur*d)).runs.length),'整趟回放仍用每天的颜色');
         /* what is drawn, on the map and in the video alike */
         const draw=(P,d)=>{const c=doc.createElement('canvas').getContext('2d'),t=[],o=[],ft=c.fillText,sk=c.stroke;c.canvas.width=c.canvas.height=600;c.fillText=function(x){t.push(x);ft.apply(c,arguments);};c.stroke=function(){o.push(String(c.strokeStyle));sk.apply(c,arguments);};
           const s=P.segs.find(x=>x.k==='go'&&x.from==='a');W.pbScene(c,{P,st:W.playState(P,s.ms+s.dur*d),xy:l=>[(l.lng-2.335)*14000+40,(48.875-l.lat)*20000+40],k:1,col:()=>'#0f766e',marks:[],box:[0,0,600,600],bg:'#fff',ink:'#111111',lw:200});return {t,o};};
         const x=draw(P,i/100),y=draw(Q,i/100);ok(x.t.includes('14')&&!x.t.includes('1')&&x.o.includes('#ffcd00')&&x.o.includes('#62259d'),'画面上是线路颜色和正在坐的线路号',JSON.stringify(x));
-        ok(x.o.includes('#11151f'),'浅色线路描深色边');ok(!y.t.includes('14')&&!y.o.includes('#62259d'),'整趟回放的画面不标线路',JSON.stringify(y));
+        ok(x.o.includes('#11151f'),'浅色线路描深色边');ok(!y.o.includes('#62259d')&&!y.o.includes('#ffcd00'),'整趟回放的线不用线路颜色',JSON.stringify(y));
+        /* across the trip: the number sits on the line, in the line's colour, once the dot has gone past */
+        const nums=d=>W.playNums(Q,W.playState(Q,q.ms+q.dur*d)).map(x=>x.n);eq([nums(.02),nums(1)],[[],['1','72','14']],'整趟回放：坐过的车才标线路号');
+        const z=draw(Q,1);ok(z.t.includes('72')&&z.o.includes('#0f766e')&&!z.o.includes('#62259d'),'整趟回放在线上标线路号',JSON.stringify(z));
+        {const c=doc.createElement('canvas').getContext('2d'),f=[],fl=c.fill;c.fill=function(){f.push(String(c.fillStyle));fl.apply(c,arguments);};W.pbSign(c,1,[0,0,60,34],'RE1',40,'#7a2a8f','#fff',1);eq(f,['#7a2a8f'],'线路号的底色就是给它的那条线的颜色');}
       }finally{if(old)st[key]=old;else delete st[key];}}
     W.setDay(1);eq(W.playDi,1,'换一天就回放那一天');ok(W.playMode,'换天时不退出');
     W.setMeas(true);ok(!W.playMode&&$d('playHint').hidden,'和其他工具同一时间只开一个');W.setMeas(false);
@@ -1770,7 +1793,7 @@ async function run(W){
   {const files={},dir={name:'行程备份',getFileHandle:async(n,o)=>({createWritable:async()=>({write:async x=>{files[n]=x;},close:async()=>{}})}),queryPermission:async()=>'granted'};
     const keep=[I.abkDir,I.abkPerm,I.store],at=W.localStorage.getItem('itinmap.backupAt');
     try{if(!I.store.trips.length)I.store={...I.store,trips:[{id:'abk',updated:Date.now(),trip:{title:'X',days:[],places:{}}}]};I.abkDir=dir;I.abkPerm='granted';await W.abkWrite();const ks=Object.keys(files);
-      ok(ks.length===1&&/^itinemap-\d{4}-\d{2}-\d{2}\.json$/.test(ks[0]),'按天写一个备份文件',ks.join());
+      ok(ks.length===1&&/^itinemap-\d{4}-\d{2}-\d{2}\.json$/.test(ks[0]),'自动备份按天写一个文件，前几天的留着',ks.join());
       {const j=JSON.parse(files[ks[0]]);ok(j.kind==='itinera-backup'&&j.trips.length===I.store.trips.length,'内容和手动备份一样，能直接恢复');}
       ok(+W.localStorage.getItem('itinmap.backupAt')>Date.now()-5000,'记下备份时间，首页不再提醒');
       if(I.ABK_OK){W.showHome('settings');W.renderSettings();ok(/行程备份/.test(doc.querySelector('.set-bk .bk-auto').textContent),'备份卡片写出备份到哪个文件夹');
@@ -2028,6 +2051,15 @@ async function run(W){
     eq([...doc.querySelectorAll('#panel section.day')].map(x=>x.dataset.sec),['0','1'],'删掉一天后各天的编号跟着变');
     ok(doc.querySelectorAll('#panel > *').length===new Set([...doc.querySelectorAll('#panel > *')]).size&&!doc.querySelector('#panel section.day[data-sec="2"]'),'没有留下多余的块');
     W.openPlace(Object.keys(I.T.places)[0]);W.closePlace();ok(sec(0)&&sec(1),'从地点详情回到列表，列表完整');
+    {const bx=doc.querySelector('#chips'),pill=()=>bx.querySelector('.chips-on'),on=()=>[...bx.querySelectorAll('[aria-pressed="true"]')],
+        at=()=>pill().style.getPropertyValue('--pl')+' '+pill().style.getPropertyValue('--pr'),want=()=>on()[0].offsetLeft+'px '+(on()[0].offsetLeft+on()[0].offsetWidth)+'px',p0=pill(),c0=bx.firstElementChild;
+      W.setDay(null);W.setDay(1);ok(pill()===p0&&bx.firstElementChild===c0,'换一天：药丸滑过去，整排不重画');
+      eq([on().length,on()[0].dataset.v,at()],[1,'1',want()],'药丸停在选中的那天');ok(pill().classList.contains('fwd'),'往后滑时前缘先走');
+      W.setDay(0);W.setDay(1);W.setDay(0);eq([on()[0].dataset.v,at()],['0',want()],'连着点几天，停在最后点的那天');
+      {const w=bx.style.width;bx.style.width='150px';bx.scrollLeft=0;W.setDay(I.T.days.length-1);W.setDay(0);await new Promise(r=>setTimeout(r,500));const c=on()[0];
+        ok(c.offsetLeft>=bx.scrollLeft&&c.offsetLeft+c.offsetWidth<=bx.scrollLeft+bx.clientWidth+1,'快点最后一天再点第一天：选中的天留在画面里',[c.offsetLeft,bx.scrollLeft].join());bx.style.width=w;}
+      const B=[...bx.querySelectorAll('button.chip:not(.chip-add)')],S=[...pill().children];ok(B.length===S.length&&B.every((b,i)=>Math.abs(b.getBoundingClientRect().left-S[i].getBoundingClientRect().left)<.5&&Math.abs(b.offsetWidth-S[i].offsetWidth)<1),'药丸里的字和底下的字对齐');
+      W.setDay(null);}
     W.showHome();I.T=keep;I.store=keepStore;}
 
   group('官方攻略');
@@ -2386,8 +2418,10 @@ async function run(W){
    const fr=document.getElementById('app'),kw=fr.style.width,app=doc.querySelector('#app'),kh=app.hidden,kT=I.T,n=new Date(),p=x=>String(x).padStart(2,'0'),wait=ms=>new Promise(r=>setTimeout(r,ms));fr.style.width='390px';await wait(60);
    I.T=trip({a:P('A',48.86,2.33),b:P('B',48.87,2.34),c:P('C',48.88,2.35)},[{date:`${n.getFullYear()}-${p(n.getMonth()+1)}-${p(n.getDate())}`,stops:[{place:'a',time:'00:01',leg:''},{place:'b',time:'23:57',leg:''},{place:'c',time:'23:58',leg:''}]}]);app.hidden=false;
    W.eval("liveId='t';liveDi=0;liveMin=liveFull=liveTabsIn=false;lvKey=null;lvEnter=false;document.body.classList.add('live')");W.liveRender();
+   W.toast('到了',()=>{});W.toastHide();eq(W.getComputedStyle(doc.querySelector('#toast')).pointerEvents,'none','旅行中：提示消失后不再挡住下面的按钮，点不到看不见的撤销');
+   {W.openMenu(doc.querySelector('#lvDay'),'<button type="button" data-m="x">x</button>',()=>{});const b=doc.querySelector('.menu button'),r=b.getBoundingClientRect(),h=doc.elementFromPoint(r.left+r.width/2,r.top+r.height/2);ok(h===b,'旅行中：顶上切换行程的菜单点得到，不会穿到地图上',h&&(h.id||h.className)+'');W.closeMenu();}
    if(W.eval('liveOn()&&!lvWide.matches')){const card=doc.querySelector('#lvCard'),box=e=>{const r=e&&e.getBoundingClientRect();return r&&r.width?[r.left,r.top,r.width,r.height].map(Math.round):null;},near=(a,b)=>!!a&&!!b&&a.every((v,i)=>Math.abs(v-b[i])<=1);
-     const look=()=>['#lvCard','#lvTabs','#lvCard [data-lv="spend"]','#lvCard .lv-tabsbtn','.lv-mapg'].map(q=>{const e=doc.querySelector(q),o=e&&e.closest('.lv-btns,.lv-acts')||e;return e&&W.getComputedStyle(o).opacity*W.getComputedStyle(e).opacity>.01?box(e):null;});
+     const look=()=>['#lvCard','#lvTabs','#lvCard [data-lv="spend"]','#lvCard .lv-tabsbtn','.lv-mapg','#lvCard .lv-bar'].map(q=>{const e=doc.querySelector(q),o=e&&e.closest('.lv-btns,.lv-acts')||e;return e&&W.getComputedStyle(o).opacity*W.getComputedStyle(e).opacity>.01?box(e):null;});
      const hush=st=>{W.eval(`liveMin=${st==='min'};liveFull=${st==='full'};lvHush=true;liveRender();lvHush=false`);return look();};
      for(const tin of [false,true])for(const st of ['mid','full','min']){W.eval('liveTabsIn='+tin);const plain=hush(st);W.lvStage();W.eval(`lvPaint(lvStg.${st})`);const last=look();W.eval(`lvStg.to='${st}'`);W.lvSettle();
        ok(plain.every((v,i)=>!v&&!last[i]||near(v,last[i])),`动画最后一帧和停下后的样子一样：${st}${tin?'，底栏已收起':''}`,JSON.stringify([plain,last]));}
@@ -2425,6 +2459,12 @@ async function run(W){
        const m=I.map;W.eval('activeDay=0;lvWhole=false;lvPeek=null');W.renderMap();const M=()=>W.eval('markers'),far=id=>M()[id].getElement().classList.contains('lv-far'),legs=()=>new Set([...doc.querySelectorAll('.rt[class*="lg"]')].map(e=>(e.getAttribute('class').match(/lg\d+/)||[])[0])).size;
        ok(!!m&&!far('a')&&!far('b')&&far('c')&&legs()===1,'旅行中的地图：只画正在走的这段，别的站是小点',[far('a'),far('b'),far('c'),legs()].join());
        W.liveFit(true);ok(!far('c')&&legs()===2,'全览：今天的站和路线都在',[far('c'),legs()].join());W.liveFit(false);ok(far('c')&&legs()===1,'再点一下回到这一段');
+       {const d=I.T.days[0],E=id=>M()[id].getElement(),cs=id=>W.getComputedStyle(E(id));d.stops[1].done='00:02';I.T.places.b.approx=true;W.renderMap();W.liveFit(true);
+         ok(E('b').classList.contains('lv-done')&&cs('b').opacity==='1'&&W.getComputedStyle(E('b').querySelector('.mk')).borderStyle==='solid','去过的站是实的，不透出后面的路线；旅行中不画大致位置的虚线',cs('b').opacity);
+         d.stops[2].done='00:03';W.liveFit(false);hush('mid');ok(doc.body.classList.contains('lv-end')&&!E('b').classList.contains('lv-done')&&legs()===2,'今天结束：整天的路线和实心的站');
+         hush('min');eq(card.querySelector('.lv-bn').textContent,W.eval("tr('旅行结束','Trip over')"),'一天结束后收成小条：写结束，不写最后一站的名字');hush('mid');
+         W.liveFit(true);ok(!doc.body.classList.contains('lv-end'),'今天结束后点全览：全部显示');W.liveFit(false);
+         delete d.stops[1].done;delete d.stops[2].done;delete I.T.places.b.approx;W.renderMap();hush('mid');}
        W.liveShow(2);ok(!far('c'),'在列表里点一站：地图上它不再是小点');W.eval('lvPeek=null;activeDay=null');}
      if(W.eval('lvMo()&&!document.hidden')){W.eval('liveTabsIn=false');hush('mid');W.eval('liveFull=true');W.liveRender();ok(W.eval('!!lvStg'),'换高度时滑过去，不直接替换');W.liveRender();ok(W.eval('!!lvStg'),'滑动中来了新定位，不打断');
        const t0=performance.now();while(W.eval('!!lvStg')&&performance.now()-t0<1500)await wait(30);ok(!W.eval('!!lvStg')&&card.classList.contains('full')&&!card.style.height,'滑完停在最高，不留临时样式');}
@@ -2690,6 +2730,21 @@ async function run(W){
     ok(r.top>=0&&r.bottom<=W.innerHeight&&M.scrollHeight>M.clientHeight,'比屏幕高的卡片在屏幕里滚动，最下面的按钮够得着');
     const w0=W.innerWidth;W.dispatchEvent(new W.Event('resize'));ok(!!doc.querySelector('.menu'),'键盘弹出（宽度没变）不关菜单');
     W.closeMenu();a.remove();}
+
+  group('导入：粘贴按钮');
+  {const N=W.navigator,box=doc.querySelector('#paste'),btn=doc.querySelector('#pasteBtn'),tst=doc.querySelector('#toast'),was=box.value;
+    let give=async()=>'';const fake=(k,v)=>Object.defineProperty(N,k,{configurable:true,value:v});
+    fake('clipboard',{readText:()=>give()});fake('permissions',{query:async()=>({state:'denied'})});
+    const tap=async f=>{give=f;tst.textContent='';await btn.onclick();};
+    box.value='';await tap(async()=>'{"a":1}');eq([box.value,tst.textContent],['{"a":1}',''],'空框：点一下就填进去，不弹提示');
+    await tap(async()=>'新的回复');ok(box.value==='新的回复'&&!!tst.querySelector('.ta'),'框里有字：整段换成新的，可以撤销');
+    tst.querySelector('.ta').click();eq(box.value,'{"a":1}','撤销换回原来的文字');
+    await tap(async()=>' \n');ok(box.value==='{"a":1}'&&tst.textContent.trim()!=='','剪贴板是空的：框里不变，说一声');
+    const no=async()=>{throw new W.DOMException('x','NotAllowedError');};
+    await tap(no);ok(box.value==='{"a":1}'&&tst.textContent.trim()!=='','浏览器禁止读剪贴板：框里不变，说一声');
+    fake('permissions',{query:async()=>{throw new TypeError('x');}});
+    await tap(no);eq([box.value,tst.textContent],['{"a":1}',''],'Safari 里点别处取消粘贴：不弹提示');
+    delete N.clipboard;delete N.permissions;box.value=was;W.toastHide();}
 
   group('设计规范：机器能查的部分');
   {const keep=I.T,app=doc.querySelector('#app'),hid=app.hidden;
