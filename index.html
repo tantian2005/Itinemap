@@ -1240,6 +1240,9 @@ body.in-app:not(.lvwide):not(.lvout) .htabs{display:none}
 /* replaying: the map shows the replay as the video draws it (canvas .pb-cv); the usual routes, stops and labels step aside */
 .pb-probe{pointer-events:none}
 #map.playing .leaflet-overlay-pane svg,#map.playing .leaflet-tooltip-pane,#map.playing .rt-arw,#map.playing .mk-st,#map.playing .pb-w{display:none}
+/* the numbers of a leg picked before: the replay draws its own. Still laid out, so they are in place on leaving.
+   Where the person is now, and how long ago, is not part of a replay either */
+#map.playing .ln-tag,#map.playing .lv-me{visibility:hidden}
 .pb-cv{position:absolute;inset:0;width:100%;height:100%;z-index:450;pointer-events:none}
 #map .pb-ahead .mk{opacity:.45;scale:.6;transition:opacity var(--dur-2) var(--ease-out),scale var(--dur-2) var(--ease-out)}
 #map .pb-ahead .mk *{box-shadow:none}
