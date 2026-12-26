@@ -1579,6 +1579,14 @@ async function run(W){
       const e=W.playState(P0,P0.total);eq(e.s.id,'h','放完停在最后一站');}
     {const P1=W.playPlan(1);ok(P1.guess&&P1.segs.filter(s=>s.k==='stay').every(s=>s.t0!=null),'没写时间的一天按推算的时间放',JSON.stringify(P1.segs.map(s=>s.t0)));}
     eq(W.playPlan(2).segs.length,1,'只有一站的一天没有路');
+    /* a leg picked on the map before the replay: its line numbers must not stay under the replay's own drawing */
+    {const st=W.walkStore(),leg=I.T.days[0].stops[1],seg0=W.playPlan(0).segs[3],key=I.walkK(I.T.places.a,I.T.places.b,seg0.pf),old=st[key];
+      try{W.setPlay(false);st[key]={t:Date.now(),c:[[48.861,2.342],[48.8655,2.356],[48.8695,2.369]],s:[['train',0,2,'RE28','ec0016']]};W.setDay(null);W.legPick(leg);W.renderMap();
+        const tag=()=>doc.querySelector('#map .ln-tag');ok(tag()&&tag().textContent==='RE28','点中的一段标着线路号');
+        W.setPlay(true);ok(!tag()||W.getComputedStyle(tag()).visibility==='hidden','回放时，之前点中的一段的线路号藏起来');
+        {const e=doc.createElement('div');e.className='lv-me';doc.querySelector('#map .leaflet-marker-pane').append(e);ok(W.getComputedStyle(e).visibility==='hidden','回放时不显示「我的位置 · 刚刚」');e.remove();}
+        W.setPlay(false);ok(tag()&&(tag().classList.contains('ln-off')||W.getComputedStyle(tag()).visibility==='visible'),'退出回放后线路号回来');
+      }finally{W.setPlay(false);W.legPick(null);if(old)st[key]=old;else delete st[key];}}
     W.setDay(0);W.setPlay(true);
     ok(W.playMode&&!$d('playHint').hidden&&$d('playBtn').getAttribute('aria-pressed')==='true','回放：按钮按下，提示条出现');
     ok(doc.querySelector('#map .pb-dot'),'地图上有一个点');
