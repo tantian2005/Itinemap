@@ -1631,19 +1631,24 @@ async function run(W){
     {const st=W.walkStore(),A=I.T.places.a,B=I.T.places.b,seg0=W.playPlan(0).segs[3],key=I.walkK(A,B,seg0.pf),old=st[key];
       try{st[key]={t:Date.now(),c:[[48.861,2.342],[48.862,2.346],[48.864,2.352],[48.866,2.358],[48.868,2.364],[48.8695,2.369]],s:[['walk',0,1],['subway',1,2,'1','ffcd00'],['bus',2,3,'72',''],['subway',3,4,'14','62259d'],['walk',4,5]]};
         const P=W.playPlan(0),s=P.segs[3],at=d=>W.playState(P,s.ms+s.dur*d),R=d=>W.playRides(P,at(d));
-        ok(s.real&&s.line.length===8,'地铁一段用存好的真实线路');eq(s.rides.map(r=>[r.i,r.j,r.n,r.c]),[[2,3,'1','ffcd00'],[4,5,'14','62259d']],'只记有官方颜色的乘车段，步行和没有颜色的线路照旧');
+        ok(s.real&&s.line.length===8,'地铁一段用存好的真实线路');eq(s.rides.map(r=>[r.i,r.j,r.n,r.c]),[[2,3,'1','ffcd00'],[3,4,'72',''],[4,5,'14','62259d']],'记下每段车的线路号和颜色，步行不算');
+        ok([.1,.3,.5,.7,.9].every(d=>R(d).runs.every(r=>r.c)),'单独回放一天时，没有颜色的线路照旧');
         eq([R(0).runs.length,R(0).on],[0,null],'还在步行去车站时不换颜色');
         let i=0;while(i<=100&&!(R(i/100).on&&R(i/100).on.n==='14'))i++;const m=R(i/100);
         ok(i<100&&m.runs.map(r=>r.c).join()==='ffcd00,62259d','换乘后，两段各用各的线路颜色',i);
         ok(m.runs[1].pts[m.runs[1].pts.length-1].equals(at(i/100).ll),'线路颜色只画到点所在的地方');
         const d1=P.segs[4],e=ms=>W.playRides(P,W.playState(P,d1.ms+ms)).a;
         ok(e(1)>.9&&e(150)<e(1)&&e(150)>0&&e(450)===0,'到站后线路颜色淡回当天的颜色',[e(1),e(150),e(450)].join());
-        const Q=W.playPlanAll(),q=Q.segs.find(x=>x.k==='go'&&x.from==='a');ok(q.rides.length===2&&[.2,.4,.6,.8].every(d=>!W.playRides(Q,W.playState(Q,q.ms+q.dur*d)).runs.length),'整趟回放仍用每天的颜色');
+        const Q=W.playPlanAll(),q=Q.segs.find(x=>x.k==='go'&&x.from==='a');ok(q.rides.length===3&&[.2,.4,.6,.8].every(d=>!W.playRides(Q,W.playState(Q,q.ms+q.dur*d)).runs.length),'整趟回放仍用每天的颜色');
         /* what is drawn, on the map and in the video alike */
         const draw=(P,d)=>{const c=doc.createElement('canvas').getContext('2d'),t=[],o=[],ft=c.fillText,sk=c.stroke;c.canvas.width=c.canvas.height=600;c.fillText=function(x){t.push(x);ft.apply(c,arguments);};c.stroke=function(){o.push(String(c.strokeStyle));sk.apply(c,arguments);};
           const s=P.segs.find(x=>x.k==='go'&&x.from==='a');W.pbScene(c,{P,st:W.playState(P,s.ms+s.dur*d),xy:l=>[(l.lng-2.335)*14000+40,(48.875-l.lat)*20000+40],k:1,col:()=>'#0f766e',marks:[],box:[0,0,600,600],bg:'#fff',ink:'#111111',lw:200});return {t,o};};
         const x=draw(P,i/100),y=draw(Q,i/100);ok(x.t.includes('14')&&!x.t.includes('1')&&x.o.includes('#ffcd00')&&x.o.includes('#62259d'),'画面上是线路颜色和正在坐的线路号',JSON.stringify(x));
-        ok(x.o.includes('#11151f'),'浅色线路描深色边');ok(!y.t.includes('14')&&!y.o.includes('#62259d'),'整趟回放的画面不标线路',JSON.stringify(y));
+        ok(x.o.includes('#11151f'),'浅色线路描深色边');ok(!y.o.includes('#62259d')&&!y.o.includes('#ffcd00'),'整趟回放的线不用线路颜色',JSON.stringify(y));
+        /* across the trip: the number sits on the line, in the line's colour, once the dot has gone past */
+        const nums=d=>W.playNums(Q,W.playState(Q,q.ms+q.dur*d)).map(x=>x.n);eq([nums(.02),nums(1)],[[],['1','72','14']],'整趟回放：坐过的车才标线路号');
+        const z=draw(Q,1);ok(z.t.includes('72')&&z.o.includes('#0f766e')&&!z.o.includes('#62259d'),'整趟回放在线上标线路号',JSON.stringify(z));
+        {const c=doc.createElement('canvas').getContext('2d'),f=[],fl=c.fill;c.fill=function(){f.push(String(c.fillStyle));fl.apply(c,arguments);};W.pbSign(c,1,[0,0,60,34],'RE1',40,'#7a2a8f','#fff',1);eq(f,['#7a2a8f'],'线路号的底色就是给它的那条线的颜色');}
       }finally{if(old)st[key]=old;else delete st[key];}}
     W.setDay(1);eq(W.playDi,1,'换一天就回放那一天');ok(W.playMode,'换天时不退出');
     W.setMeas(true);ok(!W.playMode&&$d('playHint').hidden,'和其他工具同一时间只开一个');W.setMeas(false);
