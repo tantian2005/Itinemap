@@ -503,6 +503,13 @@ async function run(W){
     const q=s=>doc.querySelector('#panel '+s),fire=(el,v)=>{el.value=v;el.dispatchEvent(new Event('change',{bubbles:true}));};
     eq([...doc.querySelectorAll('#panel .td-list .td-t')].map(x=>x.value),['买交通卡','换汇'],'清单里没做完的排在前面');
     ok(/1\/4|2\/4/.test(q('.cd-t[data-cd=todo]').textContent),'清单标题写出完成几项、一共几项（预订算在里面）');
+    {const inert=()=>[...doc.querySelectorAll('#panel .td-x .td-t')].map(x=>[x.value,!!x.closest('[inert]')]);
+      eq(inert(),[['换汇',true]],'做完的收进「已完成」，默认折起');q('.td-dn').click();eq([inert(),q('.td-dn').getAttribute('aria-expanded')],[[['换汇',false]],'true'],'点开能看到做完的');
+      const node=q('.cards');W.renderAll();ok(q('.cards')===node,'展开后重画列表，不打断动画');q('.td-dn').click();}
+    {const a=q('[data-tdt="1"]'),h=a.closest('li').offsetHeight,v=I.T.todo[1].text;I.T.todo[1].text='很长的一项'.repeat(40);I.cardOpen='todo';W.renderAll();
+      const b=q('[data-tdt="1"]');ok(b.offsetHeight>40&&b.scrollHeight<=b.offsetHeight+1,'长的一项换行显示完整',h+' → '+b.offsetHeight);I.T.todo[1].text=v;I.cardOpen=null;W.renderAll();}
+    {const a=q('[data-tdt="1"]');a.dispatchEvent(new MouseEvent('mousedown',{bubbles:true}));fire(a,'买公交卡');eq(I.T.todo[1].text,'买交通卡','点别的行结束输入：先不重画');
+      a.dispatchEvent(new MouseEvent('mouseup',{bubbles:true}));await new Promise(r=>setTimeout(r,60));eq(I.T.todo[1].text,'买公交卡','点完再保存');fire(q('[data-tdt="1"]'),'买交通卡');}
     fire(q('[data-bref="0:1"]'),'LV-1');eq(I.T.days[0].stops[1].ref,'LV-1','在清单里直接填预订号');
     ok(q('[data-bref="0:1"]').closest('li').classList.contains('done'),'填了预订号的一行标成已订');
     fire(q('[data-bref="0:1"]'),'');ok(!('ref' in I.T.days[0].stops[1]),'清空预订号就删掉');
