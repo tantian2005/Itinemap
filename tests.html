@@ -627,7 +627,8 @@ async function run(W){
     pl.x.lat=38.62;pl.x.lng=34;const S2=W.wxStays(t,now);eq(S2.gs.map(g=>g.days.map(d=>d.di)),[[0,1,2],[3,4,5],[6]],'一日往返的地方并入住的城市');
     eq(W.wxStays(t,new Date(2027,0,3,9)).gs.map(g=>g.days.map(d=>d.di)),[[3,4,5],[6]],'旅行中不再列已经过去的日子');
     const u=trip(pl,[D('','i'),D('','g'),D('','i')]);eq(W.wxStays(u,now).gs.map(g=>g.days.map(d=>d.di)),[[0,2],[1]],'没有日期时每个地方只列一次');
-    eq([W.cityFrom({address:{city:'京都市'}}),W.cityFrom({address:{state:'东京都'}}),W.cityFrom({address:{city:'City of London'}}),W.cityFrom({})],['京都','东京','London',''],'从地址里取城市名');}
+    eq([{city:'京都市'},{city:'市中区',district:'市中区',region:'乐山市',country_code:'cn'},{city:'Thira Municipal Unit',municipality:'锡拉'},{county:'Coconino County',state:'亚利桑那州',country_code:'us'},{town:'安塔利亚'},{}].map(address=>W.cityFrom({address})),['京都','乐山','锡拉','亚利桑那州','安塔利亚',''],'从地址里取城市名');
+    eq([[51.5,-.14],[35.69,139.7],[36.11,-115.17],[41.01,28.98]].map(([lat,lng])=>W.cityOf({lat,lng})).map(x=>/^(伦敦|London|东京|Tokyo|拉斯维加斯|Las Vegas|伊斯坦布尔|Istanbul)$/.test(x)),[true,true,true,true],'大城市用城市名，不用区名');}
 
   group('日出日落和行程里显示什么');
   {const D=(date,stops)=>({date,weekday:'',title:'',notes:'',stops}),near=(a,b)=>Math.abs(I.mins(a)-I.mins(b))<=3;

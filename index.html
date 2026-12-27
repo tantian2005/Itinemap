@@ -11007,14 +11007,19 @@ function wxDays(t,now=new Date()){
 /* the name of the town at a point: from our own metro cities, else asked once from OpenStreetMap and kept */
 const CITY=(()=>{try{return JSON.parse(lsGet('itinmap.city')||'{}')||{};}catch(e){return {};}})(),cityNo=new Set();
 const cityKey=c=>`${lang}:${c.lat.toFixed(1)},${c.lng.toFixed(1)}`;
+/* places OpenStreetMap answers with a district or a county (Westminster, Shinjuku, Clark County): name, middle, km around */
+const CITY_AT=[['伦敦','London',51.507,-.128,22],['东京','Tokyo',35.69,139.73,20],['维也纳','Vienna',48.208,16.372,14],['首尔','Seoul',37.56,126.99,17],['曼谷','Bangkok',13.75,100.52,20],['新加坡','Singapore',1.33,103.83,25],['台北','Taipei',25.05,121.54,12],['香港','Hong Kong',22.32,114.17,14],['澳门','Macau',22.17,113.55,6],['吉隆坡','Kuala Lumpur',3.14,101.69,14],['悉尼','Sydney',-33.87,151.2,20],['墨尔本','Melbourne',-37.81,144.96,18],['拉斯维加斯','Las Vegas',36.13,-115.17,22],['大峡谷','Grand Canyon',36.06,-112.12,30],['圣托里尼','Santorini',36.41,25.43,14],['雅典','Athens',37.98,23.73,12],['布鲁塞尔','Brussels',50.847,4.355,9]];
 function cityOf(c){
   const far=({box:b})=>km(c,{lat:(b[0]+b[2])/2,lng:(b[1]+b[3])/2});
   const m=METRO.filter(({box:b,name})=>!name[1].includes(',')&&c.lat>=b[0]&&c.lng>=b[1]&&c.lat<=b[2]&&c.lng<=b[3]).sort((a,b)=>far(a)-far(b))[0];
-  return m?tr(...m.name):CITY[cityKey(c)]||'';
+  if(m)return tr(...m.name);const x=CITY_AT.find(x=>km(c,{lat:x[2],lng:x[3]})<=x[4]);
+  return x?tr(x[0],x[1]):CITY[cityKey(c)]||'';
 }
 function cityFrom(j){
-  const a=j&&j.address||{},n=a.city||a.town||a.municipality||a.village||a.county||a.state||j&&j.name||'';
-  return /^[东東]京都$/.test(n)?n.slice(0,2):n.length>2?n.replace(/^City of |[市镇町]$/g,''):n;
+  const a=j&&j.address||{},cn=/^(cn|tw)$/.test(a.country_code||'');
+  /* in China the city proper stands under region, and city holds the district */
+  const n=cn&&/市$/.test(a.region||'')?a.region:/ Unit$/.test(a.city||'')&&a.municipality||a.city||a.town||a.municipality||a.village||cn&&a.county||a.state||a.province||j&&j.name||'';
+  return n.length>2?n.replace(/^City of |[市镇町]$/g,''):n;
 }
 async function fetchCity(c){
   const k=cityKey(c);if(cityOf(c)||cityNo.has(k))return false;
@@ -11624,7 +11629,7 @@ const PT_CITIES=[[['欧洲','Europe'],[['巴黎','Paris','subway train bus'],['�
     ['维也纳','Vienna','subway tram bus'],['布拉格','Prague','subway tram bus'],['布达佩斯','Budapest','subway tram bus'],['布鲁塞尔','Brussels','subway tram bus'],['阿姆斯特丹','Amsterdam','subway tram bus'],
     ['哥本哈根','Copenhagen','subway train bus'],['斯德哥尔摩','Stockholm','tram bus'],['奥斯陆','Oslo','subway'],['赫尔辛基','Helsinki','subway tram'],['雅典','Athens','subway tram'],['苏黎世','Zurich','tram'],
     ['巴塞罗那','Barcelona','train tram bus'],['马德里','Madrid','train'],['里斯本','Lisbon','train bus'],['罗马','Rome','bus']]],
-  [['亚洲和非洲','Asia and Africa'],[['东京','Tokyo','subway train'],['大阪','Osaka','train'],['京都','Kyoto','train'],['首尔','Seoul','subway bus'],['釜山','Busan','subway bus'],['香港','Hong Kong','subway bus'],['开罗','Cairo','subway']]],
+  [['亚洲和非洲','Asia and Africa'],[['东京','Tokyo','subway train'],['大阪','Osaka','train'],['京都','Kyoto','train'],['首尔','Seoul','subway bus'],['釜山','Busan','subway bus'],['台北','Taipei',25.05,121.54,12],['香港','Hong Kong','subway bus'],['开罗','Cairo','subway']]],
   [['美洲','Americas'],[['纽约','New York','subway bus'],['波士顿','Boston','subway tram bus'],['华盛顿','Washington','subway bus'],['芝加哥','Chicago','subway bus'],['旧金山','San Francisco','subway tram cable bus'],['洛杉矶','Los Angeles','subway train bus'],['蒙特利尔','Montreal','subway bus'],['温哥华','Vancouver','subway']]],
   [['大洋洲','Oceania'],[['悉尼','Sydney','subway train bus'],['墨尔本','Melbourne','train tram bus']]]];
 let ptCovOpen=false;
