@@ -627,6 +627,12 @@ async function run(W){
     pl.x.lat=38.62;pl.x.lng=34;const S2=W.wxStays(t,now);eq(S2.gs.map(g=>g.days.map(d=>d.di)),[[0,1,2],[3,4,5],[6]],'一日往返的地方并入住的城市');
     eq(W.wxStays(t,new Date(2027,0,3,9)).gs.map(g=>g.days.map(d=>d.di)),[[3,4,5],[6]],'旅行中不再列已经过去的日子');
     const u=trip(pl,[D('','i'),D('','g'),D('','i')]);eq(W.wxStays(u,now).gs.map(g=>g.days.map(d=>d.di)),[[0,2],[1]],'没有日期时每个地方只列一次');
+    {const keep=I.T,kn=W.eval('wxNow'),kw=W.eval('JSON.stringify(WX)');
+      try{const v=trip(pl,[D('2026-12-31','i'),D('2027-01-02','g'),D('2027-01-03','g','v'),D('2027-01-04','g')]);I.T=v;W.eval('wxNow=[0,1,2,3].map(di=>({di,date:"d"+di,key:"tt"}));WX.tt={at:Date.now(),data:{d0:{code:61,max:8,min:4,pp:70},d1:{code:0,max:3,min:-9,pp:0},d2:{code:73,max:4,min:-8,pp:60},d3:{code:0,max:5,min:-8,pp:5}}}');
+        const el=doc.createElement('div');el.innerHTML=W.wxCard(now).body;const k=[...el.querySelectorAll('.wx-k')];
+        eq(k.map(x=>[x.querySelector('.wi').dataset.w,(x.querySelector('.pp')||{}).textContent]).map(([a,b])=>[a,/^(1 天雪|Snow 1d)$/.test(b)?'snow1':b]),[['rain','70%'],['sun','snow1']],'三天里只有一天下雪：图标是多数天的天气，另写下雪的天数');
+        v.days.shift();W.eval('wxNow=[0,1,2].map(di=>({di,date:"d"+(di+1),key:"tt"}))');el.innerHTML=W.wxCard(now).body;ok(!!el.querySelector('.wx-one')&&!el.querySelector('.wx-t')&&el.querySelectorAll('.wx-d').length===3,'只去一个城市时不重复总结，只列每天');}
+      finally{I.T=keep;W.__k=[kn,kw];W.eval('wxNow=__k[0];delete WX.tt');}}
     eq([{city:'京都市'},{city:'市中区',district:'市中区',region:'乐山市',country_code:'cn'},{city:'Thira Municipal Unit',municipality:'锡拉'},{county:'Coconino County',state:'亚利桑那州',country_code:'us'},{town:'安塔利亚'},{}].map(address=>W.cityFrom({address})),['京都','乐山','锡拉','亚利桑那州','安塔利亚',''],'从地址里取城市名');
     eq([[51.5,-.14],[35.69,139.7],[36.11,-115.17],[41.01,28.98]].map(([lat,lng])=>W.cityOf({lat,lng})).map(x=>/^(伦敦|London|东京|Tokyo|拉斯维加斯|Las Vegas|伊斯坦布尔|Istanbul)$/.test(x)),[true,true,true,true],'大城市用城市名，不用区名');}
 

@@ -951,7 +951,7 @@ li.stop.fresh .st-node i{animation:ring .9s ease-out 2}
 .wxcard{padding:2px 12px 6px}
 .wx-l{list-style:none;margin:0!important;padding:0;gap:0!important}
 .wx-r+.wx-r{border-top:1px solid var(--line)}
-.wx-b{all:unset;box-sizing:border-box;width:100%;min-height:46px;display:grid;grid-template-columns:minmax(0,1.15fr) 34px 30px minmax(48px,1fr) 30px 12px;align-items:center;column-gap:6px;font-variant-numeric:tabular-nums;-webkit-tap-highlight-color:transparent}
+.wx-b{all:unset;box-sizing:border-box;width:100%;min-height:46px;display:grid;grid-template-columns:minmax(0,1.15fr) 46px 30px minmax(48px,1fr) 30px 12px;align-items:center;column-gap:6px;font-variant-numeric:tabular-nums;-webkit-tap-highlight-color:transparent}
 button.wx-b{cursor:pointer}
 button.wx-b:focus-visible{outline:2px solid var(--accent);outline-offset:0;border-radius:var(--r-s)}
 .wx-n{min-width:0;display:flex;flex-direction:column}
@@ -970,6 +970,8 @@ button.wx-b:focus-visible{outline:2px solid var(--accent);outline-offset:0;borde
 .wx-x{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows var(--dur-2) var(--ease-out),opacity var(--dur-2) var(--ease-out)}
 .wx-x>div{min-height:0;overflow:hidden}
 .wx-r.on>.wx-x{grid-template-rows:1fr;opacity:1}
+.wx-one{grid-column:1/-1;font-size:var(--fs-s);font-weight:600}.wx-one small{margin-left:8px;font-size:var(--fs-xs);font-weight:400;color:var(--muted)}
+.wx-b:has(>.wx-one){min-height:34px}
 .wx-more{all:unset;box-sizing:border-box;width:100%;height:40px;text-align:center;font-size:var(--fs-s);font-weight:600;color:var(--accent);cursor:pointer;border-top:1px solid var(--line)}
 .wx-more:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;border-radius:var(--r-s)}
 .wx-days{display:flex;overflow-x:auto;scrollbar-width:none;margin:0 -12px;padding:0 12px 8px;-webkit-overflow-scrolling:touch}
@@ -982,9 +984,15 @@ button.wx-b:focus-visible{outline:2px solid var(--accent);outline-offset:0;borde
 .wx-d .pp,.wx-m .pp{color:var(--d4)}
 /* no dates yet: which month to go, a row of twelve highs per place */
 .wx-h{display:grid;grid-template-columns:minmax(0,4.6em) repeat(12,minmax(0,1fr));column-gap:2px;align-items:center;width:100%;font-size:var(--fs-xs);font-variant-numeric:tabular-nums}
-.wx-h.wx-b{min-height:40px;column-gap:2px;grid-template-columns:minmax(0,4.6em) repeat(12,minmax(0,1fr))}
+.wx-r:has(>.wx-h){border:0}
+.wx-h.wx-b{position:relative;min-height:32px;column-gap:2px;grid-template-columns:minmax(0,4.6em) repeat(12,minmax(0,1fr))}
 .wx-h>b{font-size:var(--fs-s);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.wx-h i{font-style:normal;text-align:center;line-height:26px;height:26px;border-radius:var(--r-xs)}
+.wx-h i{font-style:normal;text-align:center;line-height:24px;height:28px;border-radius:var(--r-xs)}
+button.wx-h::before{content:'';position:absolute;left:0;right:0;top:-4px;bottom:-4px}
+.wx-h i.wet{position:relative}.wx-h i.wet::after,.wx-wet::before{content:'';width:4px;height:4px;border-radius:50%;background:var(--d4)}
+.wx-h i.wet::after{position:absolute;left:50%;bottom:2px;margin-left:-2px}
+.wx-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:4px 0}.wx-foot .wx-best{margin:0}
+.wx-wet{display:inline-flex;align-items:center;gap:5px;margin-left:auto;font-size:var(--fs-xs);color:var(--muted);white-space:nowrap}
 .wx-hd{color:var(--muted)}.wx-hd i{height:20px;line-height:20px}
 .wx-hd i.best{color:var(--d3);font-weight:700}
 .wx-months{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:2px;margin:0;font-variant-numeric:tabular-nums}
@@ -11089,21 +11097,25 @@ function wxCard(now=new Date()){
     if(D.length)rows=vis.map(g=>{const ws=(D.find(x=>x.g===g)||{ws:[]}).ws,name=cityOf(g.c),dt=when(g),top=name||dt,sub=name?dt:'';
       const N=`<span class="wx-n"><b>${esc(top)}</b>${sub?`<small>${esc(sub)}</small>`:''}</span>`;if(!ws.length)return row(g,'',top,N,'');
       const lo=Math.min(...ws.map(x=>x.w.min)),hi=Math.max(...ws.map(x=>x.w.max)),fc=ws.filter(x=>!x.w.past),past=!fc.length;
-      /* one icon for the stay: its wettest day when rain is likely, else the sky most days have */
-      const wet=[...fc.length?fc:ws].sort((x,y)=>(y.w.pp||0)-(x.w.pp||0))[0].w,cnt=k=>fc.filter(x=>wxKind(x.w.code)[0]===k).length;
-      const sky=past?null:wet.pp>=50?wet:[...fc].sort((x,y)=>cnt(wxKind(y.w.code)[0])-cnt(wxKind(x.w.code)[0]))[0].w;
+      /* one icon for the stay: the sky most days have; days when rain or snow is likely are counted under it, so that
+         one bad day does not look like the whole stay */
+      const kd=x=>wxKind(x.w.code)[0],cnt=k=>fc.filter(x=>kd(x)===k).length,sky=past?null:[...fc].sort((x,y)=>cnt(kd(y))-cnt(kd(x)))[0].w;
+      const wet=fc.filter(x=>x.w.pp!=null?x.w.pp>=50:/^(rain|shower|snow|storm)$/.test(kd(x))),sn=wet.filter(x=>kd(x)==='snow').length*2>wet.length;
+      const solo=ws.length===1||past,pw=ws[0].w,few=!solo&&wet.length?sn?tr(`${wet.length} 天雪`,`Snow ${wet.length}d`):tr(`${wet.length} 天雨`,`Rain ${wet.length}d`):'';
       const stops=[lo,...WXT.map(x=>x[0]).filter(t=>t>lo&&t<hi),hi],grad=stops.map(t=>`${wxTone(t)} ${hi>lo?Math.round((t-lo)/(hi-lo)*100):0}%`).join(',');
-      const label=`${top}${sub?tr('，',', ')+sub:''}${past?tr('，往年平均',', usual weather'):tr('，',', ')+wxInfo(sky.code)[1]}${tr(`，最低 ${lo}°，最高 ${hi}°`,`, low ${lo}°, high ${hi}°`)}${wet.pp>=20?tr(`，降水概率 ${wet.pp}%`,`, ${wet.pp}% chance of rain`):''}`;
-      const head=`${N}<span class="wx-k">${past?`<small>${tr('往年','Usual')}</small>`:wxInfo(sky.code)[0]}${wxPP(wet)}</span><span class="wx-lo">${lo}°</span><span class="wx-t"><i style="left:min(${pc(lo)}%,100% - 6px);width:${(pc(hi)-pc(lo)).toFixed(1)}%;background:linear-gradient(90deg,${grad})"></i></span><span class="wx-hi">${hi}°</span>${one||past||ws.length<2?'':WX_CHEV}`;
+      const label=`${top}${sub?tr('，',', ')+sub:''}${past?tr('，往年平均',', usual weather'):tr('，',', ')+wxInfo(sky.code)[1]}${tr(`，最低 ${lo}°，最高 ${hi}°`,`, low ${lo}°, high ${hi}°`)}${few?tr('，',', ')+few:solo&&pw.pp>=20?tr(`，降水概率 ${pw.pp}%`,`, ${pw.pp}% chance of rain`):''}`;
+      const head=`${N}<span class="wx-k">${past?`<small>${tr('往年','Usual')}</small>`:wxInfo(sky.code)[0]}${solo?wxPP(pw):few?`<small class="pp">${few}</small>`:''}</span><span class="wx-lo">${lo}°</span><span class="wx-t"><i style="left:min(${pc(lo)}%,100% - 6px);width:${(pc(hi)-pc(lo)).toFixed(1)}%;background:linear-gradient(90deg,${grad})"></i></span><span class="wx-hi">${hi}°</span>${one||past||ws.length<2?'':WX_CHEV}`;
       const strip=past||ws.length<2?'':`<div class="wx-days">${ws.map(({d,w})=>`<div class="wx-d${w.past?' past':''}" title="${esc(w.past?tr('往年平均','Usual weather'):wxInfo(w.code)[1])}"><small>${ymd(d.x)===t0?tr('今天','Today'):esc(dShort(T.days[d.di].date))}</small><span class="ic">${w.past?`<small>${tr('往年','Usual')}</small>`:wxInfo(w.code)[0]}</span><b>${w.max}°</b><small>${w.min}°</small>${wxPP(w)}</div>`).join('')}</div>`;
-      return row(g,past?' past':'',label,head,strip);}).join('');
+      /* the only place: its days say it all, so just the name above them */
+      return row(g,past?' past':'',label,one&&strip?`<b class="wx-one">${esc(top)}${sub?`<small>${esc(sub)}</small>`:''}</b>`:head,strip);}).join('');
     const f=D[0]&&D[0].ws[0].w;if(f){tab=`${f.past?'≈ ':''}${f.max}°/${f.min}°`;if(!f.past)ico=wxInfo(f.code)[0];}
   }else{
     const C=vis.map(g=>[g,climateOf(g.key)]),got=C.filter(x=>x[1]),every=gs.map(g=>climateOf(g.key)),best=every.every(Boolean)?bestMonths(...every):[];
     if(got.length)rows=(one?'':`<li class="wx-h wx-hd" aria-hidden="true"><b></b>${[...Array(12)].map((_,i)=>`<i${best.includes(i)?' class="best"':''}>${i+1}</i>`).join('')}</li>`)
       +C.map(([g,cl])=>{const name=cityOf(g.c)||when(g);if(one)return row(g,'',name,`<b style="grid-column:1/-1">${esc(name)}</b>`,wxMonths(cl,best,now));
-        return row(g,'',cl?tr(`${name}，各月气候`,`${name}, climate by month`):name,`<b>${esc(name)}</b>${cl?cl.map(x=>x?`<i style="background:color-mix(in srgb,${wxTone(x.hi)} 24%,transparent)">${x.hi}</i>`:'<i></i>').join(''):''}`,cl?wxMonths(cl,best,now):'');}).join('');
-    if(best.length)tail=`<div class="wx-best">${tr(`最适合出行：${monthRanges(best)}`,`Best time to go: ${monthRanges(best)}`)}</div>`;
+        return row(g,'',cl?tr(`${name}，各月气候`,`${name}, climate by month`):name,`<b>${esc(name)}</b>${cl?cl.map(x=>x?`<i${x.rain>=12?' class="wet"':''} style="background:color-mix(in srgb,${wxTone(x.hi)} 24%,transparent)">${x.hi}</i>`:'<i></i>').join(''):''}`,cl?wxMonths(cl,best,now):'');}).join('');
+    const wetM=!one&&got.some(([,cl])=>cl.some(x=>x&&x.rain>=12));
+    if(best.length||wetM)tail=`<div class="wx-foot">${best.length?`<div class="wx-best">${tr(`最适合出行：${monthRanges(best)}`,`Best time to go: ${monthRanges(best)}`)}</div>`:''}${wetM?`<span class="wx-wet" title="${tr('一个月约有 12 天以上下雨','Rain on about 12 days or more')}">${tr('雨多','Often rainy')}</span>`:''}</div>`;
     const w=wxFor(gs[0].days[0].di);if(w){tab=`${w.max}°/${w.min}°`;ico=wxInfo(w.code)[0];tail+=`<div class="td-h">${tr('这个行程没有日期，每天的天气按今天出发显示','No dates in this trip, so each day shows the weather as if it started today')}</div>`;}
   }
   (wxNow||[]).forEach(x=>{const e=WX[x.key];if(e)fat=fat?Math.min(fat,e.at):e.at;});
