@@ -611,12 +611,23 @@ async function run(W){
     eq([cl[0],cl[4],cl[6]],[{hi:6,lo:1,rain:10},{hi:22,lo:1,rain:2},{hi:33,lo:1,rain:0}],'按月平均最高最低气温，每年下雨的天数');
     const best=W.bestMonths(cl);ok(best.includes(4)&&!best.includes(0)&&!best.includes(6)&&best.length<=5,'推荐月份：气温舒服、雨少的月份，最多五个',JSON.stringify(best));
     eq(W.bestMonths(Array(12).fill({hi:-5,lo:-15,rain:20})),[],'全年都不舒服时不推荐');
-    ok(W.tripCenter(t)&&Math.abs(W.tripCenter(t).lat-48.865)<1e-6,'行程中心取景点和住处的中位数');
-    {const I=W.__itinera,keep=I.T,c=W.tripCenter(t),k='itinmap.clim.'+c.key,had=W.localStorage.getItem(k);W.localStorage.setItem(k,JSON.stringify(cl));
-      const sum=()=>(W.wxCardOf(c).body.match(/<div class="wx-best">(.*?)<\/div>/)||['',''])[1];
-      try{I.T=t;ok(/最适合|Best /.test(sum()),'没有日期的行程提示最适合的月份',sum());
-        t.days[0].date='5.1';ok(!/最适合|Best /.test(sum()),'定了日期的行程不提示最适合的月份',sum());t.days[0].date='';}
+    eq(W.bestMonths(cl,Array(12).fill({hi:-5,lo:-15,rain:20})),[],'有一个地方全年都不舒服时不推荐');
+    {const I=W.__itinera,keep=I.T,c=W.wxStays(t,now).gs[0],k='itinmap.clim.'+c.key,had=W.localStorage.getItem(k);W.localStorage.setItem(k,JSON.stringify(cl));
+      const body=()=>W.wxCard(now).body;
+      try{I.T=t;ok(/最适合|Best /.test(body())&&/wx-months/.test(body()),'没有日期的行程提示最适合的月份',body().slice(0,200));
+        t.days[0].date='2027-05-01';ok(!/最适合|Best /.test(body())&&/往年|Usual/.test(body())&&/22°/.test(body()),'定了日期、还没有预报时显示往年同月的气温，不提示月份',body().slice(0,300));t.days[0].date='';}
       finally{I.T=keep;if(had==null)W.localStorage.removeItem(k);else W.localStorage.setItem(k,had);}}}
+
+  group('天气：多个城市');
+  {const now=new Date(2026,11,27,10),D=(date,...ps)=>({date,weekday:'',title:'',notes:'',stops:ps.map(place=>({place}))});
+    const pl={p:P('布拉格的酒店',50.08,14.43,'hotel'),i:P('伊斯坦布尔的酒店',41.01,28.97,'hotel'),s:P('蓝色清真寺',41.005,28.977),g:P('格雷梅的酒店',38.64,34.83,'hotel'),v:P('观景台',38.65,34.84),x:P('孔亚',37.87,32.49)};
+    const t=trip(pl,[D('2026-12-31','p','i'),D('2027-01-01','i','s'),D('2027-01-02','s','i','g'),D('2027-01-03','g','v'),D('2027-01-04','x'),D('2027-01-05','g'),D('2027-01-20','i')]);
+    ok(Math.abs(W.dayCenter(t.days[0],t.places).lat-41.01)<1e-6,'换城市的那天算到达的城市，不取两城中间');
+    const S=W.wxStays(t,now);eq(S.gs.map(g=>g.days.map(d=>d.di)),[[0,1,2],[3],[4],[5],[6]],'孔亚离格雷梅超过 150 公里，单独一段');
+    pl.x.lat=38.62;pl.x.lng=34;const S2=W.wxStays(t,now);eq(S2.gs.map(g=>g.days.map(d=>d.di)),[[0,1,2],[3,4,5],[6]],'一日往返的地方并入住的城市');
+    eq(W.wxStays(t,new Date(2027,0,3,9)).gs.map(g=>g.days.map(d=>d.di)),[[3,4,5],[6]],'旅行中不再列已经过去的日子');
+    const u=trip(pl,[D('','i'),D('','g'),D('','i')]);eq(W.wxStays(u,now).gs.map(g=>g.days.map(d=>d.di)),[[0,2],[1]],'没有日期时每个地方只列一次');
+    eq([W.cityFrom({address:{city:'京都市'}}),W.cityFrom({address:{state:'东京都'}}),W.cityFrom({address:{city:'City of London'}}),W.cityFrom({})],['京都','东京','London',''],'从地址里取城市名');}
 
   group('日出日落和行程里显示什么');
   {const D=(date,stops)=>({date,weekday:'',title:'',notes:'',stops}),near=(a,b)=>Math.abs(I.mins(a)-I.mins(b))<=3;

@@ -947,13 +947,46 @@ li.stop.fresh .st-node i{animation:ring .9s ease-out 2}
 .d-open.on{color:var(--d3)}
 .d-open.off{color:var(--danger)}
 .wx.assumed{opacity:.75}
-.wx-days{display:flex;gap:4px;overflow-x:auto;scrollbar-width:thin;margin:0 -12px;padding:0 12px 2px;-webkit-overflow-scrolling:touch}
-.wx-d{flex:none;width:48px;display:flex;flex-direction:column;align-items:center;gap:0;padding:4px 2px;border-radius:var(--r-s);background:var(--panel);border:1px solid var(--line);font-variant-numeric:tabular-nums}
+/* the weather card: one row per place stayed in, all on one temperature scale */
+.wxcard{padding:2px 12px 6px}
+.wx-l{list-style:none;margin:0!important;padding:0;gap:0!important}
+.wx-r+.wx-r{border-top:1px solid var(--line)}
+.wx-b{all:unset;box-sizing:border-box;width:100%;min-height:46px;display:grid;grid-template-columns:minmax(0,1.15fr) 34px 30px minmax(48px,1fr) 30px 12px;align-items:center;column-gap:6px;font-variant-numeric:tabular-nums;-webkit-tap-highlight-color:transparent}
+button.wx-b{cursor:pointer}
+button.wx-b:focus-visible{outline:2px solid var(--accent);outline-offset:0;border-radius:var(--r-s)}
+.wx-n{min-width:0;display:flex;flex-direction:column}
+.wx-n b{font-size:var(--fs-s);font-weight:600;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wx-n small,.wx-k small{font-size:var(--fs-xs);line-height:1.3;color:var(--muted);white-space:nowrap}
+.wx-k{display:flex;flex-direction:column;align-items:center}
+.wx-k .wi{width:22px;height:22px;margin:0}
+.wx-k small.pp{color:var(--d4)}
+.wx-lo,.wx-hi{font-size:var(--fs-s);font-weight:600}
+.wx-lo{text-align:right;font-weight:400;color:var(--muted)}
+.wx-t{position:relative;height:6px;border-radius:3px;background:var(--fill-1)}
+.wx-t i{position:absolute;top:0;bottom:0;min-width:6px;border-radius:3px}
+.wx-r.past .wx-t i{opacity:.5}.wx-r.past .wx-hi{font-weight:400}
+.wx-c{width:12px;height:12px;color:var(--muted);transition:transform var(--dur-2) var(--ease-out)}
+.wx-r.on .wx-c{transform:rotate(180deg)}
+.wx-x{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows var(--dur-2) var(--ease-out),opacity var(--dur-2) var(--ease-out)}
+.wx-x>div{min-height:0;overflow:hidden}
+.wx-r.on>.wx-x{grid-template-rows:1fr;opacity:1}
+.wx-more{all:unset;box-sizing:border-box;width:100%;height:40px;text-align:center;font-size:var(--fs-s);font-weight:600;color:var(--accent);cursor:pointer;border-top:1px solid var(--line)}
+.wx-more:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;border-radius:var(--r-s)}
+.wx-days{display:flex;overflow-x:auto;scrollbar-width:none;margin:0 -12px;padding:0 12px 8px;-webkit-overflow-scrolling:touch}
+.wx-days::-webkit-scrollbar{display:none}
+.wx-d{flex:1 0 46px;display:flex;flex-direction:column;align-items:center;gap:0;font-variant-numeric:tabular-nums}
 .wx-d small{font-size:var(--fs-xs);color:var(--muted);line-height:1.3}
-.wx-d.we small:nth-child(2){color:var(--d2)}
-.wx-d .ic{display:flex;padding:2px 0 1px}.wx-d .wi{width:24px;height:24px;margin:0}
-.wx-d b{font-size:var(--fs-s)}
+.wx-d .ic{display:flex;align-items:center;height:27px}.wx-d .wi{width:22px;height:22px;margin:0}
+.wx-d b{font-size:var(--fs-s);font-weight:600;line-height:1.3}
+.wx-d.past b{font-weight:400}
 .wx-d .pp,.wx-m .pp{color:var(--d4)}
+/* no dates yet: which month to go, a row of twelve highs per place */
+.wx-h{display:grid;grid-template-columns:minmax(0,4.6em) repeat(12,minmax(0,1fr));column-gap:2px;align-items:center;width:100%;font-size:var(--fs-xs);font-variant-numeric:tabular-nums}
+.wx-h.wx-b{min-height:40px;column-gap:2px;grid-template-columns:minmax(0,4.6em) repeat(12,minmax(0,1fr))}
+.wx-h>b{font-size:var(--fs-s);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wx-h i{font-style:normal;text-align:center;line-height:26px;height:26px;border-radius:var(--r-xs)}
+.wx-hd{color:var(--muted)}.wx-hd i{height:20px;line-height:20px}
+.wx-hd i.best{color:var(--d3);font-weight:700}
 .wx-months{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:2px;margin:0;font-variant-numeric:tabular-nums}
 .wx-m{display:flex;flex-direction:column;align-items:center;gap:0;padding:2px 0;border-radius:var(--r-xs);min-width:0}
 .wx-m.best{background:color-mix(in srgb,var(--d3) 14%,transparent)}
@@ -963,7 +996,7 @@ li.stop.fresh .st-node i{animation:ring .9s ease-out 2}
 .wx-m b{font-size:var(--fs-xs)}
 .wx-m small{font-size:var(--fs-xs);color:var(--muted);line-height:1.3}
 .wx-m .mn{font-size:var(--fs-xs);color:var(--ink)}
-.wx-best{font-size:var(--fs-s);margin:4px 0 0;color:var(--d3);font-weight:600}
+.wx-best{font-size:var(--fs-s);margin:4px 0 4px;color:var(--d3);font-weight:600}
 .hbtn{appearance:none;width:34px;height:34px;display:grid;place-items:center;border:1px solid var(--line);border-radius:var(--r-m);background:transparent;color:var(--ink);cursor:pointer;padding:0;flex:none}
 .hbtn:hover{border-color:color-mix(in srgb,var(--ink) 35%,var(--line));color:var(--accent)}
 .g-sec .hh h2{white-space:nowrap}
@@ -10955,10 +10988,13 @@ function wxKind(code){
   return ['',''];
 }
 function wxInfo(code){const [k,n]=wxKind(code);return [wxIcon(k),n];}
-/* where a day is spent: the middle of its sights and food, else of all its places */
+/* where a day is spent: the middle of its sights and food, else of all its places. A day that goes from one town to
+   another counts for the one with most of its places (as many in both: the later one), never for a point in between */
 function dayCenter(d,places){
-  let ps=d.stops.map(s=>places[s.place]).filter(Boolean);const core=ps.filter(p=>p.kind!=='transport');if(core.length)ps=core;
-  if(!ps.length)return null;return {lat:ps.reduce((a,p)=>a+p.lat,0)/ps.length,lng:ps.reduce((a,p)=>a+p.lng,0)/ps.length};
+  let ps=d.stops.map(s=>places[s.place]).filter(p=>p&&p.lat!=null);const core=ps.filter(p=>p.kind!=='transport');if(core.length)ps=core;
+  if(!ps.length)return null;const mid=a=>({lat:a.reduce((x,p)=>x+p.lat,0)/a.length,lng:a.reduce((x,p)=>x+p.lng,0)/a.length});
+  const gs=[];ps.forEach((p,i)=>{let g=gs.find(g=>km(mid(g.ps),p)<=40);if(!g)gs.push(g={ps:[]});g.ps.push(p);g.last=i;});
+  return mid(gs.sort((a,b)=>b.ps.length-a.ps.length||b.last-a.last)[0].ps);
 }
 /* days that can have a forecast: dated from yesterday to 15 days ahead */
 function wxDays(t,now=new Date()){
@@ -10968,10 +11004,38 @@ function wxDays(t,now=new Date()){
   t.days.forEach((d,di)=>{const x=undated?new Date(t0.getFullYear(),t0.getMonth(),t0.getDate()+di):dayDate(d,t);if(!x)return;const k=Math.round((x-t0)/864e5);if(k<-1||k>15)return;const c=dayCenter(d,t.places);if(c)out.push({di,date:ymd(x),key:`${c.lat.toFixed(1)},${c.lng.toFixed(1)}`,c,assumed:undated});});
   return out;
 }
-/* the trip's main area: the middle of its sights, food and stays */
-function tripCenter(t){
-  let ps=Object.values(t.places).filter(p=>p.kind!=='transport'&&p.kind!=='backup'&&p.lat!=null);if(!ps.length)ps=Object.values(t.places).filter(p=>p.lat!=null);if(!ps.length)return null;
-  const la=median(ps.map(p=>p.lat)),lo=median(ps.map(p=>p.lng));return {lat:la,lng:lo,key:`${la.toFixed(1)},${lo.toFixed(1)}`};
+/* the name of the town at a point: from our own metro cities, else asked once from OpenStreetMap and kept */
+const CITY=(()=>{try{return JSON.parse(lsGet('itinmap.city')||'{}')||{};}catch(e){return {};}})(),cityNo=new Set();
+const cityKey=c=>`${lang}:${c.lat.toFixed(1)},${c.lng.toFixed(1)}`;
+function cityOf(c){
+  const far=({box:b})=>km(c,{lat:(b[0]+b[2])/2,lng:(b[1]+b[3])/2});
+  const m=METRO.filter(({box:b,name})=>!name[1].includes(',')&&c.lat>=b[0]&&c.lng>=b[1]&&c.lat<=b[2]&&c.lng<=b[3]).sort((a,b)=>far(a)-far(b))[0];
+  return m?tr(...m.name):CITY[cityKey(c)]||'';
+}
+function cityFrom(j){
+  const a=j&&j.address||{},n=a.city||a.town||a.municipality||a.village||a.county||a.state||j&&j.name||'';
+  return /^[东東]京都$/.test(n)?n.slice(0,2):n.length>2?n.replace(/^City of |[市镇町]$/g,''):n;
+}
+async function fetchCity(c){
+  const k=cityKey(c);if(cityOf(c)||cityNo.has(k))return false;
+  /* the same one-a-second queue as the searches */
+  const run=async()=>{const w=Math.max(0,1100-(Date.now()-lastNom));if(w)await new Promise(r=>setTimeout(r,w));lastNom=Date.now();
+    return cachedJson(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=10&accept-language=${NOM_LANG()}&lat=${c.lat.toFixed(3)}&lon=${c.lng.toFixed(3)}`,8000);};
+  try{const pr=nomQ.then(run,run);nomQ=pr.catch(()=>{});const n=cityFrom(await pr);
+    if(!n){cityNo.add(k);return false;}CITY[k]=n;const ks=Object.keys(CITY);if(ks.length>200)delete CITY[ks[0]];lsSet('itinmap.city',JSON.stringify(CITY));return true;}catch(e){cityNo.add(k);return false;}
+}
+/* the places stayed in, in order: days next to each other within 30 km are one, and so is a one-day outing from a town
+   and back. While travelling the days behind are left out. With no dates the order says nothing: each place once */
+function wxStays(t,now=new Date()){
+  const t0=new Date(now.getFullYear(),now.getMonth(),now.getDate()),dated=t.days.some(d=>dayDate(d,t));
+  let ds=t.days.map((d,di)=>({di,x:dated?dayDate(d,t):null,c:dayCenter(d,t.places)})).filter(d=>d.c&&(!dated||d.x));
+  if(ds.some(d=>d.x>=t0))ds=ds.filter(d=>d.x>=t0);
+  const same=(g,c)=>{const k=km(g.c,c);return k<=30||k<=60&&!!cityOf(c)&&cityOf(c)===cityOf(g.c);};
+  let gs=[];ds.forEach(d=>{const g=gs[gs.length-1];if(g&&same(g,d.c))g.days.push(d);else gs.push({c:d.c,days:[d]});});
+  for(let i=1;i<gs.length-1;i++){const a=gs[i-1],b=gs[i],e=gs[i+1];if(b.days.length===1&&same(a,e.c)&&km(a.c,b.c)<=150){a.days.push(...b.days,...e.days);gs.splice(i,2);i--;}}
+  if(!dated){const one=[];gs.forEach(g=>{const o=one.find(o=>same(o,g.c));if(o)o.days.push(...g.days);else one.push(g);});gs=one;}
+  gs.forEach(g=>{g.key=`${g.c.lat.toFixed(1)},${g.c.lng.toFixed(1)}`;});
+  return {dated,gs};
 }
 /* the last three full years, month by month: average high and low and days with rain (1 mm or more) */
 function climateFrom(D){
@@ -10981,8 +11045,8 @@ function climateFrom(D){
   return m.map(x=>x.n?{hi:Math.round(x.hi/x.n),lo:Math.round(x.lo/x.n),rain:Math.round(x.rain/years)}:null);
 }
 /* comfortable for walking around: highs around 18–26°, few rainy days */
-function bestMonths(cl){
-  const sc=cl.map(x=>x?Math.max(0,1-Math.max(0,Math.abs(x.hi-22)-4)/12)-x.rain/30*0.9:-9),top=Math.max(...sc);
+function bestMonths(...cls){
+  const sc=[...Array(12)].map((_,i)=>Math.min(...cls.map(cl=>{const x=cl[i];return x?Math.max(0,1-Math.max(0,Math.abs(x.hi-22)-4)/12)-x.rain/30*0.9:-9;}))),top=Math.max(...sc);
   if(top<=0)return [];
   return sc.map((v,i)=>[v,i]).filter(([v])=>v>=top-0.1&&v>0.2).sort((a,b)=>b[0]-a[0]).slice(0,5).map(x=>x[1]).sort((a,b)=>a-b);
 }
@@ -10991,24 +11055,72 @@ function monthRanges(ms){const r=[];ms.forEach(i=>{const l=r[r.length-1];if(l&&l
   return r.map(([a,b])=>a===b?monthName(a):lang==='en'?`${monthName(a)}–${monthName(b)}`:`${a+1}–${b+1} 月`).join(tr('、',', '));}
 const CLIM={};
 function climateOf(key){if(CLIM[key])return CLIM[key];try{const v=JSON.parse(localStorage.getItem('itinmap.clim.'+key)||'null');if(v&&v.length===12)return CLIM[key]=v;}catch(e){}return null;}
-const wxCard=()=>{const c=tripCenter(T);return c&&wxCardOf(c);};
-function wxCardOf(c){
-  const now=new Date(),fc=WX[c.key]&&WX[c.key].data,cl=climateOf(c.key);
-  const days=[];if(fc)for(let k=0;k<16;k++){const x=new Date(now.getFullYear(),now.getMonth(),now.getDate()+k),w=fc[ymd(x)];if(w)days.push({x,w});}
-  /* a trip with dates already has its season: no best-months hint then */
-  const best=cl&&!T.days.some(d=>dayDate(d))?bestMonths(cl):[];
-  const strip=days.length?`<div class="wx-days" role="group" aria-label="${tr('未来 16 天（行程中心附近）','Next 16 days, around the trip')}">${days.map(({x,w},k)=>`<div class="wx-d${x.getDay()%6===0?' we':''}" title="${esc(wxInfo(w.code)[1])}"><small>${k===0?tr('今天','Today'):`${x.getMonth()+1}.${x.getDate()}`}</small><small>${tr('周'+WD_ZH[x.getDay()],WD_EN[x.getDay()].slice(0,3))}</small><span class="ic">${wxInfo(w.code)[0]}</span><b>${w.max}°</b><small>${w.min}°</small><small class="pp">${w.pp!=null&&w.pp>=20?w.pp+'%':''}</small></div>`).join('')}</div>`:'';
-  const mx=cl?Math.max(...cl.filter(Boolean).map(x=>x.hi)):0,mn=cl?Math.min(...cl.filter(Boolean).map(x=>x.lo)):0,span=Math.max(1,mx-mn);
-  const cur=now.getMonth();
-  const clim=cl?`<div class="td-h" title="${tr('近三年平均：最高、最低气温，下雨天数','Last three years: high, low, rainy days')}">${tr('各月气候','Climate by month')}</div><div class="wx-months">${cl.map((x,i)=>x?`<div class="wx-m${best.includes(i)?' best':''}${i===cur?' now':''}" title="${esc(tr(`${i+1} 月：最高 ${x.hi}°，最低 ${x.lo}°，约 ${x.rain} 天下雨`,`${monthName(i)}: high ${x.hi}°, low ${x.lo}°, about ${x.rain} rainy days`))}"><span class="bar"><i style="bottom:${((x.lo-mn)/span*100).toFixed(1)}%;height:${Math.max(4,(x.hi-x.lo)/span*100).toFixed(1)}%"></i></span><b>${x.hi}°</b><small>${x.lo}°</small><small class="pp">${x.rain}${tr('天','d')}</small><small class="mn">${lang==='en'?monthName(i):i+1}</small></div>`:'<div class="wx-m"></div>').join('')}</div>${best.length?`<div class="wx-best">${tr(`最适合出行：${monthRanges(best)}（白天最高 18–26° 左右、下雨少）`,`Best time to go: ${monthRanges(best)} (highs around 18–26°, little rain)`)}</div>`:''}`:'';
-  const fat=WX[c.key]&&WX[c.key].at,stale=fc&&(isOff()||wxState==='err')?offNote(fat):'';
-  const note=fc&&!T.days.some(d=>dayDate(d))?`<div class="td-h">${tr('这个行程没有日期，每天的天气按今天出发显示','No dates in this trip, so each day shows the weather as if it started today')}</div>`:'';
-  const name=tr('天气','Weather'),t=days.length?`${days[0].w.max}°/${days[0].w.min}°`:'';
-  return {k:'wx',cls:'wxcard',name,tab:t||name,label:t?`${name} ${t}`:name,
-    ico:t?wxInfo(days[0].w.code)[0]:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.2 10.6 3.8 3.8 0 0 0 7 18z"/></svg>',
-    body:`${stale}${strip}${note}${clim}${!strip&&!clim?(isOff()?offNote(0):wxState==='err'?errNote(tr('无法获取天气','Could not get the weather'),'wx'):skel(2,'wx-sk')):''}`};
+/* temperature colours: cold blue, mild green, warm amber, hot red-brown */
+const WXT=[[0,'var(--d4)'],[13,'var(--d3)'],[24,'#E39E0C'],[33,'var(--d2)']];
+function wxTone(t){
+  const i=WXT.findIndex(x=>t<=x[0]);if(i===0)return WXT[0][1];if(i<0)return WXT[3][1];
+  const [a,ca]=WXT[i-1],[b,cb]=WXT[i];return `color-mix(in srgb,${cb} ${Math.round((t-a)/(b-a)*100)}%,${ca})`;
 }
-function saveWx(){try{const ks=Object.keys(WX).sort((a,b)=>WX[b].at-WX[a].at);ks.slice(12).forEach(k=>delete WX[k]);localStorage.setItem('itinmap.wx',JSON.stringify(WX));}catch(e){}}
+/* a day at its place: the forecast, else what the last three years were like in that month */
+function wxDayAt(g,d,now){
+  const w=wxFor(d.di);if(w&&!w.assumed)return w;
+  const m=(climateOf(g.key)||[])[d.x.getMonth()];return m?{max:m.hi,min:m.lo,pp:Math.min(100,Math.round(m.rain/30*100)),past:true}:null;
+}
+let wxOpen='',wxAll='';
+const WX_CHEV='<svg class="ico wx-c" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>',WX_CLOUD='<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.2 10.6 3.8 3.8 0 0 0 7 18z"/></svg>';
+const wxPP=w=>w.pp!=null&&w.pp>=20?`<small class="pp">${w.pp}%</small>`:'';
+function wxCard(now=new Date()){
+  const {dated,gs}=wxStays(T,now);if(!gs.length)return null;
+  const id=g=>`${curId}|${g.days[0].di}|${g.key}`,one=gs.length===1,all=gs.length<=6||wxAll===curId,vis=all?gs:gs.slice(0,5);
+  const nm=(a,b)=>a===b?a:`${a}–${b}`,when=g=>{const a=g.days[0].di,b=g.days[g.days.length-1].di;return dated?nm(dShort(T.days[a].date),dShort(T.days[b].date)):a===b?tr(`第 ${a+1} 天`,`Day ${a+1}`):tr(`第 ${a+1}–${b+1} 天`,`Days ${a+1}–${b+1}`);};
+  /* a row that opens, or the only place, which always is open */
+  const row=(g,cls,label,head,more)=>{const on=one||wxOpen===id(g);
+    return `<li class="wx-r${cls}${on&&more?' on':''}">${one||!more?`<div class="wx-b${dated?'':' wx-h'}" role="group" aria-label="${esc(label)}">${head}</div>`:`<button type="button" class="wx-b${dated?'':' wx-h'}" data-wxr="${esc(id(g))}" aria-expanded="${on}" aria-label="${esc(label)}">${head}</button>`}${more?`<div class="wx-x"${on?'':' inert'}><div>${more}</div></div>`:''}</li>`;};
+  let rows='',tail='',tab='',ico='',fat=0;
+  if(dated){
+    const D=gs.map(g=>({g,ws:g.days.map(d=>({d,w:wxDayAt(g,d,now)})).filter(x=>x.w)})).filter(x=>x.ws.length),t0=ymd(now);
+    let a=Math.min(...D.map(x=>Math.min(...x.ws.map(y=>y.w.min)))),b=Math.max(...D.map(x=>Math.max(...x.ws.map(y=>y.w.max))));if(b-a<10){const c=(a+b)/2;a=c-5;b=c+5;}
+    const pc=v=>((v-a)/(b-a)*100).toFixed(1);
+    if(D.length)rows=vis.map(g=>{const ws=(D.find(x=>x.g===g)||{ws:[]}).ws,name=cityOf(g.c),dt=when(g),top=name||dt,sub=name?dt:'';
+      const N=`<span class="wx-n"><b>${esc(top)}</b>${sub?`<small>${esc(sub)}</small>`:''}</span>`;if(!ws.length)return row(g,'',top,N,'');
+      const lo=Math.min(...ws.map(x=>x.w.min)),hi=Math.max(...ws.map(x=>x.w.max)),fc=ws.filter(x=>!x.w.past),past=!fc.length;
+      /* one icon for the stay: its wettest day when rain is likely, else the sky most days have */
+      const wet=[...fc.length?fc:ws].sort((x,y)=>(y.w.pp||0)-(x.w.pp||0))[0].w,cnt=k=>fc.filter(x=>wxKind(x.w.code)[0]===k).length;
+      const sky=past?null:wet.pp>=50?wet:[...fc].sort((x,y)=>cnt(wxKind(y.w.code)[0])-cnt(wxKind(x.w.code)[0]))[0].w;
+      const stops=[lo,...WXT.map(x=>x[0]).filter(t=>t>lo&&t<hi),hi],grad=stops.map(t=>`${wxTone(t)} ${hi>lo?Math.round((t-lo)/(hi-lo)*100):0}%`).join(',');
+      const label=`${top}${sub?tr('，',', ')+sub:''}${past?tr('，往年平均',', usual weather'):tr('，',', ')+wxInfo(sky.code)[1]}${tr(`，最低 ${lo}°，最高 ${hi}°`,`, low ${lo}°, high ${hi}°`)}${wet.pp>=20?tr(`，降水概率 ${wet.pp}%`,`, ${wet.pp}% chance of rain`):''}`;
+      const head=`${N}<span class="wx-k">${past?`<small>${tr('往年','Usual')}</small>`:wxInfo(sky.code)[0]}${wxPP(wet)}</span><span class="wx-lo">${lo}°</span><span class="wx-t"><i style="left:min(${pc(lo)}%,100% - 6px);width:${(pc(hi)-pc(lo)).toFixed(1)}%;background:linear-gradient(90deg,${grad})"></i></span><span class="wx-hi">${hi}°</span>${one||past||ws.length<2?'':WX_CHEV}`;
+      const strip=past||ws.length<2?'':`<div class="wx-days">${ws.map(({d,w})=>`<div class="wx-d${w.past?' past':''}" title="${esc(w.past?tr('往年平均','Usual weather'):wxInfo(w.code)[1])}"><small>${ymd(d.x)===t0?tr('今天','Today'):esc(dShort(T.days[d.di].date))}</small><span class="ic">${w.past?`<small>${tr('往年','Usual')}</small>`:wxInfo(w.code)[0]}</span><b>${w.max}°</b><small>${w.min}°</small>${wxPP(w)}</div>`).join('')}</div>`;
+      return row(g,past?' past':'',label,head,strip);}).join('');
+    const f=D[0]&&D[0].ws[0].w;if(f){tab=`${f.past?'≈ ':''}${f.max}°/${f.min}°`;if(!f.past)ico=wxInfo(f.code)[0];}
+  }else{
+    const C=vis.map(g=>[g,climateOf(g.key)]),got=C.filter(x=>x[1]),every=gs.map(g=>climateOf(g.key)),best=every.every(Boolean)?bestMonths(...every):[];
+    if(got.length)rows=(one?'':`<li class="wx-h wx-hd" aria-hidden="true"><b></b>${[...Array(12)].map((_,i)=>`<i${best.includes(i)?' class="best"':''}>${i+1}</i>`).join('')}</li>`)
+      +C.map(([g,cl])=>{const name=cityOf(g.c)||when(g);if(one)return row(g,'',name,`<b style="grid-column:1/-1">${esc(name)}</b>`,wxMonths(cl,best,now));
+        return row(g,'',cl?tr(`${name}，各月气候`,`${name}, climate by month`):name,`<b>${esc(name)}</b>${cl?cl.map(x=>x?`<i style="background:color-mix(in srgb,${wxTone(x.hi)} 24%,transparent)">${x.hi}</i>`:'<i></i>').join(''):''}`,cl?wxMonths(cl,best,now):'');}).join('');
+    if(best.length)tail=`<div class="wx-best">${tr(`最适合出行：${monthRanges(best)}`,`Best time to go: ${monthRanges(best)}`)}</div>`;
+    const w=wxFor(gs[0].days[0].di);if(w){tab=`${w.max}°/${w.min}°`;ico=wxInfo(w.code)[0];tail+=`<div class="td-h">${tr('这个行程没有日期，每天的天气按今天出发显示','No dates in this trip, so each day shows the weather as if it started today')}</div>`;}
+  }
+  (wxNow||[]).forEach(x=>{const e=WX[x.key];if(e)fat=fat?Math.min(fat,e.at):e.at;});
+  const stale=rows&&fat&&(isOff()||wxState==='err')?offNote(fat):'',name=tr('天气','Weather');
+  const more=rows&&!all?`<button type="button" class="wx-more" data-wxall>${tr(`另外 ${gs.length-5} 个地方`,`${gs.length-5} more places`)}</button>`:'';
+  return {k:'wx',cls:'wxcard',name,tab:tab||name,label:tab?`${name} ${tab}`:name,ico:ico||WX_CLOUD,
+    body:rows?`${stale}<ul class="wx-l">${rows}</ul>${more}${tail}`:isOff()?offNote(0):wxState==='err'?errNote(tr('无法获取天气','Could not get the weather'),'wx'):skel(2,'wx-sk')};
+}
+/* one place, month by month: usual high and low, rainy days */
+function wxMonths(cl,best,now){
+  if(!cl)return '';const mx=Math.max(...cl.filter(Boolean).map(x=>x.hi)),mn=Math.min(...cl.filter(Boolean).map(x=>x.lo)),span=Math.max(1,mx-mn),cur=now.getMonth();
+  return `<div class="wx-months" title="${tr('近三年平均：最高、最低气温，下雨天数','Last three years: high, low, rainy days')}">${cl.map((x,i)=>x?`<div class="wx-m${best.includes(i)?' best':''}${i===cur?' now':''}" title="${esc(tr(`${i+1} 月：最高 ${x.hi}°，最低 ${x.lo}°，约 ${x.rain} 天下雨`,`${monthName(i)}: high ${x.hi}°, low ${x.lo}°, about ${x.rain} rainy days`))}"><span class="bar"><i style="bottom:${((x.lo-mn)/span*100).toFixed(1)}%;height:${Math.max(4,(x.hi-x.lo)/span*100).toFixed(1)}%"></i></span><b>${x.hi}°</b><small>${x.lo}°</small><small class="pp">${x.rain}${tr('天','d')}</small><small class="mn">${lang==='en'?monthName(i):i+1}</small></div>`:'<div class="wx-m"></div>').join('')}</div>`;
+}
+/* a tap opens one place and closes the other; the redraw kept in step so that it leaves the movement alone */
+panel.addEventListener('click',e=>{
+  if(e.target.closest('[data-wxall]')){wxAll=curId;drawWeather();return;}
+  const b=e.target.closest('[data-wxr]');if(!b)return;wxOpen=wxOpen===b.dataset.wxr?'':b.dataset.wxr;
+  $$('#cd-wx [data-wxr]').forEach(x=>{const on=x.dataset.wxr===wxOpen,li=x.closest('.wx-r'),d=li.querySelector('.wx-x');if(!d)return;x.setAttribute('aria-expanded',on);li.classList.toggle('on',on);d.inert=!on;});
+  const c=wxCard(),card=$('#cd-wx');if(c&&card)card._h=c.body;
+  const part=(panel._parts||[]).find(x=>x.nodes.some(n=>n.contains&&n.contains(card)));if(part)part.src=cardsHTML();
+});
+function saveWx(){try{const ks=Object.keys(WX).sort((a,b)=>WX[b].at-WX[a].at);ks.slice(40).forEach(k=>delete WX[k]);localStorage.setItem('itinmap.wx',JSON.stringify(WX));}catch(e){}}
 let wxState='';
 async function fetchForecast(c){
   const k=`${c.lat.toFixed(1)},${c.lng.toFixed(1)}`;if(WX[k]&&Date.now()-WX[k].at<WX_TTL)return true;
@@ -11018,9 +11130,9 @@ async function fetchForecast(c){
     WX[k]={at:Date.now(),data};saveWx();return true;}catch(e){return false;}
 }
 async function fetchClimate(c){
-  if(climateOf(c.key))return;const y=new Date().getFullYear();
+  if(climateOf(c.key))return true;const y=new Date().getFullYear();
   try{const j=await (await tfetch(`https://archive-api.open-meteo.com/v1/archive?latitude=${c.lat.toFixed(2)}&longitude=${c.lng.toFixed(2)}&start_date=${y-3}-01-01&end_date=${y-1}-12-31&daily=temperature_2m_max,temperature_2m_min,precipitation_sum&timezone=auto`,15000)).json();
-    if(j)tznSet(c,j.timezone);const D=j&&j.daily;if(!D||!D.time)return;const cl=climateFrom(D);CLIM[c.key]=cl;try{localStorage.setItem('itinmap.clim.'+c.key,JSON.stringify(cl));}catch(e){}}catch(e){}
+    if(j)tznSet(c,j.timezone);const D=j&&j.daily;if(!D||!D.time)return false;const cl=climateFrom(D);CLIM[c.key]=cl;try{localStorage.setItem('itinmap.clim.'+c.key,JSON.stringify(cl));}catch(e){}return true;}catch(e){return false;}
 }
 function wxHTML(w){
   if(!w)return '';const [ic,nm]=wxInfo(w.code);
@@ -11031,20 +11143,29 @@ let wxNow=null;
 const wxFor=di=>{const it=(wxNow||[]).find(x=>x.di===di);if(!it)return null;const e=WX[it.key],w=e&&e.data[it.date];return w?{...w,assumed:it.assumed,date:it.date}:null;};
 async function loadWeather(){
   if(!T||TESTMODE||hidden('wx'))return;
-  const list=wxDays(T),id=curId,tc=tripCenter(T);wxNow=list;
+  const list=wxDays(T),id=curId,here=()=>id===curId&&!$('#app').hidden,{dated,gs}=wxStays(T);wxNow=list;
   if(isOff()){wxState='';drawWeather();return;}
-  const cs=new Map(list.map(x=>[x.key,x.c]));if(tc&&!cs.has(tc.key))cs.set(tc.key,tc);
-  wxState='load';
-  const r=await Promise.all([...[...cs.values()].map(fetchForecast),tc?fetchClimate(tc):null]);
-  wxState=r.some(x=>x===false)?'err':'ok';
-  if(id!==curId||$('#app').hidden)return;
+  const cs=new Map(list.map(x=>[x.key,x.c]));
+  wxState='load';loadCities(gs.map(g=>g.c),here);
+  const r=await Promise.all([...cs.values()].map(fetchForecast));
+  if(!here())return;
+  wxState=r.some(x=>x===false)?'err':cs.size?'ok':'load';
   drawWeather();if(liveOn())liveRender();
+  /* usual weather only where the forecast does not reach. Three years of days count as many requests there, so at most
+     six places a minute */
+  const need=gs.filter(g=>!climateOf(g.key)&&(!dated||g.days.some(d=>!list.some(x=>x.di===d.di))));
+  for(let i=0;i<need.length;i++){
+    if(i&&i%6===0)await new Promise(r=>setTimeout(r,61e3));if(!here())return;
+    const ok=await fetchClimate({...need[i].c,key:need[i].key});if(!here())return;
+    if(!ok&&!cs.size)wxState='err';drawWeather();if(!ok)return;}
 }
+async function loadCities(cs,here){for(const c of cs){if(!here())return;if(await fetchCity(c)&&here())drawWeather();}}
 function drawWeather(){
-  if(!T||$('#app').hidden)return;const tc=tripCenter(T);
+  if(!T||$('#app').hidden)return;
   $$('#panel [data-wx]').forEach(el=>{const h=wxHTML(wxFor(+el.dataset.wx));if(el.innerHTML!==h)el.innerHTML=h;});
   const card=$('#cd-wx'),tab=$('#panel .cd-t[data-cd=wx]');
-  if(card&&tab&&tc){const c=wxCardOf(tc),t=cdTab(c);if(tab._h!==t){tab._h=t;tab.innerHTML=t;tab.setAttribute('aria-label',c.label);}
+  const c=card&&tab&&wxCard();
+  if(c){const t=cdTab(c);if(tab._h!==t){tab._h=t;tab.innerHTML=t;tab.setAttribute('aria-label',c.label);}
     if(card._h!==c.body){card._h=c.body;cdHold(()=>{card.innerHTML=c.body;});}}
 }
 addEventListener('online',()=>{walkFail=isoFail=photonSlow=0;if(!T||$('#app').hidden)return;loadWeather();if(map)renderMap();});
