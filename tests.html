@@ -551,8 +551,6 @@ async function run(W){
     eq([W.tixOf(S[0],pl('h')),W.tixOf(S[2],pl('b')),W.tixOf(S[3],pl('c')),W.tixOf(S[4],pl('f'))],[null,'free',null,null],'只给景点标：0 是免费，没填不标，酒店和餐厅不标');
     ok(/25/.test(W.tixOf(S[1],pl('a'))),'填了价格的景点显示金额');
     ok(/class="tix free"/.test(W.tixTag(S[2],pl('b')))&&W.tixTag(S[3],pl('c'))==='','标签：免费有样式，没填是空的');
-    eq(W.tixSums([t.days[0]]),{EUR:25},'一天的门票合计不算酒店、餐厅和免费景点');
-    eq(W.tixSums(t.days),{EUR:33},'整个行程的门票合计');
     I.T=keep;}
   {const r=W.normalize({places:{a:{name:'A',lat:1,lng:1},b:{name:'B',lat:1,lng:1.01}},days:[{stops:[{place:'a',cost:0},{place:'b'}]}]});
     eq([r.t.days[0].stops[0].cost,r.t.days[0].stops[1].cost],['0',undefined],'导入时 cost 0 记成免费，没写的还是没有');}
@@ -565,13 +563,29 @@ async function run(W){
     ok(tags.some(x=>/17/.test(x)),'列表里景点名旁显示价格');
     ok(!st[1]||tags.some(x=>/免费|Free/.test(x)),'列表里免费景点标「免费」');
     const box=W.costBox().body;
-    ok(/门票|Tickets/.test(box)&&/class="ct-tx"/.test(box),'费用卡片里有门票合计和每天的门票');
+    ok(/门票|Tickets/.test(box)&&/data-costd="1"/.test(box),'费用卡片里有门票，每天可以点开');
     {const all=W.costSums(I.T.days),bk=W.costByKind(I.T),sum={};Object.values(bk).forEach(o=>Object.entries(o).forEach(([c,v])=>sum[c]=(sum[c]||0)+v));
       eq(Object.keys(all).map(c=>Math.round(sum[c]*100)),Object.keys(all).map(c=>Math.round(all[c]*100)),'费用分类加起来等于合计');
       const one=W.costByKind(I.T,1),d1=W.costSums([I.T.days[1]]);eq(Math.round(Object.values(one).reduce((a,o)=>a+(o.EUR||0),0)*100),Math.round((d1.EUR||0)*100),'一天的分类加起来等于这天的合计');
-      ok(/data-curpick/.test(box)&&/%<\/em>/.test(box),'费用卡片有分类百分比和换算币种按钮');}
+      ok(/data-curpick/.test(box),'费用卡片有换算币种按钮');}
     {const bk=W.costByKind(I.T);Object.keys(bk).forEach(k=>{const it=W.costItems(I.T,k),sum={};it.forEach(x=>Object.entries(x.sums).forEach(([c,v])=>sum[c]=(sum[c]||0)+v));
       eq(Object.keys(bk[k]).map(c=>Math.round((sum[c]||0)*100)),Object.keys(bk[k]).map(c=>Math.round(bk[k][c]*100)),`「${k}」的明细加起来等于这一类的合计`);});}
+    /* seven days, one of them small, two kinds a day: the columns keep their proportions, a kind picked shows that kind alone */
+    {const days=[],pl={h:{kind:'hotel',name:'H',lat:48.85,lng:2.35},m:{kind:'sight',name:'M',lat:48.86,lng:2.34}};
+      for(let i=0;i<9;i++)days.push({date:`2027-01-0${i+1}`,weekday:'',title:'',stops:[{place:'h',time:'',leg:'',cost:String(i===4?33:300),cur:'EUR'},...(i%2?[]:[{place:'m',time:'',leg:'',cost:i===4?'52':'900',cur:'EUR'}])]});
+      const t2=W.normalize({title:'c',year:2027,places:pl,days}).t;I.store={trips:[{id:'tc',updated:1,trip:t2}]};W.openTrip('tc');
+      W.eval("localStorage.setItem('itinmap.curTo','EUR');cardOpen='cost';renderAll()");
+      const q=x=>[...doc.querySelectorAll('#cd-cost '+x)],grow=x=>+x.style.flexGrow;
+      eq(q('.cs-c').length,9,'费用：每个有花费的一天一根柱');
+      const c5=q('.cs-c')[4].querySelector('.cs-col');ok(c5.classList.contains('thin')&&grow(c5.children[1])>grow(c5.children[0]),'费用：小金额的柱子里大的一笔仍然更高');
+      q('[data-costk=sight]')[0].click();
+      ok(q('.cs-c').every((x,i)=>x.querySelectorAll('.cs-col i').length===(i%2?0:1)),'费用：点一类后柱子只剩这一类');
+      ok(/52/.test(q('.cs-c')[4].querySelector('b').textContent)&&!q('.cs-c')[1].querySelector('b').textContent,'费用：点一类后数字也是这一类的');
+      eq(q('.cs-it li').length,5,'费用：点一类后列出每一笔');
+      q('[data-costd="4"]')[0].click();eq([q('.cs-it li').length,q('[aria-expanded=true]').length],[2,1],'费用：点一天后列出这天每一笔，分类收起');
+      q('[data-costd="4"]')[0].click();eq(q('.cs-it li').length,0,'费用：再点一次收起');
+      q('[data-costk=hotel]')[0].click();eq([q('.cs-it li').length,q('[data-costall]').length],[7,1],'费用：长列表先显示 7 笔');
+      q('[data-costall]')[0].click();eq(q('.cs-it li').length,9,'费用：点开后显示全部');}
     W.showHome();I.T=keep;I.store=keepStore;}
 
   group('天气、清单、费用一排');

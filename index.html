@@ -41,6 +41,8 @@
   --bg:#F3F4F2; --panel:#FFFFFF; --ink:#17202B; --muted:#5A6470; --line:#E0E3DF; --field:#F3F4F2;
   --accent:#1F4E9E; --accent-ink:#FFFFFF; --backup:#6E6A86; --hotel:#17202B; --free:#6B737C; --on-c:#FFFFFF;
   --warn:#E0A100; --warn-bg:#FFF6DB; --warn-ink:#6B4E00; --danger:#BE123C;
+  /* kinds of cost: steps of one blue, so they are not taken for the colours of the days */
+  --k1:#1F4E9E; --k2:#5A8CDB; --k3:#A3C0EC; --k4:#A66E2E; --k5:#A3AAB1;
   --d1:#7A2A8F; --d2:#A83A08; --d3:#008270; --d4:#1469D4; --d5:#9E6A00; --d6:#D81F86; --d7:#0B4A2E;
   --fill-1:rgba(23,32,43,.055); --fill-2:rgba(23,32,43,.10);
   --shadow:0 1px 2px rgba(20,30,40,.08),0 4px 14px rgba(20,30,40,.08);
@@ -55,6 +57,7 @@
   --bg:#12171D; --panel:#181E26; --ink:#E8ECEF; --muted:#9AA6B2; --line:#2A333D; --field:#12171D;
   --accent:#7AA7F0; --accent-ink:#0E1620; --backup:#A8A3C8; --hotel:#E8ECEF; --free:#7C8793; --on-c:#0E1620;
   --warn:#F5C542; --warn-bg:#2E2710; --warn-ink:#F5DE9A; --danger:#F47A93;
+  --k1:#4570C0; --k2:#7AA7F0; --k3:#C3D5F7; --k4:#CC9450; --k5:#7B8693;
   --d1:#E3ADF5; --d2:#F5822B; --d3:#6AEBDC; --d4:#4AA6FC; --d5:#E6C21E; --d6:#FB78AE; --d7:#7FE07A;
   --fill-1:rgba(232,236,239,.07); --fill-2:rgba(232,236,239,.13);
   --shadow:0 1px 2px rgba(0,0,0,.4),0 6px 18px rgba(0,0,0,.35);
@@ -65,6 +68,7 @@
   --bg:#12171D; --panel:#181E26; --ink:#E8ECEF; --muted:#9AA6B2; --line:#2A333D; --field:#12171D;
   --accent:#7AA7F0; --accent-ink:#0E1620; --backup:#A8A3C8; --hotel:#E8ECEF; --free:#7C8793; --on-c:#0E1620;
   --warn:#F5C542; --warn-bg:#2E2710; --warn-ink:#F5DE9A; --danger:#F47A93;
+  --k1:#4570C0; --k2:#7AA7F0; --k3:#C3D5F7; --k4:#CC9450; --k5:#7B8693;
   --d1:#E3ADF5; --d2:#F5822B; --d3:#6AEBDC; --d4:#4AA6FC; --d5:#E6C21E; --d6:#FB78AE; --d7:#7FE07A;
   --fill-1:rgba(232,236,239,.07); --fill-2:rgba(232,236,239,.13);
   --shadow:0 1px 2px rgba(0,0,0,.4),0 6px 18px rgba(0,0,0,.35);
@@ -284,9 +288,9 @@ body.resizing,body.resizing *{cursor:col-resize!important;user-select:none!impor
 .chips{display:flex;flex-wrap:nowrap;gap:6px;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}
 .chips::-webkit-scrollbar{display:none}
 .chips>.chip{flex:none}
-.chips.more-r{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent)}
-.chips.more-l{-webkit-mask-image:linear-gradient(90deg,transparent,#000 36px);mask-image:linear-gradient(90deg,transparent,#000 36px)}
-.chips.more-l.more-r{-webkit-mask-image:linear-gradient(90deg,transparent,#000 36px,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(90deg,transparent,#000 36px,#000 calc(100% - 36px),transparent)}
+:is(.chips,.cs-d).more-r{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent)}
+:is(.chips,.cs-d).more-l{-webkit-mask-image:linear-gradient(90deg,transparent,#000 36px);mask-image:linear-gradient(90deg,transparent,#000 36px)}
+:is(.chips,.cs-d).more-l.more-r{-webkit-mask-image:linear-gradient(90deg,transparent,#000 36px,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(90deg,transparent,#000 36px,#000 calc(100% - 36px),transparent)}
 .chip{appearance:none;border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:var(--r-pill);padding:4px 10px;font:600 var(--fs-m)/1.3 var(--font-sign);cursor:pointer;display:inline-flex;align-items:center;gap:6px}
 .chip .dot{width:9px;height:9px;border-radius:50%;background:var(--c,var(--muted))}
 .chip[aria-pressed="true"]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
@@ -867,9 +871,10 @@ li.stop.fresh .st-node i{animation:ring .9s ease-out 2}
 :root{interpolate-size:allow-keywords}
 .warnbox::details-content{height:0;opacity:0;overflow:clip;transition:height var(--dur-2) var(--ease-out),opacity var(--dur-2) var(--ease-out),content-visibility var(--dur-2) allow-discrete}
 .warnbox[open]::details-content{height:auto;opacity:1}
-.cost.cs-anim .cs-bar i{animation:csGrow var(--dur-3) var(--ease-out) both;transform-origin:left}
-.cost.cs-anim .cs-d li:nth-child(n+2) .cs-bar i{animation-delay:40ms}
+.cost.cs-anim :is(.cs-bar,.few .cs-col){animation:csGrow var(--dur-3) var(--ease-out) both;transform-origin:left}
+.cost.cs-anim .cs-d:not(.few) .cs-col{animation:csUp var(--dur-3) var(--ease-out) both;transform-origin:bottom}
 @keyframes csGrow{from{transform:scaleX(0)}}
+@keyframes csUp{from{transform:scaleY(0)}}
 .cal:not([hidden]){animation:fadeUp var(--dur-2) var(--ease-out)}
 .td-h{display:flex;align-items:center;gap:8px;font-size:var(--fs-xs);font-weight:600;color:var(--muted);margin:8px 0 2px}
 .td-h small{margin-left:auto;font-weight:400;display:inline-flex}
@@ -906,43 +911,47 @@ li.stop.fresh .st-node i{animation:ring .9s ease-out 2}
 .td-list li.done .td-t{text-decoration:line-through;color:var(--muted)}
 .td-add{width:100%;margin:2px 0 0}
 .c-when{display:block;font:600 var(--fs-xs)/1.3 var(--font-ui);color:var(--accent);margin-bottom:2px}
-.cs-top{display:flex;align-items:center;gap:12px;margin:0 0 4px}
-.cs-tot{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
-.cs-tot small{font-size:var(--fs-xs);color:var(--muted);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
-.cs-cur{all:unset;box-sizing:border-box;flex:none;display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 8px 0 4px;border-radius:var(--r-pill);font:600 var(--fs-s)/1 var(--font-ui);cursor:pointer;background:var(--fill-1);transition:background var(--dur-1)}
-.cs-cur:hover{background:var(--fill-2)}
-.cs-cur:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.cs-cur .ico{width:14px;height:14px;color:var(--muted)}
-.cs-cur .cb{width:28px;height:28px}
-.cs-bar{display:flex;gap:2px;height:6px;border-radius:var(--r-pill);overflow:hidden}
-.cs-bar i{display:block;flex:none;height:100%;background:var(--c);border-radius:2px;min-width:3px}
-.cs-bar.big{height:8px}
-.cs-k,.cs-d{list-style:none;margin:0 0 6px;padding:0;display:flex;flex-direction:column;gap:2px;font-size:var(--fs-s);font-variant-numeric:tabular-nums}
-.cs-k>li{display:flex;flex-direction:column}
-.cs-kb{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:8px;padding:5px 6px;margin:0 -6px;border-radius:var(--r-s);cursor:pointer;transition:background var(--dur-1)}
-.cs-kb:hover,.cs-k>li.on>.cs-kb{background:color-mix(in srgb,var(--c) 10%,transparent)}
-.cs-kb:focus-visible{outline:2px solid var(--accent);outline-offset:0}
-.cs-it{list-style:none;margin:2px 0 6px 16px;padding:0 0 0 10px;border-left:2px solid color-mix(in srgb,var(--c) 40%,transparent);display:flex;flex-direction:column;gap:2px;animation:fadeUp var(--dur-2) var(--ease-out)}
-.cs-it li{display:flex;align-items:baseline;gap:8px;font-size:var(--fs-xs)}
-.cs-it .linkbtn{flex:1;min-width:0;text-align:left;font-size:var(--fs-xs);font-weight:400;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.cs-it .linkbtn small{color:var(--muted);margin-right:6px;font-size:var(--fs-xs)}
-.cs-it span{color:var(--muted);white-space:nowrap}
+.cs-bar{display:flex;gap:2px;height:8px;margin:7px 0 8px;border-radius:4px;overflow:hidden}
+.cs-bar i{flex:0 1 auto;background:var(--c);border-radius:1px;min-width:3px}
+.cs-k{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:4px;margin:0 0 8px}
+.cs-kb{all:unset;box-sizing:border-box;min-width:0;min-height:46px;padding:4px 0 4px 8px;border-radius:var(--r-m);background:var(--fill-1);display:flex;flex-direction:column;justify-content:center;gap:1px;cursor:pointer;font-size:var(--fs-s);font-variant-numeric:tabular-nums;transition:background var(--dur-1);-webkit-tap-highlight-color:transparent}
+.cs-kb small{display:flex;align-items:center;gap:4px;font-size:var(--fs-xs);color:var(--muted);white-space:nowrap}
+.cs-kb b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cs-kb[aria-expanded=true]{background:var(--sel)}
+.cs-kb:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .cs-dot{width:8px;height:8px;border-radius:50%;background:var(--c);flex:none}
-.cs-kb>span{flex:1;color:var(--muted)}
-.cs-kb em{font-style:normal;font-size:var(--fs-xs);color:var(--muted);min-width:3em;text-align:right}
-.cs-kb b,.cs-d b{font-weight:600;text-align:right;min-width:4.5em}
-.cs-d{border-top:1px solid var(--line);padding-top:8px;gap:6px}
-.cs-d li{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:4px 10px}
-.cs-d .linkbtn{justify-self:start;font-weight:400;color:var(--ink)}
-.cs-d b{grid-area:1/3}
-.cs-d .cs-bar{grid-column:1/-1}
-.ct-tx{display:inline-flex;align-items:center;gap:3px;font-size:var(--fs-xs);color:var(--muted);white-space:nowrap}
-.ct-tx .ico{width:14px;height:14px}
+.cs-d{display:flex;overflow-x:auto;scrollbar-width:none;margin:0 -2px;padding:0 0 4px;-webkit-overflow-scrolling:touch}
+.cs-d::-webkit-scrollbar{display:none}
+.cs-c{all:unset;box-sizing:border-box;flex:1 0 0;min-width:0;height:144px;padding:4px 2px;border-radius:var(--r-m);display:flex;flex-direction:column;align-items:center;justify-content:flex-end;font-size:var(--fs-xs);font-variant-numeric:tabular-nums;white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.lots .cs-c{flex-basis:var(--w)}
+.cs-c b{font-weight:600;line-height:16px;margin-bottom:3px}
+/* the date is a small button of its own look, so a day reads as something to tap */
+.cs-c small{align-self:stretch;text-align:center;font-size:var(--fs-xs);color:var(--muted);line-height:22px;margin-top:5px;flex:none;border-radius:var(--r-s);background:var(--fill-1);transition:background var(--dur-1),color var(--dur-1)}
+.cs-c[aria-expanded=true] small{background:var(--sel);color:var(--ink)}
+.cs-c:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.cs-col{flex:none;width:20px;display:flex;flex-direction:column-reverse;gap:2px;border-radius:4px 4px 2px 2px;overflow:hidden}
+.cs-col i{flex:1 1 0;min-height:2px;background:var(--c);border-radius:1px}
+/* a small day keeps the proportions of its kinds: hairline gaps, no least height to speak of */
+.cs-col.thin{gap:1px;border-radius:2px}.thin i{min-height:1px;border-radius:0}
+/* up to three days: rows with the date and the exact amount on the bar's own line */
+.cs-d.few{flex-direction:column;margin:0;padding:0 0 3px}
+.few .cs-c{flex:none;width:100%;height:36px;padding:0;display:grid;grid-template-columns:38px minmax(0,1fr) minmax(52px,auto) 12px;column-gap:8px;font-size:var(--fs-s)}
+.few .cs-c>small{text-align:left;font-size:var(--fs-s);color:var(--ink);margin:0;background:none;line-height:36px}.few .cs-c b{margin:0;text-align:right}
+.few .cs-col{height:6px;min-width:4px;flex-direction:row;border-radius:3px}.few .cs-col i{min-width:2px}
+.few [aria-expanded=true] .wx-c{transform:rotate(180deg)}
+.cost .cs-it{gap:0;margin:4px 0 0;padding:3px 0;border-top:1px solid var(--line)}
+.cs-it button{all:unset;box-sizing:border-box;width:100%;min-height:36px;display:flex;align-items:center;gap:8px;font-size:var(--fs-s);cursor:pointer;font-variant-numeric:tabular-nums}
+.cs-it small{flex:none;width:38px;font-size:var(--fs-s)}
+.cs-it span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cs-it b{font-weight:600}
+.cs-f{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:40px;margin-top:3px;border-top:1px solid var(--line);font-size:var(--fs-xs);color:var(--muted);font-variant-numeric:tabular-nums}
+.cs-f p{margin:0;display:flex;gap:10px;line-height:1.3}.cs-f a{color:inherit;text-decoration:none}
+.cs-one{display:inline-flex;align-items:center;gap:6px}
+.cs-cur{all:unset;box-sizing:border-box;flex:none;display:inline-flex;align-items:center;gap:4px;height:40px;padding:0 0 0 12px;font:600 var(--fs-s)/1 var(--font-ui);color:var(--ink);cursor:pointer}
+.cs-cur .ico{width:12px;height:12px;color:var(--muted)}
+.cs-cur:focus-visible{outline:2px solid var(--accent)}
 .st-name .tix{flex:none;margin-left:auto;font-size:var(--fs-xs);font-weight:400;line-height:1;padding:3px 7px;border-radius:var(--r-pill);color:var(--muted);background:var(--fill-1);font-variant-numeric:tabular-nums;white-space:nowrap}
 .st-name .tix.free{color:var(--c)}
-.fx-src{margin:0;font-size:var(--fs-xs);text-align:right}
-.fx-src a{color:var(--muted);text-decoration:none}
-.fx-src a:hover{text-decoration:underline}
 .d-open{font-size:var(--fs-xs);font-weight:600;white-space:nowrap}
 .d-open.on{color:var(--d3)}
 .d-open.off{color:var(--danger)}
@@ -5338,8 +5347,6 @@ function isTixKind(p){return !!p&&!['hotel','transport','food'].includes(p.kind)
 function tixOf(s,p){if(!s||isMeal(s)||!isTixKind(p)||s.cost==null||String(s.cost).trim()==='')return null;const v=parseFloat(s.cost);
   return v>0?money({[s.cur||stopCur(s)]:v}):v===0?'free':null;}
 function tixTag(s,p){const t=tixOf(s,p);return t==null?'':`<span class="tix${t==='free'?' free':''}" aria-label="${t==='free'?tr('免费','Free'):tr('门票 ','Ticket ')+esc(t)}">${t==='free'?tr('免费','Free'):esc(t)}</span>`;}
-/* entry tickets of some days, by currency */
-function tixSums(days){const o={};days.forEach(d=>d.stops.forEach(s=>{if(isMeal(s))return;const v=parseFloat(s.cost);if(v>0&&isTixKind(T.places[s.place])){const c=s.cur||stopCur(s);o[c]=(o[c]||0)+v;}}));return o;}
 /* totals in one currency the user picks: rates from open.er-api.com (USD base), kept for 12 hours, the last copy used offline */
 const FX_KEY='itinmap.fx',FX_TO='itinmap.curTo';
 let fxRates=null,fxDate='',fxBusy=false;
@@ -6252,7 +6259,8 @@ const cdKey=b=>{const p=b&&b.querySelector('[data-cdp]:not([hidden]):not(.cd-out
 function cdGrow(b,h){if(b._a)b._a.cancel();b._a=null;const to=b.getBoundingClientRect().height,d=Math.abs(to-h);if(d<1)return 200;
   const t=Math.min(320,200+d*.3),a=b._a=b.animate([{height:h+'px'},{height:to+'px'}],{duration:t,easing:CD_EASE});a.onfinish=()=>{if(b._a===a)b._a=null;};return t;}
 /* a redraw that changes the open one's height (a tick, a cost row unfolding, the forecast arriving) glides too */
-function cdHold(fn){const b=panel.querySelector('.cd-body'),k=cdKey(b),h=k?b.getBoundingClientRect().height:0,id=panel._cdId;fn();panel._cdId=curId;
+function cdHold(fn){const b=panel.querySelector('.cd-body'),k=cdKey(b),h=k?b.getBoundingClientRect().height:0,id=panel._cdId,sx=(panel.querySelector('.cs-d')||{}).scrollLeft||0;fn();panel._cdId=curId;
+  if(id===curId&&sx){const d=panel.querySelector('.cs-d');if(d)d.scrollLeft=sx;}csEdges();
   const n=panel.querySelector('.cd-body');if(k&&id===curId&&n&&cdKey(n)===k&&(n!==b||!b._a)&&Math.abs(n.getBoundingClientRect().height-h)>=1&&cdMo())cdGrow(n,h);}
 function cdToggle(k){
   const b=panel.querySelector('.cd-body');if(!b)return;
@@ -6275,6 +6283,7 @@ function cdToggle(k){
   if(lens&&mo){const n=tab(to),i=n.firstElementChild,o=tab(was).firstElementChild,r=n.getBoundingClientRect();
     [i,o].forEach(x=>x.getAnimations().forEach(a=>a.cancel()));o.animate([{opacity:0},{opacity:0}],{duration:200});
     i.animate([{left:lens.left-r.left+'px',width:lens.width+'px',opacity:1},{left:'0px',width:r.width+'px',opacity:1}],{duration:240,easing:CD_EASE});}
+  csEdges();
   /* the block is now what a redraw would give: the next one leaves it, and its movement, alone */
   const part=(panel._parts||[]).find(x=>x.nodes.some(n=>n.contains&&n.contains(b)));if(part)part.src=cardsHTML();
 }
@@ -11279,7 +11288,8 @@ function costByKind(t,only){const o={},add=(k,c,v)=>{((o[k]=o[k]||{})[c]=(o[k][c
   (Array.isArray(d.passes)?d.passes:[]).forEach(p=>{const v=parseFloat(p.cost);if(v>0)add('transport',passCur(p),v);});
   d.stops.forEach((s,i)=>{const v=parseFloat(s.cost),p=isMeal(s)?{kind:'food'}:t.places[s.place];if(v>0)add(!p?'other':p.kind==='backup'?'sight':KINDS.includes(p.kind)?p.kind:'other',s.cur||stopCur(s),v);
   const w=parseFloat(s.legCost);if(w>0&&!legPass(t,di,i))add('transport',s.legCur||stopCur(s),w);});});return o;}
-let costK=null;
+/* what is open in the costs: a kind or a day, never both; and whether a long list is shown whole */
+let costK=null,costD=null,costAll=false,costT=null;
 /* what makes up one kind's total: each stop, ride or pass with its amount, in trip order */
 function costItems(t,kind){const out=[];t.days.forEach((d,di)=>{
   if(kind==='transport')(Array.isArray(d.passes)?d.passes:[]).forEach(p=>{const v=parseFloat(p.cost);if(v>0)out.push({di,name:passName(p),sums:{[passCur(p)]:v}});});
@@ -11288,38 +11298,61 @@ function costItems(t,kind){const out=[];t.days.forEach((d,di)=>{
     const w=parseFloat(s.legCost);if(kind==='transport'&&w>0&&!legPass(t,di,i)){const j=nextReal(d,i);out.push({di,i,name:`${stopName(s)} → ${j>=0?stopName(d.stops[j]):''}`,sums:{[s.legCur||stopCur(s)]:w}});}});});
   return out;}
 /* the cost card: one total, a bar split by kind, and each day as a bar of the same kinds */
-const COST_K=[['hotel','var(--d1)'],['transport','var(--d4)'],['sight','var(--d3)'],['food','var(--d2)'],['other','var(--d7)']];
+const COST_K=[['hotel','var(--k1)'],['transport','var(--k2)'],['sight','var(--k3)'],['food','var(--k4)'],['other','var(--k5)']];
 const costKName=k=>k==='sight'?tr('门票','Tickets'):k==='other'?tr('其他','Other'):kindName(k);
 /* sums in one unit so bars can be compared: the only currency there is, or the totals currency once rates are in; null when it can't */
 function costUnit(all,to){const cs=Object.keys(all).filter(c=>all[c]>0);if(cs.length===1)return cs[0];return fxRates&&fxSum(all,to,fxRates)!=null?to:null;}
 function costVal(sums,u){if(!u)return 0;const cs=Object.keys(sums).filter(c=>sums[c]>0);if(!cs.length)return 0;if(cs.length===1&&cs[0]===u)return sums[u];return fxSum(sums,u,fxRates)||0;}
+const CS_H=92;
 function costBox(){
+  if(costT!==curId){costT=curId;costK=costD=null;costAll=false;}
   const all=costSums(T.days);if(!Object.keys(all).some(c=>all[c]>0))return null;
   const to=curTo(),cv=needFx(all,to);if(cv)loadFx();
-  const amt=sums=>{const o=money(sums);if(!cv)return esc(o);const m=moneyTo(sums,to);return m?(needFx(sums,to)?`≈ ${esc(m)}`:esc(m)):esc(o);};
-  const u=costUnit(all,to),tv=costVal(all,u),pc=v=>tv>0?v/tv*100:0;
+  const u=costUnit(all,to),tv=costVal(all,u);
   const bk=costByKind(T),ks=COST_K.filter(([k])=>bk[k]&&Object.values(bk[k]).some(v=>v>0));
   const tot=cv&&moneyTo(all,to),head=tot?`≈ ${tot}`:money(all);
-  const bar=(o,max,lab)=>u?`<span class="cs-bar" role="img" aria-label="${esc(lab)}">${ks.map(([k,c])=>{const w=max>0?costVal(o[k]||{},u)/max*100:0;return w>0?`<i style="--c:${c};width:${w.toFixed(2)}%"></i>`:'';}).join('')}</span>`:'';
-  const kinds=ks.map(([k,c])=>{const v=costVal(bk[k],u),p=pc(v);
-    const open=costK===k,it=open?costItems(T,k):[];
-    return `<li style="--c:${c}" class="${open?'on':''}"><button type="button" class="cs-kb" data-costk="${k}" aria-expanded="${open}"><i class="cs-dot"></i><span>${esc(costKName(k))}</span>${u?`<em>${p>0&&p<1?'<1':Math.round(p)}%</em>`:''}<b>${amt(bk[k])}</b></button>`
-      +(open?`<ul class="cs-it">${it.map(x=>`<li><button type="button" class="linkbtn" ${x.place?`data-costp="${x.di}:${x.i}"`:`data-day="${x.di}"`}><small>${esc(dayName(T.days[x.di],x.di))}</small>${esc(x.name)}</button><span>${amt(x.sums)}</span></li>`).join('')}</ul>`:'')+`</li>`;}).join('');
+  /* no ≈ in here: the total on the tab says it once */
+  const amt=(sums,whole)=>{const m=cv?fxSum(sums,to,fxRates):null,c=Object.keys(sums).filter(x=>sums[x]>0);
+    return esc(m!=null&&tot?money({[to]:m>=1?Math.round(m):m}):whole&&c.length===1&&sums[c[0]]>=1?money({[c[0]]:Math.round(sums[c[0]])}):money(sums));};
+  const bar=(o,max)=>u?`<span class="cs-bar" aria-hidden="true">${ks.map(([k,c])=>{const w=max>0?costVal(o[k]||{},u)/max*100:0;return w>0?`<i style="--c:${c};width:${w.toFixed(2)}%"></i>`:'';}).join('')}</span>`:'';
+  const kind=ks.length>1&&ks.some(([k])=>k===costK)?costK:null,many=ks.length>1;
   const per=T.days.map((d,di)=>({di,c:costSums([d]),k:costByKind(T,di)})).filter(x=>Object.keys(x.c).some(k=>x.c[k]>0));
-  const max=Math.max(0,...per.map(x=>costVal(x.c,u)));
-  const tx=sums=>{const k=Object.keys(sums);if(!k.length)return '';const m=cv&&needFx(sums,to)?moneyTo(sums,to):null;return `<span class="ct-tx" title="${tr('门票','Tickets')}">${DI.ticket}${esc(m?'≈ '+m:money(sums))}</span>`;};
-  const days=per.map(({di,c,k})=>{const d=T.days[di],lab=ks.filter(([x])=>k[x]).map(([x])=>`${costKName(x)} ${money(k[x])}`).join('，');
-    return `<li><button type="button" class="linkbtn" data-day="${di}">${esc(dayName(d,di))}</button>${tx(tixSums([d]))}<b>${amt(c)}</b>${bar(k,max,lab)}</li>`;}).join('');
-  const pick=`<button type="button" class="cs-cur" data-curpick aria-label="${tr(`合计换算成 ${to}`,`Show totals in ${to}`)}">${curBadge(to)}${to}${ICON.down}</button>`;
-  const src=cv&&fxRates?`<p class="fx-src"><a href="https://www.exchangerate-api.com" target="_blank" rel="noopener">${tr('汇率','Rates')} ${esc(fxDate)}</a></p>`:'';
-  /* the total is on the tab; here only what it adds up from, when that says more */
-  const parts=Object.keys(all).filter(c=>all[c]>0).length>1||tot?money(all):'',split=u&&ks.length>1?bar(bk,tv,ks.map(([k])=>`${costKName(k)} ${Math.round(pc(costVal(bk[k],u)))}%`).join('，')).replace('cs-bar','cs-bar big'):'',name=tr('费用','Costs');
-  return {k:'cost',cls:'cost',name,tab:head,label:`${name} ${head}`,ico:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M14.8 9.2c-.5-.9-1.6-1.4-2.8-1.4-1.6 0-2.8.8-2.8 2.1 0 2.9 5.8 1.5 5.8 4.3 0 1.3-1.3 2.1-3 2.1-1.3 0-2.4-.5-2.9-1.5M12 6v1.8M12 16.3v1.8"/></svg>',
-    body:`<div class="cs-top"><div class="cs-tot">${parts?`<small>${esc(parts)}</small>`:''}${split}</div>${pick}</div>`
-    +`<ul class="cs-k">${kinds}</ul>${per.length>1||per.length&&per[0].di>0?`<ul class="cs-d">${days}</ul>`:''}${src}`};
+  /* the kinds side by side; where the sums are too long for that, three to a row */
+  const long=Math.max(0,...ks.map(([k])=>Math.max(amt(bk[k]).length*7.4,costKName(k).length*(lang==='zh'?12:6.6)+12))),room=(panel.clientWidth||402)-69;
+  const cols=[ks.length,3,2].find(n=>n<=ks.length&&(room-4*(n-1))/n>=long+12)||1;
+  const kinds=many?`${bar(bk,tv)}<div class="cs-k" style="--n:${cols}">${ks.map(([k,c])=>`<button type="button" class="cs-kb" style="--c:${c}" data-costk="${k}" aria-expanded="${kind===k}"><small><i class="cs-dot"></i>${esc(costKName(k))}</small><b>${amt(bk[k])}</b></button>`).join('')}</div>`:'';
+  /* the days on one scale: up to three are rows, more are columns, and columns that do not fit scroll sideways.
+     With a kind picked they show that kind alone. The kind or the day tapped is listed under them, item by item */
+  const wide=per.length>3&&!!u,val=x=>kind?x.k[kind]||{}:x.c,max=Math.max(0,...per.map(x=>costVal(val(x),u)));
+  const days=per.map(x=>{const {di,k}=x,d=T.days[di],on=!kind&&costD===di,nm=dShort(d.date)||dayName(d,di),v=val(x),n=costVal(v,u),segs=ks.filter(([y])=>(!kind||y===kind)&&costVal(k[y]||{},u)>0);
+    const lab=[nm,amt(x.c)||'',...(many?ks.filter(([y])=>k[y]).map(([y])=>`${costKName(y)} ${amt(k[y])}`):[])].join(tr('，',', '));
+    const size=max?n/max*(wide?CS_H:100):0,thin=wide&&size<24;
+    const col=u?`<span class="cs-col${thin?' thin':''}" style="${wide?'height':'width'}:${size.toFixed(1)}${wide?'px':'%'}">${segs.map(([y,cl])=>`<i style="--c:${cl};flex-grow:${costVal(k[y],u).toFixed(2)}"></i>`).join('')}</span>`:'';
+    return wide?`<button type="button" class="cs-c" data-costd="${di}" aria-expanded="${on}" aria-label="${lab}"><b>${Object.keys(v).length?amt(v,true):''}</b>${col}<small>${esc(nm)}</small></button>`
+      :`<button type="button" class="cs-c" data-costd="${di}" aria-expanded="${on}" aria-label="${lab}"><small>${esc(nm)}</small><span>${col}</span><b>${Object.keys(v).length?amt(v):''}</b>${WX_CHEV}</button>`;}).join('');
+  const list=kind?costItems(T,kind):ks.flatMap(([y,cl])=>costItems(T,y).filter(z=>z.di===costD).map(z=>({...z,c:cl}))),cut=list.length>8&&!costAll?7:list.length;
+  const open=!list.length?'':`<ul class="cs-it">${list.slice(0,cut).map(x=>`<li><button type="button" ${x.place?`data-costp="${x.di}:${x.i}"`:`data-day="${x.di}"`}>${kind?`<small>${esc(dShort(T.days[x.di].date)||dayName(T.days[x.di],x.di))}</small>`:`<i class="cs-dot" style="--c:${x.c}"></i>`}<span>${esc(x.name)}</span><b>${amt(x.sums)}</b></button></li>`).join('')}</ul>`
+    +(cut<list.length?`<button type="button" class="wx-more" data-costall>${tr(`另外 ${list.length-cut} 笔`,`${list.length-cut} more`)}</button>`:'');
+  /* what the total adds up from, the day of the rates, and the currency it is shown in */
+  const big=Object.keys(all).sort((a,b)=>costVal({[b]:all[b]},u)-costVal({[a]:all[a]},u)),parts=big.filter(c=>all[c]>0).length>1||tot?money(Object.fromEntries(big.map(c=>[c,all[c]]))):'',src=cv&&fxRates?`<a href="https://www.exchangerate-api.com" target="_blank" rel="noopener">${tr('汇率','Rates')} ${esc(dShort(fxDate))}</a>`:'';
+  const one=many?'':`<span class="cs-one"><i class="cs-dot" style="--c:${ks[0][1]}"></i>${esc(costKName(ks[0][0]))}</span>`;
+  const foot=`<div class="cs-f"><div>${one||parts?`<p>${one}${parts?`<span>${esc(parts)}</span>`:''}</p>`:''}${src?`<p>${src}</p>`:''}</div><button type="button" class="cs-cur" data-curpick aria-label="${tr(`合计换算成 ${to}`,`Show totals in ${to}`)}">${to}${ICON.down}</button></div>`;
+  const name=tr('费用','Costs');
+  return {k:'cost',cls:'cost',name,tab:head,label:`${name} ${head}`,ico:DI.coin,
+    body:`${kinds}<div class="cs-d${wide?per.length>7?' lots':'':' few'}" style="--w:${Math.ceil(Math.max(6,...per.map(x=>amt(x.c,true).length))*6.6+5)}px">${days}</div>${open}${foot}`};
 }
-document.getElementById('panel').addEventListener('click',e=>{const b=e.target.closest('[data-curpick],[data-costk],[data-costp]');if(!b||!panel.contains(b))return;cardOpen='cost';
-  if(b.dataset.costk){costK=costK===b.dataset.costk?null:b.dataset.costk;renderAll();return;}
+/* columns grow and shrink from where they stand to what the tap asks for */
+function costDraw(){const sel='.cs-d .cs-c',was={};panel.querySelectorAll(sel).forEach(x=>{const c=x.querySelector('.cs-col');if(c)was[x.dataset.costd]=c.getBoundingClientRect();});
+  renderAll();if(!cdMo())return;
+  panel.querySelectorAll(sel).forEach(x=>{const c=x.querySelector('.cs-col'),o=was[x.dataset.costd];if(!c||!o)return;const n=c.getBoundingClientRect(),k=x.closest('.few')?'width':'height';
+    if(Math.abs(n[k]-o[k])>=1)c.animate([{[k]:o[k]+'px'},{[k]:n[k]+'px'}],{duration:240,easing:CD_EASE});});}
+/* more days than fit: the edge that hides some fades, as on the day chips */
+function csEdges(){const b=panel.querySelector('.cs-d.lots');if(!b)return;const m=b.scrollWidth-b.clientWidth;b.classList.toggle('more-l',b.scrollLeft>2);b.classList.toggle('more-r',b.scrollLeft<m-2);}
+panel.addEventListener('scroll',e=>{if(e.target.matches&&e.target.matches('.cs-d'))csEdges();},{capture:true,passive:true});
+document.getElementById('panel').addEventListener('click',e=>{const b=e.target.closest('[data-curpick],[data-costk],[data-costd],[data-costp],[data-costall]');if(!b||!panel.contains(b))return;cardOpen='cost';
+  if(b.dataset.costk){costD=null;costAll=false;costK=costK===b.dataset.costk?null:b.dataset.costk;costDraw();return;}
+  if(b.dataset.costd){const d=+b.dataset.costd;costD=!costK&&costD===d?null:d;costK=null;costAll=false;costDraw();return;}
+  if(b.dataset.costall!=null){costAll=true;costDraw();return;}
   if(b.dataset.costp){const [di,i]=b.dataset.costp.split(':').map(Number),st=T.days[di]&&T.days[di].stops[i];if(st)openPlace(st.place,true,{di,i});return;}
   curPicker('to');});
 addEventListener('offline',()=>{if(!$('#app').hidden)toast(tr('已离线：行程照常可看可改，底图、搜索和天气要等联网','Offline: the trip still works; the map tiles, search and weather wait for a connection'),null,null,'off');});
