@@ -137,7 +137,7 @@ async function run(W){
     const bk=JSON.stringify({kind:'itinera-backup',version:1,trips:[{id:'x',updated:50,trip:T2},{id:'y',updated:10,trip:T2}]});
     ok(I.isBackup(bk),'认出备份文件');W.restoreAll(JSON.parse(bk));
     eq(I.store.trips.map(e=>e.id).sort(),['x','y'],'新的行程加进来，不重复');ok(I.store.trips.find(e=>e.id==='x').trip===T1,'已有的行程保留较新的一份');
-    W.restoreAll({kind:'itinera-backup',trips:[{id:'x',updated:200,trip:T2}]});ok(I.store.trips.find(e=>e.id==='x').trip===T2,'备份里更新的会替换');
+    W.updClose();W.restoreAll({kind:'itinera-backup',trips:[{id:'x',updated:200,trip:T2,seen:I.syParts(T1).all.join('')}]});eq([I.updEl,I.store.trips.find(e=>e.id==='x').trip.days.length],[null,1],'备份里更新的直接换上，不用问');
     /* on a phone the share sheet gets the file alone: iPhone saves a title or text beside it as a second file */
     {const n=W.navigator,mob=W.eval('mob'),got=[],put=(o,k,v)=>Object.defineProperty(o,k,{configurable:true,value:v});put(n,'canShare',()=>true);put(n,'share',async d=>{got.push(d);});put(mob,'matches',true);
       try{await W.exportAll(false);}finally{delete n.canShare;delete n.share;delete mob.matches;}
@@ -1990,10 +1990,65 @@ async function run(W){
     eq((r=>[r.id,r.packed===small])(W.scanFeed(W.scanState(),one[0])),['s1',true],'扫分享链接也能收到');
     I.store={trips:[]};await W.receiveTrip('trip42',packed);
     ok(I.store.trips.length===1&&I.store.trips[0].id==='trip42'&&I.T.title===big.title,'收到后存成新行程并打开，id 和发送方一样');
-    big.title='改过的标题';await W.receiveTrip('trip42',await I.packTrip(big));
+    {const e={id:'trip42',updated:Date.now(),trip:big,seen:I.store.trips[0].seen};big.title='改过的标题';await W.receiveTrip('trip42',await W.packTrip(big,I.sySend(e)));}
     ok(I.store.trips.length===1&&I.T.title==='改过的标题','再传一次是更新同一个行程，不会多出一份');
     ok(!await W.receiveTrip('x','zAAAA'),'坏数据不会建出空行程');
     W.showHome();I.T=keep;I.store=keepStore;}
+
+  group('两台设备改了同一个行程');
+  {const keep=I.T,keepStore=I.store,J=x=>JSON.parse(JSON.stringify(x)),nap=ms=>new Promise(r=>setTimeout(r,ms)),q=(x,r=doc)=>r.querySelector(x);
+    const pl={h:P('旅馆',48.85,2.35,'hotel')};'abcdefghij'.split('').forEach((k,i)=>{pl[k]=P('地点'+k.toUpperCase(),48.8+i*.01,2.3+i*.02);});
+    const day=(date,title,...ids)=>({date,weekday:'',title,notes:'',stops:['h',...ids,'h'].map(x=>({place:x,time:'',leg:''}))});
+    const base=()=>({...trip(J(pl),[day('5.1','一','a','b'),day('5.2','二','c','d'),day('5.3','三','e','f'),day('5.4','四','g','h2'.slice(0,1))]),title:'巴黎',todo:[{text:'护照',done:false},{text:'车票',done:false}],backups:['j']});
+    const dev=()=>({id:'two',updated:1000,trip:base()}),bk=e=>{I.syMark([e]);return J(e);};
+    /* takes a copy in the way restoreAll does, without the page */
+    const into=(e,x,pick)=>{const p=I.syPlan(e,x.trip,I.syRead(x.seen),x.updated,()=>'另一台');W.syApply(e,p,pick);return p;};
+    const pair=()=>{const A=dev(),B=bk(A);B.seen=A.seen;return [A,B];},st=p=>p.rows.map(r=>r.k+' '+r.state),ed=(e,f)=>{f(e.trip);e.updated+=1000;};
+    const T0=I.T;
+    /* the same marks after a transfer, or every trip received would look changed */
+    {const src=[base(),...I.SAMPLES.map(x=>W.normalize(JSON.parse(doc.querySelector(x.zh).textContent)).t)];let bad=0;src.forEach(t=>{const a=I.syParts(t).W,b=I.syParts(W.normalize(J(W.exportObj(t)),true).t).W;if(a!==b)bad++;});eq([src.length>1,bad],[true,0],'行程传过去再算，标记不变');}
+    {const [A,B]=pair();ed(B,t=>{t.days[1].title='新的二';});const p=into(A,bk(B));eq([st(p),p.need,A.trip.days[1].title],[['d:1 theirs'],false,'新的二'],'只有另一台改过：直接用它的');
+      const q2=into(B,bk(A));eq([q2.rows.length,B.trip.days[1].title],[0,'新的二'],'传回去没有区别');}
+    {const [A,B]=pair();ed(A,t=>{t.days[0].stops[1].note='早点去';});const p=into(A,bk(B));eq([st(p),A.trip.days[0].stops[1].note],[['d:0 mine'],'早点去'],'收到自己以前的版本：留下这台的修改');}
+    {const [A,B]=pair();ed(A,t=>{t.days[0].stops[1].note='A 改的';t.todo[0].done=true;t.places.e.desc='A 写的介绍';});ed(B,t=>{t.days[2].stops[1].time='10:00';t.todo.push({text:'雨伞',done:false});t.todo.splice(1,1);t.places.g.link='https://g.example';});
+      const p=into(A,bk(B));eq([p.need,A.trip.days[0].stops[1].note,A.trip.days[2].stops[1].time,A.trip.todo,A.trip.places.e.desc,A.trip.places.g.link],[false,'A 改的','10:00',[{text:'护照',done:true},{text:'雨伞',done:false}],'A 写的介绍','https://g.example'],'两边改了不同的地方：都留下，不用问');}
+    {const [A,B]=pair();ed(A,t=>{t.days[1].stops[1].note='A 改的';});ed(B,t=>{t.days[1].stops[2].note='B 改的';t.days[3].title='B 的四';});ed(B,()=>{});const x=bk(B),A2=J(A);
+      const p=into(A,x);eq([st(p),p.need,p.rows[0].def],[['d:1 both','d:3 theirs'],true,'theirs'],'同一天两边都改过：要选，先选较新的一边');
+      into(A2,x,new Map([['d:1','mine'],['d:3','theirs']]));eq([A2.trip.days[1].stops.map(s=>s.note||''),A2.trip.days[3].title],[['','A 改的','',''],'B 的四'],'选这台的那天留这台的，其他照样合并');
+      eq([into(A2,x).need,A2.trip.days[1].stops[1].note],[false,'A 改的'],'选过一次，再收到同一份不会再问');}
+    {const [A,B]=pair();ed(A,t=>{W.eval('insertDayAfter')(t.days,0);t.days[1].title='插入';t.days[1].stops.push({place:'i',time:'',leg:''});});ed(B,t=>{t.days[2].stops[1].note='B 改的';});
+      const p=into(A,bk(B));eq([p.need,A.trip.days.map(d=>d.date+d.title),A.trip.days[3].stops[1].note],[false,['5.1一','5.2插入','5.3二','5.4三','5.5四'],'B 改的'],'一边插入一天、一边改后面的一天：对得上，日期照样连续');
+      into(B,bk(A));eq(B.trip.days.map(d=>d.date+d.title),['5.1一','5.2插入','5.3二','5.4三','5.5四'],'传回去两台一样');}
+    {const [A,B]=pair();ed(A,t=>{W.eval('removeDay')(t.days,1);});ed(B,t=>{t.days[3].title='B 的四';});into(A,bk(B));eq(A.trip.days.map(d=>d.date+d.title),['5.1一','5.2三','5.3B 的四'],'这台删掉的一天不会被另一台带回来');
+      const [C,D]=pair();ed(C,t=>{W.eval('removeDay')(t.days,1);});ed(D,t=>{t.days[1].stops[1].note='还要去';});const p=into(C,bk(D));eq([p.rows.map(r=>r.k+' '+r.state),C.trip.days.length],[['n:1 theirs'],4],'一边删掉、另一边改过的一天留着');}
+    {const [A,B]=pair();ed(B,t=>{W.eval('swapDays')(t.days,1,2);});into(A,bk(B));eq(A.trip.days.map(d=>d.date+d.title),B.trip.days.map(d=>d.date+d.title),'另一台对调了两天：顺序跟着变');
+      const [C,D]=pair();ed(D,t=>{W.eval('swapDays')(t.days,1,2);});ed(C,t=>{t.days[0].title='C 的一';});into(C,bk(D));eq(C.trip.days.map(d=>d.title),['C 的一','三','二','四'],'对调了两天，另一边改了别的一天：都留下');}
+    {const [A,B]=pair();[A,B].forEach((e,i)=>ed(e,t=>{t.places['x'+i]=P('新咖啡馆',48.9,2.4,'food');t.days[i].stops.splice(1,0,{place:'x'+i,time:'',leg:''});}));into(A,bk(B));
+      eq([Object.values(A.trip.places).filter(x=>x.name==='新咖啡馆').length,A.trip.days[1].stops[1].place],[1,'x0'],'两边各自加了同一个地点：只留一个');}
+    {const [A,B]=pair();[A,B].forEach((e,i)=>ed(e,t=>{t.places.n=i?P('博物馆',48.9,2.4):P('面馆',43.3,5.4,'food');t.days[i].stops.splice(1,0,{place:'n',time:'',leg:''});}));into(A,bk(B));
+      eq([A.trip.days[0].stops[1].place,A.trip.days[1].stops[1].place,A.trip.places.n_2.name],['n','n_2','博物馆'],'两边加的不同地点撞了 id：各留各的');}
+    {const [A,B]=pair();A.updated++;A.trip.days[0].spent=[{id:'e1',amt:'5',cur:'EUR'},{id:'e0',amt:'1',cur:'EUR'}];A.trip.days[0].stops[1].done='10:00';A.trip.days[0].stops[1].tix=[{id:'t1',name:'a',type:'',size:1}];const y=bk(A);B.seen=y.seen;B.trip=y.trip;
+      ed(B,t=>{t.days[0].spent=[{id:'e1',amt:'5',cur:'EUR'},{id:'e2',amt:'7',cur:'EUR'}];t.days[0].stops[1].note='B';});ed(A,t=>{t.days[1].spent=[{id:'e3',amt:'9',cur:'EUR'}];});into(A,bk(B));
+      eq([A.trip.days.map(d=>(d.spent||[]).map(x=>x.id).sort().join()),A.trip.days[0].stops[1].done,A.trip.days[0].stops[1].tix.length,A.trip.days[0].stops[1].note],[['e1,e2','e3','',''],'10:00',1,'B'],'两边记的钱都在，删掉的不回来；去过的站和票据还在');}
+    {const A=dev(),B=dev();B.trip.days[0].title='别的';B.updated=500;const p=I.syPlan(A,B.trip,[],500,()=>'备份');eq([st(p),p.rows[0].def],[['d:0 diff'],'mine'],'以前的备份没有标记：问一次，先选较新的一边');}
+    {const [A,B]=pair();A.trip.cur='EUR';A.trip.days[0].stops[1].cost='10';B.trip.cur='CNY';B.trip.days[1].stops[1].cost='20';const p=I.syPlan(A,B.trip,I.syRead(B.seen),1,()=>'');const t=p.build(new Map([['f:cur','mine'],['d:1','theirs'],['d:0','mine']]));
+      eq([t.cur,t.days[1].stops[1].cur,t.days[0].stops[1].cur],['EUR','CNY',undefined],'拿过来的那天，费用的货币不变');}
+    /* the page: a backup, then the choice */
+    {const [A,B]=pair();ed(A,t=>{t.days[1].title='这台的二';t.days[2].title='这台的三';});ed(B,t=>{t.days[1].title='备份的二';});ed(B,()=>{});ed(B,()=>{});const x=bk(B),file=()=>({kind:'itinera-backup',trips:[J(x)]});I.store={trips:[A]};const before=J(A.trip);
+      W.restoreAll(file());let b=I.updEl;ok(b&&A.trip.days[1].title==='这台的二','两边都改过：先问，选好前不动行程');
+      eq([...b.querySelectorAll('.sy-i')].map(r=>q('b',r).textContent.trim()+q('[aria-pressed=true]',r).dataset.v+r.classList.contains('two')),['5.2 · 这台的二theirstrue','5.3 · 这台的三minefalse'],'每天列出来，标出两边都改过的');
+      q('[data-sy="d:1"][data-v=mine]',b).click();eq(q('[data-sy="d:1"][data-v=mine]',b).getAttribute('aria-pressed'),'true','可以改选另一边');q('[data-sy="d:1"][data-v=theirs]',b).click();
+      q('[data-sy-go]',b).click();const now=()=>I.store.trips[0].trip.days.map(d=>d.title);eq(now(),['一','备份的二','这台的三','四'],'按选的合并');
+      q('#toast .ta').click();eq(I.store.trips[0].trip,before,'恢复备份可以撤销');
+      W.restoreAll(file());ok(I.updEl,'撤销后再恢复，还会再问');q('[data-sy-x]',I.updEl).click();eq([I.updEl,now()],[null,['一','这台的二','这台的三','四']],'关掉窗口就什么都不改');W.toastHide();}
+    /* by code: the marks go along, and an app without them still reads the trip */
+    {const [A,B]=pair();I.store={trips:[A]};const sent=async e=>W.packTrip(e.trip,I.sySend(e));ed(B,t=>{t.days[0].title='B 的一';});await W.receiveTrip('two',await sent(B));
+      eq([I.updEl,I.T.days[0].title],[null,'B 的一'],'扫码收到较新的一份：直接更新');
+      W.commit(()=>{I.T.days[0].title='A 又改';});ed(B,t=>{t.days[0].title='B 又改';});await W.receiveTrip('two',await sent(B));ok(I.updEl&&I.T.days[0].title==='A 又改','扫码收到，两边都改过：先问');
+      q('[data-sy="d:0"][data-v=mine]',I.updEl).click();q('[data-sy-go]',I.updEl).click();eq(I.T.days[0].title,'A 又改','选了这台的就留这台的');
+      await W.receiveTrip('two',await sent(B));ok(!I.updEl&&/ta-on/.test(q('#toast').className),'再收到同一份：不改，可以点开看区别');q('#toast .ta').click();ok(I.updEl,'看区别会打开对比');q('[data-sy-x]',I.updEl).click();
+      eq(W.normalize(JSON.parse(await W.unpackTrip(await sent(B))),true).t.days[0].title,'B 又改','带标记的行程照样能读');W.toastHide();}
+    W.showHome();I.T=T0;I.T=keep;I.store=keepStore;W.saveStore();}
 
   group('有网时一个码（加密中转）');
   {const keep=I.T,keepStore=I.store,keepFetch=W.fetch,box={},posts=[];let down=false;
@@ -2704,7 +2759,7 @@ async function run(W){
     const mk=()=>W.normalize({places:pl(),days:[{date:'2026-12-24',stops:[{place:'a'},{place:'b'}]},{date:'2026-12-25',stops:[{place:'c'}]}]}).t;
     const old=mk(),nw=mk();old.days[0].spent=[{id:'e1',amt:'5',cur:'EUR'}];old.days[0].stops[1].done='10:00';old.days[1].stops[0].tix=[{id:'t9',name:'x.pdf',type:'application/pdf',size:1}];
     old.days[1].spent=[{id:'e2',amt:'7',cur:'EUR'}];nw.days[0].stops[0].note='新';nw.days.pop();nw.days[0].stops.push({place:'c',time:'',leg:''});
-    const r=W.keepOwn(old,nw);
+    const r=I.syPlan({id:'z',trip:old,updated:1,seen:I.syParts(old).all.join('')},nw,I.syParts(old).all.filter(x=>x[0]!=='s'&&x[0]!=='x'),2,W.SY_DEV||(()=>'')).build();
     eq([r.days[0].stops[0].note,r.days[0].stops[1].done,r.days[0].spent.map(x=>x.id),r.days[0].stops[2].tix.map(x=>x.id)],['新','10:00',['e1','e2'],['t9']],'收到同一份行程的新版本：这台设备上记的钱、去过的站和票据还在');}
 
   group('弱网、存储空间、切到后台');
