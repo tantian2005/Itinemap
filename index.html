@@ -2494,28 +2494,40 @@ input.t24.tpk-on{background:var(--field);outline:1px solid var(--accent)}
 .dc-title,.dc-notes{width:100%;box-sizing:border-box;font:inherit;font-size:var(--fs-m);color:var(--ink);background:var(--fill-1);border:0;border-radius:var(--r-m);padding:8px 10px;resize:none;outline:none}
 .dc-notes:focus{box-shadow:inset 0 0 0 1px var(--accent)}
 .lc-fl{display:inline-flex;align-items:center;gap:6px}
-.menu.lc-menu{overflow:hidden!important}.tq-card.lc-card{min-height:0;overflow-y:auto;scrollbar-gutter:stable;padding-right:max(0px,4px - var(--sbw,0px));margin-right:min(0px,4px - var(--sbw,0px));overscroll-behavior:contain}.lc-card>*{flex:none}
-.lc-segs,.lc-f{display:flex;flex-direction:column;gap:6px}
+.menu.lc-menu{overflow:hidden!important}.tq-card.lc-card{min-height:0}
+.lc-segs{display:flex;flex-direction:column;gap:6px;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;margin-right:calc(-1*var(--sbw,0px));position:relative}
+.lc-segs>*,.lc-foot{flex:none}.lc-f,.lc-fb,.lc-foot{display:flex;flex-direction:column;gap:6px}
+.lc-fb[hidden],.lc-modes[hidden]{display:none}
+/* the fare and the buttons stay in view however many rides there are; only a phone's keyboard takes their place */
+.lc-menu.kb .lc-foot:not(:focus-within){display:none}
+.lc-menu .tq-f input,.lc-menu .tq-f select{box-sizing:border-box;height:40px}
 /* one ride of several: a line to tap, or its fields */
-.menu .lc-r{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:7px 10px;border-radius:var(--r-m);background:var(--fill-1);font-size:var(--fs-s);line-height:1.3;color:var(--ink)}
+.menu .lc-r{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:6px 10px;border-radius:var(--r-m);background:var(--fill-1);font-size:var(--fs-s);line-height:1.3;color:var(--ink)}
 .lc-r>span{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
-.lc-r b{font-weight:600;font-variant-numeric:tabular-nums}
-.lc-r>span>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lc-r b{flex:none;font-weight:600;font-variant-numeric:tabular-nums}
+.lc-r>span>span{min-width:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;overflow-wrap:anywhere}
 .menu .lc-r .ico{flex:none;width:20px;height:20px}.menu .lc-r>.ico:last-child{width:16px;height:16px;color:var(--muted)}
-.lc-f:has(.lc-fh){padding:5px;border-radius:var(--r-l);border:1px solid var(--line)}
-.lc-fh{display:flex;align-items:center;gap:6px}.lc-fh .lc-i{flex:1;width:0}
+.lc-f{position:relative}.lc-f.box{padding:5px;border-radius:var(--r-l);border:1px solid var(--line);background:var(--panel)}
+.lc-fh{display:flex;gap:6px}.lc-fh .lc-i{flex:1;width:0}.lc-f.box .lc-fh{padding-right:86px}
+.lc-fx{position:absolute;top:5px;right:5px;display:flex;gap:6px}
 .menu .lc-mb,.menu .lc-ib{flex:none;display:flex;align-items:center;justify-content:center;height:40px;padding:0;border-radius:var(--r-m)}
-.menu .lc-mb{gap:2px;width:52px;background:var(--sel);color:var(--accent)}.lc-mb .ico{width:20px;height:20px}.lc-mb .ico:last-child{width:14px;height:14px}
+.menu .lc-mb{gap:2px;width:52px;background:var(--sel);color:var(--accent)}.menu .lc-mb.w{flex:1;width:auto;gap:8px;padding:0 10px;justify-content:flex-start}.lc-mb .ico{width:20px;height:20px}.lc-mb .ico:last-child{width:14px;height:14px}.lc-mb.w .ico:last-child{margin-left:auto}
 .menu .lc-ib{width:40px;color:var(--muted)}.lc-ib .ico{width:18px;height:18px}
 .lc-i{box-sizing:border-box;width:100%;min-width:0;height:40px;margin:0;padding:0 10px;border:0;border-radius:var(--r-m);background:var(--fill-1);font:inherit;font-size:var(--fs-m);color:var(--ink);text-overflow:ellipsis;outline:none}
 .lc-i[hidden]{display:none}
 .lc-i::placeholder{color:var(--muted);opacity:1}
 .lc-i:focus{outline:1px solid var(--accent);outline-offset:-1px}
 /* like a timetable: when and where it leaves, when and where it arrives */
-.lc-ft{display:grid;grid-template-columns:72px 1fr;gap:6px}
+.lc-ft{display:grid;grid-template-columns:62px 1fr;gap:6px}
 .lc-tm{padding:0;text-align:center;font-weight:600;font-variant-numeric:tabular-nums}.lc-tm:placeholder-shown{font-weight:400}
 .lc-a{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:40px}
 .menu .lc-add{display:flex;align-items:center;gap:6px;min-height:40px;padding:0 10px 0 4px;color:var(--accent);font-size:var(--fs-s);font-weight:600}.lc-add .ico{width:18px;height:18px}
+/* a computer has the width: icons in two rows, a ride on one line, leaving and arriving side by side */
+@media (min-width:821px){
+  .menu.lc-menu{width:480px;max-width:calc(100vw - 16px)}.lc-modes{grid-template-columns:repeat(6,1fr)}
+  .menu .lc-r{min-height:40px}.lc-r>span{flex-direction:row;gap:10px}.lc-r b{width:88px}
+  .lc-ft:not(.tall){grid-template-columns:60px 1fr 60px 1fr}
+}
 .lc-q,.menu .lc-q{box-sizing:border-box;position:relative;flex:none;display:flex;align-items:center;gap:4px;height:32px;padding:0 10px 0 8px;border:0;border-radius:var(--r-pill);background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--accent);font:inherit;font-size:var(--fs-xs);font-weight:600;white-space:nowrap;text-decoration:none;cursor:pointer}
 .lc-q::before{content:'';position:absolute;inset:-4px}
 .lc-q .ico,.menu .lc-q .ico{width:16px;height:16px;color:inherit}
@@ -6239,7 +6251,7 @@ function legCard(a,di,i,at){
   const live=()=>T&&T.days[di]===D&&D.stops[i]===S;
   const auto=()=>{const x=legInfo(D,i);return x&&x.items[0]?x.items[0].mode:'route';};
   let segs=[],open=0,grid=-1;const many=()=>segs.length>1;
-  const load=()=>{const it=(legInfo(D,i)||{items:[]}).items,ps=legParts(S.leg);segs=(ps.length?ps:['']).map((x,k)=>({...segParse(x),m:ps.length>1&&it[k]?it[k].mode:''}));open=many()?-1:0;grid=-1;};
+  const load=()=>{const it=(legInfo(D,i)||{items:[]}).items,ps=legParts(S.leg);segs=(ps.length?ps:['']).map((x,k)=>({...segParse(x),m:ps.length>1&&it[k]?it[k].mode:''}));open=many()?-1:0;grid=!many()&&!legParts(S.leg).length?0:-1;};
   load();if(many()&&at>=0&&at<segs.length)open=at;
   const modeOf=k=>many()?segs[k].m||kwMode(segText(segs[k]))||'route':S.mode||auto();
   /* the pass this ride is on, or would go on; none on a day without a pass, for a walk, a bike, a car or a flight */
@@ -6252,30 +6264,53 @@ function legCard(a,di,i,at){
   const modes=k=>[...(many()?[]:['']),...MODE_KEYS].map(x=>`<button type="button" class="lc-m" data-lm-k="${x}" aria-pressed="${(many()?modeOf(k):S.mode||'')===x}" title="${x?modeName(x):tr('自动识别','Auto')}">${MODE_ICON[x||auto()]}<span>${x?modeName(x):tr('自动','Auto')}</span></button>`).join('');
   const linePh=m=>m==='flight'?tr('航班号','Flight number'):m==='train'||m==='hsr'?tr('车次','Train number'):MODE_KEYS.includes(m)?tr('线路','Line'):tr('车次或线路','Train or line');
   const gridH=k=>`<div class="lc-modes" role="group" aria-label="${tr('交通方式','Transport')}">${modes(k)}</div>`;
-  const inp=(f,v,ph,x='')=>`<input class="lc-i" data-lc="${f}" value="${esc(v)}" placeholder="${esc(ph)}" aria-label="${esc(ph)}" autocomplete="off" spellcheck="false" enterkeyhint="done"${x}>`;
-  const tm=(f,v,l)=>`<input class="lc-i lc-tm" data-lc="${f}" value="${esc(v)}" placeholder="--:--" aria-label="${l}" inputmode="numeric" autocomplete="off">`;
-  const form=k=>{const s=segs[k],m=modeOf(k),fr=SEG_FREE.includes(m),pv=segs[k-1];
-    return `<div class="lc-f">${many()?`<div class="lc-fh"><button type="button" class="lc-mb" data-lc-grid aria-expanded="${grid===k}" aria-label="${tr('交通方式','Transport')}"></button>${inp('line',s.line,linePh(m))}<button type="button" class="lc-ib" data-lc-del title="${tr('删除','Delete')}" aria-label="${tr('删除','Delete')}">${ICON.trash}</button><button type="button" class="lc-ib" data-lc-fold title="${tr('收起','Collapse')}" aria-label="${tr('收起','Collapse')}">${ICON.up}</button></div>`:''}
-      ${!many()||grid===k?gridH(k):''}${many()?'':inp('line',s.line,linePh(m),fr&&!s.line?' hidden':'')}
-      ${many()&&grid===k?'':`<div class="lc-ft">${tm('a',s.a,tr('出发时间','Departure'))}${inp('from',s.from,pv&&pv.to&&!s.from?pv.to:fr?tr('从','From'):tr('出发站','From'))}${tm('b',s.b,tr('到达时间','Arrival'))}${inp('to',s.to,fr?tr('到','To'):tr('到达站','To'))}</div>
-      ${inp('note',s.note,tr('备注','Note'))}`}</div>`;};
-  const row=k=>{const s=segs[k],t=segText({...s,a:'',b:''});return `<button type="button" class="lc-r" data-lc-open="${k}" aria-expanded="false">${MODE_ICON[modeOf(k)]}<span>${s.a||s.b?`<b>${s.a}${s.b?'–'+s.b:''}</b>`:''}<span>${esc(t||modeName(modeOf(k))||tr('未填写','Empty'))}</span></span>${ICON.down}</button>`;};
-  const body=()=>segs.map((s,k)=>k===open?form(k):row(k)).join('')+`<div class="lc-a"><button type="button" class="lc-add" data-lc-add>${DI.add}${tr('加一段','Add a ride')}</button>${qBtn}</div>`;
+  const inp=(f,v,ph,x='')=>`<input class="lc-i" data-lc="${f}" value="${esc(v)}" placeholder="${esc(ph)}" aria-label="${esc(ph)}" autocomplete="off" spellcheck="false" enterkeyhint="${f==='note'?'done':'next'}"${x}>`;
+  const tm=(f,v,l)=>`<input class="lc-i lc-tm" data-lc="${f}" value="${esc(v)}" placeholder="--:--" aria-label="${l}" inputmode="numeric" autocomplete="off" enterkeyhint="next">`;
+  /* the number comes first, beside the picked way; the icons fold away once there is something to type, so on a phone the
+     fields stay above the keyboard. One ride on a computer has room: its icons stay open */
+  const form=k=>{const s=segs[k],m=modeOf(k),fr=SEG_FREE.includes(m),pv=segs[k-1],hd=many()||mob.matches,line=inp('line',s.line,linePh(m));
+    return `<div class="lc-f${many()?' box':''}" data-k="${k}">${hd?`<div class="lc-fh"><button type="button" class="lc-mb" data-lc-grid></button>${line}</div>`:''}${gridH(k)}${hd?'':line}
+      <div class="lc-fb"><div class="lc-ft">${tm('a',s.a,tr('出发时间','Departure'))}${inp('from',s.from,pv&&pv.to&&!s.from?pv.to:fr?tr('从','From'):tr('出发站','From'))}${tm('b',s.b,tr('到达时间','Arrival'))}${inp('to',s.to,fr?tr('到','To'):tr('到达站','To'))}</div>
+      ${inp('note',s.note,tr('备注','Note'))}</div>${many()?`<div class="lc-fx"><button type="button" class="lc-ib" data-lc-del title="${tr('删除','Delete')}" aria-label="${tr('删除','Delete')}">${ICON.trash}</button><button type="button" class="lc-ib" data-lc-fold title="${tr('收起','Collapse')}" aria-label="${tr('收起','Collapse')}">${ICON.up}</button></div>`:''}</div>`;};
+  const row=k=>{const s=segs[k],t=segText({...s,a:'',b:''});return `<button type="button" class="lc-r" data-k="${k}" data-lc-open="${k}" aria-expanded="false">${MODE_ICON[modeOf(k)]}<span>${s.a||s.b?`<b>${s.a}${s.b?'–'+s.b:''}</b>`:''}<span>${esc(t||modeName(modeOf(k))||tr('未填写','Empty'))}</span></span>${ICON.down}</button>`;};
+  const body=()=>segs.map((s,k)=>k===open?form(k):row(k)).join('');
   openMenu(a,`<div class="mh">${esc(stopName(S))} → ${esc(nx?stopName(nx):'')}</div><div class="tq-card lc-card">
-    <div class="lc-segs"></div>
+    <div class="lc-segs"></div><div class="lc-foot"><div class="lc-a"><button type="button" class="lc-add" data-lc-add>${DI.add}${tr('加一段','Add a ride')}</button>${qBtn}</div>
     <button type="button" role="switch" class="lc-ps" data-lc-pass${pass()?'':' hidden'}><span class="lc-fl">${DI.ticket}<span></span></span><i class="swk" aria-hidden="true"></i></button>
-    <label class="tq-f"><span class="lc-fl">${DI.coin}<span class="lc-fn"></span></span><span class="ps-price"><input data-lc="legCost" inputmode="decimal" value="${esc(S.legCost??'')}" placeholder="0" aria-label="${tr('这段交通的费用','Fare for this journey')}"><select data-lc="legCur" aria-label="${tr('货币','Currency')}">${curOpts(S.legCur||stopCur(S),stopCur(S))}</select></span></label></div>
-    <button type="button" data-m="done" class="tq-done">${tr('完成','Done')}</button>`,()=>{},true);
-  if(!menuEl)return;const M=menuEl;M.setAttribute('role','dialog');M.classList.add('tq-menu','lc-menu');const box=M.querySelector('.lc-segs');
+    <label class="tq-f"><span class="lc-fl">${DI.coin}<span class="lc-fn"></span></span><span class="ps-price"><input data-lc="legCost" inputmode="decimal" value="${esc(S.legCost??'')}" placeholder="0" aria-label="${tr('这段交通的费用','Fare for this journey')}"><select data-lc="legCur" aria-label="${tr('货币','Currency')}">${curOpts(S.legCur||stopCur(S),stopCur(S))}</select></span></label></div></div>
+    <button type="button" data-m="done" class="tq-done">${tr('完成','Done')}</button>`,()=>{},true,'tq-menu lc-menu');
+  if(!menuEl)return;const M=menuEl;M.setAttribute('role','dialog');M._back=`[data-lm="${di}:${i}"]`;const box=M.querySelector('.lc-segs');
   /* what depends on how the ride goes: the picked way, whether a pass takes it, and what the fare then means */
   const passSync=on=>{const x=pass(),b=M.querySelector('.lc-ps');on??=!!legPass(T,di,i);b.hidden=!x;b.setAttribute('aria-checked',on);
     if(x)b.querySelector('.lc-fl>span').textContent=tr(`含在${zr(zl(passName(x.p)))}里`,`On the ${passName(x.p)}`);
     M.querySelector('.lc-fn').textContent=on?tr('单买价','Single fare'):tr('车费','Fare');refit(M);};
-  const sync=()=>{const k=open,g=box.querySelector('.lc-modes'),b=box.querySelector('.lc-mb');if(g)g.innerHTML=modes(k);
-    if(k>=0){const m=modeOf(k),l=box.querySelector('[data-lc=line]');l.placeholder=linePh(m);l.setAttribute('aria-label',linePh(m));if(!many())l.hidden=SEG_FREE.includes(m)&&!segs[k].line;if(b)b.innerHTML=MODE_ICON[m]+ICON.down;}
+  const sync=()=>{const k=open,g=box.querySelector('.lc-modes'),b=box.querySelector('.lc-mb');
+    if(k>=0){const m=modeOf(k),l=box.querySelector('[data-lc=line]'),no=SEG_FREE.includes(m)&&!segs[k].line,on=grid===k||!b;g.innerHTML=modes(k);g.hidden=!on;box.querySelector('.lc-fb').hidden=many()&&on;
+      l.placeholder=linePh(m);l.setAttribute('aria-label',linePh(m));l.hidden=no;
+      if(b){b.innerHTML=MODE_ICON[m]+(no?`<span>${modeName(m)}</span>`:'')+ICON.down;b.classList.toggle('w',no);b.setAttribute('aria-expanded',on);const n=[tr('交通方式','Transport'),modeName(m)].filter(Boolean).join(' ');b.title=n;b.setAttribute('aria-label',n);}
+      /* a long station name takes a line of its own */const ft=box.querySelector('.lc-ft');ft.classList.remove('tall');ft.classList.toggle('tall',[...ft.querySelectorAll('[data-lc=from],[data-lc=to]')].some(x=>x.scrollWidth>x.clientWidth+1));}
     passSync();};
-  const sc=M.querySelector('.lc-card'),draw=f=>{const y=sc.scrollTop;box.innerHTML=body();sync();sc.scrollTop=y;const e=f&&!(COARSE&&/^\[data-lc=/.test(f))&&box.querySelector(f);if(e)e.focus({preventScroll:true});
-    const o=many()&&box.querySelector('.lc-f');if(o&&sc.scrollHeight>sc.clientHeight)o.scrollIntoView({block:'nearest'});};
+  /* the rows glide to their new places when one opens, closes, is added or removed */
+  const draw=(f,key)=>{const y=box.scrollTop,was=new Map([...box.children].map(e=>[segs0[+e.dataset.k],e.getBoundingClientRect()])),y0=was.size&&box.getBoundingClientRect().top;
+    box.innerHTML=body();sync();box.scrollTop=y;const o=many()&&box.querySelector('.lc-f');if(o)o.scrollIntoView({block:'nearest'});
+    if(f&&!(COARSE&&!key&&/^\[data-lc=/.test(f)))goto(f);
+    if(y0&&!matchMedia('(prefers-reduced-motion:reduce)').matches){const d=y0-box.getBoundingClientRect().top;[...box.children].forEach(e=>{const w=was.get(segs[+e.dataset.k]),n=e.getBoundingClientRect(),O={duration:180,easing:'cubic-bezier(.2,.8,.2,1)'};
+      if(!w)e.animate([{opacity:0},{opacity:1}],O);else{const dy=w.top-n.top-d;if(Math.abs(dy)>.5)e.animate([{transform:`translateY(${dy}px)`},{transform:'none'}],O);
+        if(e.matches('.lc-f')&&n.height>w.height+4)e.animate([{clipPath:`inset(0 0 ${n.height-w.height}px 0 round 12px)`},{clipPath:'inset(0 0 0 0 round 12px)'}],O);}});}
+    segs0=segs.slice();};
+  let segs0=[];
+  /* a walk has no number: its time is the first field */
+  const goto=f=>{const e=[box.querySelector(f),box.querySelector('[data-lc=a]'),box.querySelector('.lc-r')].find(x=>x&&x.offsetParent);if(e)e.focus({preventScroll:true});return e;};
+  const fold=()=>{if(grid>=0&&mob.matches){grid=-1;sync();}};
+  /* Enter, or the fourth digit of a time, goes on to the next field; after the last one the phone's keyboard closes */
+  const next=el=>{el.dispatchEvent(new Event('change',{bubbles:true}));if(!el.isConnected)return;const L=[...box.querySelectorAll('.lc-i')].filter(x=>x.offsetParent),x=L[L.indexOf(el)+1];
+    if(x){x.focus();x.select();}else if(COARSE)el.blur();else M.querySelector(el.dataset.lc==='legCost'?'.tq-done':'.lc-add').focus();};
+  /* a phone's keyboard: the card moves into what is left of the screen, the field in use in view */
+  const vv=window.visualViewport,kb=()=>{if(!M.isConnected){vv.removeEventListener('resize',kb);vv.removeEventListener('scroll',kb);return;}
+    const f=document.activeElement,on=vv.height<innerHeight-80&&M.contains(f)&&f.matches('input');M.classList.toggle('kb',on);
+    if(on){M._kb??=[M.style.top,M.style.maxHeight];M.style.top=vv.offsetTop+8+'px';M.style.maxHeight=vv.height-16+'px';const o=many()&&f.closest('.lc-f');if(o)o.scrollIntoView();f.scrollIntoView({block:'nearest'});}
+    else if(M._kb){[M.style.top,M.style.maxHeight]=M._kb;M._kb=null;refit(M);}};
+  if(vv&&COARSE){vv.addEventListener('resize',kb);vv.addEventListener('scroll',kb);M.addEventListener('focusin',kb);}
   /* writes the parts back. way: how some part goes changed, or their number; then each part says its own way and the leg keeps the main one */
   const save=(way,msg)=>{if(!live())return;const full=segs.filter(s=>segText(s)),n=full.length;
     if(way&&n>1)full.forEach(s=>segPin(s,s.m||kwMode(segText(s))));
@@ -6283,24 +6318,28 @@ function legCard(a,di,i,at){
     if(way&&many()&&n){mode=full.map(s=>s.m||kwMode(segText(s))||'route').reduce((p,m)=>(MODE_RANK[m]??-1)>(MODE_RANK[p]??-1)?m:p);if(!MODE_KEYS.includes(mode))mode=old;}
     if(v===was&&mode===old)return;commit(()=>{if(v!==was)S.leg=v;if(mode)S.mode=mode;else delete S.mode;},msg||null);};
   draw();M._leg=S;if(map)legPick(S);
+  /* a computer: ready to type */if(!COARSE){const f=goto('[data-lc=line]');if(f&&f.select)f.select();}
   M.addEventListener('click',ev=>{const b=ev.target.closest('[data-lm-k],[data-lc-pass],[data-lc-q],[data-lc-grid],[data-lc-fold],[data-lc-del],[data-lc-open],[data-lc-add]');if(!b)return;ev.stopPropagation();if(!live()){closeMenu();return;}
     const X=b.dataset;
     if(X.lcQ!=null){transitLookup(di,i,b).then(ok=>{if(!ok||!M.isConnected)return;load();draw();});return;}
     /* the switch moves in the very next frame; the list and the totals behind it are worked out right after */
     if(X.lcPass!=null){const on=b.getAttribute('aria-checked')!=='true';passSync(on);exitMark(M.querySelector('.tq-done'),true);
       requestAnimationFrame(()=>setTimeout(()=>{if(live()&&!!legPass(T,di,i)!==on)togglePass(di,i);}));return;}
-    if(X.lcOpen!=null){open=+X.lcOpen;grid=-1;draw('.lc-mb');return;}
-    if(X.lcGrid!=null){grid=grid===open?-1:open;draw('.lc-mb');return;}
+    if(X.lcOpen!=null){open=+X.lcOpen;grid=-1;draw('[data-lc=line]');return;}
+    if(X.lcGrid!=null){grid=grid===open?-1:open;sync();const o=many()&&box.querySelector('.lc-f');if(o)o.scrollIntoView({block:'nearest'});return;}
     if(X.lcAdd!=null){if(!many()){const m=modeOf(0);segs[0].m=segText(segs[0])||S.mode?m:'';}
       /* one empty part is enough */
       let k=segs.findIndex((s,n)=>n&&!segText(s));if(k<0){segs.push({...segParse(''),m:'',nw:1});k=segs.length-1;}open=grid=k;draw('.lc-m');return;}
     if(X.lcFold!=null){const k=open;if(k&&!segText(segs[k]))segs.splice(k,1);open=many()?-1:0;grid=-1;draw(`[data-lc-open="${k}"]`);return;}
     if(X.lcDel!=null){const had=!!segText(segs[open]);segs.splice(open,1);
       if(!many()){const m=segs[0].m;save();if(MODE_KEYS.includes(m)&&S.mode!==m)commit(()=>{S.mode=m;},null,true);segs[0].m='';open=0;}else{open=-1;save(true);}
-      grid=-1;draw();if(had)toast(tr('已删除这一段','Ride removed'),undo);return;}
+      grid=-1;draw(COARSE?'':'.lc-r');if(had)toast(tr('已删除这一段','Ride removed'),undo);return;}
     const v=X.lmK,s=segs[open];
-    if(many()){s.m=v;if(s.word&&kwMode(s.word)!==v){s.word=modeName(v);s.body=null;}segPin(s,v);grid=-1;save(true);draw('[data-lc=line]');return;}
-    if((S.mode||'')!==v){if(v&&s.word&&kwMode(s.word)!==v){s.word=modeName(v);s.body=null;}commit(()=>{if(v)S.mode=v;else delete S.mode;S.leg=segText(s);},null);sync();}
+    if(many()){s.m=v;if(s.word&&kwMode(s.word)!==v){s.word=modeName(v);s.body=null;}segPin(s,v);grid=-1;save(true);sync();
+      /* a new ride: its number comes next, so the keyboard opens at once */
+      if(!COARSE||s.nw&&!s.line&&!SEG_FREE.includes(v))goto('[data-lc=line]');return;}
+    if((S.mode||'')!==v){if(v&&s.word&&kwMode(s.word)!==v){s.word=modeName(v);s.body=null;}commit(()=>{if(v)S.mode=v;else delete S.mode;S.leg=segText(s);},null);}
+    if(v){grid=-1;sync();if(!COARSE)goto('[data-lc=line]');}else sync();
     /* 自动 first tries the real public transport route, and keeps the estimate when there is none */
     if(!v&&!cn&&!(S.leg||'').trim()&&legInfo(D,i)?.dk>=1&&!['walk','bike','flight'].includes(auto())){const ab=M.querySelector('[data-lm-k=""]');
       transitLookup(di,i,ab,true).then(ok=>{if(!ok||!M.isConnected)return;load();draw();});}});
@@ -6312,7 +6351,7 @@ function legCard(a,di,i,at){
     if(k==='a'||k==='b'){let v=typedTime(el.value,s[k])||'';if(mins(v)==null)v='';el.value=v;if(v===s[k])return;s[k]=v;
       /* a new ride that leaves before others takes its place among them (not one after midnight) */
       const at=k==='a'&&v&&s.nw?segs.findIndex(y=>y!==s&&y.a&&mins(y.a)>mins(v)&&mins(y.a)-mins(v)<720):-1;
-      if(at>=0&&at<open){segs.splice(open,1);segs.splice(at,0,s);open=at;save(true);draw('[data-lc=from]');}else{save();sync();}return;}
+      if(at>=0&&at<open){segs.splice(open,1);segs.splice(at,0,s);open=at;save(true);draw('[data-lc=from]',true);}else{save();sync();}return;}
     const v=el.value.trim();
     /* a whole description pasted or typed into one field, times or several rides in it: it fills the fields */
     if(/[；;]/.test(v)||k==='line'&&(RANGE.test(v)||/\S\s*→\s*\S/.test(v))){const w=many(),ps=legParts(v);segs.splice(open,1,...ps.map(x=>{const y=segParse(x);if(!y.a&&ps.length===1){y.a=s.a;y.b=s.b;}return {...y,m:''};}));
@@ -6320,7 +6359,11 @@ function legCard(a,di,i,at){
     el.value=v;if(v===s[k])return;const m=many()&&MODE_KEYS.includes(s.m)?s.m:'';
     s[k]=v;s.body=null;if(k==='to'&&v&&!s.from&&s.nw&&open&&segs[open-1].to){s.from=segs[open-1].to;box.querySelector('[data-lc=from]').value=s.from;}
     if(m)segPin(s,m);else if(many())s.m=kwMode(segText(s))||'';save(many()&&s.nw);sync();});
-  M.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.matches('input')&&!ev.isComposing){ev.preventDefault();ev.target.blur();}});
+  M.addEventListener('focusin',ev=>{const e=ev.target;if(!e.matches('.lc-i'))return;if(grid>=0)requestAnimationFrame(fold);if(e.matches('.lc-tm'))requestAnimationFrame(()=>{if(document.activeElement===e)e.select();});});
+  /* several lines pasted: one ride each (a one-line field would run them together) */
+  M.addEventListener('paste',ev=>{const e=ev.target,t=ev.clipboardData&&ev.clipboardData.getData('text');if(!e.matches||!e.matches('[data-lc=line]')||!t||!/\S\s*\n\s*\S/.test(t))return;ev.preventDefault();e.value=legParts(t).join('；');e.dispatchEvent(new Event('change',{bubbles:true}));});
+  M.addEventListener('input',ev=>{if(ev.target.matches('.lc-tm')&&/^(?:[01]\d|2[0-3])[0-5]\d$/.test(ev.target.value))next(ev.target);});
+  M.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.matches('input')&&!ev.isComposing){ev.preventDefault();next(ev.target);}});
 }
 /* ---------- the real route by public transport, from Transitous (open timetables, MOTIS): only when asked, only online.
    It plans the same weekday in the coming week at the leg's departure time (timetables only reach a few weeks ahead),
@@ -9338,7 +9381,7 @@ addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(function go(){
 
 /* ================= menus (trips, export) ================= */
 let menuEl=null;
-function closeMenu(){if(menuEl){const leg=menuEl._leg,ae=document.activeElement;/* a button tapped on an iPhone leaves the field active: what was typed still counts */if(leg&&ae&&menuEl.contains(ae))ae.blur();if(!menuEl)return;menuEl.remove();menuEl=null;if(leg&&legSel===leg)legPick(null);}}
+function closeMenu(){if(menuEl){const leg=menuEl._leg,ae=document.activeElement;/* a button tapped on an iPhone leaves the field active: what was typed still counts */const back=leg&&ae&&menuEl.contains(ae)&&window.event&&/^key/.test(window.event.type)&&menuEl._back;if(leg&&ae&&menuEl.contains(ae))ae.blur();if(!menuEl)return;menuEl.remove();menuEl=null;if(leg&&legSel===leg)legPick(null);/* closed from the keyboard: back to where it was opened */if(back){const b=document.querySelector(back);if(b)b.focus({preventScroll:true});}}}
 /* the device is turned or the window made wider: a menu stays where its button was, which may now be off the screen. What was typed is kept.
    A keyboard sliding in changes only the height and closes nothing. */
 {let w=innerWidth;addEventListener('resize',()=>{if(innerWidth===w)return;w=innerWidth;if(!menuEl)return;const f=document.activeElement;if(f&&menuEl.contains(f))f.blur();closeMenu();});}

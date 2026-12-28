@@ -1057,7 +1057,7 @@ async function run(W){
     const L='07:27–07:45 B603 公交到 Schifflände；07:53–08:00 8 路电车到 Basel SBB；08:04–09:05 IR26 Basel SBB→Luzern';
     I.T=trip(ps,[{date:'5.1',weekday:'',title:'一',stops:[{place:'h',time:'07:00',leg:L,mode:'train'},{place:'a',time:'10:00',leg:''}]}]);W.renderAll();
     const S=I.T.days[0].stops[0],M=()=>doc.querySelector('.menu.lc-menu'),put=(k,v)=>{const e=M().querySelector(`[data-lc=${k}]`);e.value=v;e.dispatchEvent(new Event('change',{bubbles:true}));},hit=q=>M().querySelector(q).click(),J=()=>S.leg.split(/\s*[；;]\s*/);
-    W.legCard(doc.body,0,0);eq(M().querySelectorAll('.lc-r').length,3,'多段时每段一行');ok(!M().querySelector('.lc-modes'),'没点开时不显示一大片图标');
+    W.legCard(doc.body,0,0);eq(M().querySelectorAll('.lc-r').length,3,'多段时每段一行');ok(!M().querySelector('.lc-modes'),'没点开时不显示一大片图标');ok(M().querySelector('.lc-foot [data-lc=legCost]')&&!M().querySelector('.lc-segs [data-lc=legCost]'),'车费不跟着段数滚动');
     hit('[data-lc-open="2"]');eq(M().querySelector('[data-lc=line]').value,'IR26','点开一段看到车次');eq(S.leg,L,'只是打开不改内容');
     put('line','IR 36');put('a','0810');eq(J(),['07:27–07:45 B603 公交到 Schifflände','07:53–08:00 8 路电车到 Basel SBB','08:10–09:05 IR 36 Basel SBB→Luzern'],'改车次和时间，其他段不动');
     hit('[data-lc-add]');eq(S.leg.split(/[；;]/).length,3,'空的一段不写进行程');hit('[data-lm-k="boat"]');put('line','BAT3600');put('to','Vitznau');put('a','9:12');put('b','10:09');
@@ -1068,6 +1068,11 @@ async function run(W){
     W.closeMenu();S.leg='';S.mode='train';W.legCard(doc.body,0,0);put('line',L);eq([S.leg.split(/\s*[；;]\s*/).join('；'),M().querySelectorAll('.lc-r').length],[L,3],'整串贴进车次，自动分好段');
     hit('[data-lc-open="0"]');hit('[data-lc-del]');hit('[data-lc-open="0"]');hit('[data-lc-del]');eq([S.leg,S.mode],['08:04–09:05 IR26 Basel SBB→Luzern','train'],'删到只剩一段');ok(M().querySelector('[data-lm-k=""]'),'只剩一段时回到图标选择');
     {const e=M().querySelector('[data-lc=line]');e.focus();e.value='<b>"1"';e.dispatchEvent(new Event('change',{bubbles:true}));W.closeMenu();W.legCard(doc.body,0,0);eq(M().querySelector('[data-lc=line]').value,'<b>"1"','特殊字符原样显示');}
+    W.closeMenu();S.leg='';delete S.mode;W.legCard(doc.body,0,0);
+    {const box=doc.querySelector('.lc-segs'),cur=()=>doc.activeElement&&doc.activeElement.dataset.lc,type=(v,enter)=>{const e=doc.activeElement;e.value=v;e.dispatchEvent(new W.Event('input',{bubbles:true}));if(enter)e.dispatchEvent(new W.KeyboardEvent('keydown',{key:'Enter',bubbles:true}));};
+      eq(cur(),'line','打开就能写车次');type('IR 27',true);eq(cur(),'a','回车到出发时间');type('1210');eq(cur(),'from','四位数字写完自动到下一格');type('Arth-Goldau',true);type('1312');type('Zürich HB',true);eq([cur(),S.leg],['note','12:10–13:12 IR 27 Arth-Goldau → Zürich HB'],'一路填完');
+      hit('[data-lc-add]');hit('[data-lm-k="walk"]');eq(cur(),'a','步行没有车次，直接到时间');hit('[data-lc-fold]');ok(M().contains(doc.activeElement),'收起后焦点还在卡片里');
+      hit('[data-lc-open="0"]');const l=M().querySelector('[data-lc=line]'),dt=new W.DataTransfer();dt.setData('text',L.replace(/；/g,'\n'));l.dispatchEvent(new W.ClipboardEvent('paste',{clipboardData:dt,bubbles:true,cancelable:true}));eq(S.leg.split(/[；;]/).length,4,'贴进多行也分好段');}
     W.closeMenu();I.T=keep;W.renderAll();}
 
   group('直接在列表里修改');
