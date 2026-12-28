@@ -12776,7 +12776,7 @@ async function restoreZip(f){
    s.done (arrived, HH:MM), s.left (left, HH:MM), s.skip (1); money spent on the way in d.spent of its day,
    so that days added, removed or reordered keep their own. Marks go when a stop moves to another day (unmark). */
 const lvWide=matchMedia('(min-width:700px)');
-const LIVE_EDGE=4*60,LIVE_LATE=10,LIVE_NEAR=150,LIVE_NEAR_MAX=300,LIVE_SNOOZE=10*60e3,LIVE_STAY=4*3600e3,LIVE_VIEW='itinmap.lastView';
+const LIVE_EDGE=4*60,LIVE_LATE=10,LIVE_ASK=30,LIVE_NEAR=150,LIVE_NEAR_MAX=300,LIVE_SNOOZE=10*60e3,LIVE_STAY=4*3600e3,LIVE_VIEW='itinmap.lastView';
 /* the trip day the clock is in, and minutes since that day's midnight (01:30 after a long day is 1530) */
 function liveClock(now=new Date()){const m=now.getHours()*60+now.getMinutes();
   return m<LIVE_EDGE?{day:new Date(now.getFullYear(),now.getMonth(),now.getDate()-1),min:m+1440}:{day:new Date(now.getFullYear(),now.getMonth(),now.getDate()),min:m};}
@@ -12792,7 +12792,11 @@ function liveSeq(d){const out=[];let last=null;const up=v=>{if(v==null)return nu
   d.stops.forEach((s,i)=>{if(isMeal(s))return;const a=up(mins(s.time));let l=up(mins(s.end));if(l==null&&a!=null&&s.stay>0)l=a+s.stay;out.push({i,s,a,l});});
   return out;}
 const liveDone=x=>!!(x&&x.s.done),liveSkip=x=>!!(x&&x.s.skip);
-/* where the day stands at minute now: start (not yet left), way (going to k), at (arrived at k), end, or none.
+/* the shortest stay worth keeping of a planned one, in minutes */
+const liveMinStay=st=>st<=20?st:Math.max(20,Math.round(st/2));
+/* The next stop goes by the marks, never by the clock: the first one not visited or skipped after the last one visited.
+   Setting off late, the day still starts at its first stop.
+   where the day stands at minute now: start (not yet left), way (going to k), at (arrived at k), end, or none.
    late: minutes behind the planned arrival at k; ask: whether to ask "here yet?"; untimed: the day has no times. */
 function liveState(d,now,o={}){
   const q=liveSeq(d),n=q.length;if(!n)return {phase:'none',q};
@@ -12804,18 +12808,18 @@ function liveState(d,now,o={}){
   let j=-1;for(let k=n-1;k>=1;k--)if(liveDone(q[k])){j=k;break;}
   const after=k=>q.slice(k+1).some(x=>liveDone(x)||liveSkip(x));
   if(j>0&&!after(j)){if(j===n-1)return {phase:'end',q,k:j,untimed};
-    const x=q[j];if(!x.s.left&&(untimed||x.l==null||now<x.l)){const arr=mv(x.s.done);
-      return {phase:'at',q,k:j,arr,stayLeft:x.l!=null?x.l-now:null,short:x.l!=null&&x.a!=null&&arr!=null&&x.l-arr<(x.l-x.a)/2,untimed};}}
+    /* reached late: the leave time moves back until the shortest stay fits */
+    const x=q[j],arr=mv(x.s.done),leave=x.l!=null&&x.a!=null&&arr!=null&&arr>x.a?Math.max(x.l,arr+liveMinStay(x.l-x.a)):x.l;
+    if(!x.s.left&&(untimed||leave==null||now<leave)){
+      return {phase:'at',q,k:j,arr,leave,stayLeft:leave!=null?leave-now:null,short:x.l!=null&&x.a!=null&&arr!=null&&x.l-arr<(x.l-x.a)/2,untimed};}}
   for(let k=Math.max(1,j+1);k<n;k++){const x=q[k];if(liveDone(x)||liveSkip(x))continue;
-    if(!untimed&&k<n-1&&x.l!=null&&now>=x.l)continue;
-    /* no leave time written: the stop is behind once the next stop with a time has begun, or the day would stand still here */
-    if(!untimed&&x.l==null){const y=q.slice(k+1).find(y=>y.a!=null||y.l!=null);if(y&&now>=(y.a??y.l))continue;}
     const late=!untimed&&x.a!=null&&now-x.a>=LIVE_LATE?now-x.a:0;
     const prev=q[k-1],from=prev.s.left?mv(prev.s.left):prev.l??prev.a;
-    const ask=!o.snoozed&&(o.near||(!untimed&&x.a!=null&&now>=x.a));
+    /* long after the planned time it is clear the stop was not reached: how late it is comes first, not the question */
+    const ask=!!(!o.snoozed&&(o.near||(!untimed&&x.a!=null&&now>=x.a&&(k===n-1||now-x.a<LIVE_ASK))));
     return {phase:'way',q,k,late,ask,eta:x.a!=null?x.a-now:null,from,prog:x.a!=null&&from!=null&&x.a>from?Math.max(0,Math.min(1,(now-from)/(x.a-from))):null,left:n-k,untimed};}
   return {phase:'end',q,k:n-1,untimed};}
-/* stops passed by the clock that nobody confirmed */
+/* stops left behind (a later one is visited) that nobody confirmed */
 function liveUnsure(d,now){const q=liveSeq(d),st=liveState(d,now);if(st.phase==='start'||st.untimed)return [];
   const upto=st.phase==='end'?q.length:st.k;return q.slice(1,upto).filter(x=>!liveDone(x)&&!liveSkip(x)&&(x.l!=null?now>=x.l:st.phase!=='end'||x.a!=null)).map(x=>x.i);}
 
@@ -12837,17 +12841,21 @@ function liveReflow(d,k,now,pick={},t=T){
   const lockA=m=>{const x=q[m],pv=q[m-1];if(x.a==null)return false;if(pv&&legs[pv.i]&&legs[pv.i].fixed&&sched(pv.i))return true;
       return !x.s.ta&&(P(x).kind==='transport'||!!x.s.ref&&!x.s.stay);};
   const lockL=m=>{const x=q[m];return x.l!=null&&!!(legs[x.i]&&legs[x.i].from)&&sched(x.i);};
-  const rows=[],minStay=st=>st<=20?st:Math.max(20,Math.round(st/2)),pas=r=>['hotel','transport'].includes(r.kind);
-  /* the travel planned between two rows: from where the one before leaves to where this one is reached */
-  const tvOf=(r,pv)=>r.a0!=null&&pv&&(pv.l0??pv.a0)!=null?Math.max(0,r.a0-(pv.l0??pv.a0)):0;
+  const rows=[],minStay=liveMinStay,pas=r=>['hotel','transport'].includes(r.kind);
+  /* the time between leaving a stop and reaching the next one, as planned; a long gap also holds free time, which a late
+     day gives up: the ride and 15 minutes stay, at least half an hour, and an hour for a meal written in between (not on the way there right now) */
+  const way=m=>{const x=q[m],pv=q[m-1],from=pv&&(pv.l??pv.a);if(x.a==null||from==null)return 0;const gap=Math.max(0,x.a-from),g=legs[pv.i];
+    return g&&g.min>0?Math.min(gap,Math.max(30,Math.round(g.min)+15)+(m===k?0:60*d.stops.slice(pv.i+1,x.i).filter(isMeal).length)):gap;};
   let prevL=null,last=-1;
   for(let m=k;m<q.length;m++){const x=q[m],pv=q[m-1];
     /* a stop at the hotel or a station just before a fixed departure (luggage, check-in) keeps its time too */
     const r={i:x.i,place:x.s.place,a0:x.a,l0:x.l,lock:lockA(m)||lockL(m)&&passive(m),lockL:lockL(m),kind:P(x).kind,cut:0};
     /* the first stop ahead may be the place you are at already (breakfast back at the hotel): no way to go there */
     const here=m===k&&pv&&pv.s.place===x.s.place;
-    const tv=here?0:x.a!=null&&pv&&(pv.l??pv.a)!=null?Math.max(0,x.a-(pv.l??pv.a)):0;
-    let a=(m===k?now:prevL??now)+tv;if(x.a!=null&&!r.lock)a=Math.max(a,x.a);
+    const tv=r.tv=here?0:way(m);
+    /* already on the way since the last stop was left: that much of the ride is behind */
+    const gone=m===k&&pv?mins(pv.s.left):null,off=gone==null?now:Math.min(now,gone<LIVE_EDGE?gone+1440:gone);
+    let a=m===k?Math.max(now,off+tv):(prevL??now)+tv;if(x.a!=null&&!r.lock)a=Math.max(a,x.a);
     if(r.lock){r.late=a>x.a?a-x.a:0;a=x.a;}
     r.a=x.a==null?null:Math.round(a);
     const stay=x.l!=null&&x.a!=null?x.l-x.a:null;
@@ -12859,21 +12867,25 @@ function liveReflow(d,k,now,pick={},t=T){
         const give=Math.min(need,s.l-s.a-(pas(s)?0:minStay(s.l0-s.a0)));if(give<=0)continue;
         s.l-=give;s.cut+=give;for(let u=v+1;u<rows.length-1;u++){if(rows[u].a!=null)rows[u].a-=give;if(rows[u].l!=null&&!rows[u].lockL)rows[u].l-=give;}need-=give;}
       r.late=need;
-      /* still too late: the last sight before it is cut to what is left, or goes back to the backups */
-      if(need>0)for(let v=rows.length-2;v>last;v--){const s=rows[v];if(s.lock||s.lockL||s.a==null||pas(s))continue;
-        const nx=rows[v+1],room=(nx.lock?nx.a:nx.a-need)-tvOf(nx,s)-s.a;
-        s.clash='miss';s.room=room;s.need=r.place;s.choice=pick[s.i]||(room>=15?'short':'bk');r.late=0;break;}}
+      /* still too late: the last sight before it is cut to what is left or goes back to the backups, then the one before that */
+      if(need>0){let first=true;for(let v=rows.length-2;v>last&&need>0;v--){const s=rows[v];if(s.lock||s.lockL||s.a==null||pas(s))continue;
+          const nx=rows[v+1],stay=(s.l??s.a)-s.a,room=first?(nx.lock?nx.a:nx.a-need)-nx.tv-s.a:stay-need;first=false;
+          s.clash='miss';s.room=room;s.need=r.place;s.choice=pick[s.i]||(room>=15?'short':'bk');
+          need=s.choice==='bk'?need-stay-s.tv:0;}
+        r.late=Math.max(0,need);}}
     if(r.lock)last=rows.length-1;
     prevL=r.l??r.a??prevL;}
-  /* closed by the time it is reached */
-  rows.forEach(r=>{if(r.clash||r.lock||r.a==null||!['sight','food'].includes(r.kind))return;const h=openHours(t.places[r.place],dayWeekday(d));if(!h)return;
-    const span=h.find(([o,c])=>r.a0!=null&&r.a0>=o&&r.a0<c);if(span&&r.a>=span[1]){r.clash='closed';r.choice=pick[r.i]||'bk';}});
-  /* apply the choices: a shortened stop ends in time, a stop sent back leaves its time to the next one */
-  let carry=null;for(let w=0;w<rows.length;w++){const r=rows[w];
-    if(carry!=null&&!r.lock&&r.a!=null){const tv=r.a0!=null&&rows[w-1]&&rows[w-1].l0!=null?Math.max(0,r.a0-rows[w-1].l0):0;const a=carry+tv;const sh=a-r.a;r.a=a;if(r.l!=null&&!r.lockL)r.l+=sh;}
-    carry=null;
-    if(r.clash==='miss'&&r.choice==='short'){r.l=r.a+Math.max(0,r.room);}
-    if(r.choice==='bk'){carry=rows[w-1]?(rows[w-1].l??rows[w-1].a):now;r.gone=true;}}
+  /* apply the choices: a shortened stop ends in time, a stop sent back leaves its time to the ones after it (never earlier
+     than planned). A sight or restaurant closed by the time it is reached goes back too */
+  let carry=null,kept=null;for(let w=0;w<rows.length;w++){const r=rows[w];
+    if(r.lock)carry=null;
+    else if(carry!=null&&r.a!=null){const a=Math.min(r.a,Math.max(r.a0??0,carry+r.tv)),sh=a-r.a;r.a=a;
+      if(sh&&r.l!=null&&!r.lockL){r.l=Math.max(Math.min(r.l0,r.l),r.l+sh);r.cut=Math.max(0,r.l0-r.a0-(r.l-r.a));}if(r.room!=null)r.room-=sh;}
+    if(!r.clash&&!r.lock&&r.a!=null&&['sight','food'].includes(r.kind)){const h=openHours(t.places[r.place],dayWeekday(d)),
+        span=h&&h.find(([o,c])=>r.a0!=null&&r.a0>=o&&r.a0<c);if(span&&r.a>=span[1]){r.clash='closed';r.choice=pick[r.i]||'bk';}}
+    if(r.clash==='miss'&&r.choice==='short')r.l=r.a+Math.max(0,r.room);
+    if(r.choice==='bk'){r.gone=true;carry=kept??now;}
+    else{kept=r.l??r.a??kept;if(carry!=null&&r.a!=null)carry=kept;}}
   return rows;}
 function liveReflowApply(di,rows){const d=T.days[di];
   commit(()=>{const gone=[];rows.forEach(r=>{const s=d.stops[r.i];if(!s)return;
@@ -13369,14 +13381,15 @@ function liveCardHTML(d,st,now){
   if(st.phase==='at'){const nx=q[st.k+1],nxInfo=nx?legInfo(d,x.i):null,stay=st.stayLeft;
     const nxL=nxInfo?legShown(nxInfo):[],nxIt=nxL.find(y=>y.mode!=='walk')||nxL[0];
     return `${grab}<div class="lv-k">${esc(tr(`${x.s.done} 到`,`Arrived ${x.s.done}`))}</div>${lvNameHTML(x,nm)}
-      ${stay!=null?`<div class="lv-time">${stay>0?`<span>${tr('还能待','Time left')}</span><b>${lvMin(stay)}</b><em class="mute">${liveHM(x.l)}</em>`:`<b class="warn">${tr('该走了','Time to go')}</b>`}${st.short?`<button type="button" class="lv-late" data-lv="reflow">${tr('重排','Rearrange')}</button>`:''}</div>`:''}
+      ${stay!=null?`<div class="lv-time">${stay>0?`<span>${tr('还能待','Time left')}</span><b>${lvMin(stay)}</b><em class="mute">${liveHM(st.leave)}</em>`:`<b class="warn">${tr('该走了','Time to go')}</b>`}${st.short?`<button type="button" class="lv-late" data-lv="reflow">${tr('重排','Rearrange')}</button>`:''}</div>`:''}
       ${nx?`<div class="lv-next">${MODE_ICON[(nxIt||{}).mode]||MODE_ICON.route}<span>${esc([nxL.map(y=>lvLegText(y.text)).filter(Boolean).join(' · '),stopName(nx.s)].filter(Boolean).join(' → '))}</span><button type="button" class="btn" data-lv="leave">${tr('离开','Leave')}</button></div>`:''}${liveActsHTML(d)}`;}
   /* on the way: one thing at a time. Asking "here yet?" comes first; lateness only once that is answered */
   const late=!st.ask&&st.late,eta=st.eta;
-  const when=st.ask?'':late?`<button type="button" class="lv-late" data-lv="reflow">${tr(`晚 ${late} 分钟`,`${late} min late`)}<span>${tr('重排','Rearrange')}</span></button>`:eta!=null&&eta>0?`<em>${lvMin(eta)}</em>`:eta===0?`<em>${tr('现在','Now')}</em>`:eta!=null?`<em class="warn">${tr(`晚 ${-eta} 分钟`,`${-eta} min late`)}</em>`:'';
+  const when=st.ask?'':late?`<button type="button" class="lv-late" data-lv="reflow">${tr(`晚 ${lvMin(late)}`,`${lvMin(late)} late`)}<span>${tr('重排','Rearrange')}</span></button>`:eta!=null&&eta>0?`<em>${lvMin(eta)}</em>`:eta===0?`<em>${tr('现在','Now')}</em>`:eta!=null?`<em class="warn">${tr(`晚 ${-eta} 分钟`,`${-eta} min late`)}</em>`:'';
   return `${grab}${st.ask?liveAskHTML():''}${liveLeg(d,st.k,q)}${lvNameHTML(x,nm)}
-    <div class="lv-time">${x.a!=null?`<b>${liveHM(x.a)}</b>${when}`:`${liveWayHTML(d,st)}${st.ask?'':`<button type="button" class="btn lv-here" data-lv="here">${tr('到了','Here')}</button>`}`}${lvGo(x)}</div>
-    ${st.prog!=null&&!st.ask?`<div class="lv-prog" role="progressbar" aria-label="${tr('路上','On the way')}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(st.prog*100)}"><i style="width:${(st.prog*100).toFixed(0)}%"></i></div>`:''}${liveActsHTML(d)}`;}
+    <div class="lv-time">${x.a!=null?`<b>${liveHM(x.a)}</b>${when}`:`${liveWayHTML(d,st)}${st.ask?'':`<button type="button" class="btn lv-here" data-lv="here">${tr('到了','Here')}</button>`}`}${late?'':lvGo(x)}</div>
+    ${late?`<div class="lv-row">${st.k<q.length-1?`<button type="button" class="btn" data-lv="skip">${tr('跳过','Skip')}</button>`:''}<button type="button" class="btn" data-lv="here">${tr('到了','Here')}</button>${lvGo(x)}</div>`:''}
+    ${st.prog!=null&&!st.ask&&!late?`<div class="lv-prog" role="progressbar" aria-label="${tr('路上','On the way')}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(st.prog*100)}"><i style="width:${(st.prog*100).toFixed(0)}%"></i></div>`:''}${liveActsHTML(d)}`;}
 /* the way to a stop without a planned time: about how long the ride takes, and which stop of how many it is */
 function liveWayHTML(d,st){const q=st.q,pv=q[st.k-1];let m=null;try{const t=pv&&travelMin(d,pv.i);m=t&&t.min>0?Math.round(t.min):null;}catch(e){}
   const n=q.length-1;return `${m!=null?`<span>${tr('路上约','About')}</span><b>${lvMin(m)}</b>`:''}<span class="lv-of">${tr(`第 ${st.k}/${n} 站`,`Stop ${st.k} of ${n}`)}</span>`;}
@@ -13417,6 +13430,7 @@ function liveAct(a,el){
     if(short&&x.i!==st.q[st.q.length-1].i)setTimeout(()=>toast(tr('时间不够了','Running short on time'),()=>liveSheetOpen('reflow'),tr('重排','Rearrange')),1500);
     return;}
   if(a==='notyet'&&x){liveSnoozeAt[liveDi+':'+x.i]=Date.now()+LIVE_SNOOZE;liveRender();return;}
+  if(a==='skip'&&x){liveMark(x.i,s=>{delete s.done;delete s.left;s.skip=1;},tr(`跳过「${stopName(x.s)}」`,`“${stopName(x.s)}” skipped`));return;}
   if(a==='leave'&&x){liveMark(x.i,s=>{s.left=nowHM;},tr(`离开「${stopName(x.s)}」`,`Left “${stopName(x.s)}”`));return;}
   if(a==='go'&&st.phase==='start'){const s0=st.q[0];if(!s0.s.left)liveMark(s0.i,s=>{s.left=nowHM;});return;}
   if(a==='bk'){const i=+el.dataset.i,s=d.stops[i];if(!s)return;liveReflowApply(liveDi,[{i,place:s.place,gone:true}]);return;}
@@ -13626,7 +13640,7 @@ function liveTixThumbs(root){root.querySelectorAll('[data-tix-di]').forEach(el=>
 function liveReflowHTML(d){const now=liveNowMin(),st=liveState(d,now),none=`<p class="lv-note">${tr('后面没有要重排的站','Nothing ahead to rearrange')}</p>`;
   if(st.untimed||st.phase==='start'||st.phase==='end'||st.k==null)return none;
   const k=st.phase==='at'?st.k+1:st.k;if(k>=st.q.length)return none;
-  const t0=st.phase==='at'?Math.max(now,st.q[st.k].l??now):now,rows=liveReflow(d,k,t0,lvRf.pick||{});lvRf.rows=rows;
+  const t0=st.phase==='at'?Math.max(now,st.leave??now):now,rows=liveReflow(d,k,t0,lvRf.pick||{});lvRf.rows=rows;
   const from=st.q[k-1],to=st.q[k],there=st.phase==='way'&&from&&to&&from.s.place===to.s.place;
   const head=st.phase==='at'?tr(`${liveHM(t0)} 从${zr(zl(stopName(from.s)))}出发`,`Leave ${stopName(from.s)} at ${liveHM(t0)}`):there?tr(`现在 ${liveHM(now)}，在${zl(stopName(to.s))}`,`Now ${liveHM(now)}, at ${stopName(to.s)}`):tr(`现在 ${liveHM(now)}，去${zl(stopName(to.s))}`,`Now ${liveHM(now)}, on the way to ${stopName(to.s)}`);
   return `<p class="lv-k">${esc(head)}</p><ol class="lv-rf">${rows.map(r=>{const s=d.stops[r.i],nm=stopName(s);

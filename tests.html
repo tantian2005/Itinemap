@@ -2775,7 +2775,23 @@ async function run(W){
     {const x=S(9,40);D.stops[1].done='09:40';const y=S(9,41);eq(y.short,true,'停留不到计划的一半时提示重排');D.stops[1].done='09:10';}
     {const x=S(10,5);eq([x.phase,x.k],['way',2],'过了离开时间，卡片按时间去下一站');}
     D.stops[1].left='09:50';{const x=S(9,55);eq([x.phase,x.k],['way',2],'点了「离开」就在去下一站的路上');}
-    {eq(W.liveUnsure(D,12*60+30),[2],'去过的站不算未确认');delete D.stops[1].done;delete D.stops[1].left;eq(W.liveUnsure(D,12*60+30),[1,2],'过了离开时间还没确认的站标「未确认」，不自动跳过');}
+    {const x=S(17,0);eq([x.phase,x.k,W.liveUnsure(D,17*60)],['way',2,[]],'第一站去过、第二站没去：再晚下一站也是第二站');
+      delete D.stops[1].done;delete D.stops[1].left;const y=S(17,0);eq([y.phase,y.k,y.late,y.ask],['way',1,480,false],'一站都没打勾：起得再晚也从第一站开始，直接说晚了多少，不再问到了没');
+      eq(W.liveState(D,17*60,{near:true}).ask,true,'晚了但人就在附近：还是问到了没');
+      D.stops[1].skip=1;eq(S(17,0).k,2,'跳过第一站，下一站是第二站');delete D.stops[1].skip;
+      D.stops[2].done='11:00';eq(W.liveUnsure(D,11*60+30),[1],'后面的站去过了，前面没打勾的标「未确认」');delete D.stops[2].done;
+      D.stops[1].done='12:00';const z=S(12,10);eq([z.phase,z.k,z.leave,z.stayLeft,z.short],['at',1,750,20,true],'晚到：至少留一半的停留，不会一到就跳去下一站');eq(S(12,30).k,2,'待够了再去下一站');delete D.stops[1].done;}
+    {const m=mk();I.T=m;const d=m.days[1],h=W.liveCardHTML(d,W.liveState(d,11*60+15),11*60+15);
+      ok(/data-lv="reflow"/.test(h)&&/data-lv="skip"/.test(h)&&/data-lv="here"/.test(h)&&/晚 2 小时 15 分|2 h 15 min late/.test(h),'晚了很多：卡片上直接有重排、跳过和到了');
+      const rows=W.liveReflow(d,1,11*60+15,{},m);eq(rows.map(x=>[x.a,x.l]),[[695,725],[764,794],[1080,null]],'从现在往后排：第一站 11:35，第二站顺延（中间的空闲让出来，留下路上的时间），晚上的时间不变');}
+    {const m=mk();I.T=m;const d=m.days[1];d.stops[1].done='11:00';d.stops[1].left='11:10';
+      eq(W.liveReflow(d,2,14*60,{},m)[0].a,14*60,'早就离开上一站了：下一站从现在算，不再加一遍路上的时间');}
+    /* hours late before a booked dinner: as many sights go back as it takes, from the last one on */
+    {const m=mk();I.T=m;const d=m.days[1];m.places.c=P('C',48.84,2.36);m.places.e=P('E',48.83,2.37);
+      d.stops=[{place:'h',time:'',end:'09:00',leg:''},{place:'a',time:'09:30',end:'11:30',leg:''},{place:'b',time:'12:00',end:'14:00',leg:''},{place:'c',time:'14:30',end:'16:30',leg:''},{place:'e',time:'17:00',ref:'X1',leg:''}];
+      const rows=W.liveReflow(d,1,15*60,{},m);eq(rows.map(x=>!!x.gone),[false,true,true,false],'晚了很多又有订好的晚饭：从最后面的景点开始放回备选，第一站还在');
+      eq([rows[0].a,rows[0].l<=16*60+30,rows[3].a,rows[3].late||0],[930,true,1020,0],'第一站照去，晚饭赶得上');
+      const r2=W.liveReflow(d,1,18*60,{},m);ok(r2[3].late>0,'怎么放都赶不上：写明会晚多少');}
     D.stops[2].skip=1;D.stops[1].done='09:00';D.stops[3].done='17:50';{const x=S(18,10);eq(x.phase,'end','回到住处，今天结束');}
     {const u=trip(pl,[{date:'',stops:[{place:'h',time:'',leg:''},{place:'a',time:'',leg:''},{place:'b',time:'',leg:''}]}]);const x=W.liveState(u.days[0],600);eq([x.phase,x.untimed,x.k,x.late,x.ask],['way',true,1,0,false],'这天没写时间：按顺序走，不算晚，不按时间问');}
     /* rearranging: a stop that no longer fits before a fixed departure is cut short, the hotel before it and the bus keep their times */
@@ -2923,7 +2939,7 @@ async function run(W){
   {const P=(n,lat,lng)=>({name:n,lat,lng,kind:'sight',desc:'',facts:[]}),pl=()=>({a:P('A',1,1),b:P('B',1,1.01),c:P('C',1,1.02),d:P('D',1,1.03)});
     const D={date:'2026-12-24',weekday:'',title:'',notes:'',stops:[{place:'a',time:'',end:'08:00',leg:''},{place:'b',time:'10:20',leg:''},{place:'c',time:'',leg:''},{place:'d',time:'13:35',end:'14:10',leg:''},{place:'a',time:'18:00',leg:''}]};
     const at=(h,m)=>{const s=W.liveState(D,h*60+m);return s.phase+s.k;};
-    eq([at(9,0),at(11,0),at(13,40),at(14,30)],['way1','way1','way3','way4'],'旅行中：没写离开时间的站不会让这一天停住');
+    eq([at(9,0),at(11,0),at(13,40),at(14,30)],['way1','way1','way1','way1'],'旅行中：没打勾的站不会因为时间过了就跳过');
     const mk=()=>W.normalize({places:pl(),days:[{date:'2026-12-24',stops:[{place:'a'},{place:'b'}]},{date:'2026-12-25',stops:[{place:'c'}]}]}).t;
     const old=mk(),nw=mk();old.days[0].spent=[{id:'e1',amt:'5',cur:'EUR'}];old.days[0].stops[1].done='10:00';old.days[1].stops[0].tix=[{id:'t9',name:'x.pdf',type:'application/pdf',size:1}];
     old.days[1].spent=[{id:'e2',amt:'7',cur:'EUR'}];nw.days[0].stops[0].note='新';nw.days.pop();nw.days[0].stops.push({place:'c',time:'',leg:''});
