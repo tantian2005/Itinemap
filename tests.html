@@ -735,6 +735,17 @@ async function run(W){
     const r=W.normalize({places:{a:{name:'A',lat:48.87,lng:2.34},b:{name:'B',lat:48.86,lng:2.33}},days:[{stops:[{place:'a',mode:'自动',leg:'自动'},{place:'b',leg:'自动贩卖机旁的公交'},{place:'a',mode:'auto',leg:'Auto'},{place:'b'}]}]}).t.days[0].stops;
     eq(r.map(s=>[s.mode,s.leg]),[[undefined,''],[undefined,'自动贩卖机旁的公交'],[undefined,''],[undefined,'']],'「自动」不会当成交通说明显示');}
 
+  {const day=(...S)=>({date:'',weekday:'',title:'',notes:'',stops:S}),s=(place,mode='',leg='')=>({place,time:'',...(mode?{mode}:{}),leg}),keep=I.T;
+    I.T=trip({h:P('H',34.26,108.94,'hotel'),a:P('A',34.262,108.95),b:P('B',34.27,108.96),x:P('西安站',34.28,108.96,'transport'),y:P('柳园南',41.01,95.46,'transport'),g:P('G',40.1,94.66,'hotel')},
+      [day(s('h','walk','步行'),s('a','walk','步行'),s('b','subway','地铁 2 号线'),s('a','subway','地铁 2 号线'),s('x','train','21:30–14:20 Z4171 西安→柳园南')),day(s('y','car','包车'),s('g'))]);
+    W.derive();W.computeIssues();const m=I.issues.map(x=>x.msg).join(' | ');
+    ok(!/重复|both list/.test(m),'连着两段都写「步行」「地铁 2 号线」不算重复',m);ok(!I.issues.some(x=>/^(start|end):/.test(x.k)),'夜车上过夜：不说没回住处、没从住处出发',m);
+    I.T.days[0].stops.at(-1).leg='';W.computeIssues();ok(I.issues.some(x=>/^end:/.test(x.k)),'没写夜车时照样提醒没回住处');I.T=keep;W.derive();
+    const r=W.normalize({places:{a:{name:'A',lat:35.23,lng:139.1},b:{name:'B',lat:34.98,lng:135.76}},days:[{stops:[{place:'a',mode:'hsr',leg:'火车 箱根湯本→小田原；10:07–12:11 Hikari 637 小田原→京都'},{place:'b',mode:'boat',leg:'长江索道 渝中→南岸'},{place:'a'}]}]}).t.days[0].stops;
+    eq([r[0].end||'',r[1].time],['','12:11'],'后一段的发车时间不当成离开这一站的时间，到达时间照用');eq(r[1].mode,'cable','索道写成了船：按索道');
+    const of=t=>I.ptxOf({dk:3,long:false,items:[{text:t,mode:'subway'}]});eq([of('地铁 市区→人民公园'),of('地铁 酒店→犀浦站'),!!of('地铁 天府广场→人民公园')],[null,null,true],'「市区」「酒店」不当车站');
+    eq(W.ptxStop('上野',[{name:'上野 Ueno',lat:35.7118,lon:139.7775}],{lat:35.659,lng:139.7},{lat:35.7108,lng:139.7812}).sure,true,'上野 = 上野 Ueno');eq(W.lineOf({routeShortName:'9977621'})[0],'','内部编号不当线路号显示');}
+
   group('AI 写的高德坐标');
   {const G=W.wgs2gcj(30.6586,104.0647),mk=(top,pl={})=>W.normalize({...top,places:{cd:{name:'天府广场',lat:G[0],lng:G[1],...pl},hk:{name:'中环',lat:22.2819,lng:114.1582},pa:{name:'卢浮宫',lat:48.8606,lng:2.3376}},days:[{stops:['cd','hk','pa']}]}).t,at=p=>[p.lat.toFixed(4),p.lng.toFixed(4)];
     const a=mk({cnCoords:'gcj02'});eq(at(a.places.cd),['30.6586','104.0647'],'写了 cnCoords：大陆的地点从高德坐标换算');
