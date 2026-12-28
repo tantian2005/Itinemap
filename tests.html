@@ -584,6 +584,7 @@ async function run(W){
       W.eval("localStorage.setItem('itinmap.curTo','EUR');cardOpen='cost';renderAll()");
       const q=x=>[...doc.querySelectorAll('#cd-cost '+x)],grow=x=>+x.style.flexGrow;
       eq(q('.cs-c').length,9,'费用：每个有花费的一天一根柱');
+      {const y=getComputedStyle(doc.querySelector('#tYear'));eq([y.borderTopWidth,y.cursor],['0px','pointer'],'标题上方的年份是药丸，不是浏览器自带的按钮样式');}
       const c5=q('.cs-c')[4].querySelector('.cs-col');ok(grow(c5.children[1])>grow(c5.children[0])&&c5.children[1].getBoundingClientRect().height>c5.children[0].getBoundingClientRect().height,'费用：小金额的柱子里大的一笔仍然更高');
       q('[data-costk=sight]')[0].click();
       ok(q('.cs-c').every((x,i)=>x.querySelectorAll('.cs-col i').length===(i%2?0:1)),'费用：点一类后柱子只剩这一类');
