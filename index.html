@@ -972,11 +972,7 @@ li.stop.fresh .st-node i{animation:ring .9s ease-out 2}
 .ygrp:first-child{margin-top:0}
 .ygrp h3{margin:0;font:700 var(--fs-m)/1.3 var(--font-sign);color:var(--muted)}
 .c-pill{display:inline-flex;align-items:center;gap:7px}
-.c-pill:has(.c-yr){padding-left:3px}
-.c-pill:has(.c-yr):not(:has(>span)){padding-right:3px}
-.c-yr,.e-yr{appearance:none;border:0;cursor:pointer;font:inherit;letter-spacing:inherit;color:var(--accent);background:color-mix(in srgb,var(--accent) 13%,transparent);border-radius:var(--r-xs);padding:1px 6px}
-.c-yr.add,.e-yr.add{color:var(--muted);background:transparent;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 18%,transparent)}
-.c-yr:hover,.e-yr:hover{background:color-mix(in srgb,var(--accent) 22%,transparent);color:var(--accent)}
+.c-yr{color:var(--muted)}
 .e-yr{margin-right:8px;padding:0 6px;font-weight:600}
 @media (max-width:600px){
   .g-sec .hh{flex-wrap:nowrap}
@@ -2105,9 +2101,9 @@ body.ro #panel input,body.ro #panel textarea,body.ro #panel select,body.ro #pane
   .td-cb input[type=checkbox]{position:relative}
   .td-cb input[type=checkbox]::before{content:'';position:absolute;inset:-11px}
   /* small square buttons and year pills: same look, a 44px hit area */
-  .hbtn,.c-yr,.e-yr,.menu button.tm-yr{position:relative}
+  .hbtn,.menu button.tm-yr{position:relative}
   .hbtn::before{content:"";position:absolute;inset:-5px}
-  .c-yr::before,.e-yr::before,.menu button.tm-yr::before{content:"";position:absolute;inset:-12px -4px}
+  .menu button.tm-yr::before{content:"";position:absolute;inset:-12px -4px}
   .grab{position:relative}
   .grab::before{content:"";position:absolute;inset:-4px 0 -8px}
   .toast .ta{width:40px;height:40px}
@@ -4214,7 +4210,7 @@ function renderTrips(){
   {const d=$('#impDev');if(d){d.hidden=!!all.length;d.innerHTML=all.length?'':`<button type="button" class="add-pill" data-gorecv>${recvLabel()}</button>`;}}
   const card=(e,k)=>{
     const t=e.trip,np=Object.keys(t.places).length;
-    return `<li class="trip" data-id="${esc(e.id)}" tabindex="0" role="button" style="--i:${k}">${cardThumb(sketchOf(t),t.dateRange||dayRangeOf(t.days),(y=>y?`<button type="button" class="c-yr" data-year="${esc(e.id)}" aria-label="${tr(`年份 ${yearLabel(y,t)}，点按修改`,`Year ${yearLabel(y,t)}, tap to change`)}">${yearLabel(y,t)}</button>`:'')(tripYear(t)))}<div class="tt">${(w=>w?`<span class="c-when">${esc(w)}</span>`:'')(tripWhen(t))}<b>${esc(t.title)}</b>${cardMeta(t.days.length,np,e.updated)}</div><button type="button" class="tdel glass" data-del="${esc(e.id)}" title="${tr('删除','Delete')}" aria-label="${tr(`删除「${t.title}」`,`Delete “${t.title}”`)}">${ICON.trash}</button></li>`;
+    return `<li class="trip" data-id="${esc(e.id)}" tabindex="0" role="button" style="--i:${k}">${cardThumb(sketchOf(t),t.dateRange||dayRangeOf(t.days),(y=>y?`<span class="c-yr">${yearLabel(y,t)}</span>`:'')(tripYear(t)))}<div class="tt">${(w=>w?`<span class="c-when">${esc(w)}</span>`:'')(tripWhen(t))}<b>${esc(t.title)}</b>${cardMeta(t.days.length,np,e.updated)}</div><button type="button" class="tdel glass" data-del="${esc(e.id)}" title="${tr('删除','Delete')}" aria-label="${tr(`删除「${t.title}」`,`Delete “${t.title}”`)}">${ICON.trash}</button></li>`;
   };
   /* grouped by year, newest year first; trips with no year yet come last and can be given one */
   const groups=new Map();list.forEach(e=>{const y=tripYear(e.trip)||0;if(!groups.has(y))groups.set(y,[]);groups.get(y).push(e);});
@@ -4225,9 +4221,6 @@ function renderTrips(){
 function yearMenu(anchor,cur,onPick,t){const y=new Date().getFullYear(),ys=[y+1,y,y-1,y-2,y-3],x=t&&crossesYear(t);
   openMenu(anchor,`<div class="mh">${x?tr('哪年出发？','Year it starts'):tr('哪一年？','Which year?')}</div>`+ys.map(v=>`<button type="button" role="menuitem" data-m="${v}" class="${cur===v?'on':''}">${cur===v?'✓ ':''}${x?`${v}–${String(v+1).slice(2)}`:v}</button>`).join('')+(cur?`<hr><button type="button" role="menuitem" data-m="0">${tr('不填年份','No year')}</button>`:''),m=>onPick(+m),true);}
 $('#trips').addEventListener('click',e=>{
-  const yb=e.target.closest('[data-year]');
-  if(yb){e.stopPropagation();const en=store.trips.find(x=>x.id===yb.dataset.year);if(!en)return;
-    yearMenu(yb,tripYear(en.trip),v=>{if(v)en.trip.year=v;else delete en.trip.year;en.updated=Date.now();saveStore();renderTrips();toast(v?tr(`已归到 ${v} 年`,`Filed under ${v}`):tr('已清除年份','Year cleared'));},en.trip);return;}
   const del=e.target.closest('[data-del]');
   if(del){e.stopPropagation();const id=del.dataset.del,en0=store.trips.find(x=>x.id===id);if(!en0)return;
     openMenu(del,`<div class="mh">${tr(`删除「${esc(en0.trip.title)}」？`,`Delete “${esc(en0.trip.title)}”?`)}</div><button type="button" role="menuitem" data-m="del" class="danger">${tr('删除','Delete')}</button><button type="button" role="menuitem" data-m="no">${tr('取消','Cancel')}</button>`,m=>{
