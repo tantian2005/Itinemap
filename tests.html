@@ -800,6 +800,17 @@ async function run(W){
     eq([asked[0],at(got.a),got.b.ok,t.places.a.lat],['B塔',[29.5029,106.4322],1,29.536],'按行程的顺序查，只报告不改动');
     {const P=(o={})=>({name:'x',lat:1,lng:1,...o}),t={places:{a:P(),b:P(),c:P({approx:true}),s:P({kind:'transport'}),n:P({lat:null})},days:[{stops:[{place:'a'},{place:'n'}]},{stops:[{place:'s'},{place:'b'},{place:'c'}]}]};
       eq([W.posIds(t,0).join(''),W.posIds(t,1).join('')],['scab','scba'],'先查大概位置和车站，再查正在看的那一天');}
+    /* airports: the pin at a terminal, the one the trip names, else the main one */
+    {const T=(name,lat,lng,x=[],kind='transport')=>{const a=W.airTerm({name,lat,lng,kind},x);return a?a.n:null;},PVG=[31.143,121.805],HND=[35.549,139.779],LGW=[51.154,-.18];
+      eq([T('上海浦东国际机场',...PVG),T('浦东机场 T1',...PVG),T('上海浦东国际机场1号航站楼',...PVG),T('首都机场三号航站楼',40.08,116.59),T('羽田空港第1ターミナル',...HND),T('Haneda Airport International Terminal',...HND),T('인천국제공항 제2여객터미널',37.463,126.44),T('戴高乐机场 2E 航站楼',49.0097,2.5479),T('Gatwick Airport North Terminal',...LGW),T('CDG',49.0097,2.5479)],['2','1','1','3','1','3','2','2','N','2'],'机场：按写的航站楼，没写就用主航站楼');
+      eq([T('上海浦东国际机场',...PVG,['','MU583 T1 出发']),T('上海浦东国际机场',...PVG,['T1 或 T2']),T('上海浦东国际机场',31.1511,121.7987)],['1','2','1'],'备注里写了航站楼就用它，写了两个不猜；已经在某个航站楼的不动');
+      eq([T('浦东机场大酒店',...PVG,[],'hotel'),T('浦东机场大酒店',...PVG),T('关西机场站',34.43,135.23),T('Boston Airport Station',42.37,-71.02),T('Terminal 21 Bangkok',13.7376,100.5605),T('空港花园',...PVG,[],'sight'),T('不认识的机场',10,10)],Array(7).fill(null),'机场酒店、车站、路名和表里没有的机场不动');
+      const tr={days:[{stops:[{place:'h',mode:'car',leg:'打车→T1 航站楼'},{place:'p',leg:'MU583 浦东 T1→洛杉矶 T2'}]},{stops:[{place:'q'}]}],places:{h:p('外滩',31.24,121.49),p:p('上海浦东国际机场',31.143,121.805,'transport'),q:p('浦东机场 T1',31.1512,121.7988,'transport')}};
+      eq(W.airTexts(tr,'p').filter(Boolean),['MU583 浦东 T1','T1 航站楼'],'交通里只看机场这一头');
+      const ask=[],r=await W.posCheck(tr,()=>true,async v=>{ask.push(v);return [];});eq([r.p.lat,r.p.exact,r.q.ok,ask.some(v=>/机场/.test(v))],[31.1511,true,1,false],'导入：挪到航站楼，已经在那里的不动，不用联网问');
+      const it=W.airPin({name:'上海浦东国际机场',lat:PVG[0],lng:PVG[1],kind:'transport',ref:'R1'});eq([it.lat,it.lng,it.ref],[31.1537,121.8049,'R1'],'搜索结果里的机场也在航站楼');
+      const TT=W.eval('airTL');ok(TT.length>300&&TT.every(a=>/^[A-Z]{3}$/.test(a.k)&&a.t.length&&a.t.every(x=>/^[A-Z\d-]$/.test(x.n)&&Math.abs(x.lat)<72&&Math.abs(x.lng)<=180&&W.km(x,a.t[0])<8)),'航站楼表格式正确');
+      eq(TT.map(a=>a.k).filter((k,i,l)=>l.indexOf(k)!==i),[],'每个机场只写一次');}
     let n=0;await W.posCheck(t,()=>true,async()=>{n++;throw new Error('x');});eq(n,3,'网络不通时三次就停');
     /* the whole step on a trip in the list: moved, sure ones no longer approximate, one undo */
     const keepF=W.fetch,id=I.uid?I.uid():'poscheck',tr0=W.normalize({title:'核对',places:{a:{name:'重庆西站',lat:29.536,lng:106.417,kind:'transport'},b:{name:'B塔',lat:29.6,lng:106.5,approx:true}},days:[{stops:[{place:'a',mode:'car',leg:'打车',cost:'50*2'},{place:'b'}]}]}).t;
@@ -2525,8 +2536,8 @@ async function run(W){
       ok(d.S.every(x=>x[2]&&x[0]>=c.box[0]&&x[0]<=c.box[2]&&x[1]>=c.box[1]&&x[1]<=c.box[3]),nm+'：车站都有名字，都在城市范围内');
       const bad=d.L.flatMap(l=>l.e.filter(([a,b,g])=>{const t=I.ptDec(g,5),n=t.reduce((x,y,i)=>i?x+W.km(P(...t[i-1]),P(...y)):0,0),far=(i,q)=>W.km(P(d.S[i][0],d.S[i][1]),P(...q));
         return t.length<2||far(a,t[0])>.6||far(b,t[t.length-1])>.6||n>W.km(P(...t[0]),P(...t[t.length-1]))*3+1.5;}).map(e=>l.n+' '+d.S[e[0]][2]+'–'+d.S[e[1]][2]));eq(bad,[],nm+'：每段轨道都接在两头的车站上，没有绕远');
-      /* every line hangs together, but for four whose middle is not open yet, three separate shuttles of New York and Aeroexpress trains to different airports, two loops that meet at one station (Sengkang) and a gap of 200 m in New Orleans */
-      const TWO={kyb:'22',can:'12',tsn:'4',del:'8',sin:'SKLRT',msy:'47',tna:'6',nyc:'S',mow:'Аэроэкспресс'};
+      /* every line hangs together, but for four whose middle is not open yet, three separate shuttles of New York and Aeroexpress trains to different airports, the shuttles of Changi and Frankfurt airports, two loops that meet at one station (Sengkang) and a gap of 200 m in New Orleans */
+      const TWO={kyb:'22',can:'12',tsn:'4',del:'8',sin:'SKLRT',msy:'47',tna:'6',nyc:'S',mow:'Аэроэкспресс',xsi:'Skytrain',xfr:'SkyLine'};
       const loose=d.L.filter(l=>{const at={};l.e.forEach(([a,b])=>{(at[a]=at[a]||[]).push(b);(at[b]=at[b]||[]).push(a);});const all=Object.keys(at),seen=new Set(),q=[all[0]];while(q.length){const x=String(q.pop());if(seen.has(x))continue;seen.add(x);q.push(...at[x]);}return seen.size!==all.length;}).map(l=>l.n).filter(n=>!(TWO[c.id]===n));eq(loose,[],nm+'：每条线从头到尾连着');}
     const way=(c,p,q,pf)=>{const r=W.metroPath(D[c],p,q,pf);return r&&r.lines.map((l,i)=>`${l} ${r.stops[i].join('→')}`).join('；');};
     const TAK=P(41.037,28.985),LEV=P(41.079,29.011),KAB=P(41.0335,28.9925),SUL=P(41.0054,28.9768);
@@ -2571,6 +2582,12 @@ async function run(W){
       ['slc',A('Salt Lake City International Airport',40.7884,-111.9778),P(40.769,-111.895),'pt-tram','Green Airport→Temple Square','盐湖城：绿线'],
       ['vlc',A('Aeropuerto de Valencia',39.4893,-.4816),P(39.47,-.377),'pt-subway','5 Aeroport→Xàtiva','瓦伦西亚：机场坐 5 号线']]){
         eq(way(c,a,b,pf),want,say);eq(W.metroFor(a,b,pf,true).id,c,say+'：用对文件');}
+      for(const [c,a,b,want,say] of [
+        ['xsf',A('San Francisco International Airport',37.6178,-122.3862),P(37.6283,-122.401),'AirTrain Terminal 3→Rental Car Center','旧金山机场：AirTrain 到租车中心'],
+        ['xew',A('Newark Airport Terminal B',40.6908,-74.1766),A('Newark Airport',40.7044,-74.1907),'AirTrain Terminal B→Newark Liberty Airport Station','纽瓦克机场：AirTrain 到火车站'],
+        ['xcd',A('Paris CDG Airport',49.0133,2.542),P(49.004,2.5711),'CDGVAL Terminal 1→Terminal 2','戴高乐机场：CDGVAL'],
+        ['xsi',A('Changi Airport T2',1.3535,103.9886),P(1.3539,103.985),'Skytrain Terminal 2 (F)→Terminal 3 (A)','樟宜机场：Skytrain'],
+        ['tpe',A('桃園國際機場第一航廈',25.0805,121.2384),A('桃園國際機場第二航廈',25.0772,121.2322),'A 機場第一航廈→機場第二航廈','桃园机场：两个航站楼之间坐机场捷运']]){eq(way(c,a,b,'pt-train'),want,say);eq(W.metroFor(a,b,'pt-train',true).id,c,say+'：用对文件');}
       const P1=P(40.758,-73.9855),P2=P(40.7061,-74.0119);eq([W.metroFor(P1,P2,'pt-subway'),W.metroFor(P1,P2,'pt-subway',true).id,W.metroFor(A('JFK',40.6413,-73.7781),P1,'pt-subway').id],[null,'nyc','nyc'],'纽约市内先问 Transitous，机场先用自带线路');}
     {const a=P(34.9858,135.7588),b=P(35.0037,135.7595);eq([W.metroFor(a,b,'pt-any'),W.metroFor(a,b,'pt-any',true).id],[null,'kyo'],'京都没写方式的一段：先问 Transitous，再用自带地铁');}
     eq(way('mad',P(40.4169,-3.7035),P(40.453,-3.6883),'pt-subway'),'L1 Sol→Tribunal；L10 Tribunal→Santiago Bernabéu','马德里：太阳门到伯纳乌');
