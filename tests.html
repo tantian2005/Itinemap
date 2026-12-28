@@ -534,7 +534,8 @@ async function run(W){
     ok(W.wxInfo(63)[0].includes('data-w="rain"')&&!/[\u2600-\u26FF]|\uD83C[\uDF00-\uDFFF]/.test(W.wxHTML({code:95,max:20,min:12})),'天气不再用 emoji');
     const now=new Date(2026,11,7,10),D=(date,stops)=>({date,weekday:'',title:'',notes:'',stops});
     const t=trip({h:P('酒店',48.87,2.34,'hotel'),a:P('卢浮宫',48.86,2.33),s:P('机场',49.0,2.55,'transport')},[D('2026-12-06',[{place:'s'},{place:'h'}]),D('2026-12-07',[{place:'h'},{place:'a'},{place:'h'}]),D('2026-12-22',[{place:'h'}]),D('2026-12-23',[{place:'h'}]),D('',[{place:'h'}])]);
-    const w=W.wxDays(t,now);eq(w.map(x=>[x.di,x.date]),[[0,'2026-12-06'],[1,'2026-12-07'],[2,'2026-12-22']],'只查昨天到 15 天后有日期的那几天');
+    const w=W.wxDays(t,now);eq(w.map(x=>[x.di,x.date]),[[0,'2026-12-06'],[1,'2026-12-07'],[2,'2026-12-22']],'过去的日子和 15 天内的日子有自己的天气');
+    eq(W.wxDays(t,new Date(2026,11,20)).map(x=>[x.di,x.gone,x.old]),[[0,true,true],[1,true,true],[2,false,false],[3,false,false]],'过了一周的日子查历史天气');
     ok(Math.abs(w[0].c.lat-48.87)<1e-6,'按当天的景点和住处取位置，不算机场',JSON.stringify(w[0].c));
     ok(/10°\/2°/.test(W.wxHTML({code:0,max:10,min:2,pp:5}))&&!/· 5%/.test(W.wxHTML({code:0,max:10,min:2,pp:5}))&&/· 40%/.test(W.wxHTML({code:61,max:8,min:3,pp:40})),'最高、最低气温；降水概率 20% 以上才显示');}
 
@@ -647,17 +648,28 @@ async function run(W){
     const t=trip(pl,[D('2026-12-31','p','i'),D('2027-01-01','i','s'),D('2027-01-02','s','i','g'),D('2027-01-03','g','v'),D('2027-01-04','x'),D('2027-01-05','g'),D('2027-01-20','i')]);
     ok(Math.abs(W.dayCenter(t.days[0],t.places).lat-41.01)<1e-6,'换城市的那天算到达的城市，不取两城中间');
     const S=W.wxStays(t,now);eq(S.gs.map(g=>g.days.map(d=>d.di)),[[0,1,2],[3],[4],[5],[6]],'孔亚离格雷梅超过 150 公里，单独一段');
-    pl.x.lat=38.62;pl.x.lng=34;const S2=W.wxStays(t,now);eq(S2.gs.map(g=>g.days.map(d=>d.di)),[[0,1,2],[3,4,5],[6]],'一日往返的地方并入住的城市');
-    eq(W.wxStays(t,new Date(2027,0,3,9)).gs.map(g=>g.days.map(d=>d.di)),[[3,4,5],[6]],'旅行中不再列已经过去的日子');
+    {const q={f:P('机场酒店',50.04,8.56,'hotel'),fa:P('法兰克福机场',50.05,8.57,'transport'),b:P('巴塞尔酒店',47.55,7.59,'hotel'),r:P('餐馆',47.557,7.592,'food'),m:P('老城',47.556,7.59),c:P('缆车站',46.99,8.67,'transport'),k:P('观景台',46.97,8.64)};
+      const at=(place,time='',end='')=>({place,time,end}),c=(...stops)=>W.dayCenter({stops},q).lat.toFixed(1);
+      eq([c(at('f','','04:50'),at('fa','05:14','06:45'),at('b','10:00','10:20'),at('c','12:30'),at('k','13:00','13:20'),at('c','18:00'),at('r','20:00','21:30'),at('b','21:40')),c(at('b','','09:00'),at('m','09:10','15:00'),at('k','17:00','18:00'),at('b','21:00')),c(at('b'),at('m'),at('r'),at('k'),at('b')),c(at('b'),at('f'))],['47.0','47.6','47.6','50.0'],'天气按当天停留最久的地方取；没写时间按游玩时长估，晚上不算');}
+    {const kl=W.eval('lang'),pt=trip({k:P('Fronalpstock',46.97,8.64),g:P('Rigi Kulm',47.056,8.485),b:P('酒店',46.98,8.65,'hotel')},[D('2027-05-23','b','k'),D('2027-05-24','g')]);
+      try{W.eval("lang='zh';CITY['zh:47.0,8.6']='Morschach';CITY['zh:47.1,8.5']='Arth'");const gs=W.wxStays(pt).gs;eq(gs.map(g=>W.cityNamed(g.c,g.c.own)),['Fronalpstock','Rigi Kulm'],'没有中文名的小村子，用行程里自己的地点名');
+        W.eval("CITY['zh:47.0,8.6']='施维茨'");eq(W.cityNamed(gs[0].c,gs[0].c.own),'施维茨','有中文名时用城市名');}finally{W.__l=kl;W.eval("lang=__l;delete CITY['zh:47.0,8.6'];delete CITY['zh:47.1,8.5'];delete window.__l");}}
+    ok(W.cityUp({country_code:'tr',town:'Kocasinan',province:'开塞利省'})==='开塞利'&&!W.cityUp({country_code:'tr',village:'格雷梅',province:'内夫谢希尔省'})&&!W.cityUp({country_code:'de',town:'X',state:'Y'}),'土耳其：只查到区名时再问省会');
+    {const x={lat:'38.72',lon:'35.49',address:{city:'開塞利',town:'Melikgazi'}},a={town:'Kocasinan'};eq([W.cityIn(a,{lat:38.77,lng:35.5},x),W.cityIn({town:'Develi'},{lat:38.39,lng:35.49},x),W.cityIn(a,{lat:38.77,lng:35.5},{lat:38.72,lon:35.49,address:{city:'内夫谢希尔'}}),W.cityIn(a,{lat:38.7,lng:35.5},undefined)],[true,false,false,false],'大城市的区算城市，远处的镇不算');}
     const u=trip(pl,[D('','i'),D('','g'),D('','i')]);eq(W.wxStays(u,now).gs.map(g=>g.days.map(d=>d.di)),[[0,2],[1]],'没有日期时每个地方只列一次');
     {const keep=I.T,kn=W.eval('wxNow'),kw=W.eval('JSON.stringify(WX)');
       try{const v=trip(pl,[D('2026-12-31','i'),D('2027-01-02','g'),D('2027-01-03','g','v'),D('2027-01-04','g')]);I.T=v;W.eval('wxNow=[0,1,2,3].map(di=>({di,date:"d"+di,key:"tt"}));WX.tt={at:Date.now(),data:{d0:{code:61,max:8,min:4,pp:70},d1:{code:0,max:3,min:-9,pp:0},d2:{code:73,max:4,min:-8,pp:60},d3:{code:0,max:5,min:-8,pp:5}}}');
         const el=doc.createElement('div');el.innerHTML=W.wxCard(now).body;const k=[...el.querySelectorAll('.wx-k')];
         const ic=x=>[...x.querySelectorAll('.wi')].map(y=>y.dataset.w).join();eq(k.map(ic),['rain','sun,snow,sun'],'四天以内：每天一个天气图标，按日期排');ok(/70%/.test(k[0].textContent)&&!/%/.test(k[1].textContent),'只住一天时图标旁写降水概率');
         const L=trip(pl,[D('2026-12-31','i'),...[1,2,3,4,5,6].map(n=>D('2027-01-0'+(n+1),'g'))]),T0=I.T;I.T=L;W.eval('wxNow=[0,1,2,3,4,5,6].map(di=>({di,date:["d0","d1","d2","d3","d1","d1","d2"][di],key:"tt"}))');el.innerHTML=W.wxCard(now).body;const k2=el.querySelectorAll('.wx-k')[1];eq([ic(k2),[...k2.querySelectorAll('small')].map(x=>x.textContent).join()],['sun,snow','4,2'],'住得久：同类天气合并，写天数，多的在前');I.T=T0;
-        v.days.shift();W.eval('wxNow=[0,1,2].map(di=>({di,date:"d"+(di+1),key:"tt"}))');el.innerHTML=W.wxCard(now).body;ok(!!el.querySelector('.wx-one')&&!el.querySelector('.wx-t')&&el.querySelectorAll('.wx-d').length===3,'只去一个城市时不重复总结，只列每天');}
+        v.days.shift();W.eval('wxNow=[0,1,2].map(di=>({di,date:"d"+(di+1),key:"tt"}))');el.innerHTML=W.wxCard(now).body;ok(!!el.querySelector('.wx-one')&&!el.querySelector('.wx-t')&&el.querySelectorAll('.wx-d').length===3,'只去一个城市时不重复总结，只列每天');
+        const O=trip(pl,[D('2026-05-22','i'),D('2026-05-23','g'),D('2026-05-24','g')]),K=['41.0,29.0','38.6,34.8'];I.T=O;W.__o=W.wxDays(O,now);W.eval('wxNow=__o;__o.forEach((x,i)=>WXP[x.key+"|"+x.date]=[[61,0,3][i],20+i,10+i])');const oc=W.wxCard(now);el.innerHTML=oc.body;
+        eq([oc.tab,...[...el.querySelectorAll('.wx-k')].map(ic)],['20°/10°','rain','sun,cloud'],'过去的行程显示当时的实际天气');ok(!/往年|Usual|%<|≈/.test(oc.body+oc.tab)&&!el.querySelector('.done'),'过去的天气不写往年，也没有降水概率');
+        W.eval('__o.forEach(x=>delete WXP[x.key+"|"+x.date])');ok(!/往年|Usual/.test(W.wxCard(now).body),'还没查到时不拿往年的平均代替');
+        const H=trip(pl,[D('2026-12-20','i'),D('2026-12-27','g'),D('2026-12-28','g')]);I.T=H;W.__o=W.wxDays(H,now);W.eval('wxNow=__o;WXP[__o[0].key+"|2026-12-20"]=[61,9,5];WX.tt={at:Date.now(),data:{"2026-12-27":{code:0,max:3,min:-4,pp:0},"2026-12-28":{code:71,max:1,min:-6,pp:60}}};__o[1].key=__o[2].key="tt"');const hc=W.wxCard(now);el.innerHTML=hc.body;
+        eq([hc.tab,[...el.querySelectorAll('.wx-r')].map(x=>x.classList.contains('done')).join()],['3°/-4°','true,false'],'走到一半：过去的淡一点，标签写今天的气温');W.eval('delete WXP[__o[0].key+"|2026-12-20"];delete window.__o');}
       finally{I.T=keep;W.__k=[kn,kw];W.eval('wxNow=__k[0];delete WX.tt');}}
-    eq([{city:'京都市'},{city:'市中区',district:'市中区',region:'乐山市',country_code:'cn'},{city:'Thira Municipal Unit',municipality:'锡拉'},{county:'Coconino County',state:'亚利桑那州',country_code:'us'},{town:'安塔利亚'},{}].map(address=>W.cityFrom({address})),['京都','乐山','锡拉','亚利桑那州','安塔利亚',''],'从地址里取城市名');
+    eq([{city:'京都市'},{city:'市中区',district:'市中区',region:'乐山市',country_code:'cn'},{city:'Thira Municipal Unit',municipality:'锡拉'},{county:'Coconino County',state:'亚利桑那州',country_code:'us'},{town:'安塔利亚'},{city:'美因河畔法兰克福'},{city:'開塞利',province:'开塞利省',country_code:'tr'},{}].map(address=>W.cityFrom({address})),['京都','乐山','锡拉','亚利桑那州','安塔利亚','法兰克福','开塞利',''],'从地址里取城市名');
     eq([[51.5,-.14],[35.69,139.7],[36.11,-115.17],[41.01,28.98]].map(([lat,lng])=>W.cityOf({lat,lng})).map(x=>/^(伦敦|London|东京|Tokyo|拉斯维加斯|Las Vegas|伊斯坦布尔|Istanbul)$/.test(x)),[true,true,true,true],'大城市用城市名，不用区名');}
 
   group('日出日落和行程里显示什么');
@@ -2639,7 +2651,7 @@ async function run(W){
       const kT=I.T,m=mk();I.T=m;W.__v=v;W.eval("wxNow=[{di:1,date:'2001-01-01',key:'t',c:dayCenter(T.days[1],T.places)}];liveDi=1;WXH['t|2001-01-01']={at:Date.now(),...window.__v}");
       const h=W.liveWxHTML();eq((h.match(/<i[^>]*style="height:/g)||[]).length,24,'天气面板：24 小时的降水条');ok(/role="slider"/.test(h),'曲线能用方向键逐小时看');
       eq([W.liveWxDay(1440+67).date,W.liveWxDay(600).date],['2001-01-02','2001-01-01'],'过了半夜：天气是新一天的');
-      ok(doc.querySelector('#lvWx').tagName==='BUTTON','右上角的天气能点');W.eval("delete WXH['t|2001-01-01'];wxNow=null");delete W.__v;I.T=kT;}
+      ok(doc.querySelector('#lvWx').tagName==='BUTTON','右上角的天气能点');ok(!doc.querySelector('#lvWx small'),'右上角不写地名，打开后才写');W.eval("delete WXH['t|2001-01-01'];wxNow=null");delete W.__v;I.T=kT;}
     {const kT=I.T,D=(...st)=>({date:'2026-12-31',weekday:'',title:'',notes:'',stops:st}),m=trip({p:P('老城酒店',50.08,14.43,'hotel'),i:P('海边酒店',41.01,28.97,'hotel'),s:P('蓝色清真寺',41.005,28.977)},[D({place:'p',end:'09:00'},{place:'i',time:'16:00',end:'17:00'},{place:'s',time:'17:20'})]);
       I.T=m;W.eval("window.__k=[wxNow,liveDi,lvWxPin];lvWxPin=null;liveDi=0;wxNow=[{di:0,date:'2026-12-31',key:'41.0,29.0',c:dayCenter(T.days[0],T.places)}];WX['41.0,29.0']={at:Date.now(),data:{'2026-12-31':{code:61,max:9,min:5,pp:70}}};WX['50.1,14.4']={at:Date.now(),data:{'2026-12-31':{code:0,max:-1,min:-6,pp:0}}}");
       const nm=W.liveClock,at=h=>{W.liveClock=()=>({...nm(),min:h*60});const x=W.liveWxAt();return [x.w.max,x.name];};
