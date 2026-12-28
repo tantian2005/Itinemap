@@ -2109,6 +2109,14 @@ body.ro #panel input,body.ro #panel textarea,body.ro #panel select,body.ro #pane
 .upd-d .u-del i{color:var(--warn)}
 .upd-r[aria-checked=false]~.upd-more,.upd-i:has(.upd-r[aria-checked=false]) .upd-d{opacity:.55}
 .upd-same{padding:12px}
+.sy-r .cp-n b{display:flex;align-items:center;gap:4px}
+.sy-r .cp-n .ico{flex:none;width:16px;height:16px;color:var(--muted);transition:transform var(--dur-2) var(--ease-out)}
+.sy-r[aria-expanded=true] .ico{transform:rotate(180deg)}
+.sy-i.two .cp-n>span{color:var(--warn-ink)}
+.sy-i .upd-d{margin-left:12px}
+.sy .upd-top{padding-right:8px}
+.seg.kinds.sy-seg{flex:none;width:132px}
+.sy-all{justify-content:space-between;padding:0 8px 4px 12px;font-size:var(--fs-s);color:var(--muted)}
 .upd-f{display:flex;gap:8px;padding:12px 16px 16px;border-top:1px solid var(--lg-hair)}
 .upd-b{flex:1;min-height:44px;border:0;border-radius:var(--r-pill);font:600 var(--fs-s)/1.3 var(--font-ui);color:var(--ink);background:var(--fill-1);cursor:pointer;padding:0 14px}
 .upd-b.go{color:var(--accent-ink);background:var(--accent)}
@@ -3441,7 +3449,8 @@ document.addEventListener('click',e=>{if(e.target.closest('.langbtn'))setLang(la
 let sayT;
 function say(msg){const el=$('#sr');el.textContent='';clearTimeout(sayT);sayT=setTimeout(()=>{el.textContent=msg;},60);}
 /* the toast: one glass capsule. An action is a round icon button; an undo shows its time running out as a ring. Hover or focus holds it; swipe it away. */
-const TOAST_ACT={undo:['撤销','Undo','<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>'],
+const TOAST_ACT={cmp:['查看区别','See the differences','<path d="M4 8h13M13 4l4 4-4 4M20 16H7M11 12l-4 4 4 4"/>'],
+  undo:['撤销','Undo','<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>'],
   copy:['复制','Copy','<rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M15 9V6.5A2.5 2.5 0 0 0 12.5 4h-6A2.5 2.5 0 0 0 4 6.5v6A2.5 2.5 0 0 0 6.5 15H9"/>'],
   save:['备份','Back up','<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>'],
   redo:['重做','Redo','<path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/>'],
@@ -4576,6 +4585,206 @@ function updOpen(entry,nw,W){if(updEl)updClose();
     paint();const r2=back.querySelector(`[data-u="${k}"]`);if(r2)r2.focus({preventScroll:true});});
   back.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();updClose();}});
   requestAnimationFrame(()=>{back.classList.add('in');const f=back.querySelector('[data-u-go]');if(f&&!mob.matches)f.focus({preventScroll:true});});}
+/* ================= the same trip changed on two devices ================= */
+/* Each copy remembers what it has already exchanged: whenever a trip is backed up, sent or received, a short mark of every
+   part of it (each day, place, field and to-do) goes into entry.seen, and the marks travel with the trip. So when two copies
+   meet, no server is needed to tell who changed what: a part of mine that the other copy has seen before was changed over
+   there, a part of theirs that mine has seen was changed here, and a part neither knows was changed on both sides. Only that
+   last kind needs a choice; everything else is merged on its own.
+   A mark is 8 characters: its kind, then 36 bits of hash. W whole trip, d day, p place, f field, o order of the days, c to-do, C to-do with its
+   tick, b backup place, s expense, x ticket. */
+const SY_MAX=800,SY_SEND=120;
+function syH(kind,v){const s=typeof v==='string'?v:JSON.stringify(v);let a=0xdeadbeef,b=0x41c6ce57;
+  for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677);}
+  a=Math.imul(a^(a>>>16),2246822507)^Math.imul(b^(b>>>13),3266489909);b=Math.imul(b^(b>>>16),2246822507)^Math.imul(a^(a>>>13),3266489909);
+  return kind+(4294967296*(2097151&b)+(a>>>0)).toString(36).padStart(11,'0').slice(-7);}
+const syRead=s=>typeof s==='string'?s.match(/[A-Za-z][0-9a-z]{7}/g)||[]:[];
+/* as the trip comes out of a transfer, so a copy that was sent and one that was not give the same marks */
+function syCanon(t){try{const r=normalize(exportObj(t),true);if(!r.E.length)return r.t;}catch(e){}return t;}
+const sySpent=x=>x.id!=null?String(x.id):JSON.stringify(x);
+const SY_F=['title','dateRange','year','cur','slack','dest'];
+/* the dates of the days are one part of their own: inserting a day moves all of them, and that is no change to the others */
+function syDates(t){const x=t.days.map(d=>dayDate(d,t));
+  if(x.length&&x.every((d,i)=>d&&(!i||ymd(dAdd(x[i-1],1))===ymd(d))))return {run:true,v:'>'+(x[0].getMonth()+1)+'.'+x[0].getDate()};
+  return {run:false,v:t.days.some(d=>d.date||d.weekday)?t.days.map(d=>[d.date||'',d.weekday||'']):''};}
+const syStop=s=>[isMeal(s)?'~'+s.meal:s.place,...['time','end','mode','leg','note','cost','cur','legCost','legCur','ref','booked','stay','here','pass'].map(k=>s[k]??'')];
+const syDayV=(d,id=x=>x)=>[d.title||'',d.notes||'',d.passes&&d.passes.length?d.passes:'',d.stops.map(s=>{const v=syStop(s);if(!isMeal(s))v[0]=id(v[0]);return v;})];
+const syPlaceV=p=>[p.name||'',p.nameLocal||'',p.lat,p.lng,p.kind||'',p.desc||'',p.facts||[],p.link||'',!!p.approx];
+/* which day comes when, told by the places only one day has, so an edit inside a day leaves it as it is */
+function syOrder(c){const n={},P=c.days.map(d=>[...new Set(d.stops.filter(s=>!isMeal(s)).map(s=>s.place))].sort());P.flat().forEach(x=>{n[x]=(n[x]||0)+1;});
+  return syH('o',P.map(l=>l.filter(x=>n[x]===1)));}
+function syParts(t){const c=syCanon(t),dt=syDates(c),o={c,dt,days:c.days.map(d=>syH('d',syDayV(d))),places:{},f:{dates:syH('f',['dates',dt.v])},todo:(c.todo||[]).map(x=>[syH('c',x.text),syH('C',[x.text,!!x.done])]),backups:c.backups.map(id=>syH('b',id))};
+  Object.keys(c.places).forEach(id=>{o.places[id]=syH('p',[id,syPlaceV(c.places[id])]);});
+  SY_F.forEach(k=>{o.f[k]=syH('f',[k,c[k]??'']);});
+  o.o=syOrder(c);o.W=syH('W',[o.days,Object.keys(o.places).sort().map(k=>o.places[k]),o.f,o.todo.map(x=>x[1]),o.backups]);
+  o.own=[];t.days.forEach(d=>{(d.spent||[]).forEach(x=>o.own.push(syH('s',sySpent(x))));d.stops.forEach(s=>(s.tix||[]).forEach(x=>o.own.push(syH('x',String(x.id)))));});
+  o.all=[...new Set([o.W,o.o,...o.days,...Object.values(o.places),...Object.values(o.f),...o.todo.flat(),...o.backups,...o.own])];return o;}
+/* the newest marks last; the oldest fall out */
+function sySee(e,more){const m=new Set(syRead(e.seen)),was=e.seen||'';more.forEach(x=>{m.delete(x);m.add(x);});
+  e.seen=[...m].slice(-SY_MAX).join('');return e.seen!==was;}
+const syDone=new WeakMap();
+/* a copy of these trips is about to leave this device */
+function syMark(list){let ch=false;list.forEach(e=>{if(!e||!e.trip||syDone.get(e)===e.updated)return;
+    try{if(sySee(e,syParts(e.trip).all))ch=true;syDone.set(e,e.updated);}catch(x){}});
+  if(ch&&saveIssue!=='fail')saveStore();}
+/* what goes along with a sent trip: when it was changed, and the older marks (the current ones can be worked out from it).
+   Expenses are not sent, so their marks stay here too */
+function sySend(e){syMark([e]);const now=new Set(syParts(e.trip).all);
+  return {u:e.updated||0,h:syRead(e.seen).filter(x=>!now.has(x)&&x[0]!=='s'&&x[0]!=='x').slice(-SY_SEND).join('')};}
+/* which day of one copy is which day of the other: the same content first, then the most places in common, then whatever
+   stands between the same neighbours */
+function syPairs(A,B,ha,hb,ids){const pa=A.map(()=>-1),pb=B.map(()=>-1),put=(i,j)=>{pa[i]=j;pb[j]=i;};
+  A.forEach((d,i)=>{if(!d.stops.length)return;let j=ha[i]===hb[i]&&pb[i]<0?i:hb.findIndex((h,k)=>h===ha[i]&&pb[k]<0);if(j>=0)put(i,j);});
+  const set=(d,id)=>new Set(d.stops.filter(s=>!isMeal(s)).map(s=>id(s.place))),sa=A.map(d=>set(d,x=>x)),sb=B.map(d=>set(d,ids)),L=[];
+  /* a place seen on many days (where you sleep) says little about which day it is */
+  const n={};[...sa,...sb].forEach(s=>s.forEach(x=>{n[x]=(n[x]||0)+1;}));
+  A.forEach((a,i)=>B.forEach((b,j)=>{let s=0,all=0;new Set([...sa[i],...sb[j]]).forEach(x=>{const w=1/n[x];all+=w;if(sa[i].has(x)&&sb[j].has(x))s+=w;});
+    let v=all?s/all:0;if(a.title&&a.title===b.title)v+=.5;if(v>=.2)L.push([v-Math.abs(i-j)*.001,i,j]);}));
+  L.sort((x,y)=>y[0]-x[0]).forEach(([,i,j])=>{if(pa[i]<0&&pb[j]<0)put(i,j);});
+  A.forEach((a,i)=>{if(pa[i]>=0)return;const j=i?pa[i-1]+1:0;if(i&&pa[i-1]<0||j>=B.length||pb[j]>=0)return;
+    /* one more day over there than here in this gap: it was added, not rewritten */
+    let x=i;while(x<A.length&&pa[x]<0)x++;let y=j;while(y<B.length&&pb[y]<0)y++;for(let k=0;k<Math.min(x-i,y-j);k++)put(i+k,j+k);});
+  return pa;}
+/* compares my copy with the one that came in. rows: every difference with {k, state, def, b, sub, L}, state being theirs | mine
+   (changed on one side), both (on both) or diff (these copies have no common past to tell); build(pick) makes the merged trip */
+function syPlan(e,t,seenT,upT,name){
+  const m=e.trip,M=syParts(m),N=syParts(t),ms=new Set(syRead(e.seen)),ts=new Set([...seenT,...N.all]),mc=M.c,nc=N.c;
+  const base=ms.has(N.W)||ts.has(M.W)||[...ms].some(x=>x[0]==='W'&&ts.has(x)),newer=upT==null||upT>=(e.updated||0)?'theirs':'mine';
+  const side=(a,b)=>{const over=ts.has(a),here=ms.has(b);return over&&!here?'theirs':here&&!over?'mine':base?'both':'diff';};
+  const def=s=>s==='theirs'||s==='mine'?s:newer,rows=[],add=r=>rows.push({...r,def:r.def||def(r.state)});
+  const says=(st,txt)=>{const w=st==='mine'?SY_HERE():name();return st==='both'?tr(`两边都改过 · ${w}：${txt}`,`Changed on both · ${w}: ${txt}`):tr(`${w}：${txt}`,`${w}: ${txt}`);};
+  /* their places under my ids: the same id unless it is plainly another place, or one added on both devices */
+  const idm=Object.create(null),taken=new Set(Object.keys(mc.places));
+  Object.keys(nc.places).forEach(id=>{const q=nc.places[id],p=mc.places[id];
+    if(p&&(updSame(p,q,true)||ts.has(M.places[id])||ms.has(N.places[id]))){idm[id]=id;return;}
+    const hit=p?null:Object.keys(mc.places).find(k=>!nc.places[k]&&mc.places[k].kind===q.kind&&updSim(mc.places[k],q)&&updSame(mc.places[k],q,false));
+    if(hit){idm[id]=hit;return;}
+    let x=id,n=2;while(taken.has(x))x=id+'_'+n++;taken.add(x);idm[id]=x;});
+  const nid=id=>idm[id]||id,back={};Object.keys(idm).forEach(k=>{back[idm[k]]=k;});
+  /* 1. the trip's own fields */
+  const FN={title:tr('标题','Title'),dateRange:tr('日期说明','Date text'),year:tr('年份','Year'),cur:tr('货币','Currency'),slack:tr('交通预留时间','Buffer per leg'),dest:tr('目的地','Destination')};
+  const fv=(c,k)=>{const v=c[k];return v==null||v===''?tr('无','none'):k==='dest'?v.name:k==='slack'?tr(`${v} 分钟`,`${v} min`):String(v);};
+  SY_F.forEach(k=>{if(M.f[k]===N.f[k])return;const st=side(M.f[k],N.f[k]),a=fv(mc,k),b=fv(nc,k);
+    add({k:'f:'+k,state:st,b:FN[k],sub:says(st,st==='mine'?a:b),L:[{k:'meta',t:st==='mine'?`${b} → ${a}`:`${a} → ${b}`}]});});
+  /* 2. days */
+  const nd=nc.days.map(d=>syH('d',syDayV(d,nid))),pa=syPairs(mc.days,nc.days,M.days,nd,nid),pb=nc.days.map((_,j)=>pa.indexOf(j));
+  {const a=M.dt,b=N.dt,off=a.run&&b.run?a.v!==b.v:a.run!==b.run?!(pa.every((j,i)=>j<0||(mc.days[i].date||'')===(nc.days[j].date||''))):pa.some((j,i)=>j>=0&&((mc.days[i].date||'')!==(nc.days[j].date||'')||(mc.days[i].weekday||'')!==(nc.days[j].weekday||'')));
+    if(off&&M.f.dates!==N.f.dates){const st=side(M.f.dates,N.f.dates),w=c=>dayRangeOf(c.days)||tr('无','none');
+      add({k:'dates',state:st,b:tr('日期','Dates'),sub:says(st,st==='mine'?w(mc):w(nc)),L:[{k:'meta',t:st==='mine'?`${w(nc)} → ${w(mc)}`:`${w(mc)} → ${w(nc)}`}]});}}
+  /* both copies with one table of places, so a day lists only what changed in the day itself */
+  const both={...Object.fromEntries(Object.keys(nc.places).map(k=>[nid(k),nc.places[k]])),...mc.places},ta={places:both},
+    da=mc.days,db=nc.days.map(d=>({...d,stops:d.stops.map(s=>isMeal(s)?s:{...s,place:nid(s.place)})}));
+  const head=(d,i)=>dayName(d,i)+(d.title?' · '+d.title:'');
+  const dayRow=(i,j)=>{const a=da[i],b=db[j];if(M.days[i]===nd[j])return;const st=side(M.days[i],N.days[j]);
+    const [x,y]=st==='mine'?[b,a]:[a,b],r=updDay(ta,{...x,date:'',weekday:''},ta,{...y,date:'',weekday:''});
+    pairStops(x,y).forEach(([o,s])=>{if(!!o.booked!==!!s.booked)r.L.push({k:'ref',t:`${updName(ta,s)}：${s.booked?tr('已预订','booked'):tr('未预订','not booked')}`});});
+    if(!r.L.length)r.L.push({k:'meta',t:tr('其他细节','Other details')});
+    add({k:'d:'+i,state:st,b:head(a,i),sub:says(st,r.L.length===1&&!['add','del'].includes(r.L[0].k)?r.L[0].t:updLine({...r,isNew:false,gone:false})),L:r.L});};
+  const pairStops=(x,y)=>updPair(ta,x.stops,ta,y.stops).pairs.filter(([i])=>i>=0).map(([i,j])=>[x.stops[i],y.stops[j]]);
+  const lone=(d,n,k,gone)=>{const mine=k[0]==='d',own=mine?SY_HERE():name(),other=mine?name():SY_HERE(),here=mine?'mine':'theirs',there=mine?'theirs':'mine';
+    add({k,state:gone?there:base?here:'diff',def:gone?there:here,b:head(d,n),L:d.stops.map(s=>({k:'meta',t:(s.time?s.time+' ':'')+updName(ta,s)})),
+      sub:gone?tr(`${other}：删除了这一天`,`${other}: day deleted`):tr(`${own}：多出这一天，${d.stops.length} 站`,`${own}: extra day, ${d.stops.length} stop${d.stops.length===1?'':'s'}`)});};
+  da.forEach((d,i)=>pa[i]>=0?dayRow(i,pa[i]):lone(d,i,'d:'+i,ts.has(M.days[i])));
+  db.forEach((d,j)=>{if(pb[j]<0)lone(d,j,'n:'+j,ms.has(N.days[j]));});
+  /* the days stand in another order over there */
+  {const q=pa.filter(j=>j>=0);if(q.some((j,k)=>k&&j<q[k-1])){const one=rows.length?rows.every(r=>r.state===rows[0].state)&&rows[0].state:'',w=side(M.o,N.o),st=w==='theirs'||w==='mine'?w:one==='theirs'||one==='mine'?one:w;
+    const ttl=l=>l.map((d,i)=>d.title||dayName(d,i)).join(tr('、',', '));
+    add({k:'order',state:st,b:tr('每天的顺序','Order of the days'),sub:says(st,tr('顺序不同','different order')),L:[{k:'order',t:`${SY_HERE()}：${ttl(da)}`},{k:'order',t:`${name()}：${ttl(db)}`}]});}}
+  /* 3. places */
+  const pl=(p,q)=>{const L=[];if(p.name!==q.name||(p.nameLocal||'')!==(q.nameLocal||''))L.push({k:'ren',t:[p,q].map(x=>[x.name,x.nameLocal].filter(Boolean).join(' ')).join(' → ')});
+    if(p.lat!==q.lat||p.lng!==q.lng)L.push({k:'mv',t:tr(`位置移动 ${fmtKm(km(p,q))}`,`Moved ${fmtKm(km(p,q))}`)});
+    if(p.kind!==q.kind)L.push({k:'meta',t:tr(`类型：${kindName(p.kind)} → ${kindName(q.kind)}`,`Kind: ${kindName(p.kind)} → ${kindName(q.kind)}`)});
+    if((p.desc||'')!==(q.desc||''))L.push({k:'note',t:q.desc?tr(`介绍「${updCut(q.desc)}」`,`Description “${updCut(q.desc)}”`):tr('删除介绍','Description removed')});
+    if(JSON.stringify(p.facts||[])!==JSON.stringify(q.facts||[]))L.push({k:'meta',t:(q.facts||[]).length?updCut(q.facts.map(f=>f.join(' ')).join(' · '),60):tr('删除补充信息','Details removed')});
+    if((p.link||'')!==(q.link||''))L.push({k:'meta',t:tr(`网址：${updCut(q.link)||'无'}`,`Website: ${updCut(q.link)||'none'}`)});
+    if(!L.length)L.push({k:'meta',t:tr('其他细节','Other details')});return L;};
+  Object.keys(nc.places).forEach(id=>{const k=nid(id),p=mc.places[k],q=nc.places[id];if(!p||JSON.stringify(syPlaceV(p))===JSON.stringify(syPlaceV(q)))return;
+    const st=side(M.places[k],N.places[id]),L=st==='mine'?pl(q,p):pl(p,q);add({k:'p:'+k,state:st,b:p.name,sub:says(st,L[0].t+(L.length>1?tr(` 等 ${L.length} 处`,` and ${L.length-1} more`):'')),L});});
+  const need=rows.some(r=>r.state==='both'||r.state==='diff'),J=x=>JSON.parse(JSON.stringify(x));
+  function build(pick){const w=k=>{const r=rows.find(x=>x.k===k);return r?(pick&&pick.get(k))||r.def:'mine';},out=J(m),src=J(t);
+    SY_F.forEach(k=>{if(w('f:'+k)==='theirs'){if(nc[k]!==undefined&&nc[k]!=='')out[k]=J(nc[k]);else if(k==='title'||k==='dateRange')out[k]='';else delete out[k];}});
+    if(!out.title)out.title=m.title;
+    /* a price without a currency is in its own trip's currency, also when the day moves into a trip with another one */
+    const curOf=(d,cur)=>{if(cur&&cur!==(out.cur||''))d.stops.forEach(s=>{if(s.cost&&!s.cur)s.cur=cur;if(s.legCost&&!s.legCur)s.legCur=s.cur||cur;});return d;};
+    const mine=out.days.map(d=>curOf(d,m.cur)),their=src.days.map(d=>{d.stops.forEach(s=>{if(!isMeal(s))s.place=nid(s.place);});return curOf(d,t.cur);});
+    /* the order of one side, and each day only the other side has after the day it follows there */
+    const ord=w('order')==='theirs',L=(ord?their:mine).map((_,x)=>ord?[pb[x],x]:[x,pa[x]]),at=ord?0:1,o=1-at;
+    (ord?pa:pb).forEach((v,x)=>{if(v>=0)return;let k=x?L.findIndex(z=>z[at]===x-1)+1:0;const z=[-1,-1];z[at]=x;L.splice(k,0,z);});
+    const days=[],from=[];L.forEach(([i,j])=>{const s=i>=0?w('d:'+i):w('n:'+j);
+      if(i>=0&&j<0){if(s==='mine'){days.push(mine[i]);from.push([i,j]);}return;}if(i<0){if(s==='theirs'){days.push(their[j]);from.push([i,j]);}return;}
+      days.push(s==='theirs'?their[j]:mine[i]);from.push([i,j]);});
+    if(!days.length)days.push(...mine);
+    /* dates: a trip that runs day after day keeps running from its first date, however many days it has now */
+    {const th=w('dates')==='theirs',S=th?t:m,run=(th?N:M).dt.run;
+      if(run){const first=S.days[0];let pv=null;days.forEach((d,k)=>{const x=k<S.days.length?S.days[k]:null,nx=!k?first:x||nextDay(pv);d.date=nx.date||'';d.weekday=nx.weekday||'';pv={date:d.date,weekday:d.weekday,stops:[]};});}
+      else days.forEach((d,k)=>{const [i,j]=from[k]||[k,-1],x=th?t.days[j]:m.days[i];if(x){d.date=x.date||'';d.weekday=x.weekday||'';}});}
+    /* places: mine, theirs where picked, new ones from there; one deleted there and used nowhere goes */
+    Object.keys(src.places).forEach(id=>{const k=nid(id),q=src.places[id],p=out.places[k];
+      if(!p){out.places[k]=q;return;}const o=w('p:'+k)==='theirs'?q:p,z=o===q?p:q;['nameEn','nameZh'].forEach(n=>{if(!o[n]&&z[n])o[n]=z[n];});out.places[k]=o;});
+    const used=new Set(days.flatMap(d=>d.stops.map(s=>s.place)));
+    {const bt=new Set((nc.backups||[]).map(nid)),bm=new Set(mc.backups||[]);
+      out.backups=[...new Set([...mc.backups.filter(x=>bt.has(x)||!ts.has(syH('b',x))),...nc.backups.filter(x=>bm.has(nid(x))||!ms.has(syH('b',x))).map(nid)])];}
+    out.backups.forEach(x=>used.add(x));
+    Object.keys(out.places).forEach(k=>{if(used.has(k))return;const here=mc.places[k],there=nc.places[back[k]];
+      if(here&&!there&&ts.has(M.places[k])||there&&!here&&ms.has(N.places[back[k]]))delete out.places[k];});
+    out.backups=out.backups.filter(x=>out.places[x]);
+    /* to-dos: an item stays unless the side without it had it before */
+    {const a=m.todo||[],b=t.todo||[],has=(l,x)=>l.find(y=>y.text===x.text),L=[];
+      a.forEach(x=>{const y=has(b,x);if(!y){if(!ts.has(syH('c',x.text)))L.push(J(x));return;}
+        const z=J(x);if(!!x.done!==!!y.done&&def(side(syH('C',[x.text,!!x.done]),syH('C',[y.text,!!y.done])))==='theirs')z.done=!!y.done;L.push(z);});
+      b.forEach(y=>{if(!has(a,y)&&!ms.has(syH('c',y.text)))L.push(J(y));});
+      if(L.length)out.todo=L;else delete out.todo;}
+    {const g=[...new Set([...(m.ignore||[]),...(t.ignore||[])])];if(g.length)out.ignore=g;}
+    /* marks, expenses and tickets are never up for a choice: what either copy has stays, unless the other one removed it */
+    const M0=J(m).days,T0=J(t).days,idx=(x,s)=>from.findIndex(f=>f[s]===x),near=(x,s)=>{const k=idx(x,s);return k>=0?k:Math.min(x,days.length-1);};
+    days.forEach(d=>{delete d.spent;d.stops.forEach(s=>{delete s.tix;});});
+    const put=(D,s,seen,other)=>D.forEach((od,x)=>{const k=near(x,s),d=days[k];
+      (od.spent||[]).forEach(v=>{if(!other.spent.has(sySpent(v))&&seen.has(syH('s',sySpent(v))))return;if(days.some(z=>(z.spent||[]).some(u=>sySpent(u)===sySpent(v))))return;if(v.place&&s)v.place=nid(v.place);(d.spent=d.spent||[]).push(v);});
+      const left=d.stops.filter(z=>!isMeal(z));od.stops.forEach(os=>{if(isMeal(os))return;const pid=s?nid(os.place):os.place;
+        const n=idx(x,s)<0?-1:left.findIndex(z=>z.place===pid),hit=n>=0?left.splice(n,1)[0]:null;
+        if(hit)['done','left','skip'].forEach(v=>{if(os[v]!==undefined&&(hit[v]===undefined||s===(newer==='theirs'?1:0)))hit[v]=os[v];});
+        (os.tix||[]).forEach(v=>{if(!other.tix.has(String(v.id))&&seen.has(syH('x',String(v.id))))return;if(days.some(z=>z.stops.some(u=>(u.tix||[]).some(q=>String(q.id)===String(v.id)))))return;
+          const to=hit||days.flatMap(z=>z.stops).find(z=>!isMeal(z)&&z.place===pid);if(to)(to.tix=to.tix||[]).push(v);});});});
+    const have=D=>({spent:new Set(D.flatMap(d=>(d.spent||[]).map(sySpent))),tix:new Set(D.flatMap(d=>d.stops.flatMap(z=>(z.tix||[]).map(v=>String(v.id)))))});
+    put(M0,0,ts,have(T0));put(T0,1,ms,have(M0));
+    out.days=days;return out;}
+  return {rows,need,newer,build,W:M.W,all:[...ts,...M.all]};}
+const SY_HERE=()=>tr('这台','This one'),SY_DEV=()=>tr('另一台','The other'),SY_BAK=()=>tr('备份','Backup');
+/* puts the merged trip in place; what() says whether it changed anything: '' | theirs | merged */
+function syApply(e,plan,pick){const t=plan.build(pick),W=syParts(t).W,same=JSON.stringify(t)===JSON.stringify(e.trip);
+  const kept=plan.rows.some(r=>((pick&&pick.get(r.k))||r.def)==='mine');
+  sySee(e,plan.all);if(!same){e.trip=t;e.updated=Date.now();}return W===plan.W?'':kept?'merged':'theirs';}
+/* a copy to go back to, marks included, so the same trip can be received again after an undo */
+const sySnap=e=>({id:e.id,trip:JSON.stringify(e.trip),updated:e.updated,seen:e.seen});
+function syBack(s){const x=store.trips.find(y=>y.id===s.id);if(!x)return;x.trip=JSON.parse(s.trip);x.updated=Math.max(s.updated||0,Date.now());if(s.seen)x.seen=s.seen;else delete x.seen;}
+/* one trip, day by day: every difference with this device or the other one picked. done(picks) or done(null) */
+function syOpen(e,plan,name,upT,done,n){if(updEl)updClose();
+  const R=plan.rows,pick=new Map(R.map(r=>[r.k,r.def])),open=new Set(R.filter(r=>R.length<=3||r.state==='both').map(r=>r.k)),ttl=tr(`合并「${e.trip.title}」`,`Merge “${e.trip.title}”`)+(n||'');
+  const at=x=>{const d=new Date(x);return `${d.getMonth()+1}.${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;};
+  const chev='<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>',SIGN={add:'+',del:'−'};
+  const seg=(k,v,lab)=>`<div class="seg kinds sy-seg" role="group" aria-label="${esc(lab)}">${[['mine',SY_HERE()],['theirs',name()]].map(([s,l])=>`<button type="button" data-sy="${esc(k)}" data-v="${s}" aria-pressed="${v===s}">${esc(l)}</button>`).join('')}</div>`;
+  const row=r=>{const o=open.has(r.k);return `<div class="upd-i sy-i${r.state==='both'?' two':''}"><div class="upd-top"><button type="button" class="cp-r sy-r" data-sy-more="${esc(r.k)}" aria-expanded="${o}"><span class="cp-n"><b>${esc(r.b)}${chev}</b><span>${esc(r.sub)}</span></span></button>${seg(r.k,pick.get(r.k),r.b)}</div>`
+    +`<ul class="upd-d"${o?'':' hidden'}>${r.L.map(l=>`<li class="u-${l.k}"><i aria-hidden="true">${SIGN[l.k]||'·'}</i><span>${esc(l.t)}</span></li>`).join('')}</ul></div>`;};
+  const back=document.createElement('div');back.className='cp-back';
+  back.innerHTML=`<div class="cp upd sy" role="dialog" aria-modal="true" aria-label="${esc(ttl)}"><div class="cp-h"><i class="cp-grab" aria-hidden="true"></i><b>${esc(ttl)}</b>${upT?`<small>${esc(`${SY_HERE()} ${at(e.updated)} · ${name()} ${at(upT)}`)}</small>`:''}<button type="button" class="cp-x" data-sy-x aria-label="${tr('关闭','Close')}"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button></div>
+    <div class="cp-l" role="group"></div><div class="upd-f"><button type="button" class="upd-b go" data-sy-go>${tr('合并','Merge')}</button></div></div>`;
+  const L=back.querySelector('.cp-l'),paint=()=>{const top=L.scrollTop,vs=[...pick.values()],all=vs.every(v=>v===vs[0])?vs[0]:'';
+    L.innerHTML=(R.length>2?`<div class="upd-top sy-all"><span>${tr('全部','All')}</span>${seg('*',all,tr('全部','All'))}</div>`:'')+R.map(row).join('');L.scrollTop=top;};
+  document.body.append(back);updEl=back;paint();
+  const end=v=>{if(updEl!==back)return;updClose();done(v);};
+  back.addEventListener('click',ev=>{if(ev.target===back||ev.target.closest('[data-sy-x]')){end(null);return;}if(ev.target.closest('[data-sy-go]')){end(pick);return;}
+    const q=(a,v)=>[...back.querySelectorAll(`[${a}]`)].find(x=>x.getAttribute(a)===v);
+    const mo=ev.target.closest('[data-sy-more]');if(mo){const k=mo.dataset.syMore;open.has(k)?open.delete(k):open.add(k);paint();q('data-sy-more',k).focus({preventScroll:true});return;}
+    const b=ev.target.closest('[data-sy]');if(!b)return;const k=b.dataset.sy,v=b.dataset.v;if(k==='*')R.forEach(r=>pick.set(r.k,v));else pick.set(k,v);
+    paint();[...back.querySelectorAll('[data-sy]')].find(x=>x.dataset.sy===k&&x.dataset.v===v).focus({preventScroll:true});});
+  back.addEventListener('keydown',ev=>{if(ev.key==='Escape'){ev.stopPropagation();end(null);}});
+  requestAnimationFrame(()=>{back.classList.add('in');const f=back.querySelector('[data-sy-go]');if(!mob.matches)f.focus({preventScroll:true});});}
+/* asks about several trips one after another; after(how many were merged) */
+function syAsk(Q,name,after){let n=0;const step=i=>{if(i>=Q.length){after(n);return;}const q=Q[i],e=store.trips.find(x=>x.id===q.id);if(!e){step(i+1);return;}
+    const plan=()=>syPlan(e,q.trip,q.seen,q.up,name);syOpen(e,plan(),name,q.up,pick=>{const x=store.trips.find(y=>y.id===q.id);
+      /* planned again: another window may have changed the trip meanwhile */
+      if(pick&&x){Q.snaps.push(sySnap(x));syApply(x,syPlan(x,q.trip,q.seen,q.up,name),pick);n++;}step(i+1);},Q.length>1?` ${i+1} / ${Q.length}`:'');};
+  Q.snaps=Q.snaps||[];step(0);}
 $('#go').onclick=()=>importText($('#paste').value,'paste');
 
 $('#paste').addEventListener('input',()=>{$('#errs').hidden=true;});
@@ -4832,7 +5041,7 @@ $('#homeNote').addEventListener('click',e=>{const b=e.target.closest('[data-hn]'
 /* all trips in one file: share it (phones) or download it, then open it on the other device to restore */
 const BACKUP_KIND='itinera-backup';
 /* the name stays the same, so a new backup can replace the one before; when it was made is in `exported` */
-function backupFile(){return {txt:JSON.stringify({kind:BACKUP_KIND,version:1,exported:new Date().toISOString(),trips:store.trips},null,1),name:'itinemap-backup.json'};}
+function backupFile(){syMark(store.trips);return {txt:JSON.stringify({kind:BACKUP_KIND,version:1,exported:new Date().toISOString(),trips:store.trips},null,1),name:'itinemap-backup.json'};}
 async function exportAll(withTix){
   if(!store.trips.length){toast(tr('还没有行程','No trips yet'));return;}
   /* trips with tickets: a zip with the files, unless unticked */
@@ -4869,16 +5078,22 @@ function mendTrip(t){
     d.stops=(Array.isArray(d.stops)?d.stops:[]).filter(s=>obj(s)&&(own(s.place)||s.meal&&!s.place));
     d.stops.forEach(s=>{fix(s,['time','leg'],['end','note','ref','cost','cur','legCost','legCur']);if(s.mode!==undefined&&!MODE_KEYS.includes(s.mode))delete s.mode;});});
   return t;}
-/* a backup file restores every trip in it; a trip that is already here keeps whichever copy was edited last */
+/* a backup file restores every trip in it; a trip that is already here takes in what changed there, and asks where both changed */
 function restoreAll(o){
   const list=(Array.isArray(o.trips)?o.trips:[]).filter(e=>e&&e.trip&&typeof e.trip==='object'&&e.trip.places&&Array.isArray(e.trip.days));
   if(!list.length){toast(tr('这个备份里没有行程','No trips in this backup'));return true;}
-  let add=0,upd=0;
-  list.forEach(e=>{mendTrip(e.trip);const id=String(e.id||uid()),cur=store.trips.find(x=>x.id===id),up=+e.updated||Date.now();
-    if(!cur){store.trips.push({id,updated:up,trip:e.trip});add++;}
-    else if(up>cur.updated){cur.trip=e.trip;cur.updated=up;upd++;}});
+  let add=0,upd=0;const Q=[],old=[],snaps=[],fresh=[];
+  list.forEach(e=>{mendTrip(e.trip);const id=String(e.id||uid()),cur=store.trips.find(x=>x.id===id),up=+e.updated||0,seen=syRead(e.seen);
+    if(!cur){const x={id,updated:up||Date.now(),trip:e.trip};if(seen.length)x.seen=seen.join('');store.trips.push(x);syMark([x]);fresh.push(id);add++;return;}
+    const q={id,trip:e.trip,seen,up},plan=syPlan(cur,e.trip,seen,up,SY_BAK);
+    if(plan.need){Q.push(q);return;}
+    const snap=sySnap(cur),got=syApply(cur,plan);if(got){snaps.push(snap);upd++;}else if(plan.rows.length)old.push(q);});
   saveStore();showHome('gallery');scrollTo(0,0);
-  toast(tr(`已恢复 ${add} 个行程${upd?`，更新 ${upd} 个`:''}`,`Restored ${add} trip${add===1?'':'s'}${upd?`, updated ${upd}`:''}`),null,null,'ok');
+  const back=()=>{[...snaps].reverse().forEach(syBack);store.trips=store.trips.filter(x=>!fresh.includes(x.id));saveStore();showHome('gallery');};
+  const say=n=>{upd+=n;if(n){saveStore();renderTrips();}
+    if(!add&&!upd){if(!Q.length)toast(tr('备份里没有新的修改','Nothing new in this backup'),old.length?()=>{old.snaps=snaps;syAsk(old,SY_BAK,k=>{if(k)say(k);});}:null,'cmp','ok');return;}
+    toast(!add?tr(`已更新 ${upd} 个行程`,`Updated ${upd} trip${upd===1?'':'s'}`):tr(`已恢复 ${add} 个行程${upd?`，更新 ${upd} 个`:''}`,`Restored ${add} trip${add===1?'':'s'}${upd?`, updated ${upd}`:''}`),upd?back:null,'undo','ok');};
+  if(Q.length){Q.snaps=snaps;syAsk(Q,SY_BAK,say);}else say(0);
   return true;
 }
 const isBackup=text=>{try{const o=JSON.parse(text);return o&&o.kind===BACKUP_KIND?o:null;}catch(e){return null;}};
@@ -10819,8 +11034,8 @@ function optimizeDay(di){
 /* ================= share a trip as a link: the whole trip, compressed, after the # (never sent to a server) ================= */
 const b64u=bytes=>{let s='';for(let i=0;i<bytes.length;i+=0x8000)s+=String.fromCharCode.apply(null,bytes.subarray(i,i+0x8000));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');};
 const unb64u=str=>{const s=atob(str.replace(/-/g,'+').replace(/_/g,'/'));const b=new Uint8Array(s.length);for(let i=0;i<s.length;i++)b[i]=s.charCodeAt(i);return b;};
-async function packTrip(t){
-  const bytes=new TextEncoder().encode(JSON.stringify(exportObj(t)));
+async function packTrip(t,sync){
+  const bytes=new TextEncoder().encode(JSON.stringify(sync?{...exportObj(t),sync}:exportObj(t)));
   if(window.CompressionStream){try{const z=new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer());return 'z'+b64u(z);}catch(e){}}
   return 'j'+b64u(bytes);
 }
@@ -10855,7 +11070,7 @@ async function openSharedLink(){
     if(x){try{history.replaceState(null,'',location.href.split('#')[0]);}catch(e){}return receiveRelay(x[1]);}}
   const m=location.hash.match(/^#trip=([A-Za-z0-9_-]+)/);if(!m)return false;
   try{history.replaceState(null,'',location.href.split('#')[0]);}catch(e){}
-  let text;try{text=await unpackTrip(m[1]);JSON.parse(text);}catch(e){toast(tr('分享链接不完整','This share link is incomplete'),null,null,'err');return false;}
+  let text;try{text=await unpackTrip(m[1]);const o=JSON.parse(text);if(o.sync){delete o.sync;text=JSON.stringify(o);}}catch(e){toast(tr('分享链接不完整','This share link is incomplete'),null,null,'err');return false;}
   const same=store.trips.find(x=>{try{return JSON.stringify(exportObj(x.trip))===text;}catch(e){return false;}});
   if(same){openTrip(same.id);return true;}
   await importText(text,'shared');return true;
@@ -10946,7 +11161,7 @@ let qrTimer=0;
    with a way back to the code when online. */
 async function sendToDevice(){
   if(!T||curId==='demo'){toast(tr('先存到我的行程','Save it to My trips first'),null,null,'off');return;}
-  let packed;try{await loadLib('lib/qrcode-generator-2.0.4.js');packed=await packTrip(T);}
+  let packed;try{await loadLib('lib/qrcode-generator-2.0.4.js');const e=store.trips.find(x=>x.id===curId);packed=await packTrip(T,e&&sySend(e));}
   catch(e){toast(tr('无法生成二维码','Could not make the QR code'),null,null,'err');return;}
   const id=curId,canRelay=()=>navigator.onLine!==false&&!!(window.crypto&&crypto.subtle);
   let box=$('#qrx');if(box)box.remove();
@@ -11002,27 +11217,21 @@ function scanFeed(st,text){
   m=/#trip=([A-Za-z0-9_-]+)(?:&id=([A-Za-z0-9_-]+))?/.exec(text);
   if(m)return {got:1,n:1,id:m[2]||null,packed:m[1]};
   return {bad:true};}
-/* what a sent trip does not carry stays from the copy here: marks and expenses of the same day, tickets with their place */
-function keepOwn(old,nw){
-  const dk=(t,d)=>{const x=dayDate(d,t);return x?ymd(x):null;},used=new Set();
-  nw.days.forEach((d,i)=>{const k=dk(nw,d);let j=k?old.days.findIndex((o,n)=>!used.has(n)&&dk(old,o)===k):-1;if(j<0&&!k&&old.days[i]&&!used.has(i)&&!dk(old,old.days[i]))j=i;
-    if(j<0)return;used.add(j);const od=old.days[j];if(od.spent&&!d.spent)d.spent=JSON.parse(JSON.stringify(od.spent));
-    const left=od.stops.filter(s=>!isMeal(s));d.stops.forEach(s=>{if(isMeal(s))return;const n=left.findIndex(x=>x.place===s.place);if(n<0)return;const [o]=left.splice(n,1);
-      ['done','left','skip'].forEach(m=>{if(o[m]!==undefined&&s[m]===undefined)s[m]=o[m];});});});
-  /* the day is gone in the new version: its expenses move to the nearest day left, so no money is lost */
-  old.days.forEach((o,j)=>{if(!o.spent||!o.spent.length||used.has(j)||!nw.days.length)return;const d=nw.days[Math.min(j,nw.days.length-1)];d.spent=[...(d.spent||[]),...JSON.parse(JSON.stringify(o.spent))];});
-  const have=tixIds([{trip:nw}]);old.days.forEach((od,i)=>od.stops.forEach(o=>{const miss=(o.tix||[]).filter(x=>!have.has(String(x.id)));if(!miss.length)return;
-    const to=[nw.days[i],...nw.days].filter(Boolean).flatMap(d=>d.stops).find(s=>!isMeal(s)&&s.place===o.place);if(to)to.tix=[...(to.tix||[]),...miss.map(x=>({...x}))];}));
-  return nw;}
-/* a trip that came in: the copy with the same id is updated (one tap undoes it), otherwise it is added */
+/* a trip that came in: added, or merged into the copy with the same id (one tap undoes it) */
 async function receiveTrip(id,packed){
-  let r;try{const x=extractJSON(await unpackTrip(packed));r=normalize(x.o,true);}catch(e){r=null;}
+  let r,sync=null;try{const x=extractJSON(await unpackTrip(packed));if(x.o&&x.o.sync&&typeof x.o.sync==='object'){sync=x.o.sync;delete x.o.sync;}r=normalize(x.o,true);}catch(e){r=null;}
   if(!r||r.E.length){toast(tr('二维码里的行程不完整','The trip in the QR code is incomplete'),null,null,'err');return false;}
-  const e=id&&store.trips.find(x=>x.id===id);
-  if(e){const prev=e.trip,pu=e.updated;e.trip=keepOwn(prev,r.t);e.updated=Date.now();saveStore();openTrip(e.id);
-    toast(tr(`已更新「${r.t.title}」`,`Updated “${r.t.title}”`),()=>{const x=store.trips.find(y=>y.id===e.id);if(!x)return;x.trip=prev;x.updated=Math.max(pu,Date.now());saveStore();if(curId===e.id)openTrip(e.id);},'undo','ok');}
-  else{const nid=id&&/^[\w-]{4,40}$/.test(id)?id:uid();store.trips.push({id:nid,updated:Date.now(),trip:r.t});saveStore();openTrip(nid);
-    toast(tr(`已收到「${r.t.title}」`,`Received “${r.t.title}”`),null,null,'ok');}
+  const seen=syRead(sync&&sync.h),up=sync&&+sync.u||null,e=id&&store.trips.find(x=>x.id===id);
+  if(!e){const nid=id&&/^[\w-]{4,40}$/.test(id)?id:uid(),x={id:nid,updated:Date.now(),trip:r.t,seen:seen.join('')};store.trips.push(x);syMark([x]);saveStore();openTrip(nid);
+    toast(tr(`已收到「${r.t.title}」`,`Received “${r.t.title}”`),null,null,'ok');return true;}
+  if(curId===e.id&&T)e.trip=T;
+  const plan=syPlan(e,r.t,seen,up,SY_DEV),q=[{id:e.id,trip:r.t,seen,up}];
+  const said=(got,snap)=>{const n=(store.trips.find(x=>x.id===e.id)||e).trip.title;
+    toast(got==='merged'?tr(`已合并「${n}」两边的修改`,`Merged both sides of “${n}”`):tr(`已更新「${n}」`,`Updated “${n}”`),()=>{syBack(snap);saveStore();if(curId===e.id)openTrip(e.id);},'undo','ok');};
+  const ask=()=>syAsk(q,SY_DEV,k=>{if(!k)return;saveStore();openTrip(e.id);said('merged',q.snaps[0]);});
+  if(plan.need){openTrip(e.id);ask();return true;}
+  const snap=sySnap(e),got=syApply(e,plan);saveStore();openTrip(e.id);
+  if(got)said(got,snap);else toast(plan.rows.length?tr('这台上的更新，没有改动','This device has the newer trip; nothing changed'):tr('两边一样，没有改动','Both are the same; nothing changed'),plan.rows.length?ask:null,'cmp','ok');
   return true;}
 let scanStop=null;
 /* One window for receiving: the camera reads codes and the field below takes the 4-digit code. On a phone the camera
@@ -13090,7 +13299,7 @@ function liveLeaveTo(t){if(swCan()){liveSwap(()=>{leaveLive();leaveTrip(t);});re
 
 /* ================= start ================= */
 /* for tests.html: the state that lives in let/const */
-window.__itinera={noteOpen,errList,errKeep,vecMiss,get idbDown(){return idbDown;},set idbDown(v){idbDown=v;},liveRoll,get liveDay(){return liveDay;},set liveDay(v){liveDay=v;},setVecWait:(a,b)=>{VEC_WAIT=a;VEC_WAIT_SLOW=b;vecSlow=0;},dateBad,get cardOpen(){return cardOpen;},set cardOpen(v){cardOpen=v;},cdToggle,get liveFull(){return liveFull;},set liveFull(v){liveFull=v;},get liveMin(){return liveMin;},set liveMin(v){liveMin=v;},ABK_OK,get abkDir(){return abkDir;},set abkDir(v){abkDir=v;},get abkPerm(){return abkPerm;},set abkPerm(v){abkPerm=v;},get walkFail(){return walkFail;},set walkFail(v){walkFail=v;},updSame,updSim,updDay,get isoOn(){return isoOn;},set isoOn(v){isoOn=v;},isoNow,ringIn,ringMinOf,inPoly,get isoMem(){return isoMem;},set isoMem(v){isoMem=v;},updDiff,updApply,updTarget,aiEditText,get updEl(){return updEl;},storeIdle:()=>idbQ,get storeReady(){return storeReady;},get storeMode(){return storeMode;},get LS_MAX(){return LS_MAX;},set LS_MAX(v){LS_MAX=v;},TKEY,mins,tzOff,sunUTC,daySun,sunHTML,setShow,hidden,TZN,tznSet,get pv(){return pv;},PT_KEY,ptPick,ptxOf,ptxPf,ptxPick,ptxOne,ptxSame,ptxRun,walkPut,walkK,ptDec,ptWhen,ptPf,ptHints,isPt,legRoute,vecOK,vecKey,IDB,WALK_IDB,walkLoad,walkSave,isMeal,cnTileOn,shareName,realStops,catOf,get undoStack(){return undoStack;},get redoStack(){return redoStack;},get issOpen(){return issOpen;},get saveIssue(){return saveIssue;},get map(){initMap();return map;},get T(){return T;},set T(v){T=v;},get store(){return store;},set store(v){store=v;},get issues(){return issues;},get flags(){return flags;},get SAMPLES(){return SAMPLES;},MODE_KEYS,MODE_ICON,MODE_EMOJI,modeName,KINDS,get activeDay(){return activeDay;},isBackup:x=>isBackup(x),untouchedBlank:t=>untouchedBlank(t),defaultAddDay:(...a)=>defaultAddDay(...a),timeProblems:d=>timeProblems(d),shiftDay:(d,m)=>shiftDay(d,m),swapDays:(...a)=>swapDays(...a),insertDayAfter:(...a)=>insertDayAfter(...a),sortByTime:a=>sortByTime(a),removeDay:(...a)=>removeDay(...a),nextDay:d=>nextDay(d),fillDates:(a,b)=>fillDates(a,b),autoRange:d=>autoRange(d),tripPlaceName:t=>tripPlaceName(t),grip:(...a)=>grip(...a),optimizeOrder:(a,b)=>optimizeOrder(a,b),routeKm:(a,b)=>routeKm(a,b),packTrip:t=>packTrip(t),unpackTrip:c=>unpackTrip(c),ownMatches:q=>ownMatches(q),exportObj:t=>exportObj(t)};
+window.__itinera={noteOpen,errList,errKeep,vecMiss,get idbDown(){return idbDown;},set idbDown(v){idbDown=v;},liveRoll,get liveDay(){return liveDay;},set liveDay(v){liveDay=v;},setVecWait:(a,b)=>{VEC_WAIT=a;VEC_WAIT_SLOW=b;vecSlow=0;},dateBad,get cardOpen(){return cardOpen;},set cardOpen(v){cardOpen=v;},cdToggle,get liveFull(){return liveFull;},set liveFull(v){liveFull=v;},get liveMin(){return liveMin;},set liveMin(v){liveMin=v;},ABK_OK,get abkDir(){return abkDir;},set abkDir(v){abkDir=v;},get abkPerm(){return abkPerm;},set abkPerm(v){abkPerm=v;},get walkFail(){return walkFail;},set walkFail(v){walkFail=v;},updSame,updSim,updDay,get isoOn(){return isoOn;},set isoOn(v){isoOn=v;},isoNow,ringIn,ringMinOf,inPoly,get isoMem(){return isoMem;},set isoMem(v){isoMem=v;},updDiff,updApply,updTarget,aiEditText,get updEl(){return updEl;},storeIdle:()=>idbQ,get storeReady(){return storeReady;},get storeMode(){return storeMode;},get LS_MAX(){return LS_MAX;},set LS_MAX(v){LS_MAX=v;},TKEY,mins,tzOff,sunUTC,daySun,sunHTML,setShow,hidden,TZN,tznSet,get pv(){return pv;},PT_KEY,ptPick,ptxOf,ptxPf,ptxPick,ptxOne,ptxSame,ptxRun,walkPut,walkK,ptDec,ptWhen,ptPf,ptHints,isPt,legRoute,vecOK,vecKey,IDB,WALK_IDB,walkLoad,walkSave,isMeal,cnTileOn,shareName,realStops,catOf,get undoStack(){return undoStack;},get redoStack(){return redoStack;},get issOpen(){return issOpen;},get saveIssue(){return saveIssue;},get map(){initMap();return map;},get T(){return T;},set T(v){T=v;},get store(){return store;},set store(v){store=v;},get issues(){return issues;},get flags(){return flags;},get SAMPLES(){return SAMPLES;},MODE_KEYS,MODE_ICON,MODE_EMOJI,modeName,KINDS,get activeDay(){return activeDay;},isBackup:x=>isBackup(x),untouchedBlank:t=>untouchedBlank(t),defaultAddDay:(...a)=>defaultAddDay(...a),timeProblems:d=>timeProblems(d),shiftDay:(d,m)=>shiftDay(d,m),swapDays:(...a)=>swapDays(...a),insertDayAfter:(...a)=>insertDayAfter(...a),sortByTime:a=>sortByTime(a),removeDay:(...a)=>removeDay(...a),nextDay:d=>nextDay(d),fillDates:(a,b)=>fillDates(a,b),autoRange:d=>autoRange(d),tripPlaceName:t=>tripPlaceName(t),grip:(...a)=>grip(...a),optimizeOrder:(a,b)=>optimizeOrder(a,b),routeKm:(a,b)=>routeKm(a,b),packTrip:t=>packTrip(t),unpackTrip:c=>unpackTrip(c),ownMatches:q=>ownMatches(q),exportObj:t=>exportObj(t),syParts,syPlan,syRead,sySend,syMark};
 loadStore();keepStorage();walkLoad();abkInit();applyI18n();renderTrips();$('#ver').textContent=VERSION;setHomeTab(store.trips.length?'gallery':'import');applyTheme();moveHome().then(go=>go||openSharedLink());storeReady.then(()=>{liveBoot();vecCheck();setTimeout(tixGC,8000);});
 /* phones: typing in the sheet opens it fully so the keyboard does not cover the field */
 $('#side').addEventListener('focusin',e=>{
