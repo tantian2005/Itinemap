@@ -12650,16 +12650,20 @@ function wxRainText(h,from){const run=[];for(let i=Math.max(0,from);i<24;i++)if(
 function liveWxHTML(){const e=liveWxData();
   if(!e){const it=liveWxDay(),w=it&&!it.late&&(liveWxAt()||{}).w,day=w?`<div class="lv-wxr">${wxInfo(w.code)[0]}<b>${w.max}°</b><span>${esc(wxInfo(w.code)[1])}<small>${tr('最低','Low')} ${w.min}°${w.pp!=null?` · ${tr('降水','Rain')} ${w.pp}%`:''}</small></span></div>`:'';
     return day+(isOff()?offNote(0):lvWxErr?`<div class="lv-row lv-wxe"><span>${tr('没取到逐小时天气','Could not get the hourly weather')}</span><button type="button" class="st-retry" data-lv="wxretry">${ICO_RETRY}${tr('重试','Retry')}</button></div>`:skel(3,'wx-sk'));}
-  const h=e.h,now=liveWxNow(),cur=Math.floor(now/60),C=wxCurve(e),hi=Math.max(...h.map(x=>x.t)),lo=Math.min(...h.map(x=>x.t)),mp=Math.max(...h.map(x=>x.pp||0)),wet=mp>=20,pk=h.findIndex(x=>x.pp===mp);
+  const h=e.h,now=liveWxNow(),cur=Math.floor(now/60),C=wxCurve(e),hi=Math.max(...h.map(x=>x.t)),lo=Math.min(...h.map(x=>x.t)),mp=Math.max(...h.map(x=>x.pp||0)),wet=mp>=20,pk=wxPeakAt(h,mp,lo);
   const lab=(v,c)=>{const i=h.findIndex(x=>x.t===v);return `<small class="${c}" style="left:${Math.max(4,Math.min(96,i/24*100)).toFixed(1)}%;top:${C.y(v).toFixed(1)}%">${Math.round(v)}°</small>`;};
   /* what has passed is faded, up to the exact minute */
   const line=(c,l,r)=>`<svg class="${c}" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" style="clip-path:inset(-9px ${r}% -9px ${l}%)"><path d="${C.path}"/></svg>`,p=(now/14.4).toFixed(2);
   return `<div id="lvWxR"></div>
     <div class="lv-wxc${wet?' wet':''}" tabindex="0" role="slider" aria-label="${tr('逐小时天气','Weather by the hour')}" aria-valuemin="0" aria-valuemax="23">
       <div class="lv-wxb"><div class="lv-wxt">${line('past',-3,(100-p).toFixed(2))}${line('',p,-3)}${lab(hi,'hi')}${Math.round(hi)!==Math.round(lo)?lab(lo,'lo'):''}<u id="lvWxN"></u><i id="lvWxD"></i></div>
-      ${wet?`<div class="lv-wxp" aria-hidden="true">${h.map((x,i)=>`<i${i<cur?' class="past"':''} style="height:${x.pp||0}%"></i>`).join('')}<small style="left:${Math.max(5,Math.min(95,(pk+.5)/24*100)).toFixed(1)}%;top:${100-mp}%">${mp}%</small></div>`:''}</div>
+      ${wet?`<div class="lv-wxp" aria-hidden="true">${h.map((x,i)=>`<i${i<cur?' class="past"':''} style="height:${x.pp||0}%"></i>`).join('')}<small style="left:${pk.toFixed(1)}%;top:${100-mp}%">${mp}%</small></div>`:''}</div>
       <div class="lv-wxx" aria-hidden="true">${[3,6,9,12,15,18,21].map(v=>`<span${v<cur?' class="past"':''} style="left:${v/24*100}%">${wxInfo(h[v].code)[0]}${v}:00</span>`).join('')}</div>
     </div>${isOff()||Date.now()-e.at>3*WX_TTL?offNoteWx(e.at):''}`;}
+/* where the highest chance of rain is written, in % of the width: over an hour that has it, clear of the lowest temperature,
+   which stands just above the bars; when all of them are close to that, beside it */
+function wxPeakAt(h,mp,lo){const at=i=>Math.max(5,Math.min(95,(i+.5)/24*100)),l=Math.max(4,Math.min(96,h.findIndex(x=>x.t===lo)/24*100)),L=h.map((x,i)=>x.pp===mp?at(i):null).filter(v=>v!=null);
+  const v=L.find(v=>Math.abs(v-l)>=14);return v??(l<50?l+14:l-14);}
 /* the day's temperature as a smooth curve in a 100 × 100 box; a day that hardly changes runs through the middle. at(hours) is a point on it */
 function wxCurve(e){const ts=e.h.map(x=>x.t).concat(e.end==null?[]:[e.end]),top=Math.max(...ts),bot=Math.min(...ts),sp=Math.max(4,top-bot),y=t=>50+((top+bot)/2-t)/sp*100,Y=ts.map(y),n=ts.length-1;
   const c=i=>{const a=Y[Math.max(0,i-1)],b=Y[i],d=Y[i+1],g=Y[Math.min(n,i+2)],q=v=>Math.max(0,Math.min(100,v));return [b,q(b+(d-a)/6),q(d-(g-b)/6),d];};
