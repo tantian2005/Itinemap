@@ -723,8 +723,17 @@ async function run(W){
     eq([t.days[0].stops.at(-1).meal,t.days[0].stops.at(-1).time],['dinner','20:30'],L+'：例子里地点待定的晚饭');
     ok(Object.values(t.places).every(p=>!W.eval('isAddr')(p.nameLocal))&&['cdg','louvre'].every(k=>t.places[k].nameLocal)&&/浅草寺/.test(txt)&&/拿给当地人看|show to people there/.test(txt),L+'：要当地文字的名称，例子里也有');
     for(const m of I.MODE_KEYS)ok(txt.includes(m),L+'：提到交通方式 '+m);
+    ok(ex.days.every(d=>{const S=d.stops.filter(s=>s.place);return S.slice(0,-1).every(s=>I.MODE_KEYS.includes(s.mode)&&s.leg);}),L+'：例子里每个还有下一站的地点都写了 mode 和 leg');
+    ok(L==='zh'?/mode 就必须写，不能留空，也不要写"自动"/.test(txt)&&/不要译成中文/.test(txt)&&/不要猜/.test(txt):/mode is required: never leave it empty, and never write "auto"/.test(txt)&&/do not translate them/.test(txt)&&/Do not guess/.test(txt),L+'：每段都要写交通方式，线路和站名不猜、不翻译');
+    /* the kinds of transport the prompt gives as the first word of a part, read back as the right mode */
+    for(const [w,m] of L==='zh'?[['步行','walk'],['地铁','subway'],['公交','bus'],['电车','tram'],['火车','train'],['高铁','hsr'],['打车','car'],['船','boat']]:[['walk','walk'],['metro','subway'],['bus','bus'],['tram','tram'],['train','train'],['high-speed train','hsr'],['taxi','car'],['boat','boat']]){ok(txt.includes(w),L+'：提示词里有 '+w);eq(W.kwMode(w+' X→Y'),m,L+'：leg 开头的「'+w+'」读成 '+m);}
     for(const k of I.KINDS)ok(txt.includes(k),L+'：提到类型 '+k);
   }
+
+  group('AI 写的交通方式');
+  {eq(['汽车','长途汽车','公共汽车','捷运','U-Bahn U2','high_speed_rail','shuttle','自动','auto','公共交通','public transport'].map(W.normMode),['car','bus','bus','subway','subway','hsr','bus','','','',''],'常见写法都认得，「自动」当作没写');
+    const r=W.normalize({places:{a:{name:'A',lat:48.87,lng:2.34},b:{name:'B',lat:48.86,lng:2.33}},days:[{stops:[{place:'a',mode:'自动',leg:'自动'},{place:'b',leg:'自动贩卖机旁的公交'},{place:'a',mode:'auto',leg:'Auto'},{place:'b'}]}]}).t.days[0].stops;
+    eq(r.map(s=>[s.mode,s.leg]),[[undefined,''],[undefined,'自动贩卖机旁的公交'],[undefined,''],[undefined,'']],'「自动」不会当成交通说明显示');}
 
   group('提示胶囊');
   {const el=doc.querySelector('#toast');let n=0;
@@ -2389,7 +2398,21 @@ async function run(W){
       const c=await I.ptxRun(p,q,S);ok(c&&[BS,LU,VI].every(z=>c.some(x=>x[0]===z[0]&&x[1]===z[1])),'整段查不到就一段一段查，经过写下的每个车站',JSON.stringify(c));
       ok(c&&c.parts.every(x=>x[0]==='walk'||x.length===5)&&c.parts.some(x=>x[3]==='3600'),'一段一段查的也带线路号',JSON.stringify(c&&c.parts));
       ok(calls.some(u=>/geocode\?text=Luzern&type=STOP/.test(u))&&/time=\d{4}-\d\d-\d\dT0[56]%3A27%3A00Z/.test(calls[0]),'按 07:27 查，车站用 Transitous 的站名搜索',calls.slice(0,3).join(' | '));}
-    finally{W.fetch=kf;const st=W.walkStore();Object.keys(st).forEach(x=>{if(!k0.includes(x))delete st[x];});if(o==null)W.localStorage.removeItem(I.PT_KEY);else W.localStorage.setItem(I.PT_KEY,o);}}
+    finally{W.fetch=kf;const st=W.walkStore();Object.keys(st).forEach(x=>{if(!k0.includes(x))delete st[x];});if(o==null)W.localStorage.removeItem(I.PT_KEY);else W.localStorage.setItem(I.PT_KEY,o);}
+    group('AI 写的线路和站名对不上时');
+    eq([W.ptxSame('명동','명동역'),W.ptxSame('명동','명동'),W.ptxSame('Σύνταγμα','ΣΥΝΤΑΓΜΑ'),W.ptxSame('หมอชิต','หมอชิต'),W.ptxSame('Арбатская','арбатская'),W.ptxSame('浅草','浅草')],[false,true,true,true,true,true],'韩文、希腊文、泰文、俄文的站名也能比对');
+    eq([W.eval('ptxLine')('4','서울4호선'),W.eval('ptxLine')('3','서울4호선')],[true,false],'首尔 4 号线');
+    const of1=(t,m)=>I.ptxOf({dk:5,long:false,items:t.split('；').map(text=>({text,mode:m}))}),a={lat:BS[0],lng:BS[1]},b={lat:47.56,lng:7.62},sub={duration:900,legs:[ride('SUBWAY','7','Le Peletier','Palais Royal',BS,[47.56,7.62])]},tram={duration:700,legs:[ride('TRAM','108','x','y',BS,[47.56,7.62])]},f1=W.fetch,calls=[];
+    const serve=(free,only)=>{calls.length=0;W.fetch=async u=>{u=String(u);calls.push(u);return {ok:true,status:200,json:async()=>/geocode/.test(u)?[]:{itineraries:/transitModes/.test(u)?only:free}};};};
+    try{serve([sub],[]);let c=await I.ptxRun(a,b,of1('地铁 7 号线 勒佩勒捷→皇家宫殿','subway'));eq(c&&c.parts.map(x=>x[3]),['7'],'站名译成了中文：按写的交通方式画最好的一条');
+      c=await I.ptxRun(a,b,of1('地铁 9 号线 勒佩勒捷→皇家宫殿','subway'));eq(c&&c.parts.map(x=>x[3]),[''],'坐的不是写的那条线：不标别的线路号');
+      serve([tram],[sub]);c=await I.ptxRun(a,b,of1('地铁 勒佩勒捷→皇家宫殿','subway'));eq(c&&c.parts.map(x=>x[0]),['subway'],'只查到电车时，再单独查一次地铁');
+      serve([fast],[]);eq(await I.ptxRun(p,q,of1('火车 巴塞尔→卢塞恩','train').R&&{...of1('火车 巴塞尔→卢塞恩；火车 卢塞恩→菲茨瑙','train'),R:[{mode:'train',fr:'巴塞尔',to:'卢塞恩',hs:[],ln:''},{mode:'boat',fr:'卢塞恩',to:'菲茨瑙',hs:[],ln:''}]}),null,'写了坐船，就不拿全程火车的路线代替');
+      serve([tram],[sub]);c=await W.ptBest({itineraries:[tram]},'pt-subway',a,b,'u');eq([c.parts[0][0],calls.length],['subway',1],'只写「地铁」：电车不够好，换成地铁');
+      calls.length=0;c=await W.ptBest({itineraries:[sub]},'pt-subway-7',a,b,'u');eq([c.parts[0][3],calls.length],['7',0],'第一次就对上，不多查');}
+    finally{W.fetch=f1;}
+    const es={mode:'HIGHSPEED_RAIL',agencyName:'Eurostar',routeShortName:'FRPNO -> GBSPX',tripShortName:'9031'},er=of1('Eurostar 9031 Paris Gare du Nord→London St Pancras','hsr').R[0];
+    eq([W.eval('ptxFit')(er,es),W.lineOf(es)[0]],[1,''],'认得列车自己的车次；内部代号不当线路名显示');}
   group('中文里的日期、名字和时长');
     eq([W.eval("zl('12.22')"),W.eval("zl('第 2 天')"),W.eval("zr('12.22')"),W.eval("zr(zl('Louvre'))"),W.eval("zl('Été')")],[' 12.22','第 2 天','12.22 ',' Louvre ',' Été'],'数字和拉丁字母旁边空一格，汉字旁边不空');
     {const l0=W.eval('lang');W.eval("lang='zh'");const r=[5,60,65,120].map(m=>W.eval('fmtDur('+m+')'));W.eval(`lang='${l0}'`);
