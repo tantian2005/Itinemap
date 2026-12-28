@@ -503,6 +503,13 @@ async function run(W){
     const q=s=>doc.querySelector('#panel '+s),fire=(el,v)=>{el.value=v;el.dispatchEvent(new Event('change',{bubbles:true}));};
     eq([...doc.querySelectorAll('#panel .td-list .td-t')].map(x=>x.value),['买交通卡','换汇'],'清单里没做完的排在前面');
     ok(/1\/4|2\/4/.test(q('.cd-t[data-cd=todo]').textContent),'清单标题写出完成几项、一共几项（预订算在里面）');
+    {const inert=()=>[...doc.querySelectorAll('#panel .td-x .td-t')].map(x=>[x.value,!!x.closest('[inert]')]);
+      eq(inert(),[['换汇',true]],'做完的收进「已完成」，默认折起');q('.td-dn').click();eq([inert(),q('.td-dn').getAttribute('aria-expanded')],[[['换汇',false]],'true'],'点开能看到做完的');
+      const node=q('.cards');W.renderAll();ok(q('.cards')===node,'展开后重画列表，不打断动画');q('.td-dn').click();}
+    {const a=q('[data-tdt="1"]'),h=a.closest('li').offsetHeight,v=I.T.todo[1].text;I.T.todo[1].text='很长的一项'.repeat(40);I.cardOpen='todo';W.renderAll();
+      const b=q('[data-tdt="1"]');ok(b.offsetHeight>40&&b.scrollHeight<=b.offsetHeight+1,'长的一项换行显示完整',h+' → '+b.offsetHeight);I.T.todo[1].text=v;I.cardOpen=null;W.renderAll();}
+    {const a=q('[data-tdt="1"]');a.dispatchEvent(new MouseEvent('mousedown',{bubbles:true}));fire(a,'买公交卡');eq(I.T.todo[1].text,'买交通卡','点别的行结束输入：先不重画');
+      a.dispatchEvent(new MouseEvent('mouseup',{bubbles:true}));await new Promise(r=>setTimeout(r,60));eq(I.T.todo[1].text,'买公交卡','点完再保存');fire(q('[data-tdt="1"]'),'买交通卡');}
     fire(q('[data-bref="0:1"]'),'LV-1');eq(I.T.days[0].stops[1].ref,'LV-1','在清单里直接填预订号');
     ok(q('[data-bref="0:1"]').closest('li').classList.contains('done'),'填了预订号的一行标成已订');
     fire(q('[data-bref="0:1"]'),'');ok(!('ref' in I.T.days[0].stops[1]),'清空预订号就删掉');
@@ -551,8 +558,6 @@ async function run(W){
     eq([W.tixOf(S[0],pl('h')),W.tixOf(S[2],pl('b')),W.tixOf(S[3],pl('c')),W.tixOf(S[4],pl('f'))],[null,'free',null,null],'只给景点标：0 是免费，没填不标，酒店和餐厅不标');
     ok(/25/.test(W.tixOf(S[1],pl('a'))),'填了价格的景点显示金额');
     ok(/class="tix free"/.test(W.tixTag(S[2],pl('b')))&&W.tixTag(S[3],pl('c'))==='','标签：免费有样式，没填是空的');
-    eq(W.tixSums([t.days[0]]),{EUR:25},'一天的门票合计不算酒店、餐厅和免费景点');
-    eq(W.tixSums(t.days),{EUR:33},'整个行程的门票合计');
     I.T=keep;}
   {const r=W.normalize({places:{a:{name:'A',lat:1,lng:1},b:{name:'B',lat:1,lng:1.01}},days:[{stops:[{place:'a',cost:0},{place:'b'}]}]});
     eq([r.t.days[0].stops[0].cost,r.t.days[0].stops[1].cost],['0',undefined],'导入时 cost 0 记成免费，没写的还是没有');}
@@ -565,13 +570,30 @@ async function run(W){
     ok(tags.some(x=>/17/.test(x)),'列表里景点名旁显示价格');
     ok(!st[1]||tags.some(x=>/免费|Free/.test(x)),'列表里免费景点标「免费」');
     const box=W.costBox().body;
-    ok(/门票|Tickets/.test(box)&&/class="ct-tx"/.test(box),'费用卡片里有门票合计和每天的门票');
+    ok(/门票|Tickets/.test(box)&&/data-costd="1"/.test(box),'费用卡片里有门票，每天可以点开');
     {const all=W.costSums(I.T.days),bk=W.costByKind(I.T),sum={};Object.values(bk).forEach(o=>Object.entries(o).forEach(([c,v])=>sum[c]=(sum[c]||0)+v));
       eq(Object.keys(all).map(c=>Math.round(sum[c]*100)),Object.keys(all).map(c=>Math.round(all[c]*100)),'费用分类加起来等于合计');
       const one=W.costByKind(I.T,1),d1=W.costSums([I.T.days[1]]);eq(Math.round(Object.values(one).reduce((a,o)=>a+(o.EUR||0),0)*100),Math.round((d1.EUR||0)*100),'一天的分类加起来等于这天的合计');
-      ok(/data-curpick/.test(box)&&/%<\/em>/.test(box),'费用卡片有分类百分比和换算币种按钮');}
+      ok(/data-curpick/.test(box),'费用卡片有换算币种按钮');}
     {const bk=W.costByKind(I.T);Object.keys(bk).forEach(k=>{const it=W.costItems(I.T,k),sum={};it.forEach(x=>Object.entries(x.sums).forEach(([c,v])=>sum[c]=(sum[c]||0)+v));
       eq(Object.keys(bk[k]).map(c=>Math.round((sum[c]||0)*100)),Object.keys(bk[k]).map(c=>Math.round(bk[k][c]*100)),`「${k}」的明细加起来等于这一类的合计`);});}
+    /* seven days, one of them small, two kinds a day: the columns keep their proportions, a kind picked shows that kind alone */
+    {const days=[],pl={h:{kind:'hotel',name:'H',lat:48.85,lng:2.35},m:{kind:'sight',name:'M',lat:48.86,lng:2.34}};
+      for(let i=0;i<9;i++)days.push({date:`2027-01-0${i+1}`,weekday:'',title:'',stops:[{place:'h',time:'',leg:'',cost:String(i===4?33:300),cur:'EUR'},...(i%2?[]:[{place:'m',time:'',leg:'',cost:i===4?'52':'900',cur:'EUR'}])]});
+      const t2=W.normalize({title:'c',year:2027,places:pl,days}).t;I.store={trips:[{id:'tc',updated:1,trip:t2}]};W.openTrip('tc');
+      W.eval("localStorage.setItem('itinmap.curTo','EUR');cardOpen='cost';renderAll()");
+      const q=x=>[...doc.querySelectorAll('#cd-cost '+x)],grow=x=>+x.style.flexGrow;
+      eq(q('.cs-c').length,9,'费用：每个有花费的一天一根柱');
+      const c5=q('.cs-c')[4].querySelector('.cs-col');ok(grow(c5.children[1])>grow(c5.children[0])&&c5.children[1].getBoundingClientRect().height>c5.children[0].getBoundingClientRect().height,'费用：小金额的柱子里大的一笔仍然更高');
+      q('[data-costk=sight]')[0].click();
+      ok(q('.cs-c').every((x,i)=>x.querySelectorAll('.cs-col i').length===(i%2?0:1)),'费用：点一类后柱子只剩这一类');
+      ok(/52/.test(q('.cs-c')[4].querySelector('b').textContent)&&q('.cs-c')[1].querySelector('b').textContent==='–','费用：点一类后数字也是这一类的');
+      eq(q('.cs-it li').length,5,'费用：点一类后列出每一笔');
+      eq(getComputedStyle(q('.cs-it li')[0]).listStyleType,'none','费用：每一笔前面没有圆点');
+      q('[data-costd="4"]')[0].click();eq([q('.cs-it li').length,q('[aria-expanded=true]').length],[2,1],'费用：点一天后列出这天每一笔，分类收起');
+      q('[data-costd="4"]')[0].click();eq(q('.cs-it li').length,0,'费用：再点一次收起');
+      q('[data-costk=hotel]')[0].click();eq([q('.cs-it li').length,q('[data-costall]').length],[7,1],'费用：长列表先显示 7 笔');
+      q('[data-costall]')[0].click();eq(q('.cs-it li').length,9,'费用：点开后显示全部');}
     W.showHome();I.T=keep;I.store=keepStore;}
 
   group('天气、清单、费用一排');
@@ -611,12 +633,31 @@ async function run(W){
     eq([cl[0],cl[4],cl[6]],[{hi:6,lo:1,rain:10},{hi:22,lo:1,rain:2},{hi:33,lo:1,rain:0}],'按月平均最高最低气温，每年下雨的天数');
     const best=W.bestMonths(cl);ok(best.includes(4)&&!best.includes(0)&&!best.includes(6)&&best.length<=5,'推荐月份：气温舒服、雨少的月份，最多五个',JSON.stringify(best));
     eq(W.bestMonths(Array(12).fill({hi:-5,lo:-15,rain:20})),[],'全年都不舒服时不推荐');
-    ok(W.tripCenter(t)&&Math.abs(W.tripCenter(t).lat-48.865)<1e-6,'行程中心取景点和住处的中位数');
-    {const I=W.__itinera,keep=I.T,c=W.tripCenter(t),k='itinmap.clim.'+c.key,had=W.localStorage.getItem(k);W.localStorage.setItem(k,JSON.stringify(cl));
-      const sum=()=>(W.wxCardOf(c).body.match(/<div class="wx-best">(.*?)<\/div>/)||['',''])[1];
-      try{I.T=t;ok(/最适合|Best /.test(sum()),'没有日期的行程提示最适合的月份',sum());
-        t.days[0].date='5.1';ok(!/最适合|Best /.test(sum()),'定了日期的行程不提示最适合的月份',sum());t.days[0].date='';}
+    eq(W.bestMonths(cl,Array(12).fill({hi:-5,lo:-15,rain:20})),[],'有一个地方全年都不舒服时不推荐');
+    {const I=W.__itinera,keep=I.T,c=W.wxStays(t,now).gs[0],k='itinmap.clim.'+c.key,had=W.localStorage.getItem(k);W.localStorage.setItem(k,JSON.stringify(cl));
+      const body=()=>W.wxCard(now).body;
+      try{I.T=t;ok(/最适合|Best /.test(body())&&/wx-months/.test(body()),'没有日期的行程提示最适合的月份',body().slice(0,200));
+        t.days[0].date='2027-05-01';ok(!/最适合|Best /.test(body())&&/往年|Usual/.test(body())&&/22°/.test(body()),'定了日期、还没有预报时显示往年同月的气温，不提示月份',body().slice(0,300));t.days[0].date='';}
       finally{I.T=keep;if(had==null)W.localStorage.removeItem(k);else W.localStorage.setItem(k,had);}}}
+
+  group('天气：多个城市');
+  {const now=new Date(2026,11,27,10),D=(date,...ps)=>({date,weekday:'',title:'',notes:'',stops:ps.map(place=>({place}))});
+    const pl={p:P('布拉格的酒店',50.08,14.43,'hotel'),i:P('伊斯坦布尔的酒店',41.01,28.97,'hotel'),s:P('蓝色清真寺',41.005,28.977),g:P('格雷梅的酒店',38.64,34.83,'hotel'),v:P('观景台',38.65,34.84),x:P('孔亚',37.87,32.49)};
+    const t=trip(pl,[D('2026-12-31','p','i'),D('2027-01-01','i','s'),D('2027-01-02','s','i','g'),D('2027-01-03','g','v'),D('2027-01-04','x'),D('2027-01-05','g'),D('2027-01-20','i')]);
+    ok(Math.abs(W.dayCenter(t.days[0],t.places).lat-41.01)<1e-6,'换城市的那天算到达的城市，不取两城中间');
+    const S=W.wxStays(t,now);eq(S.gs.map(g=>g.days.map(d=>d.di)),[[0,1,2],[3],[4],[5],[6]],'孔亚离格雷梅超过 150 公里，单独一段');
+    pl.x.lat=38.62;pl.x.lng=34;const S2=W.wxStays(t,now);eq(S2.gs.map(g=>g.days.map(d=>d.di)),[[0,1,2],[3,4,5],[6]],'一日往返的地方并入住的城市');
+    eq(W.wxStays(t,new Date(2027,0,3,9)).gs.map(g=>g.days.map(d=>d.di)),[[3,4,5],[6]],'旅行中不再列已经过去的日子');
+    const u=trip(pl,[D('','i'),D('','g'),D('','i')]);eq(W.wxStays(u,now).gs.map(g=>g.days.map(d=>d.di)),[[0,2],[1]],'没有日期时每个地方只列一次');
+    {const keep=I.T,kn=W.eval('wxNow'),kw=W.eval('JSON.stringify(WX)');
+      try{const v=trip(pl,[D('2026-12-31','i'),D('2027-01-02','g'),D('2027-01-03','g','v'),D('2027-01-04','g')]);I.T=v;W.eval('wxNow=[0,1,2,3].map(di=>({di,date:"d"+di,key:"tt"}));WX.tt={at:Date.now(),data:{d0:{code:61,max:8,min:4,pp:70},d1:{code:0,max:3,min:-9,pp:0},d2:{code:73,max:4,min:-8,pp:60},d3:{code:0,max:5,min:-8,pp:5}}}');
+        const el=doc.createElement('div');el.innerHTML=W.wxCard(now).body;const k=[...el.querySelectorAll('.wx-k')];
+        const ic=x=>[...x.querySelectorAll('.wi')].map(y=>y.dataset.w).join();eq(k.map(ic),['rain','sun,snow,sun'],'四天以内：每天一个天气图标，按日期排');ok(/70%/.test(k[0].textContent)&&!/%/.test(k[1].textContent),'只住一天时图标旁写降水概率');
+        const L=trip(pl,[D('2026-12-31','i'),...[1,2,3,4,5,6].map(n=>D('2027-01-0'+(n+1),'g'))]),T0=I.T;I.T=L;W.eval('wxNow=[0,1,2,3,4,5,6].map(di=>({di,date:["d0","d1","d2","d3","d1","d1","d2"][di],key:"tt"}))');el.innerHTML=W.wxCard(now).body;const k2=el.querySelectorAll('.wx-k')[1];eq([ic(k2),[...k2.querySelectorAll('small')].map(x=>x.textContent).join()],['sun,snow','4,2'],'住得久：同类天气合并，写天数，多的在前');I.T=T0;
+        v.days.shift();W.eval('wxNow=[0,1,2].map(di=>({di,date:"d"+(di+1),key:"tt"}))');el.innerHTML=W.wxCard(now).body;ok(!!el.querySelector('.wx-one')&&!el.querySelector('.wx-t')&&el.querySelectorAll('.wx-d').length===3,'只去一个城市时不重复总结，只列每天');}
+      finally{I.T=keep;W.__k=[kn,kw];W.eval('wxNow=__k[0];delete WX.tt');}}
+    eq([{city:'京都市'},{city:'市中区',district:'市中区',region:'乐山市',country_code:'cn'},{city:'Thira Municipal Unit',municipality:'锡拉'},{county:'Coconino County',state:'亚利桑那州',country_code:'us'},{town:'安塔利亚'},{}].map(address=>W.cityFrom({address})),['京都','乐山','锡拉','亚利桑那州','安塔利亚',''],'从地址里取城市名');
+    eq([[51.5,-.14],[35.69,139.7],[36.11,-115.17],[41.01,28.98]].map(([lat,lng])=>W.cityOf({lat,lng})).map(x=>/^(伦敦|London|东京|Tokyo|拉斯维加斯|Las Vegas|伊斯坦布尔|Istanbul)$/.test(x)),[true,true,true,true],'大城市用城市名，不用区名');}
 
   group('日出日落和行程里显示什么');
   {const D=(date,stops)=>({date,weekday:'',title:'',notes:'',stops}),near=(a,b)=>Math.abs(I.mins(a)-I.mins(b))<=3;
@@ -2457,7 +2498,7 @@ async function run(W){
        W.liveSheetClose();ok(!card.hidden&&!!card.querySelector('.lv-old')&&!card.querySelector('#lvAmt'),'关掉记一笔：面板变回卡片');await wait(420);ok(!doc.querySelector('.lv-old'),'过渡完旧内容清掉');}
      if(W.eval('lvMo()')){/* the weather panel is measured with its numbers in it */
        const it=W.wxHours({time:Array(48).fill('t'),temperature_2m:Array(48).fill(12).map((v,i)=>v+(i%24===13?1:0)),precipitation_probability:Array(48).fill(4),precipitation:Array(48).fill(0),weather_code:Array(48).fill(3)});W.__v=it;
-       W.eval("window.__k=wxNow;wxNow=[{di:0,date:'2001-01-01',key:'t',c:{lat:1,lng:1}}];WXH['t|2001-01-01']={at:Date.now(),...window.__v};WXH['t|2001-01-02']=WXH['t|2001-01-01']");
+       W.eval("window.__k=wxNow;wxNow=[{di:0,date:'2001-01-01',key:'t',c:dayCenter(T.days[0],T.places)}];WXH['t|2001-01-01']={at:Date.now(),...window.__v};WXH['t|2001-01-02']=WXH['t|2001-01-01']");
        hush('mid');W.liveSheetOpen('wx');const sh=doc.querySelector('#lvSheet'),to=sh.getAnimations().map(a=>a.effect.getKeyframes().pop().height).find(Boolean),real=(sh.getAnimations().forEach(a=>a.cancel()),sh.getBoundingClientRect().height);
        ok(!to||Math.abs(parseFloat(to)-real)<1,'打开天气：动画长到的高度就是最后的高度，不在末尾跳一下',[to,real].join());ok(!sh.querySelector('.lv-wxp'),'降水概率很低的一天：不画空的降水图');
        const c=sh.querySelector('.lv-wxc'),b=c.getBoundingClientRect(),pe=(t,x)=>c.dispatchEvent(new W.PointerEvent(t,{bubbles:true,pointerType:'touch',clientX:x,clientY:b.top+9}));
@@ -2579,12 +2620,21 @@ async function run(W){
     {const cv=W.wxCurve({h:Array.from({length:24},(_,i)=>({t:i<12?i:24-i})),end:0});ok(Math.abs(cv.at(12)-0)<1&&Math.abs(cv.at(0)-100)<1&&cv.at(24)>99,'温度曲线：最高在上，最低在下',[cv.at(0),cv.at(12),cv.at(24)].join());}
     {const H={time:[],temperature_2m:[],precipitation_probability:[],precipitation:[],weather_code:[]};for(let i=0;i<48;i++){H.time.push('t'+i);H.temperature_2m.push(10+Math.min(i,8)-(i>15?5:0));H.precipitation_probability.push(i>=16&&i<=18?70:5);H.precipitation.push(i===16?1.2:0);H.weather_code.push(i>=15&&i<18?61:1);}
       const v=W.wxHours(H);eq([v.h.length,v.h[15].pp,v.h[15].mm,v.h[18].pp],[24,70,1.2,5],'逐小时天气：降水是前一小时的数，15 点那一格用 16:00 的值');
+      {const h=Array.from({length:24},(_,i)=>({t:i===1?3:9,pp:i<5?100:0}));ok(Math.abs(W.wxPeakAt(h,100,3)-100/24)>=14,'降水概率的数字不和最低气温叠在一起');}
+      {const e={h:Array.from({length:24},(_,i)=>({t:i*4,code:i})),end:null};eq([W.wxNowOf(e,30).t,W.wxNowOf(e,60).code,W.wxNowOf(e,23*60+30).t],[2,1,92],'右上角显示此刻的气温');}
       eq(W.wxHours({time:['a']}),null,'逐小时天气不全：不画');
       ok(/15:00–18:00/.test(W.wxRainText(v.h,9)),'写出接下来几点可能下雨',W.wxRainText(v.h,9));ok(/不太会下雨|unlikely/.test(W.wxRainText(v.h,19)),'雨已经过去：不再提');
-      const kT=I.T,m=mk();I.T=m;W.__v=v;W.eval("wxNow=[{di:1,date:'2001-01-01',key:'t',c:{lat:1,lng:1}}];liveDi=1;WXH['t|2001-01-01']={at:Date.now(),...window.__v}");
+      const kT=I.T,m=mk();I.T=m;W.__v=v;W.eval("wxNow=[{di:1,date:'2001-01-01',key:'t',c:dayCenter(T.days[1],T.places)}];liveDi=1;WXH['t|2001-01-01']={at:Date.now(),...window.__v}");
       const h=W.liveWxHTML();eq((h.match(/<i[^>]*style="height:/g)||[]).length,24,'天气面板：24 小时的降水条');ok(/role="slider"/.test(h),'曲线能用方向键逐小时看');
       eq([W.liveWxDay(1440+67).date,W.liveWxDay(600).date],['2001-01-02','2001-01-01'],'过了半夜：天气是新一天的');
       ok(doc.querySelector('#lvWx').tagName==='BUTTON','右上角的天气能点');W.eval("delete WXH['t|2001-01-01'];wxNow=null");delete W.__v;I.T=kT;}
+    {const kT=I.T,D=(...st)=>({date:'2026-12-31',weekday:'',title:'',notes:'',stops:st}),m=trip({p:P('老城酒店',50.08,14.43,'hotel'),i:P('海边酒店',41.01,28.97,'hotel'),s:P('蓝色清真寺',41.005,28.977)},[D({place:'p',end:'09:00'},{place:'i',time:'16:00',end:'17:00'},{place:'s',time:'17:20'})]);
+      I.T=m;W.eval("window.__k=[wxNow,liveDi,lvWxPin];lvWxPin=null;liveDi=0;wxNow=[{di:0,date:'2026-12-31',key:'41.0,29.0',c:dayCenter(T.days[0],T.places)}];WX['41.0,29.0']={at:Date.now(),data:{'2026-12-31':{code:61,max:9,min:5,pp:70}}};WX['50.1,14.4']={at:Date.now(),data:{'2026-12-31':{code:0,max:-1,min:-6,pp:0}}}");
+      const nm=W.liveClock,at=h=>{W.liveClock=()=>({...nm(),min:h*60});const x=W.liveWxAt();return [x.w.max,x.name];};
+      try{const a=at(8),b=at(12),c=at(17.2);eq([a[0],b[0],c[0]],[-1,9,9],'旅行中的天气：出发前是出发地的，路上和到了以后是要去的那一站的');
+        ok(a[1]==='老城酒店'&&/^(伊斯坦布尔|Istanbul)$/.test(b[1]),'天气写明是哪里的：城市名，没有就用那一站的名字',[a[1],b[1]].join());
+        W.liveClock=()=>({...nm(),min:480});W.eval("delete WX['50.1,14.4']");const e=W.liveWxAt();ok(e.w.max===9&&/^(伊斯坦布尔|Istanbul)$/.test(e.name),'那一站的预报还没到：先显示当天的，名字也写当天的',e.name);}
+      finally{W.liveClock=nm;W.eval("wxNow=__k[0];liveDi=__k[1];lvWxPin=__k[2];delete WX['41.0,29.0'];delete WX['50.1,14.4'];delete window.__k");I.T=kT;}}
     ok(doc.querySelector('#lvAll').parentElement===doc.querySelector('#lvLoc').parentElement&&doc.querySelector('#lvAll').parentElement.matches('.cg.glass'),'旅行中：全览和定位是一个胶囊，和规划页的地图按钮同一种');
     ok(!!doc.querySelector('#lvAll')&&W.eval('LV_I.loc').includes('r="7.5"')&&doc.querySelector('#locBtn').innerHTML.includes('r="7.5"'),'旅行中：定位是准星（和规划页一样），上面有全览按钮');
     {const m=mk();I.T=m;const d=m.days[1];W.eval('liveDi=1');const st=W.liveState(d,9*60+20,{snoozed:true});

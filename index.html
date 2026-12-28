@@ -41,6 +41,9 @@
   --bg:#F3F4F2; --panel:#FFFFFF; --ink:#17202B; --muted:#5A6470; --line:#E0E3DF; --field:#F3F4F2;
   --accent:#1F4E9E; --accent-ink:#FFFFFF; --backup:#6E6A86; --hotel:#17202B; --free:#6B737C; --on-c:#FFFFFF;
   --warn:#E0A100; --warn-bg:#FFF6DB; --warn-ink:#6B4E00; --danger:#BE123C;
+  /* kinds of cost: stay, transport, tickets, food, other; about the same lightness and strength, so none shouts.
+     Always with their icon, so they do not pass for the days */
+  --k1:#9372C8; --k2:#4E9CDA; --k3:#4EAD85; --k4:#D59149; --k5:#ACB2B9;
   --d1:#7A2A8F; --d2:#A83A08; --d3:#008270; --d4:#1469D4; --d5:#9E6A00; --d6:#D81F86; --d7:#0B4A2E;
   --fill-1:rgba(23,32,43,.055); --fill-2:rgba(23,32,43,.10);
   --shadow:0 1px 2px rgba(20,30,40,.08),0 4px 14px rgba(20,30,40,.08);
@@ -55,6 +58,7 @@
   --bg:#12171D; --panel:#181E26; --ink:#E8ECEF; --muted:#9AA6B2; --line:#2A333D; --field:#12171D;
   --accent:#7AA7F0; --accent-ink:#0E1620; --backup:#A8A3C8; --hotel:#E8ECEF; --free:#7C8793; --on-c:#0E1620;
   --warn:#F5C542; --warn-bg:#2E2710; --warn-ink:#F5DE9A; --danger:#F47A93;
+  --k1:#A68BD5; --k2:#6CB1E2; --k3:#74C39E; --k4:#CC9450; --k5:#8F969E;
   --d1:#E3ADF5; --d2:#F5822B; --d3:#6AEBDC; --d4:#4AA6FC; --d5:#E6C21E; --d6:#FB78AE; --d7:#7FE07A;
   --fill-1:rgba(232,236,239,.07); --fill-2:rgba(232,236,239,.13);
   --shadow:0 1px 2px rgba(0,0,0,.4),0 6px 18px rgba(0,0,0,.35);
@@ -65,6 +69,7 @@
   --bg:#12171D; --panel:#181E26; --ink:#E8ECEF; --muted:#9AA6B2; --line:#2A333D; --field:#12171D;
   --accent:#7AA7F0; --accent-ink:#0E1620; --backup:#A8A3C8; --hotel:#E8ECEF; --free:#7C8793; --on-c:#0E1620;
   --warn:#F5C542; --warn-bg:#2E2710; --warn-ink:#F5DE9A; --danger:#F47A93;
+  --k1:#A68BD5; --k2:#6CB1E2; --k3:#74C39E; --k4:#CC9450; --k5:#8F969E;
   --d1:#E3ADF5; --d2:#F5822B; --d3:#6AEBDC; --d4:#4AA6FC; --d5:#E6C21E; --d6:#FB78AE; --d7:#7FE07A;
   --fill-1:rgba(232,236,239,.07); --fill-2:rgba(232,236,239,.13);
   --shadow:0 1px 2px rgba(0,0,0,.4),0 6px 18px rgba(0,0,0,.35);
@@ -284,9 +289,9 @@ body.resizing,body.resizing *{cursor:col-resize!important;user-select:none!impor
 .chips{display:flex;flex-wrap:nowrap;gap:6px;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}
 .chips::-webkit-scrollbar{display:none}
 .chips>.chip{flex:none}
-.chips.more-r{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent)}
-.chips.more-l{-webkit-mask-image:linear-gradient(90deg,transparent,#000 36px);mask-image:linear-gradient(90deg,transparent,#000 36px)}
-.chips.more-l.more-r{-webkit-mask-image:linear-gradient(90deg,transparent,#000 36px,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(90deg,transparent,#000 36px,#000 calc(100% - 36px),transparent)}
+:is(.chips,.cs-d).more-r{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent)}
+:is(.chips,.cs-d).more-l{-webkit-mask-image:linear-gradient(90deg,transparent,#000 36px);mask-image:linear-gradient(90deg,transparent,#000 36px)}
+:is(.chips,.cs-d).more-l.more-r{-webkit-mask-image:linear-gradient(90deg,transparent,#000 36px,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(90deg,transparent,#000 36px,#000 calc(100% - 36px),transparent)}
 .chip{appearance:none;border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:var(--r-pill);padding:4px 10px;font:600 var(--fs-m)/1.3 var(--font-sign);cursor:pointer;display:inline-flex;align-items:center;gap:6px}
 .chip .dot{width:9px;height:9px;border-radius:50%;background:var(--c,var(--muted))}
 .chip[aria-pressed="true"]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
@@ -754,7 +759,7 @@ button.ttl .ico{flex:none;color:var(--muted);width:20px;height:20px}
   .chip{flex:none;padding:5px 11px;font-size:var(--fs-s)}
   .cards{margin-top:8px}
   .scroll{overscroll-behavior:contain;padding-bottom:calc(18px + env(safe-area-inset-bottom))}
-  .qi,.fi,.facts-ed .qi,.paste,.td-t,.td-ref{font-size:var(--fs-m)}
+  .qi,.fi,.facts-ed .qi,.paste{font-size:var(--fs-m)}
   .qi.h2{font-size:var(--fs-l)}
   .xbtn{width:34px;height:34px}
   .legend{top:calc(max(12px,var(--sat)) + 56px);bottom:auto;max-width:calc(100% - 84px)}
@@ -867,93 +872,155 @@ li.stop.fresh .st-node i{animation:ring .9s ease-out 2}
 :root{interpolate-size:allow-keywords}
 .warnbox::details-content{height:0;opacity:0;overflow:clip;transition:height var(--dur-2) var(--ease-out),opacity var(--dur-2) var(--ease-out),content-visibility var(--dur-2) allow-discrete}
 .warnbox[open]::details-content{height:auto;opacity:1}
-.cost.cs-anim .cs-bar i{animation:csGrow var(--dur-3) var(--ease-out) both;transform-origin:left}
-.cost.cs-anim .cs-d li:nth-child(n+2) .cs-bar i{animation-delay:40ms}
+.cost.cs-anim :is(.cs-bar,.few .cs-col){animation:csGrow var(--dur-3) var(--ease-out) both;transform-origin:left}
+.cost.cs-anim .cs-d:not(.few) .cs-col{animation:csUp var(--dur-3) var(--ease-out) both;transform-origin:bottom}
 @keyframes csGrow{from{transform:scaleX(0)}}
+@keyframes csUp{from{transform:scaleY(0)}}
 .cal:not([hidden]){animation:fadeUp var(--dur-2) var(--ease-out)}
+/* the to-do list: what is left in one column (bookings, then the trip's own items), what is done folded away under it */
 .td-h{display:flex;align-items:center;gap:8px;font-size:var(--fs-xs);font-weight:600;color:var(--muted);margin:8px 0 2px}
-.td-h small{margin-left:auto;font-weight:400;display:inline-flex}
-.td-h small .ico{width:14px;height:14px;color:var(--d3)}
-.td-prog{height:3px;border-radius:var(--r-pill);background:var(--fill-2);overflow:hidden;margin:0 0 4px}
-.td-prog i{display:block;height:100%;background:var(--accent);border-radius:inherit;transition:width var(--dur-3) var(--ease-out)}
-.todo ul{list-style:none;margin:0 0 4px;padding:0;display:flex;flex-direction:column;gap:2px}
-.td-due li{display:flex;align-items:center;gap:10px;min-height:40px;font-size:var(--fs-s)}
-.td-due+.td-due,.td-auto+.td-h{border-top:1px solid var(--line)}
-.td-auto{padding-bottom:4px}
-.td-auto li{min-height:44px}
-.td-ic{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent)}
-.td-ic .ico{width:16px;height:16px}
-.td-due li.done .td-ic{color:var(--d3);background:color-mix(in srgb,var(--d3) 12%,transparent)}
-.td-m{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:1px}
-.td-m b,.td-m .linkbtn{font-weight:600;font-size:var(--fs-s)}
-.td-m .linkbtn{width:auto;max-width:100%;overflow-wrap:anywhere}
-.td-m small{font-size:var(--fs-xs);color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
-.td-due li.done .td-m .linkbtn{color:var(--muted)}
-.td-ref{all:unset;box-sizing:border-box;flex:none;width:7.5em;height:32px;padding:0 10px;border-radius:var(--r-m);font:400 var(--fs-xs)/1 var(--font-ui);font-variant-numeric:tabular-nums;background:var(--field);border:1px dashed color-mix(in srgb,var(--ink) 22%,transparent);text-overflow:ellipsis}
-.td-ref::placeholder{color:var(--muted)}
-.td-ref:focus{border-style:solid;border-color:var(--accent);outline:none}
-.td-due li.done .td-ref{border-style:solid;border-color:transparent;background:color-mix(in srgb,var(--d3) 10%,transparent)}
-.td-go{all:unset;box-sizing:border-box;flex:none;height:32px;padding:0 14px;border-radius:var(--r-pill);font:600 var(--fs-xs)/32px var(--font-ui);color:var(--accent-ink);background:var(--accent);cursor:pointer}
-.td-a.done .td-go{color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent)}
-.td-go:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.td-ok{flex:none;display:grid;place-items:center;width:32px;color:var(--d3)}
-.td-ok .ico{width:18px;height:18px}
-.td-a.done .td-ic{color:var(--d3);background:color-mix(in srgb,var(--d3) 12%,transparent)}
-.td-list li{display:flex;align-items:center;gap:8px;min-height:40px}
+.todo.td{position:relative;padding:2px 12px 0}
+.todo.td.cd-out{position:absolute}
+.td-due,.td-list{list-style:none;margin:0;padding:0}
+.td [data-k]{border-top:1px solid var(--line)}
+.td>ul:first-child>li:first-child,.td>[data-k]:first-child,.td-x ul:first-child>li:first-child{border-top:0}
+.td li{display:flex;align-items:center;gap:10px;min-height:44px;font-size:var(--fs-s)}
+.td-due li{min-height:48px;padding:5px 0}
 .td-cb{flex:none;display:grid;place-items:center;width:28px;align-self:stretch;cursor:pointer}
-.td-t{all:unset;box-sizing:border-box;flex:1;min-width:0;padding:6px 6px;margin-left:-6px;border-radius:var(--r-s);font-size:var(--fs-s);text-overflow:ellipsis}
-.td-t:focus{background:var(--field);outline:1px solid var(--accent)}
+.td .td-cb{width:20px;margin:0}
+.td-tk{flex:none;width:20px;height:20px;padding:2px;color:var(--accent)}
+.td-m{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:1px}
+.td-m .linkbtn{width:auto;max-width:100%;color:var(--ink);font-weight:600;font-size:var(--fs-s);line-height:1.3;overflow-wrap:anywhere}
+.td-m .linkbtn:hover{color:var(--accent)}
+.td-m .linkbtn:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:var(--r-xs)}
+.td-m small{font-size:var(--fs-xs);line-height:1.3;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.td li.done .td-m .linkbtn,.td li.done>span{color:var(--muted);font-weight:400}
+/* the booking number: plain text until it is being typed */
+.td-ref{all:unset;box-sizing:border-box;flex:none;width:7em;max-width:55%;height:32px;margin-block:-2px;margin-right:-8px;padding:0 8px;border-radius:var(--r-s);font:400 var(--fs-s)/1.3 var(--font-ui);font-variant-numeric:tabular-nums;text-align:right;text-overflow:ellipsis}
+@supports (field-sizing:content){.td-ref{width:auto;min-width:5em;field-sizing:content}}
+.td-ref::placeholder{color:var(--accent);opacity:1}
+.td li.done .td-ref::placeholder{color:var(--muted)}
+.td-ref:hover{background:var(--fill-1)}
+.td-ref:focus,.td-t:focus{background:var(--fill-1);outline:1.5px solid var(--accent);outline-offset:-1.5px}
+.td-ref:focus::placeholder{color:transparent}
+/* the trip's own items: the hidden copy of the text (::after) gives the field its height, so long ones wrap */
+.td-w{position:relative;flex:1;min-width:0;margin:0 -6px;font-size:var(--fs-s);line-height:1.5}
+.td-w::after{content:attr(data-v) ' ';visibility:hidden;display:block;padding:11px 6px;white-space:pre-wrap;overflow-wrap:anywhere}
+.td-t{all:unset;position:absolute;inset:0;box-sizing:border-box;width:100%;min-height:100%;max-height:100%;padding:11px 6px;border-radius:var(--r-s);font:inherit;white-space:pre-wrap;overflow-wrap:anywhere;overflow:hidden;resize:none}
 .td-list li.done .td-t{text-decoration:line-through;color:var(--muted)}
-.td-add{width:100%;margin:2px 0 0}
+.td .xbtn{display:none;margin-right:-8px}
+.td li:focus-within>.xbtn{display:grid}
+@media (hover:hover){.td li:hover>.xbtn{display:grid}}
+.td-new{display:flex;align-items:center;gap:10px;min-height:44px;color:var(--accent);cursor:text}
+.td-new .ico{flex:none;width:20px;height:20px;padding:1px}
+.td-add{all:unset;flex:1;min-width:0;height:44px;color:var(--ink);font:400 var(--fs-s)/1.3 var(--font-ui)}
+.td-add::placeholder{color:var(--accent);opacity:1}
+.td-add:focus::placeholder{color:var(--muted)}
+.td-acts{display:flex;gap:8px;padding:8px 0}
+.td-dn:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;border-radius:var(--r-s)}
+.td-dn{all:unset;box-sizing:border-box;width:100%;height:44px;display:flex;align-items:center;justify-content:space-between;font-size:var(--fs-s);color:var(--muted);font-variant-numeric:tabular-nums;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.td-dn[aria-expanded=true] .wx-c{transform:rotate(180deg)}
+.td-dn[aria-expanded=true]+.td-x{grid-template-rows:1fr;opacity:1}
+.td-x>div{margin:0 -12px;padding:0 12px}
+.td-ghost{position:absolute;left:12px;right:12px;z-index:1;border:0!important;pointer-events:none}
+body.ro :is(.td-new,.td .xbtn,.td-ref:placeholder-shown){display:none!important}
 .c-when{display:block;font:600 var(--fs-xs)/1.3 var(--font-ui);color:var(--accent);margin-bottom:2px}
-.cs-top{display:flex;align-items:center;gap:12px;margin:0 0 4px}
-.cs-tot{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
-.cs-tot small{font-size:var(--fs-xs);color:var(--muted);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
-.cs-cur{all:unset;box-sizing:border-box;flex:none;display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 8px 0 4px;border-radius:var(--r-pill);font:600 var(--fs-s)/1 var(--font-ui);cursor:pointer;background:var(--fill-1);transition:background var(--dur-1)}
-.cs-cur:hover{background:var(--fill-2)}
-.cs-cur:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.cs-cur .ico{width:14px;height:14px;color:var(--muted)}
-.cs-cur .cb{width:28px;height:28px}
-.cs-bar{display:flex;gap:2px;height:6px;border-radius:var(--r-pill);overflow:hidden}
-.cs-bar i{display:block;flex:none;height:100%;background:var(--c);border-radius:2px;min-width:3px}
-.cs-bar.big{height:8px}
-.cs-k,.cs-d{list-style:none;margin:0 0 6px;padding:0;display:flex;flex-direction:column;gap:2px;font-size:var(--fs-s);font-variant-numeric:tabular-nums}
-.cs-k>li{display:flex;flex-direction:column}
-.cs-kb{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:8px;padding:5px 6px;margin:0 -6px;border-radius:var(--r-s);cursor:pointer;transition:background var(--dur-1)}
-.cs-kb:hover,.cs-k>li.on>.cs-kb{background:color-mix(in srgb,var(--c) 10%,transparent)}
-.cs-kb:focus-visible{outline:2px solid var(--accent);outline-offset:0}
-.cs-it{list-style:none;margin:2px 0 6px 16px;padding:0 0 0 10px;border-left:2px solid color-mix(in srgb,var(--c) 40%,transparent);display:flex;flex-direction:column;gap:2px;animation:fadeUp var(--dur-2) var(--ease-out)}
-.cs-it li{display:flex;align-items:baseline;gap:8px;font-size:var(--fs-xs)}
-.cs-it .linkbtn{flex:1;min-width:0;text-align:left;font-size:var(--fs-xs);font-weight:400;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.cs-it .linkbtn small{color:var(--muted);margin-right:6px;font-size:var(--fs-xs)}
-.cs-it span{color:var(--muted);white-space:nowrap}
-.cs-dot{width:8px;height:8px;border-radius:50%;background:var(--c);flex:none}
-.cs-kb>span{flex:1;color:var(--muted)}
-.cs-kb em{font-style:normal;font-size:var(--fs-xs);color:var(--muted);min-width:3em;text-align:right}
-.cs-kb b,.cs-d b{font-weight:600;text-align:right;min-width:4.5em}
-.cs-d{border-top:1px solid var(--line);padding-top:8px;gap:6px}
-.cs-d li{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:4px 10px}
-.cs-d .linkbtn{justify-self:start;font-weight:400;color:var(--ink)}
-.cs-d b{grid-area:1/3}
-.cs-d .cs-bar{grid-column:1/-1}
-.ct-tx{display:inline-flex;align-items:center;gap:3px;font-size:var(--fs-xs);color:var(--muted);white-space:nowrap}
-.ct-tx .ico{width:14px;height:14px}
+.cs-bar{display:flex;gap:2px;height:12px;margin:7px 0 8px;border-radius:var(--r-pill);overflow:hidden}
+.cs-bar i{flex:0 1 auto;background:var(--c);border-radius:3px;min-width:8px;transition:opacity var(--dur-2)}
+.cs-bar .off{opacity:.25}
+.cs-k{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:4px;margin:0 0 10px}
+.cs-kb{all:unset;box-sizing:border-box;min-width:0;min-height:48px;padding:4px 0 4px 7px;border-radius:var(--r-m);background:color-mix(in srgb,var(--c) 11%,transparent);display:flex;flex-direction:column;justify-content:center;gap:2px;cursor:pointer;font-size:var(--fs-s);font-variant-numeric:tabular-nums;transition:background var(--dur-1);-webkit-tap-highlight-color:transparent}
+.cs-kb small{display:flex;align-items:center;gap:4px;font-size:var(--fs-xs);color:var(--muted);white-space:nowrap}
+.cs-kb b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cs-kb[aria-expanded=true]{background:color-mix(in srgb,var(--c) 34%,transparent)}.cs-kb[aria-expanded=true] small{color:var(--ink)}
+.cs-kb:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.ico.cs-i{width:16px;height:16px;flex:none;color:var(--c);stroke-width:2.2}
+.cs-d{display:flex;overflow-x:auto;scrollbar-width:none;margin:0 -2px;padding:0 0 4px;-webkit-overflow-scrolling:touch}
+.cs-d::-webkit-scrollbar{display:none}
+/* a day: its amount, a bar filling a track of the same height for all, its date */
+.cs-c{all:unset;box-sizing:border-box;flex:1 0 0;min-width:0;padding:4px 2px;border-radius:var(--r-m);display:flex;flex-direction:column;align-items:center;font-size:var(--fs-xs);font-variant-numeric:tabular-nums;white-space:nowrap;cursor:pointer;transition:background var(--dur-1);-webkit-tap-highlight-color:transparent}
+.lots .cs-c{flex-basis:var(--w)}
+.cs-c b{font-weight:600;height:16px;line-height:16px;margin-bottom:4px}
+.cs-c b i{font-style:normal;font-weight:400;color:var(--muted)}
+.cs-c small{font-size:var(--fs-xs);color:var(--muted);line-height:16px;margin-top:4px;transition:color var(--dur-1)}
+.cs-c[aria-expanded=true]{background:var(--sel)}.cs-c[aria-expanded=true] small{color:var(--ink);font-weight:600}
+.cs-c:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.cs-tr{display:flex;flex-direction:column;justify-content:flex-end;width:28px;height:100px;border-radius:var(--r-xs);background:var(--fill-1);overflow:hidden}
+.cs-col{flex:none;display:flex;flex-direction:column-reverse;border-radius:var(--r-xs);overflow:hidden}
+.cs-col i{flex:1 1 0;min-height:1px;background:var(--c)}
+/* up to three days: rows with the date and the exact amount on the bar's own line */
+.cs-d.few{flex-direction:column;margin:0;padding:0 0 3px}
+.few .cs-c{flex:none;width:100%;height:36px;padding:0;display:grid;grid-template-columns:38px minmax(0,1fr) minmax(52px,auto) 12px;column-gap:8px;font-size:var(--fs-s)}
+.few .cs-c small{font-size:var(--fs-s);color:var(--ink);margin:0}.few .cs-c b{margin:0;text-align:right}
+.few .cs-tr{display:block;width:auto;height:10px;border-radius:var(--r-pill)}
+.few .cs-col{height:100%;min-width:10px;flex-direction:row;border-radius:var(--r-pill)}.few .cs-col i{min-width:2px}
+.few .cs-c[aria-expanded=true]{background:none}.few [aria-expanded=true] .wx-c{transform:rotate(180deg)}
+.cost .cs-it{list-style:none;margin:4px 0 0;padding:3px 0;border-top:1px solid var(--line)}
+.cs-it button{all:unset;box-sizing:border-box;width:100%;min-height:36px;display:flex;align-items:center;gap:8px;font-size:var(--fs-s);cursor:pointer;font-variant-numeric:tabular-nums}
+.cs-it small{flex:none;width:38px;font-size:var(--fs-s)}
+.cs-it span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cs-it b{font-weight:600}
+.cs-f{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:40px;margin-top:3px;border-top:1px solid var(--line);font-size:var(--fs-xs);color:var(--muted);font-variant-numeric:tabular-nums}
+.cs-f p{margin:0;display:flex;gap:10px;line-height:1.3}.cs-f a{color:inherit;text-decoration:none}
+.cs-one{display:inline-flex;align-items:center;gap:6px}
+.cs-cur{all:unset;box-sizing:border-box;flex:none;display:inline-flex;align-items:center;gap:4px;height:40px;padding:0 0 0 12px;font:600 var(--fs-s)/1 var(--font-ui);color:var(--ink);cursor:pointer}
+.cs-cur .ico{width:12px;height:12px;color:var(--muted)}
+.cs-cur:focus-visible{outline:2px solid var(--accent)}
 .st-name .tix{flex:none;margin-left:auto;font-size:var(--fs-xs);font-weight:400;line-height:1;padding:3px 7px;border-radius:var(--r-pill);color:var(--muted);background:var(--fill-1);font-variant-numeric:tabular-nums;white-space:nowrap}
 .st-name .tix.free{color:var(--c)}
-.fx-src{margin:0;font-size:var(--fs-xs);text-align:right}
-.fx-src a{color:var(--muted);text-decoration:none}
-.fx-src a:hover{text-decoration:underline}
 .d-open{font-size:var(--fs-xs);font-weight:600;white-space:nowrap}
 .d-open.on{color:var(--d3)}
 .d-open.off{color:var(--danger)}
 .wx.assumed{opacity:.75}
-.wx-days{display:flex;gap:4px;overflow-x:auto;scrollbar-width:thin;margin:0 -12px;padding:0 12px 2px;-webkit-overflow-scrolling:touch}
-.wx-d{flex:none;width:48px;display:flex;flex-direction:column;align-items:center;gap:0;padding:4px 2px;border-radius:var(--r-s);background:var(--panel);border:1px solid var(--line);font-variant-numeric:tabular-nums}
+/* the weather card: one row per place stayed in, all on one temperature scale */
+.wxcard{padding:2px 12px 6px}
+.wx-l{list-style:none;margin:0!important;padding:0;gap:0!important}
+.wx-r+.wx-r{border-top:1px solid var(--line)}
+.wx-b{all:unset;box-sizing:border-box;width:100%;min-height:46px;display:grid;grid-template-columns:minmax(0,1.1fr) 88px 28px minmax(40px,1fr) 28px 12px;align-items:center;column-gap:6px;font-variant-numeric:tabular-nums;-webkit-tap-highlight-color:transparent}
+button.wx-b{cursor:pointer}
+button.wx-b:focus-visible{outline:2px solid var(--accent);outline-offset:0;border-radius:var(--r-s)}
+.wx-n{min-width:0;display:flex;flex-direction:column}
+.wx-n b{font-size:var(--fs-s);font-weight:600;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wx-n small,.wx-k small{font-size:var(--fs-xs);line-height:1.3;color:var(--muted);white-space:nowrap}
+.wx-k{display:flex;align-items:center;gap:2px}
+.wx-k .wi{display:block;width:20px;height:20px;margin:0}.wx-k small+small,.wx-k .wi+small{margin-left:2px}
+.wx-kn{display:flex;align-items:center;margin-right:3px}.wx-k .wx-kn small{margin-left:1px;font-weight:600;color:var(--ink)}
+.wx-k small.pp{color:var(--d4)}
+.wx-lo,.wx-hi{font-size:var(--fs-s);font-weight:600}
+.wx-lo{text-align:right;font-weight:400;color:var(--muted)}
+.wx-t{position:relative;height:6px;border-radius:3px;background:var(--fill-1)}
+.wx-t i{position:absolute;top:0;bottom:0;min-width:6px;border-radius:3px}
+.wx-r.past .wx-t i{opacity:.5}.wx-r.past .wx-hi{font-weight:400}
+.wx-c{width:12px;height:12px;color:var(--muted);transition:transform var(--dur-2) var(--ease-out)}
+.wx-r.on .wx-c{transform:rotate(180deg)}
+.wx-x,.td-x{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows var(--dur-2) var(--ease-out),opacity var(--dur-2) var(--ease-out)}
+.wx-x>div,.td-x>div{min-height:0;overflow:hidden}
+.wx-r.on>.wx-x{grid-template-rows:1fr;opacity:1}
+.wx-one{grid-column:1/-1;font-size:var(--fs-s);font-weight:600}.wx-one small{margin-left:8px;font-size:var(--fs-xs);font-weight:400;color:var(--muted)}
+.wx-b:has(>.wx-one){min-height:34px}
+.wx-more{all:unset;box-sizing:border-box;width:100%;height:40px;text-align:center;font-size:var(--fs-s);font-weight:600;color:var(--accent);cursor:pointer;border-top:1px solid var(--line)}
+.wx-more:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;border-radius:var(--r-s)}
+.wx-days{display:flex;overflow-x:auto;scrollbar-width:none;margin:0 -12px;padding:0 12px 8px;-webkit-overflow-scrolling:touch}
+.wx-days::-webkit-scrollbar{display:none}
+.wx-d{flex:1 0 46px;display:flex;flex-direction:column;align-items:center;gap:0;font-variant-numeric:tabular-nums}
 .wx-d small{font-size:var(--fs-xs);color:var(--muted);line-height:1.3}
-.wx-d.we small:nth-child(2){color:var(--d2)}
-.wx-d .ic{display:flex;padding:2px 0 1px}.wx-d .wi{width:24px;height:24px;margin:0}
-.wx-d b{font-size:var(--fs-s)}
+.wx-d .ic{display:flex;align-items:center;height:27px}.wx-d .wi{width:22px;height:22px;margin:0}
+.wx-d b{font-size:var(--fs-s);font-weight:600;line-height:1.3}
+.wx-d.past b{font-weight:400}
 .wx-d .pp,.wx-m .pp{color:var(--d4)}
+/* no dates yet: which month to go, a row of twelve highs per place */
+.wx-h{display:grid;grid-template-columns:minmax(0,4.6em) repeat(12,minmax(0,1fr));column-gap:2px;align-items:center;width:100%;font-size:var(--fs-xs);font-variant-numeric:tabular-nums}
+.wx-r:has(>.wx-h){border:0}
+.wx-h.wx-b{position:relative;min-height:32px;column-gap:2px;grid-template-columns:minmax(0,4.6em) repeat(12,minmax(0,1fr))}
+.wx-h>b{font-size:var(--fs-s);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wx-h i{font-style:normal;text-align:center;line-height:24px;height:28px;border-radius:var(--r-xs)}
+button.wx-h::before{content:'';position:absolute;left:0;right:0;top:-4px;bottom:-4px}
+.wx-h i.wet{position:relative}.wx-h i.wet::after,.wx-wet::before{content:'';width:4px;height:4px;border-radius:50%;background:var(--d4)}
+.wx-h i.wet::after{position:absolute;left:50%;bottom:2px;margin-left:-2px}
+.wx-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:4px 0}.wx-foot .wx-best{margin:0}
+.wx-wet{display:inline-flex;align-items:center;gap:5px;margin-left:auto;font-size:var(--fs-xs);color:var(--muted);white-space:nowrap}
+.wx-hd{color:var(--muted)}.wx-hd i{height:20px;line-height:20px}
+.wx-hd i.best{color:var(--d3);font-weight:700}
 .wx-months{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:2px;margin:0;font-variant-numeric:tabular-nums}
 .wx-m{display:flex;flex-direction:column;align-items:center;gap:0;padding:2px 0;border-radius:var(--r-xs);min-width:0}
 .wx-m.best{background:color-mix(in srgb,var(--d3) 14%,transparent)}
@@ -963,7 +1030,7 @@ li.stop.fresh .st-node i{animation:ring .9s ease-out 2}
 .wx-m b{font-size:var(--fs-xs)}
 .wx-m small{font-size:var(--fs-xs);color:var(--muted);line-height:1.3}
 .wx-m .mn{font-size:var(--fs-xs);color:var(--ink)}
-.wx-best{font-size:var(--fs-s);margin:4px 0 0;color:var(--d3);font-weight:600}
+.wx-best{font-size:var(--fs-s);margin:4px 0 4px;color:var(--d3);font-weight:600}
 .hbtn{appearance:none;width:34px;height:34px;display:grid;place-items:center;border:1px solid var(--line);border-radius:var(--r-m);background:transparent;color:var(--ink);cursor:pointer;padding:0;flex:none}
 .hbtn:hover{border-color:color-mix(in srgb,var(--ink) 35%,var(--line));color:var(--accent)}
 .g-sec .hh h2{white-space:nowrap}
@@ -1713,8 +1780,6 @@ body.dnd-on .stops:empty::after{display:block}
 .td-cb input[type=checkbox]:checked{background:var(--accent);border-color:var(--accent)}
 .td-cb input[type=checkbox]:checked::after{scale:1}
 .td-cb input[type=checkbox]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.td-list .xbtn{opacity:.45}
-.td-list li:hover .xbtn{opacity:1}
 /* the check results: a soft amber card, an icon, pill buttons */
 .warnbox{border-radius:var(--r-2xl);padding:12px 14px;background:color-mix(in srgb,var(--warn) 9%,var(--panel));border:1px solid color-mix(in srgb,var(--warn) 30%,transparent)}
 .warnbox summary{display:flex;align-items:center;gap:9px}
@@ -2100,7 +2165,6 @@ body.ro #panel input,body.ro #panel textarea,body.ro #panel select,body.ro #pane
   .cs-cur{height:40px}
   .td-ref,.td-go{height:40px}
   .cs-kb{min-height:40px}
-  .td-go{line-height:40px}
   .td-cb{width:40px;margin:0 -6px}
   .td-cb input[type=checkbox]{position:relative}
   .td-cb input[type=checkbox]::before{content:'';position:absolute;inset:-11px}
@@ -2470,6 +2534,9 @@ body.live{pointer-events:auto}
 .lv-day span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lv-day b{font:600 var(--fs-l)/1 var(--font-sign);color:var(--muted)}
 .lv-wx{appearance:none;color:var(--ink);cursor:pointer;height:44px;min-width:44px;box-sizing:border-box;border-radius:var(--r-pill);padding:0 var(--sp-3);display:flex;align-items:center;justify-content:center;gap:var(--sp-1);font:600 var(--fs-l)/1 var(--font-sign)}
+.lv-wx:not(.off){flex-direction:column;gap:1px;padding:0 14px}
+.lv-wx .r{display:flex;align-items:center;gap:var(--sp-1)}.lv-wx .wi{display:block;width:20px;height:20px;margin:0}
+.lv-wx small{max-width:6.5em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 var(--fs-xs)/1.3 var(--font-ui);color:var(--muted)}
 .lv-wx:disabled{cursor:default}
 .lv-wx.off{font:600 var(--fs-s)/1 var(--font-ui);color:var(--muted)}
 .lv-bot{position:absolute;left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:var(--sp-3);pointer-events:none}
@@ -2572,6 +2639,7 @@ body.live{pointer-events:auto}
 .lv-sh{display:flex;align-items:center;gap:var(--sp-2);flex-wrap:wrap}
 .lv-sh b{flex:1;font-size:var(--fs-m);min-width:0}
 .lv-sh small{order:3;flex-basis:100%;font-size:var(--fs-xs);color:var(--muted)}
+.lv-sh b:has(+.at){flex:none}.lv-sh small.at{order:0;flex:1 1 0;min-width:0;font-size:var(--fs-s);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lv-sh .ibtn{width:44px;height:44px}
 .lv-sc{overflow:auto;scrollbar-gutter:stable;display:flex;flex-direction:column;gap:var(--sp-2);min-height:0}
 .lv-tline{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
@@ -2960,10 +3028,10 @@ body.live.lvwide .toast{max-width:min(560px,calc(100vw - clamp(340px,32vw,420px)
 .nt[data-half]{border-color:var(--muted)}
 .pvd[aria-pressed="true"] .dot,.nt[aria-pressed="true"] .dot{background:currentColor}
 /* one look for a field: a grey fill, no edge, a blue ring while you type */
-.tfind,.td-ref,.lv-sn,.lv-amt{border:0;border-radius:var(--r-m);background:var(--fill-1)}
+.tfind,.lv-sn,.lv-amt{border:0;border-radius:var(--r-m);background:var(--fill-1)}
 .lv-sn{padding:var(--sp-2) var(--sp-3)}
 .lv-amt{padding:var(--sp-1) var(--sp-1) var(--sp-1) var(--sp-3)}
-.tfind:focus,.td-ref:focus,.lv-sn:focus,.lv-amt:focus-within{outline:1.5px solid var(--accent);outline-offset:-1.5px;background:var(--fill-1)}
+.tfind:focus,.lv-sn:focus,.lv-amt:focus-within{outline:1.5px solid var(--accent);outline-offset:-1.5px;background:var(--fill-1)}
 /* a classic scrollbar (Windows) sits inside the right margin instead of adding to it: left and right stay equal */
 .lv-sheet{scrollbar-gutter:auto}
 .live.wide .lv-sheet{padding-right:var(--sp-5)}
@@ -3008,7 +3076,8 @@ body.live.lvwide .toast{max-width:min(560px,calc(100vw - clamp(340px,32vw,420px)
 .live.wide .lv-col.sheet .lv-sheet .lv-sc{flex:0 1 auto;min-height:0}
 .live.wide .lv-sheet.lv-out{inset:0 0 auto}
 /* the small actions at the end of a row all look like 重试 */
-.td-go{all:unset;box-sizing:border-box;flex:none;display:inline-flex;align-items:center;justify-content:center;height:30px;min-width:56px;padding:0 12px;border-radius:var(--r-pill);font:600 var(--fs-s)/1 var(--font-ui);cursor:pointer;color:var(--accent);background:var(--sel)}
+.td-go{all:unset;box-sizing:border-box;flex:none;display:inline-flex;align-items:center;justify-content:center;gap:5px;height:30px;min-width:56px;padding:0 12px;border-radius:var(--r-pill);font:600 var(--fs-s)/1 var(--font-ui);cursor:pointer;color:var(--accent);background:var(--sel)}
+.td-go .ico{flex:none;width:16px;height:16px}
 .td-go:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @media (pointer:coarse){.td-go{height:36px;min-height:36px;position:relative}.td-go::before{content:'';position:absolute;inset:-4px 0}}
 /* first screen on a phone: new trip on its own line, the two ways to bring one in side by side */
@@ -5292,8 +5361,6 @@ function isTixKind(p){return !!p&&!['hotel','transport','food'].includes(p.kind)
 function tixOf(s,p){if(!s||isMeal(s)||!isTixKind(p)||s.cost==null||String(s.cost).trim()==='')return null;const v=parseFloat(s.cost);
   return v>0?money({[s.cur||stopCur(s)]:v}):v===0?'free':null;}
 function tixTag(s,p){const t=tixOf(s,p);return t==null?'':`<span class="tix${t==='free'?' free':''}" aria-label="${t==='free'?tr('免费','Free'):tr('门票 ','Ticket ')+esc(t)}">${t==='free'?tr('免费','Free'):esc(t)}</span>`;}
-/* entry tickets of some days, by currency */
-function tixSums(days){const o={};days.forEach(d=>d.stops.forEach(s=>{if(isMeal(s))return;const v=parseFloat(s.cost);if(v>0&&isTixKind(T.places[s.place])){const c=s.cur||stopCur(s);o[c]=(o[c]||0)+v;}}));return o;}
 /* totals in one currency the user picks: rates from open.er-api.com (USD base), kept for 12 hours, the last copy used offline */
 const FX_KEY='itinmap.fx',FX_TO='itinmap.curTo';
 let fxRates=null,fxDate='',fxBusy=false;
@@ -6206,7 +6273,8 @@ const cdKey=b=>{const p=b&&b.querySelector('[data-cdp]:not([hidden]):not(.cd-out
 function cdGrow(b,h){if(b._a)b._a.cancel();b._a=null;const to=b.getBoundingClientRect().height,d=Math.abs(to-h);if(d<1)return 200;
   const t=Math.min(320,200+d*.3),a=b._a=b.animate([{height:h+'px'},{height:to+'px'}],{duration:t,easing:CD_EASE});a.onfinish=()=>{if(b._a===a)b._a=null;};return t;}
 /* a redraw that changes the open one's height (a tick, a cost row unfolding, the forecast arriving) glides too */
-function cdHold(fn){const b=panel.querySelector('.cd-body'),k=cdKey(b),h=k?b.getBoundingClientRect().height:0,id=panel._cdId;fn();panel._cdId=curId;
+function cdHold(fn){const b=panel.querySelector('.cd-body'),k=cdKey(b),h=k?b.getBoundingClientRect().height:0,id=panel._cdId,sx=(panel.querySelector('.cs-d')||{}).scrollLeft||0;fn();panel._cdId=curId;
+  if(id===curId&&sx){const d=panel.querySelector('.cs-d');if(d)d.scrollLeft=sx;}csEdges();
   const n=panel.querySelector('.cd-body');if(k&&id===curId&&n&&cdKey(n)===k&&(n!==b||!b._a)&&Math.abs(n.getBoundingClientRect().height-h)>=1&&cdMo())cdGrow(n,h);}
 function cdToggle(k){
   const b=panel.querySelector('.cd-body');if(!b)return;
@@ -6229,6 +6297,7 @@ function cdToggle(k){
   if(lens&&mo){const n=tab(to),i=n.firstElementChild,o=tab(was).firstElementChild,r=n.getBoundingClientRect();
     [i,o].forEach(x=>x.getAnimations().forEach(a=>a.cancel()));o.animate([{opacity:0},{opacity:0}],{duration:200});
     i.animate([{left:lens.left-r.left+'px',width:lens.width+'px',opacity:1},{left:'0px',width:r.width+'px',opacity:1}],{duration:240,easing:CD_EASE});}
+  csEdges();
   /* the block is now what a redraw would give: the next one leaves it, and its movement, alone */
   const part=(panel._parts||[]).find(x=>x.nodes.some(n=>n.contains&&n.contains(b)));if(part)part.src=cardsHTML();
 }
@@ -10955,10 +11024,13 @@ function wxKind(code){
   return ['',''];
 }
 function wxInfo(code){const [k,n]=wxKind(code);return [wxIcon(k),n];}
-/* where a day is spent: the middle of its sights and food, else of all its places */
+/* where a day is spent: the middle of its sights and food, else of all its places. A day that goes from one town to
+   another counts for the one with most of its places (as many in both: the later one), never for a point in between */
 function dayCenter(d,places){
-  let ps=d.stops.map(s=>places[s.place]).filter(Boolean);const core=ps.filter(p=>p.kind!=='transport');if(core.length)ps=core;
-  if(!ps.length)return null;return {lat:ps.reduce((a,p)=>a+p.lat,0)/ps.length,lng:ps.reduce((a,p)=>a+p.lng,0)/ps.length};
+  let ps=d.stops.map(s=>places[s.place]).filter(p=>p&&p.lat!=null);const core=ps.filter(p=>p.kind!=='transport');if(core.length)ps=core;
+  if(!ps.length)return null;const mid=a=>({lat:a.reduce((x,p)=>x+p.lat,0)/a.length,lng:a.reduce((x,p)=>x+p.lng,0)/a.length});
+  const gs=[];ps.forEach((p,i)=>{let g=gs.find(g=>km(mid(g.ps),p)<=40);if(!g)gs.push(g={ps:[]});g.ps.push(p);g.last=i;});
+  return mid(gs.sort((a,b)=>b.ps.length-a.ps.length||b.last-a.last)[0].ps);
 }
 /* days that can have a forecast: dated from yesterday to 15 days ahead */
 function wxDays(t,now=new Date()){
@@ -10968,10 +11040,43 @@ function wxDays(t,now=new Date()){
   t.days.forEach((d,di)=>{const x=undated?new Date(t0.getFullYear(),t0.getMonth(),t0.getDate()+di):dayDate(d,t);if(!x)return;const k=Math.round((x-t0)/864e5);if(k<-1||k>15)return;const c=dayCenter(d,t.places);if(c)out.push({di,date:ymd(x),key:`${c.lat.toFixed(1)},${c.lng.toFixed(1)}`,c,assumed:undated});});
   return out;
 }
-/* the trip's main area: the middle of its sights, food and stays */
-function tripCenter(t){
-  let ps=Object.values(t.places).filter(p=>p.kind!=='transport'&&p.kind!=='backup'&&p.lat!=null);if(!ps.length)ps=Object.values(t.places).filter(p=>p.lat!=null);if(!ps.length)return null;
-  const la=median(ps.map(p=>p.lat)),lo=median(ps.map(p=>p.lng));return {lat:la,lng:lo,key:`${la.toFixed(1)},${lo.toFixed(1)}`};
+/* the name of the town at a point: from our own metro cities, else asked once from OpenStreetMap and kept */
+const CITY=(()=>{try{return JSON.parse(lsGet('itinmap.city')||'{}')||{};}catch(e){return {};}})(),cityNo=new Set();
+const cityKey=c=>`${lang}:${c.lat.toFixed(1)},${c.lng.toFixed(1)}`;
+/* places OpenStreetMap answers with a district or a county (Westminster, Shinjuku, Clark County): name, middle, km around */
+const CITY_AT=[['伦敦','London',51.507,-.128,22],['东京','Tokyo',35.69,139.73,20],['维也纳','Vienna',48.208,16.372,14],['首尔','Seoul',37.56,126.99,17],['曼谷','Bangkok',13.75,100.52,20],['新加坡','Singapore',1.33,103.83,25],['台北','Taipei',25.05,121.54,12],['香港','Hong Kong',22.32,114.17,14],['澳门','Macau',22.17,113.55,6],['吉隆坡','Kuala Lumpur',3.14,101.69,14],['悉尼','Sydney',-33.87,151.2,20],['墨尔本','Melbourne',-37.81,144.96,18],['拉斯维加斯','Las Vegas',36.13,-115.17,22],['大峡谷','Grand Canyon',36.06,-112.12,30],['圣托里尼','Santorini',36.41,25.43,14],['雅典','Athens',37.98,23.73,12],['布鲁塞尔','Brussels',50.847,4.355,9]];
+function cityOf(c){
+  const far=({box:b})=>km(c,{lat:(b[0]+b[2])/2,lng:(b[1]+b[3])/2});
+  const m=METRO.filter(({box:b,name})=>!name[1].includes(',')&&c.lat>=b[0]&&c.lng>=b[1]&&c.lat<=b[2]&&c.lng<=b[3]).sort((a,b)=>far(a)-far(b))[0];
+  if(m)return tr(...m.name);const x=CITY_AT.find(x=>km(c,{lat:x[2],lng:x[3]})<=x[4]);
+  return x?tr(x[0],x[1]):CITY[cityKey(c)]||'';
+}
+function cityFrom(j){
+  const a=j&&j.address||{},cn=/^(cn|tw)$/.test(a.country_code||'');
+  /* in China the city proper stands under region, and city holds the district */
+  const n=cn&&/市$/.test(a.region||'')?a.region:/ Unit$/.test(a.city||'')&&a.municipality||a.city||a.town||a.municipality||a.village||cn&&a.county||a.state||a.province||j&&j.name||'';
+  return n.length>2?n.replace(/^City of |[市镇町]$/g,''):n;
+}
+async function fetchCity(c){
+  const k=cityKey(c);if(cityOf(c)||cityNo.has(k))return false;
+  /* the same one-a-second queue as the searches */
+  const run=async()=>{const w=Math.max(0,1100-(Date.now()-lastNom));if(w)await new Promise(r=>setTimeout(r,w));lastNom=Date.now();
+    return cachedJson(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=10&accept-language=${NOM_LANG()}&lat=${c.lat.toFixed(3)}&lon=${c.lng.toFixed(3)}`,8000);};
+  try{const pr=nomQ.then(run,run);nomQ=pr.catch(()=>{});const n=cityFrom(await pr);
+    if(!n){cityNo.add(k);return false;}CITY[k]=n;const ks=Object.keys(CITY);if(ks.length>200)delete CITY[ks[0]];lsSet('itinmap.city',JSON.stringify(CITY));return true;}catch(e){cityNo.add(k);return false;}
+}
+/* the places stayed in, in order: days next to each other within 30 km are one, and so is a one-day outing from a town
+   and back. While travelling the days behind are left out. With no dates the order says nothing: each place once */
+function wxStays(t,now=new Date()){
+  const t0=new Date(now.getFullYear(),now.getMonth(),now.getDate()),dated=t.days.some(d=>dayDate(d,t));
+  let ds=t.days.map((d,di)=>({di,x:dated?dayDate(d,t):null,c:dayCenter(d,t.places)})).filter(d=>d.c&&(!dated||d.x));
+  if(ds.some(d=>d.x>=t0))ds=ds.filter(d=>d.x>=t0);
+  const same=(g,c)=>{const k=km(g.c,c);return k<=30||k<=60&&!!cityOf(c)&&cityOf(c)===cityOf(g.c);};
+  let gs=[];ds.forEach(d=>{const g=gs[gs.length-1];if(g&&same(g,d.c))g.days.push(d);else gs.push({c:d.c,days:[d]});});
+  for(let i=1;i<gs.length-1;i++){const a=gs[i-1],b=gs[i],e=gs[i+1];if(b.days.length===1&&same(a,e.c)&&km(a.c,b.c)<=150){a.days.push(...b.days,...e.days);gs.splice(i,2);i--;}}
+  if(!dated){const one=[];gs.forEach(g=>{const o=one.find(o=>same(o,g.c));if(o)o.days.push(...g.days);else one.push(g);});gs=one;}
+  gs.forEach(g=>{g.key=`${g.c.lat.toFixed(1)},${g.c.lng.toFixed(1)}`;});
+  return {dated,gs};
 }
 /* the last three full years, month by month: average high and low and days with rain (1 mm or more) */
 function climateFrom(D){
@@ -10981,8 +11086,8 @@ function climateFrom(D){
   return m.map(x=>x.n?{hi:Math.round(x.hi/x.n),lo:Math.round(x.lo/x.n),rain:Math.round(x.rain/years)}:null);
 }
 /* comfortable for walking around: highs around 18–26°, few rainy days */
-function bestMonths(cl){
-  const sc=cl.map(x=>x?Math.max(0,1-Math.max(0,Math.abs(x.hi-22)-4)/12)-x.rain/30*0.9:-9),top=Math.max(...sc);
+function bestMonths(...cls){
+  const sc=[...Array(12)].map((_,i)=>Math.min(...cls.map(cl=>{const x=cl[i];return x?Math.max(0,1-Math.max(0,Math.abs(x.hi-22)-4)/12)-x.rain/30*0.9:-9;}))),top=Math.max(...sc);
   if(top<=0)return [];
   return sc.map((v,i)=>[v,i]).filter(([v])=>v>=top-0.1&&v>0.2).sort((a,b)=>b[0]-a[0]).slice(0,5).map(x=>x[1]).sort((a,b)=>a-b);
 }
@@ -10991,24 +11096,78 @@ function monthRanges(ms){const r=[];ms.forEach(i=>{const l=r[r.length-1];if(l&&l
   return r.map(([a,b])=>a===b?monthName(a):lang==='en'?`${monthName(a)}–${monthName(b)}`:`${a+1}–${b+1} 月`).join(tr('、',', '));}
 const CLIM={};
 function climateOf(key){if(CLIM[key])return CLIM[key];try{const v=JSON.parse(localStorage.getItem('itinmap.clim.'+key)||'null');if(v&&v.length===12)return CLIM[key]=v;}catch(e){}return null;}
-const wxCard=()=>{const c=tripCenter(T);return c&&wxCardOf(c);};
-function wxCardOf(c){
-  const now=new Date(),fc=WX[c.key]&&WX[c.key].data,cl=climateOf(c.key);
-  const days=[];if(fc)for(let k=0;k<16;k++){const x=new Date(now.getFullYear(),now.getMonth(),now.getDate()+k),w=fc[ymd(x)];if(w)days.push({x,w});}
-  /* a trip with dates already has its season: no best-months hint then */
-  const best=cl&&!T.days.some(d=>dayDate(d))?bestMonths(cl):[];
-  const strip=days.length?`<div class="wx-days" role="group" aria-label="${tr('未来 16 天（行程中心附近）','Next 16 days, around the trip')}">${days.map(({x,w},k)=>`<div class="wx-d${x.getDay()%6===0?' we':''}" title="${esc(wxInfo(w.code)[1])}"><small>${k===0?tr('今天','Today'):`${x.getMonth()+1}.${x.getDate()}`}</small><small>${tr('周'+WD_ZH[x.getDay()],WD_EN[x.getDay()].slice(0,3))}</small><span class="ic">${wxInfo(w.code)[0]}</span><b>${w.max}°</b><small>${w.min}°</small><small class="pp">${w.pp!=null&&w.pp>=20?w.pp+'%':''}</small></div>`).join('')}</div>`:'';
-  const mx=cl?Math.max(...cl.filter(Boolean).map(x=>x.hi)):0,mn=cl?Math.min(...cl.filter(Boolean).map(x=>x.lo)):0,span=Math.max(1,mx-mn);
-  const cur=now.getMonth();
-  const clim=cl?`<div class="td-h" title="${tr('近三年平均：最高、最低气温，下雨天数','Last three years: high, low, rainy days')}">${tr('各月气候','Climate by month')}</div><div class="wx-months">${cl.map((x,i)=>x?`<div class="wx-m${best.includes(i)?' best':''}${i===cur?' now':''}" title="${esc(tr(`${i+1} 月：最高 ${x.hi}°，最低 ${x.lo}°，约 ${x.rain} 天下雨`,`${monthName(i)}: high ${x.hi}°, low ${x.lo}°, about ${x.rain} rainy days`))}"><span class="bar"><i style="bottom:${((x.lo-mn)/span*100).toFixed(1)}%;height:${Math.max(4,(x.hi-x.lo)/span*100).toFixed(1)}%"></i></span><b>${x.hi}°</b><small>${x.lo}°</small><small class="pp">${x.rain}${tr('天','d')}</small><small class="mn">${lang==='en'?monthName(i):i+1}</small></div>`:'<div class="wx-m"></div>').join('')}</div>${best.length?`<div class="wx-best">${tr(`最适合出行：${monthRanges(best)}（白天最高 18–26° 左右、下雨少）`,`Best time to go: ${monthRanges(best)} (highs around 18–26°, little rain)`)}</div>`:''}`:'';
-  const fat=WX[c.key]&&WX[c.key].at,stale=fc&&(isOff()||wxState==='err')?offNote(fat):'';
-  const note=fc&&!T.days.some(d=>dayDate(d))?`<div class="td-h">${tr('这个行程没有日期，每天的天气按今天出发显示','No dates in this trip, so each day shows the weather as if it started today')}</div>`:'';
-  const name=tr('天气','Weather'),t=days.length?`${days[0].w.max}°/${days[0].w.min}°`:'';
-  return {k:'wx',cls:'wxcard',name,tab:t||name,label:t?`${name} ${t}`:name,
-    ico:t?wxInfo(days[0].w.code)[0]:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.2 10.6 3.8 3.8 0 0 0 7 18z"/></svg>',
-    body:`${stale}${strip}${note}${clim}${!strip&&!clim?(isOff()?offNote(0):wxState==='err'?errNote(tr('无法获取天气','Could not get the weather'),'wx'):skel(2,'wx-sk')):''}`};
+/* temperature colours: cold blue, mild green, warm amber, hot red-brown */
+const WXT=[[0,'var(--d4)'],[13,'var(--d3)'],[24,'#E39E0C'],[33,'var(--d2)']];
+function wxTone(t){
+  const i=WXT.findIndex(x=>t<=x[0]);if(i===0)return WXT[0][1];if(i<0)return WXT[3][1];
+  const [a,ca]=WXT[i-1],[b,cb]=WXT[i];return `color-mix(in srgb,${cb} ${Math.round((t-a)/(b-a)*100)}%,${ca})`;
 }
-function saveWx(){try{const ks=Object.keys(WX).sort((a,b)=>WX[b].at-WX[a].at);ks.slice(12).forEach(k=>delete WX[k]);localStorage.setItem('itinmap.wx',JSON.stringify(WX));}catch(e){}}
+/* a day at its place: the forecast, else what the last three years were like in that month */
+function wxDayAt(g,d,now){
+  const w=wxFor(d.di);if(w&&!w.assumed)return w;
+  const m=(climateOf(g.key)||[])[d.x.getMonth()];return m?{max:m.hi,min:m.lo,pp:Math.min(100,Math.round(m.rain/30*100)),past:true}:null;
+}
+let wxOpen='',wxAll='';
+const WX_CHEV='<svg class="ico wx-c" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>',WX_CLOUD='<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.2 10.6 3.8 3.8 0 0 0 7 18z"/></svg>';
+const wxPP=w=>w.pp!=null&&w.pp>=20?`<small class="pp">${w.pp}%</small>`:'';
+function wxCard(now=new Date()){
+  const {dated,gs}=wxStays(T,now);if(!gs.length)return null;
+  const id=g=>`${curId}|${g.days[0].di}|${g.key}`,one=gs.length===1,all=gs.length<=6||wxAll===curId,vis=all?gs:gs.slice(0,5);
+  const nm=(a,b)=>a===b?a:`${a}–${b}`,when=g=>{const a=g.days[0].di,b=g.days[g.days.length-1].di;return dated?nm(dShort(T.days[a].date),dShort(T.days[b].date)):a===b?tr(`第 ${a+1} 天`,`Day ${a+1}`):tr(`第 ${a+1}–${b+1} 天`,`Days ${a+1}–${b+1}`);};
+  /* a row that opens, or the only place, which always is open */
+  const row=(g,cls,label,head,more)=>{const on=one||wxOpen===id(g);
+    return `<li class="wx-r${cls}${on&&more?' on':''}">${one||!more?`<div class="wx-b${dated?'':' wx-h'}" role="group" aria-label="${esc(label)}">${head}</div>`:`<button type="button" class="wx-b${dated?'':' wx-h'}" data-wxr="${esc(id(g))}" aria-expanded="${on}" aria-label="${esc(label)}">${head}</button>`}${more?`<div class="wx-x"${on?'':' inert'}><div>${more}</div></div>`:''}</li>`;};
+  let rows='',tail='',tab='',ico='',fat=0;
+  if(dated){
+    const D=gs.map(g=>({g,ws:g.days.map(d=>({d,w:wxDayAt(g,d,now)})).filter(x=>x.w)})).filter(x=>x.ws.length),t0=ymd(now);
+    let a=Math.min(...D.map(x=>Math.min(...x.ws.map(y=>y.w.min)))),b=Math.max(...D.map(x=>Math.max(...x.ws.map(y=>y.w.max))));if(b-a<10){const c=(a+b)/2;a=c-5;b=c+5;}
+    const pc=v=>((v-a)/(b-a)*100).toFixed(1);
+    if(D.length)rows=vis.map(g=>{const ws=(D.find(x=>x.g===g)||{ws:[]}).ws,name=cityOf(g.c),dt=when(g),top=name||dt,sub=name?dt:'';
+      const N=`<span class="wx-n"><b>${esc(top)}</b>${sub?`<small>${esc(sub)}</small>`:''}</span>`;if(!ws.length)return row(g,'',top,N,'');
+      const lo=Math.min(...ws.map(x=>x.w.min)),hi=Math.max(...ws.map(x=>x.w.max)),fc=ws.filter(x=>!x.w.past),past=!fc.length;
+      /* the sky of each day, in order; a longer stay has one icon for clear, grey, rainy and snowy
+         days each with their number, most first; if all four come up, clear and grey go together, so the numbers always add up */
+      const solo=ws.length===1||past,pw=ws[0].w,sky=w=>w.past?['',tr('往年','Usual')]:wxKind(w.code),many=ws.length>4,by={};
+      fc.forEach(x=>{const k=wxKind(x.w.code)[0],g=/^(sun|part)$/.test(k)?'a':/^(cloud|fog|)$/.test(k)?'b':k==='snow'?'d':'c';(by[g]=by[g]||[]).push([k,x.w]);});
+      if(by.a&&by.b&&by.c&&by.d){by.a.push(...by.b);delete by.b;}
+      const top3=Object.values(by).map(l=>{const n=k=>l.filter(x=>x[0]===k).length,w=[...l].sort((a,b)=>n(b[0])-n(a[0]))[0][1];return {k:sky(w),w,n:l.length};}).sort((a,b)=>b.n-a.n),said=many?top3.map(x=>tr(`${x.k[1]} ${x.n} 天`,`${x.k[1]} ${x.n} day${x.n>1?'s':''}`)).join(tr('、',', ')):ws.map(x=>sky(x.w)[1]).join(tr('、',', '));
+      const icons=past?`<small>${tr('往年','Usual')}</small>`:many?top3.map(x=>`<span class="wx-kn">${wxInfo(x.w.code)[0]}<small>${x.n}</small></span>`).join(''):ws.map(x=>x.w.past?'<small>–</small>':wxInfo(x.w.code)[0]).join('');
+      const stops=[lo,...WXT.map(x=>x[0]).filter(t=>t>lo&&t<hi),hi],grad=stops.map(t=>`${wxTone(t)} ${hi>lo?Math.round((t-lo)/(hi-lo)*100):0}%`).join(',');
+      const label=`${top}${sub?tr('，',', ')+sub:''}${past?tr('，往年平均',', usual weather'):tr('，',', ')+said}${tr(`，最低 ${lo}°，最高 ${hi}°`,`, low ${lo}°, high ${hi}°`)}${solo&&pw.pp>=20?tr(`，降水概率 ${pw.pp}%`,`, ${pw.pp}% chance of rain`):''}`;
+      const head=`${N}<span class="wx-k">${icons}${solo?wxPP(pw):''}</span><span class="wx-lo">${lo}°</span><span class="wx-t"><i style="left:min(${pc(lo)}%,100% - 6px);width:${(pc(hi)-pc(lo)).toFixed(1)}%;background:linear-gradient(90deg,${grad})"></i></span><span class="wx-hi">${hi}°</span>${one||past||ws.length<2?'':WX_CHEV}`;
+      const strip=past||ws.length<2?'':`<div class="wx-days">${ws.map(({d,w})=>`<div class="wx-d${w.past?' past':''}" title="${esc(w.past?tr('往年平均','Usual weather'):wxInfo(w.code)[1])}"><small>${ymd(d.x)===t0?tr('今天','Today'):esc(dShort(T.days[d.di].date))}</small><span class="ic">${w.past?`<small>${tr('往年','Usual')}</small>`:wxInfo(w.code)[0]}</span><b>${w.max}°</b><small>${w.min}°</small>${wxPP(w)}</div>`).join('')}</div>`;
+      /* the only place: its days say it all, so just the name above them */
+      return row(g,past?' past':'',label,one&&strip?`<b class="wx-one">${esc(top)}${sub?`<small>${esc(sub)}</small>`:''}</b>`:head,strip);}).join('');
+    const f=D[0]&&D[0].ws[0].w;if(f){tab=`${f.past?'≈ ':''}${f.max}°/${f.min}°`;if(!f.past)ico=wxInfo(f.code)[0];}
+  }else{
+    const C=vis.map(g=>[g,climateOf(g.key)]),got=C.filter(x=>x[1]),every=gs.map(g=>climateOf(g.key)),best=every.every(Boolean)?bestMonths(...every):[];
+    if(got.length)rows=(one?'':`<li class="wx-h wx-hd" aria-hidden="true"><b></b>${[...Array(12)].map((_,i)=>`<i${best.includes(i)?' class="best"':''}>${i+1}</i>`).join('')}</li>`)
+      +C.map(([g,cl])=>{const name=cityOf(g.c)||when(g);if(one)return row(g,'',name,`<b style="grid-column:1/-1">${esc(name)}</b>`,wxMonths(cl,best,now));
+        return row(g,'',cl?tr(`${name}，各月气候`,`${name}, climate by month`):name,`<b>${esc(name)}</b>${cl?cl.map(x=>x?`<i${x.rain>=12?' class="wet"':''} style="background:color-mix(in srgb,${wxTone(x.hi)} 24%,transparent)">${x.hi}</i>`:'<i></i>').join(''):''}`,cl?wxMonths(cl,best,now):'');}).join('');
+    const wetM=!one&&got.some(([,cl])=>cl.some(x=>x&&x.rain>=12));
+    if(best.length||wetM)tail=`<div class="wx-foot">${best.length?`<div class="wx-best">${tr(`最适合出行：${monthRanges(best)}`,`Best time to go: ${monthRanges(best)}`)}</div>`:''}${wetM?`<span class="wx-wet" title="${tr('一个月约有 12 天以上下雨','Rain on about 12 days or more')}">${tr('雨多','Often rainy')}</span>`:''}</div>`;
+    const w=wxFor(gs[0].days[0].di);if(w){tab=`${w.max}°/${w.min}°`;ico=wxInfo(w.code)[0];tail+=`<div class="td-h">${tr('这个行程没有日期，每天的天气按今天出发显示','No dates in this trip, so each day shows the weather as if it started today')}</div>`;}
+  }
+  (wxNow||[]).forEach(x=>{const e=WX[x.key];if(e)fat=fat?Math.min(fat,e.at):e.at;});
+  const stale=rows&&fat&&(isOff()||wxState==='err')?offNote(fat):'',name=tr('天气','Weather');
+  const more=rows&&!all?`<button type="button" class="wx-more" data-wxall>${tr(`另外 ${gs.length-5} 个地方`,`${gs.length-5} more places`)}</button>`:'';
+  return {k:'wx',cls:'wxcard',name,tab:tab||name,label:tab?`${name} ${tab}`:name,ico:ico||WX_CLOUD,
+    body:rows?`${stale}<ul class="wx-l">${rows}</ul>${more}${tail}`:isOff()?offNote(0):wxState==='err'?errNote(tr('无法获取天气','Could not get the weather'),'wx'):skel(2,'wx-sk')};
+}
+/* one place, month by month: usual high and low, rainy days */
+function wxMonths(cl,best,now){
+  if(!cl)return '';const mx=Math.max(...cl.filter(Boolean).map(x=>x.hi)),mn=Math.min(...cl.filter(Boolean).map(x=>x.lo)),span=Math.max(1,mx-mn),cur=now.getMonth();
+  return `<div class="wx-months" title="${tr('近三年平均：最高、最低气温，下雨天数','Last three years: high, low, rainy days')}">${cl.map((x,i)=>x?`<div class="wx-m${best.includes(i)?' best':''}${i===cur?' now':''}" title="${esc(tr(`${i+1} 月：最高 ${x.hi}°，最低 ${x.lo}°，约 ${x.rain} 天下雨`,`${monthName(i)}: high ${x.hi}°, low ${x.lo}°, about ${x.rain} rainy days`))}"><span class="bar"><i style="bottom:${((x.lo-mn)/span*100).toFixed(1)}%;height:${Math.max(4,(x.hi-x.lo)/span*100).toFixed(1)}%"></i></span><b>${x.hi}°</b><small>${x.lo}°</small><small class="pp">${x.rain}${tr('天','d')}</small><small class="mn">${lang==='en'?monthName(i):i+1}</small></div>`:'<div class="wx-m"></div>').join('')}</div>`;
+}
+/* a tap opens one place and closes the other; the redraw kept in step so that it leaves the movement alone */
+panel.addEventListener('click',e=>{
+  if(e.target.closest('[data-wxall]')){wxAll=curId;drawWeather();return;}
+  const b=e.target.closest('[data-wxr]');if(!b)return;wxOpen=wxOpen===b.dataset.wxr?'':b.dataset.wxr;
+  $$('#cd-wx [data-wxr]').forEach(x=>{const on=x.dataset.wxr===wxOpen,li=x.closest('.wx-r'),d=li.querySelector('.wx-x');if(!d)return;x.setAttribute('aria-expanded',on);li.classList.toggle('on',on);d.inert=!on;});
+  const c=wxCard(),card=$('#cd-wx');if(c&&card)card._h=c.body;
+  const part=(panel._parts||[]).find(x=>x.nodes.some(n=>n.contains&&n.contains(card)));if(part)part.src=cardsHTML();
+});
+function saveWx(){try{const ks=Object.keys(WX).sort((a,b)=>WX[b].at-WX[a].at);ks.slice(40).forEach(k=>delete WX[k]);localStorage.setItem('itinmap.wx',JSON.stringify(WX));}catch(e){}}
 let wxState='';
 async function fetchForecast(c){
   const k=`${c.lat.toFixed(1)},${c.lng.toFixed(1)}`;if(WX[k]&&Date.now()-WX[k].at<WX_TTL)return true;
@@ -11018,9 +11177,9 @@ async function fetchForecast(c){
     WX[k]={at:Date.now(),data};saveWx();return true;}catch(e){return false;}
 }
 async function fetchClimate(c){
-  if(climateOf(c.key))return;const y=new Date().getFullYear();
+  if(climateOf(c.key))return true;const y=new Date().getFullYear();
   try{const j=await (await tfetch(`https://archive-api.open-meteo.com/v1/archive?latitude=${c.lat.toFixed(2)}&longitude=${c.lng.toFixed(2)}&start_date=${y-3}-01-01&end_date=${y-1}-12-31&daily=temperature_2m_max,temperature_2m_min,precipitation_sum&timezone=auto`,15000)).json();
-    if(j)tznSet(c,j.timezone);const D=j&&j.daily;if(!D||!D.time)return;const cl=climateFrom(D);CLIM[c.key]=cl;try{localStorage.setItem('itinmap.clim.'+c.key,JSON.stringify(cl));}catch(e){}}catch(e){}
+    if(j)tznSet(c,j.timezone);const D=j&&j.daily;if(!D||!D.time)return false;const cl=climateFrom(D);CLIM[c.key]=cl;try{localStorage.setItem('itinmap.clim.'+c.key,JSON.stringify(cl));}catch(e){}return true;}catch(e){return false;}
 }
 function wxHTML(w){
   if(!w)return '';const [ic,nm]=wxInfo(w.code);
@@ -11031,20 +11190,29 @@ let wxNow=null;
 const wxFor=di=>{const it=(wxNow||[]).find(x=>x.di===di);if(!it)return null;const e=WX[it.key],w=e&&e.data[it.date];return w?{...w,assumed:it.assumed,date:it.date}:null;};
 async function loadWeather(){
   if(!T||TESTMODE||hidden('wx'))return;
-  const list=wxDays(T),id=curId,tc=tripCenter(T);wxNow=list;
+  const list=wxDays(T),id=curId,here=()=>id===curId&&!$('#app').hidden,{dated,gs}=wxStays(T);wxNow=list;
   if(isOff()){wxState='';drawWeather();return;}
-  const cs=new Map(list.map(x=>[x.key,x.c]));if(tc&&!cs.has(tc.key))cs.set(tc.key,tc);
-  wxState='load';
-  const r=await Promise.all([...[...cs.values()].map(fetchForecast),tc?fetchClimate(tc):null]);
-  wxState=r.some(x=>x===false)?'err':'ok';
-  if(id!==curId||$('#app').hidden)return;
+  const cs=new Map(list.map(x=>[x.key,x.c]));
+  wxState='load';loadCities(gs.map(g=>g.c),here);
+  const r=await Promise.all([...cs.values()].map(fetchForecast));
+  if(!here())return;
+  wxState=r.some(x=>x===false)?'err':cs.size?'ok':'load';
   drawWeather();if(liveOn())liveRender();
+  /* usual weather only where the forecast does not reach. Three years of days count as many requests there, so at most
+     six places a minute */
+  const need=gs.filter(g=>!climateOf(g.key)&&(!dated||g.days.some(d=>!list.some(x=>x.di===d.di))));
+  for(let i=0;i<need.length;i++){
+    if(i&&i%6===0)await new Promise(r=>setTimeout(r,61e3));if(!here())return;
+    const ok=await fetchClimate({...need[i].c,key:need[i].key});if(!here())return;
+    if(!ok&&!cs.size)wxState='err';drawWeather();if(!ok)return;}
 }
+async function loadCities(cs,here){for(const c of cs){if(!here())return;if(await fetchCity(c)&&here())drawWeather();}}
 function drawWeather(){
-  if(!T||$('#app').hidden)return;const tc=tripCenter(T);
+  if(!T||$('#app').hidden)return;
   $$('#panel [data-wx]').forEach(el=>{const h=wxHTML(wxFor(+el.dataset.wx));if(el.innerHTML!==h)el.innerHTML=h;});
   const card=$('#cd-wx'),tab=$('#panel .cd-t[data-cd=wx]');
-  if(card&&tab&&tc){const c=wxCardOf(tc),t=cdTab(c);if(tab._h!==t){tab._h=t;tab.innerHTML=t;tab.setAttribute('aria-label',c.label);}
+  const c=card&&tab&&wxCard();
+  if(c){const t=cdTab(c);if(tab._h!==t){tab._h=t;tab.innerHTML=t;tab.setAttribute('aria-label',c.label);}
     if(card._h!==c.body){card._h=c.body;cdHold(()=>{card.innerHTML=c.body;});}}
 }
 addEventListener('online',()=>{walkFail=isoFail=photonSlow=0;if(!T||$('#app').hidden)return;loadWeather();if(map)renderMap();});
@@ -11072,61 +11240,81 @@ function bookingsDue(t){return bookingsAll(t).filter(x=>!x.ok).map(({ref,ok,...x
 function todoAuto(){
   if(curId==='demo'||readOnly||!vecWanted())return [];
   const out=[];
-  if(vecOK()&&vecPlan().length){const left=vecState().left.length;out.push({k:'offline',done:!left,t:tr('离线地图','Offline map'),s:left?'':tr('已下载','Downloaded'),act:tr('下载','Download')});}
+  if(vecOK()&&vecPlan().length){const left=vecState().left.length;out.push({k:'offline',done:!left,t:tr('离线地图','Offline map'),s:left?'':tr('已下载','Downloaded'),act:tr('下载离线地图','Get offline map')});}
   const last=+lsGet('itinmap.backupAt')||0,days=last?Math.floor((Date.now()-last)/864e5):-1,ok=last&&days<3;
-  out.push({k:'backup',done:!!ok,t:tr('最近备份','Last backup'),s:!last?tr('从未','Never'):days<1?tr('今天','Today'):tr(`${days} 天前`,`${days} days ago`),act:tr('备份','Back up')});
+  out.push({k:'backup',done:!!ok,t:tr('最近备份','Last backup'),s:!last?tr('从未','Never'):days<1?tr('今天','Today'):tr(`${days} 天前`,`${days} days ago`),act:tr('备份行程','Back up trips')});
   return out;
 }
 const TD_ICO={check:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7"/></svg>',
   offline:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3.5 6v14L9 18l6 2 5.5-2V4L15 6 9 4zM9 4v14M15 6v14"/></svg>',
   backup:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14"/></svg>'};
+let tdOpen=false;
 function todoBox(){
   const list=T.todo||[],bk=bookingsAll(T),auto=todoAuto();
   const n=list.length+bk.length+auto.length,done=list.filter(x=>x.done).length+bk.filter(x=>x.ok).length+auto.filter(x=>x.done).length;
   if(!n&&!Object.keys(T.places).length)return null;
-  const due=bk.filter(x=>!x.ok).length,pc=n?Math.round(done/n*100):0;
   const sum=n?`${done}/${n}`:'';
-  const sec=(h,c,body)=>`<div class="td-h"><span>${h}</span>${c?`<small>${c}</small>`:''}</div>${body}`;
-  const autoRows=auto.map(x=>`<li class="td-a${x.done?' done':''}"><span class="td-ic">${TD_ICO[x.k]}</span><span class="td-m"><b>${esc(x.t)}</b>${x.s?`<small>${esc(x.s)}</small>`:''}</span>${x.done&&x.k==='offline'?`<span class="td-ok">${TD_ICO.check}</span>`:`<button type="button" class="td-go" data-tdauto="${x.k}">${esc(x.act)}</button>`}</li>`).join('');
-  const bkRows=[...bk.filter(x=>!x.ok),...bk.filter(x=>x.ok)].map(x=>{const nm=T.places[x.id].name;
+  const bkRow=x=>{const nm=T.places[x.id].name;
     return `<li class="${x.ok?'done':''}" data-k="b${x.di}:${x.i}"><label class="td-cb"><input type="checkbox" data-bk="${x.di}:${x.i}" ${x.ok?'checked':''} aria-label="${esc(tr(`${nm} 已订`,`${nm} booked`))}"></label><span class="td-m"><button type="button" class="linkbtn" data-book="${x.di}:${x.i}">${esc(nm)}</button><small>${esc([dayName(T.days[x.di],x.di),x.why].filter(Boolean).join(' · '))}</small></span>`
-      +`<input class="td-ref" data-bref="${x.di}:${x.i}" value="${esc(x.ref)}" placeholder="${x.ok?tr('预订号选填','Ref, optional'):tr('预订号','Booking ref')}" aria-label="${esc(tr(`${nm} 的预订号`,`Booking ref for ${nm}`))}" enterkeyhint="done" autocomplete="off" spellcheck="false"></li>`;}).join('');
-  const order=list.map((x,k)=>k).sort((a,b)=>!!list[a].done-!!list[b].done||a-b);
-  const own=order.map(k=>{const x=list[k];return `<li class="${x.done?'done':''}" data-k="t${k}"><label class="td-cb"><input type="checkbox" data-td="${k}" ${x.done?'checked':''} aria-label="${esc(x.text)}"></label><input class="td-t" data-tdt="${k}" value="${esc(x.text)}" aria-label="${tr('清单项','To-do item')}" enterkeyhint="done"><button type="button" class="xbtn" data-tdel="${k}" aria-label="${tr('删除这一项','Remove this item')}">✕</button></li>`;}).join('');
+      +`<input class="td-ref" data-bref="${x.di}:${x.i}" size="8" value="${esc(x.ref)}" placeholder="${tr('+ 预订号','+ Ref')}" aria-label="${esc(tr(`${nm} 的预订号`,`Booking ref for ${nm}`))}" enterkeyhint="done" autocomplete="off" spellcheck="false"></li>`;};
+  const ownRow=(x,k)=>`<li class="${x.done?'done':''}" data-k="t${k}"><label class="td-cb"><input type="checkbox" data-td="${k}" ${x.done?'checked':''} aria-label="${esc(x.text)}"></label><span class="td-w" data-v="${esc(x.text)}"><textarea class="td-t" rows="1" data-tdt="${k}" aria-label="${tr('清单项','To-do item')}" enterkeyhint="done">${esc(x.text)}</textarea></span><button type="button" class="xbtn" data-tdel="${k}" aria-label="${tr('删除这一项','Remove this item')}">✕</button></li>`;
+  const rows=ok=>{const b=bk.filter(x=>x.ok===ok).map(bkRow).join(''),o=list.map((x,k)=>!!x.done===ok?ownRow(x,k):'').join('');
+    return (b?`<ul class="td-due">${b}</ul>`:'')+(o?`<ul class="td-list">${o}</ul>`:'');};
+  const acts=auto.filter(x=>!x.done),kept=auto.filter(x=>x.done);
   const name=tr('行前清单','Before you go');
   return {k:'todo',cls:'td',name,tab:sum||tr('清单','List'),label:sum?`${name} ${sum}`:name,ico:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 7l2 2 3.5-3.5M4.5 15.5l2 2 3.5-3.5M13 8h7M13 16.5h7"/></svg>',
-    body:(n?`<div class="td-prog" role="progressbar" aria-valuemin="0" aria-valuemax="${n}" aria-valuenow="${done}" aria-label="${tr('完成','Done')}"><i style="width:${pc}%"></i></div>`:'')
-    +(auto.length?`<ul class="td-due td-auto">${autoRows}</ul>`:'')
-    +(bk.length?sec(tr('预订','Bookings'),due?tr(`${due} 处待订`,`${due} to book`):TD_ICO.check,`<ul class="td-due">${bkRows}</ul>`):'')
-    +((auto.length||bk.length)&&list.length?sec(tr('清单','List'),'',''):'')
-    +(list.length?`<ul class="td-list">${own}</ul>`:'')
-    +`<input class="qi td-add" id="tdAdd" placeholder="${tr('＋ 添加一项','+ Add an item')}" aria-label="${tr('添加一项','Add an item')}" enterkeyhint="done">`};
+    body:rows(false)
+    +`<label class="td-new" data-k="new"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><input class="td-add" id="tdAdd" placeholder="${tr('添加一项','Add an item')}" aria-label="${tr('添加一项','Add an item')}" enterkeyhint="done" autocomplete="off"></label>`
+    +(acts.length?`<div class="td-acts" data-k="acts">${acts.map(x=>`<button type="button" class="td-go" data-tdauto="${x.k}" title="${esc(x.s?x.t+tr('：',': ')+x.s:x.t)}">${TD_ICO[x.k]}${esc(x.act)}</button>`).join('')}</div>`:'')
+    +(done?`<button type="button" class="td-dn" data-k="dn" data-tddn aria-expanded="${tdOpen}"><span>${tr(`已完成 ${done}`,`${done} done`)}</span><svg class="ico wx-c" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><div class="td-x"${tdOpen?'':' inert'}><div>${rows(true)}`
+      +(kept.length?`<ul class="td-list">${kept.map(x=>`<li class="done" data-k="a${x.k}"><span class="td-tk">${TD_ICO.check}</span><span class="td-m">${esc(x.t)}</span><span>${esc(x.s)}</span></li>`).join('')}</ul>`:'')+'</div></div>':'')};
 }
+/* the done ones fold in place; the redraw kept in step so that it leaves the movement alone */
+panel.addEventListener('click',e=>{const b=e.target.closest('[data-tddn]');if(!b)return;
+  tdOpen=!tdOpen;b.setAttribute('aria-expanded',tdOpen);b.nextElementSibling.inert=!tdOpen;
+  const part=(panel._parts||[]).find(x=>x.nodes.some(n=>n.contains&&n.contains(b)));if(part)part.src=cardsHTML();});
+/* ✕ keeps the field it sits next to focused, or leaving the field would redraw the row before the tap lands */
+let tdDown=false;
+panel.addEventListener('mousedown',e=>{if(e.target.closest('[data-tdel]'))e.preventDefault();tdDown=!!e.target.closest('.todo.td');});
+addEventListener('mouseup',()=>setTimeout(()=>{tdDown=false;}));
+/* a tap on another row ends the typing first: that text is saved after the tap, or the redraw would swallow it */
+function tdSave(fn){if(!tdDown)return fn();let ran=false;const go=()=>{if(!ran){ran=true;fn();}};addEventListener('mouseup',()=>setTimeout(go),{once:true});setTimeout(go,800);}
+panel.addEventListener('input',e=>{if(e.target.matches('.td-t'))e.target.parentNode.dataset.v=e.target.value;});
 panel.addEventListener('click',e=>{
   const b=e.target.closest('[data-book],[data-tdel],[data-tdauto]');if(!b||!panel.contains(b))return;
   if(b.dataset.book){const [di,i]=b.dataset.book.split(':').map(Number),st=T.days[di]&&T.days[di].stops[i];if(!st)return;openPlace(st.place,true,{di,i});
     const f=panel.querySelector('.visit.cur [data-vf=ref]');if(f&&!mob.matches)f.focus();return;}
   if(b.dataset.tdauto){cardOpen='todo';if(b.dataset.tdauto==='offline')vecDownload();else exportAll().then(()=>{if(!$('#app').hidden)renderAll();});return;}
-  if(b.dataset.tdel){const k=+b.dataset.tdel,x=T.todo&&T.todo[k];if(x)commit(()=>{T.todo.splice(k,1);if(!T.todo.length)delete T.todo;},tr(`已删除「${x.text}」`,`Removed “${x.text}”`));}
+  if(b.dataset.tdel){const k=+b.dataset.tdel,x=T.todo&&T.todo[k],f=b.closest('li').querySelector('.td-t');if(!x)return;
+    f.value=x.text;f.blur();flipRows(()=>commit(()=>{T.todo.splice(k,1);if(!T.todo.length)delete T.todo;},tr(`已删除「${x.text}」`,`Removed “${x.text}”`)));}
 });
-/* rows that change place after a tick glide there instead of jumping (FLIP) */
-function flipRows(fn){const sel='.td li[data-k]',r={};panel.querySelectorAll(sel).forEach(el=>{r[el.dataset.k]=el.getBoundingClientRect().top;});fn();
-  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-  panel.querySelectorAll(sel).forEach(el=>{const t=r[el.dataset.k];if(t==null)return;const d=t-el.getBoundingClientRect().top;
-    if(Math.abs(d)>1)el.animate([{transform:`translateY(${d}px)`},{transform:'none'}],{duration:240,easing:'cubic-bezier(.2,.8,.2,1)'});});}
+/* rows that change place after a tick glide there instead of jumping (FLIP). One that goes into the closed fold is first seen
+   ticked where it was, then fades while the others move up */
+function flipRows(fn,el){
+  const all=()=>[...panel.querySelectorAll('.td [data-k]')].filter(x=>!x.closest('[inert]')),r={};all().forEach(x=>{r[x.dataset.k]=x.getBoundingClientRect().top;});
+  const li=el&&el.closest('.td li[data-k]'),gone=li&&!li.classList.contains('done')&&li.cloneNode(true),k=li&&li.dataset.k;fn();
+  if(!panel.animate||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const now=all(),box=gone&&!now.some(x=>x.dataset.k===k)&&panel.querySelector('.todo.td:not([hidden])'),wait=box?120:0;
+  now.forEach(x=>{const t=r[x.dataset.k];if(t==null){if(Object.keys(r).length)x.animate([{opacity:0},{opacity:1}],{duration:200});return;}
+    const d=t-x.getBoundingClientRect().top;if(Math.abs(d)>1)x.animate([{transform:`translateY(${d}px)`},{transform:'none'}],{duration:240,delay:wait,easing:CD_EASE,fill:'backwards'});});
+  if(!box)return;
+  {const a=box.parentNode._a;if(a)a.effect.updateTiming({delay:wait,fill:'backwards'});}
+  gone.removeAttribute('data-k');gone.classList.add('td-ghost');gone.inert=true;gone.style.top=r[k]-box.getBoundingClientRect().top+'px';
+  const c=gone.querySelector('input[type=checkbox]');c.checked=false;box.append(gone);void gone.offsetWidth;c.checked=true;
+  gone.animate([{opacity:1},{opacity:1,offset:.6},{opacity:0}],{duration:190,fill:'forwards'}).onfinish=()=>gone.remove();}
 panel.addEventListener('change',e=>{const el=e.target;
-  if(el.dataset.td!=null){const x=T.todo&&T.todo[+el.dataset.td];if(x)flipRows(()=>commit(()=>{x.done=el.checked;}));return;}
-  if(el.dataset.tdt!=null){const k=+el.dataset.tdt,x=T.todo&&T.todo[k],v=el.value.trim();if(!x||v===x.text)return;
-    commit(()=>{if(v)x.text=v;else{T.todo.splice(k,1);if(!T.todo.length)delete T.todo;}});return;}
+  if(el.dataset.td!=null){const x=T.todo&&T.todo[+el.dataset.td];if(x)flipRows(()=>commit(()=>{x.done=el.checked;}),el);return;}
+  if(el.dataset.tdt!=null){const k=+el.dataset.tdt,x=T.todo&&T.todo[k],v=el.value.replace(/\s*\n\s*/g,' ').trim();if(!x||v===x.text)return;
+    tdSave(()=>flipRows(()=>commit(()=>{const j=(T.todo||[]).indexOf(x);if(j<0)return;if(v)x.text=v;else{T.todo.splice(j,1);if(!T.todo.length)delete T.todo;}})));return;}
   if(el.dataset.bk){const [di,i]=el.dataset.bk.split(':').map(Number),st=T.days[di]&&T.days[di].stops[i];if(!st)return;
-    flipRows(()=>commit(()=>{if(el.checked)st.booked=1;else{delete st.booked;delete st.ref;}},el.checked?tr('已订','Booked'):tr('改回待订','Back to book')));return;}
+    flipRows(()=>commit(()=>{if(el.checked)st.booked=1;else{delete st.booked;delete st.ref;}},el.checked?tr('已订','Booked'):tr('改回待订','Back to book')),el);return;}
   if(el.dataset.bref){const [di,i]=el.dataset.bref.split(':').map(Number),st=T.days[di]&&T.days[di].stops[i],v=el.value.trim();if(!st||v===(st.ref||''))return;
-    commit(()=>{if(v)st.ref=v;else{delete st.ref;delete st.booked;}},v?tr('已填预订号','Booking ref added'):null);}
+    tdSave(()=>flipRows(()=>commit(()=>{if(v)st.ref=v;else{delete st.ref;delete st.booked;}},v?tr('已填预订号','Booking ref added'):null),el));}
 });
 panel.addEventListener('keydown',e=>{const el=e.target;if(e.key!=='Enter'||e.isComposing||!el.matches||!el.matches('.td-t,.td-ref'))return;e.preventDefault();el.blur();});
 panel.addEventListener('keydown',e=>{const u=e.target.closest&&e.target.closest('.ign-pill');if(u&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.stopPropagation();u.click();}});
 panel.addEventListener('keydown',e=>{const el=e.target;if(el.id!=='tdAdd'||e.key!=='Enter'||e.isComposing)return;e.preventDefault();e.stopPropagation();
-  const v=el.value.trim();if(!v)return;cardOpen='todo';commit(()=>{(T.todo=T.todo||[]).push({text:v,done:false});});
+  const v=el.value.trim();if(!v)return;cardOpen='todo';flipRows(()=>commit(()=>{(T.todo=T.todo||[]).push({text:v,done:false});}));
   const n=$('#tdAdd');if(n)n.focus();},true);
 
 /* ================= costs: by kind and by day, when the trip has any ================= */
@@ -11134,7 +11322,8 @@ function costByKind(t,only){const o={},add=(k,c,v)=>{((o[k]=o[k]||{})[c]=(o[k][c
   (Array.isArray(d.passes)?d.passes:[]).forEach(p=>{const v=parseFloat(p.cost);if(v>0)add('transport',passCur(p),v);});
   d.stops.forEach((s,i)=>{const v=parseFloat(s.cost),p=isMeal(s)?{kind:'food'}:t.places[s.place];if(v>0)add(!p?'other':p.kind==='backup'?'sight':KINDS.includes(p.kind)?p.kind:'other',s.cur||stopCur(s),v);
   const w=parseFloat(s.legCost);if(w>0&&!legPass(t,di,i))add('transport',s.legCur||stopCur(s),w);});});return o;}
-let costK=null;
+/* what is open in the costs: a kind or a day, never both; and whether a long list is shown whole */
+let costK=null,costD=null,costAll=false,costT=null;
 /* what makes up one kind's total: each stop, ride or pass with its amount, in trip order */
 function costItems(t,kind){const out=[];t.days.forEach((d,di)=>{
   if(kind==='transport')(Array.isArray(d.passes)?d.passes:[]).forEach(p=>{const v=parseFloat(p.cost);if(v>0)out.push({di,name:passName(p),sums:{[passCur(p)]:v}});});
@@ -11143,38 +11332,63 @@ function costItems(t,kind){const out=[];t.days.forEach((d,di)=>{
     const w=parseFloat(s.legCost);if(kind==='transport'&&w>0&&!legPass(t,di,i)){const j=nextReal(d,i);out.push({di,i,name:`${stopName(s)} → ${j>=0?stopName(d.stops[j]):''}`,sums:{[s.legCur||stopCur(s)]:w}});}});});
   return out;}
 /* the cost card: one total, a bar split by kind, and each day as a bar of the same kinds */
-const COST_K=[['hotel','var(--d1)'],['transport','var(--d4)'],['sight','var(--d3)'],['food','var(--d2)'],['other','var(--d7)']];
+const COST_K=[['hotel','var(--k1)'],['sight','var(--k3)'],['transport','var(--k2)'],['food','var(--k4)'],['other','var(--k5)']];
+const costIco=(k,c)=>`<svg class="ico cs-i" style="--c:${c}" viewBox="0 0 24 24" aria-hidden="true">${{hotel:'<path d="M3 19V6M3 15h18v4M21 15v-2.5A3.5 3.5 0 0 0 17.5 9H11v6"/><circle cx="7" cy="11.5" r="2"/>',sight:'<path d="M4 7h16v3a2 2 0 0 0 0 4v3H4v-3a2 2 0 0 0 0-4z"/><path d="M14 7v10" stroke-dasharray="2 2"/>',
+  transport:'<rect x="6" y="3.5" width="12" height="13.5" rx="3"/><path d="M6 11h12M9 14h.01M15 14h.01M9 17l-2 3.5M15 17l2 3.5"/>',food:SPEND_ICO.food,other:SPEND_ICO.other}[k]}</svg>`;
 const costKName=k=>k==='sight'?tr('门票','Tickets'):k==='other'?tr('其他','Other'):kindName(k);
 /* sums in one unit so bars can be compared: the only currency there is, or the totals currency once rates are in; null when it can't */
 function costUnit(all,to){const cs=Object.keys(all).filter(c=>all[c]>0);if(cs.length===1)return cs[0];return fxRates&&fxSum(all,to,fxRates)!=null?to:null;}
 function costVal(sums,u){if(!u)return 0;const cs=Object.keys(sums).filter(c=>sums[c]>0);if(!cs.length)return 0;if(cs.length===1&&cs[0]===u)return sums[u];return fxSum(sums,u,fxRates)||0;}
+const CS_H=100;
 function costBox(){
+  if(costT!==curId){costT=curId;costK=costD=null;costAll=false;}
   const all=costSums(T.days);if(!Object.keys(all).some(c=>all[c]>0))return null;
   const to=curTo(),cv=needFx(all,to);if(cv)loadFx();
-  const amt=sums=>{const o=money(sums);if(!cv)return esc(o);const m=moneyTo(sums,to);return m?(needFx(sums,to)?`≈ ${esc(m)}`:esc(m)):esc(o);};
-  const u=costUnit(all,to),tv=costVal(all,u),pc=v=>tv>0?v/tv*100:0;
+  const u=costUnit(all,to),tv=costVal(all,u);
   const bk=costByKind(T),ks=COST_K.filter(([k])=>bk[k]&&Object.values(bk[k]).some(v=>v>0));
   const tot=cv&&moneyTo(all,to),head=tot?`≈ ${tot}`:money(all);
-  const bar=(o,max,lab)=>u?`<span class="cs-bar" role="img" aria-label="${esc(lab)}">${ks.map(([k,c])=>{const w=max>0?costVal(o[k]||{},u)/max*100:0;return w>0?`<i style="--c:${c};width:${w.toFixed(2)}%"></i>`:'';}).join('')}</span>`:'';
-  const kinds=ks.map(([k,c])=>{const v=costVal(bk[k],u),p=pc(v);
-    const open=costK===k,it=open?costItems(T,k):[];
-    return `<li style="--c:${c}" class="${open?'on':''}"><button type="button" class="cs-kb" data-costk="${k}" aria-expanded="${open}"><i class="cs-dot"></i><span>${esc(costKName(k))}</span>${u?`<em>${p>0&&p<1?'<1':Math.round(p)}%</em>`:''}<b>${amt(bk[k])}</b></button>`
-      +(open?`<ul class="cs-it">${it.map(x=>`<li><button type="button" class="linkbtn" ${x.place?`data-costp="${x.di}:${x.i}"`:`data-day="${x.di}"`}><small>${esc(dayName(T.days[x.di],x.di))}</small>${esc(x.name)}</button><span>${amt(x.sums)}</span></li>`).join('')}</ul>`:'')+`</li>`;}).join('');
+  /* no ≈ in here: the total on the tab says it once */
+  const amt=(sums,whole)=>{const m=cv?fxSum(sums,to,fxRates):null,c=Object.keys(sums).filter(x=>sums[x]>0);
+    return esc(m!=null&&tot?money({[to]:m>=1?Math.round(m):m}):whole&&c.length===1&&sums[c[0]]>=1?money({[c[0]]:Math.round(sums[c[0]])}):money(sums));};
+  const kind=ks.length>1&&ks.some(([k])=>k===costK)?costK:null,many=ks.length>1;
+  const bar=(o,max)=>u?`<span class="cs-bar" aria-hidden="true">${ks.map(([k,c])=>{const w=max>0?costVal(o[k]||{},u)/max*100:0;return w>0?`<i${kind&&k!==kind?' class="off"':''} style="--c:${c};width:${w.toFixed(2)}%"></i>`:'';}).join('')}</span>`:'';
   const per=T.days.map((d,di)=>({di,c:costSums([d]),k:costByKind(T,di)})).filter(x=>Object.keys(x.c).some(k=>x.c[k]>0));
-  const max=Math.max(0,...per.map(x=>costVal(x.c,u)));
-  const tx=sums=>{const k=Object.keys(sums);if(!k.length)return '';const m=cv&&needFx(sums,to)?moneyTo(sums,to):null;return `<span class="ct-tx" title="${tr('门票','Tickets')}">${DI.ticket}${esc(m?'≈ '+m:money(sums))}</span>`;};
-  const days=per.map(({di,c,k})=>{const d=T.days[di],lab=ks.filter(([x])=>k[x]).map(([x])=>`${costKName(x)} ${money(k[x])}`).join('，');
-    return `<li><button type="button" class="linkbtn" data-day="${di}">${esc(dayName(d,di))}</button>${tx(tixSums([d]))}<b>${amt(c)}</b>${bar(k,max,lab)}</li>`;}).join('');
-  const pick=`<button type="button" class="cs-cur" data-curpick aria-label="${tr(`合计换算成 ${to}`,`Show totals in ${to}`)}">${curBadge(to)}${to}${ICON.down}</button>`;
-  const src=cv&&fxRates?`<p class="fx-src"><a href="https://www.exchangerate-api.com" target="_blank" rel="noopener">${tr('汇率','Rates')} ${esc(fxDate)}</a></p>`:'';
-  /* the total is on the tab; here only what it adds up from, when that says more */
-  const parts=Object.keys(all).filter(c=>all[c]>0).length>1||tot?money(all):'',split=u&&ks.length>1?bar(bk,tv,ks.map(([k])=>`${costKName(k)} ${Math.round(pc(costVal(bk[k],u)))}%`).join('，')).replace('cs-bar','cs-bar big'):'',name=tr('费用','Costs');
-  return {k:'cost',cls:'cost',name,tab:head,label:`${name} ${head}`,ico:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M14.8 9.2c-.5-.9-1.6-1.4-2.8-1.4-1.6 0-2.8.8-2.8 2.1 0 2.9 5.8 1.5 5.8 4.3 0 1.3-1.3 2.1-3 2.1-1.3 0-2.4-.5-2.9-1.5M12 6v1.8M12 16.3v1.8"/></svg>',
-    body:`<div class="cs-top"><div class="cs-tot">${parts?`<small>${esc(parts)}</small>`:''}${split}</div>${pick}</div>`
-    +`<ul class="cs-k">${kinds}</ul>${per.length>1||per.length&&per[0].di>0?`<ul class="cs-d">${days}</ul>`:''}${src}`};
+  /* the kinds side by side; where the sums are too long for that, three to a row */
+  const long=Math.max(0,...ks.map(([k])=>Math.max(amt(bk[k]).length*7.4,costKName(k).length*(lang==='zh'?12:6.6)+20))),room=(panel.clientWidth||402)-69;
+  const cols=[ks.length,3,2].find(n=>n<=ks.length&&(room-4*(n-1))/n>=long+12)||1;
+  const kinds=many?`${bar(bk,tv)}<div class="cs-k" style="--n:${cols}">${ks.map(([k,c])=>`<button type="button" class="cs-kb" style="--c:${c}" data-costk="${k}" aria-expanded="${kind===k}"><small>${costIco(k,c)}${esc(costKName(k))}</small><b>${amt(bk[k])}</b></button>`).join('')}</div>`:'';
+  /* the days on one scale: up to three are rows, more are columns, and columns that do not fit scroll sideways.
+     With a kind picked they show that kind alone. The kind or the day tapped is listed under them, item by item */
+  const wide=per.length>3&&!!u,val=x=>kind?x.k[kind]||{}:x.c,max=Math.max(0,...per.map(x=>costVal(val(x),u)));
+  const days=per.map(x=>{const {di,k}=x,d=T.days[di],on=!kind&&costD===di,nm=dShort(d.date)||dayName(d,di),v=val(x),n=costVal(v,u),segs=ks.filter(([y])=>(!kind||y===kind)&&costVal(k[y]||{},u)>0);
+    const lab=[nm,amt(x.c)||'',...(many?ks.filter(([y])=>k[y]).map(([y])=>`${costKName(y)} ${amt(k[y])}`):[])].join(tr('，',', '));
+    const size=max?n/max*(wide?CS_H:100):0;
+    const col=u?`<span class="cs-col" style="${wide?'height':'width'}:${size.toFixed(1)}${wide?'px':'%'}">${segs.map(([y,cl])=>`<i style="--c:${cl};flex-grow:${costVal(k[y],u).toFixed(2)}"></i>`).join('')}</span>`:'';
+    return wide?`<button type="button" class="cs-c" data-costd="${di}" aria-expanded="${on}" aria-label="${lab}"><b>${Object.keys(v).length?amt(v,true):'<i>–</i>'}</b><span class="cs-tr">${col}</span><small>${esc(nm)}</small></button>`
+      :`<button type="button" class="cs-c" data-costd="${di}" aria-expanded="${on}" aria-label="${lab}"><small>${esc(nm)}</small><span class="cs-tr">${col}</span><b>${Object.keys(v).length?amt(v):'<i>–</i>'}</b>${WX_CHEV}</button>`;}).join('');
+  const list=kind?costItems(T,kind):ks.flatMap(([y,cl])=>costItems(T,y).filter(z=>z.di===costD).map(z=>({...z,k:y,c:cl}))),cut=list.length>8&&!costAll?7:list.length;
+  const open=!list.length?'':`<ul class="cs-it">${list.slice(0,cut).map(x=>`<li><button type="button" ${x.place?`data-costp="${x.di}:${x.i}"`:`data-day="${x.di}"`}>${kind?`<small>${esc(dShort(T.days[x.di].date)||dayName(T.days[x.di],x.di))}</small>`:costIco(x.k,x.c)}<span>${esc(x.name)}</span><b>${amt(x.sums)}</b></button></li>`).join('')}</ul>`
+    +(cut<list.length?`<button type="button" class="wx-more" data-costall>${tr(`另外 ${list.length-cut} 笔`,`${list.length-cut} more`)}</button>`:'');
+  /* what the total adds up from, the day of the rates, and the currency it is shown in */
+  const big=Object.keys(all).sort((a,b)=>costVal({[b]:all[b]},u)-costVal({[a]:all[a]},u)),parts=big.filter(c=>all[c]>0).length>1||tot?money(Object.fromEntries(big.map(c=>[c,all[c]]))):'',src=cv&&fxRates?`<a href="https://www.exchangerate-api.com" target="_blank" rel="noopener">${tr('汇率','Rates')} ${esc(dShort(fxDate))}</a>`:'';
+  const one=many?'':`<span class="cs-one">${costIco(...ks[0])}${esc(costKName(ks[0][0]))}</span>`;
+  const foot=`<div class="cs-f"><div>${one||parts?`<p>${one}${parts?`<span>${esc(parts)}</span>`:''}</p>`:''}${src?`<p>${src}</p>`:''}</div><button type="button" class="cs-cur" data-curpick aria-label="${tr(`合计换算成 ${to}`,`Show totals in ${to}`)}">${to}${ICON.down}</button></div>`;
+  const name=tr('费用','Costs');
+  return {k:'cost',cls:'cost',name,tab:head,label:`${name} ${head}`,ico:DI.coin,
+    body:`${kinds}<div class="cs-d${wide?per.length>7?' lots':'':' few'}" style="--w:${Math.ceil(Math.max(6,...per.map(x=>amt(x.c,true).length))*6.6+5)}px">${days}</div>${open}${foot}`};
 }
-document.getElementById('panel').addEventListener('click',e=>{const b=e.target.closest('[data-curpick],[data-costk],[data-costp]');if(!b||!panel.contains(b))return;cardOpen='cost';
-  if(b.dataset.costk){costK=costK===b.dataset.costk?null:b.dataset.costk;renderAll();return;}
+/* columns grow and shrink from where they stand to what the tap asks for */
+function costDraw(){const sel='.cs-d .cs-c',was={};panel.querySelectorAll(sel).forEach(x=>{const c=x.querySelector('.cs-col');if(c)was[x.dataset.costd]=c.getBoundingClientRect();});
+  renderAll();if(!cdMo())return;
+  panel.querySelectorAll(sel).forEach(x=>{const c=x.querySelector('.cs-col'),o=was[x.dataset.costd];if(!c||!o)return;const n=c.getBoundingClientRect(),k=x.closest('.few')?'width':'height';
+    if(Math.abs(n[k]-o[k])>=1)c.animate([{[k]:o[k]+'px'},{[k]:n[k]+'px'}],{duration:240,easing:CD_EASE});});}
+/* more days than fit: the edge that hides some fades, as on the day chips */
+function csEdges(){const b=panel.querySelector('.cs-d.lots');if(!b)return;const m=b.scrollWidth-b.clientWidth;b.classList.toggle('more-l',b.scrollLeft>2);b.classList.toggle('more-r',b.scrollLeft<m-2);}
+panel.addEventListener('scroll',e=>{if(e.target.matches&&e.target.matches('.cs-d'))csEdges();},{capture:true,passive:true});
+document.getElementById('panel').addEventListener('click',e=>{const b=e.target.closest('[data-curpick],[data-costk],[data-costd],[data-costp],[data-costall]');if(!b||!panel.contains(b))return;cardOpen='cost';
+  if(b.dataset.costk){costD=null;costAll=false;costK=costK===b.dataset.costk?null:b.dataset.costk;costDraw();return;}
+  if(b.dataset.costd){const d=+b.dataset.costd;costD=!costK&&costD===d?null:d;costK=null;costAll=false;costDraw();return;}
+  if(b.dataset.costall!=null){costAll=true;costDraw();return;}
   if(b.dataset.costp){const [di,i]=b.dataset.costp.split(':').map(Number),st=T.days[di]&&T.days[di].stops[i];if(st)openPlace(st.place,true,{di,i});return;}
   curPicker('to');});
 addEventListener('offline',()=>{if(!$('#app').hidden)toast(tr('已离线：行程照常可看可改，底图、搜索和天气要等联网','Offline: the trip still works; the map tiles, search and weather wait for a connection'),null,null,'off');});
@@ -11884,7 +12098,7 @@ function openLive(id,di){
   activeDay=liveDi;selected=null;renderAll();
   requestAnimationFrame(()=>{if(map){map.invalidateSize();liveFit();}});setTimeout(()=>{if(map&&liveOn()){map.invalidateSize();liveFit();}},350);
   if(map&&!map._lv){map._lv=1;map.on('dragstart',()=>{lvMoved=Date.now();if(lvAllOn){lvAllOn=false;const ab=$('#lvAll');if(ab)ab.setAttribute('aria-pressed','false');}if(liveOn()&&!liveSheet&&!lvWide.matches&&!liveMin&&!lvG){liveMin=true;liveFull=false;liveRender();}});}
-  lvAuto();setTimeout(liveLocalFetch,1500);setTimeout(()=>{if(liveOn())liveWxFetch();},2500);liveFix(false);clearInterval(liveTick);liveTick=setInterval(()=>{if(!document.hidden&&liveOn()&&!liveRoll())liveRender();},30e3);}
+  lvAuto();setTimeout(liveLocalFetch,1500);setTimeout(()=>{if(liveOn())liveWxAhead();},1500);liveFix(false);clearInterval(liveTick);liveTick=setInterval(()=>{if(!document.hidden&&liveOn()&&!liveRoll())liveRender();},30e3);}
 /* a new day began (04:00) with this tab open or in the background: on to today's plan, or home when the trip is over.
    Not under an open form: once it is closed */
 function liveRoll(){if(!liveOn()||liveSheet||lvStg||liveDay===ymd(liveClock().day))return false;
@@ -12184,10 +12398,10 @@ function liveRender(){
   const snz=tgt&&liveSnoozeAt[liveDi+':'+tgt.i]>Date.now();
   const st=liveState(d,now,{near:tgt&&liveNear(T.places[tgt.s.place]),snoozed:snz});
   /* top: the day and the clock, the weather or "offline" */
-  const w=hidden('wx')?null:wxFor(liveDi),off=isOff();
+  const wa=hidden('wx')?null:liveWxAt(),w=wa&&wa.w,off=isOff(),we=wa&&wa.own&&liveWxData(),wn=we?wxNowOf(we,liveWxNow()):null,wc=wn?wn.code:w&&w.code,wt=wn?Math.round(wn.t):w&&w.max;
   $('#lvDay').innerHTML=`<span>${esc(lvDayName(d,liveDi))}</span>${wide&&d.title?`<small>${esc(d.title)}</small>`:''}<b>${lvP2(nowD.getHours())}:${lvP2(nowD.getMinutes())}</b>`;
-  const wx=$('#lvWx');wx.hidden=!off&&!w;wx.classList.toggle('off',off);wx.innerHTML=off?tr('离线','Offline'):w?`<span aria-hidden="true">${wxInfo(w.code)[0]}</span><b>${w.max}°</b>`:'';
-  wx.disabled=!w||off&&!liveWxData();if(!off&&w)wx.setAttribute('aria-label',tr(`今日天气：${wxInfo(w.code)[1]}，最高 ${w.max}°`,`Today’s weather: ${wxInfo(w.code)[1]}, high ${w.max}°`));else wx.removeAttribute('aria-label');
+  const wx=$('#lvWx');wx.hidden=!off&&!w;wx.classList.toggle('off',off);wx.innerHTML=off?tr('离线','Offline'):w?`<span class="r"><span aria-hidden="true">${wxInfo(wc)[0]}</span><b>${wt}°</b></span>${wa.name?`<small>${esc(wa.name)}</small>`:''}`:'';
+  wx.disabled=!w||off&&!liveWxData();if(!off&&w)wx.setAttribute('aria-label',tr(`今日天气：${wa.name?wa.name+'，':''}${wxInfo(wc)[1]}，${wn?'现在':'最高'} ${wt}°`,`Today’s weather: ${wa.name?wa.name+', ':''}${wxInfo(wc)[1]}, ${wn?'now':'high'} ${wt}°`));else wx.removeAttribute('aria-label');
   if(off)wx.title=tr('离线：行程和下载过的地图照常能用','Offline: the trip and downloaded maps still work');else wx.removeAttribute('title');
   const lb=$('#lvLoc');lb.innerHTML=liveDenied?LV_I.locOff:LV_I.loc;const la=$('#lvAll');if(!la.firstChild)la.innerHTML=LV_I.all;lb.classList.toggle('denied',liveDenied);
   /* the card, and on wide screens the day under it; when what it says changes (not just the clock), it moves */
@@ -12406,14 +12620,14 @@ function liveSheetClose(){liveSheet=null;const col=$('.lv-col'),h0=col?col.offse
 function liveSheetOpen(k,keep){const s=$('#lvSheet');if(!s)return;lvSettle();const sc=keep?s.querySelector('.lv-sc'):null,top=sc?sc.scrollTop:0;
   if(!keep){const a=document.activeElement;lvSheetFrom=a&&a.closest&&a.closest('#live')?a:null;}
   /* opened anew, the form starts from where the traveller is now, not from what was typed at an earlier stop */
-  if(k==='spend'&&!keep)lvSp={};if(k==='wx'&&!keep){lvWxH=null;lvWxErr=false;liveWxFetch();}
+  if(k==='spend'&&!keep)lvSp={};if(k==='wx'&&!keep){lvWxH=null;lvWxErr=false;lvWxPin=null;const it=liveWxIt();if(it)lvWxPin=liveSpot(it);liveWxFetch();}
   liveSheet=k;const d=T.days[liveDi];
   const html=k==='day'?liveDayHTML(d):k==='spend'?liveSpendHTML(d):k==='tix'?liveTixHTML(d):k==='reflow'?liveReflowHTML(d):k==='noloc'?liveNoLocHTML():k==='wx'?liveWxHTML():'';
   if(!html){liveSheetClose();return;}
   const ttl={day:esc(d.title||lvDayName(d,liveDi)),spend:tr('记一笔','Expense'),tix:tr('门票','Tickets'),reflow:tr('从现在重排','Rearrange from now'),noloc:tr('定位已关闭','Location is off'),wx:tr('今日天气','Today’s weather')}[k];
   /* phones: the card itself turns into the panel */
   const card=$('#lvCard'),turn=!keep&&s.hidden&&k!=='noloc'&&!lvWide.matches&&lvMo()&&!card.hidden,r0=turn?lvSnap(card):null,old=turn?[...card.cloneNode(true).childNodes]:null,tops=turn?lvTops():null;
-  s.innerHTML=`<div class="lv-sh"><b id="lvShT">${ttl}</b>${k==='day'&&liveSumHTML(d)?`<small>${liveSumHTML(d)}</small>`:''}<button type="button" class="ibtn sm" data-lv="close" aria-label="${tr('关闭','Close')}">${LV_I.x}</button></div><div class="lv-sc">${html}</div>`;
+  s.innerHTML=`<div class="lv-sh"><b id="lvShT">${ttl}</b>${k==='day'&&liveSumHTML(d)?`<small>${liveSumHTML(d)}</small>`:''}${k==='wx'&&liveSpotName(lvWxPin)?`<small class="at">${esc(liveSpotName(lvWxPin))}</small>`:''}<button type="button" class="ibtn sm" data-lv="close" aria-label="${tr('关闭','Close')}">${LV_I.x}</button></div><div class="lv-sc">${html}</div>`;
   s.setAttribute('role','dialog');s.setAttribute('aria-labelledby','lvShT');
   const fresh=s.hidden,col=$('.lv-col'),h0=col.offsetHeight;s.hidden=false;col.classList.toggle('sheet',lvWide.matches);if(fresh&&!keep&&!turn&&lvMo())s.animate([{opacity:0,translate:'0 24px',scale:.98},{opacity:1,translate:'0 0',scale:1}],{duration:260,easing:LV_EASE});
   const under=k!=='noloc'&&!lvWide.matches;$('#lvCard').hidden=under;$('.lv-bot').classList.toggle('under',under);
@@ -12431,36 +12645,61 @@ const WXH=(()=>{try{return JSON.parse(localStorage.getItem('itinmap.wxh')||'{}')
 let lvWxH=null,lvWxDrag=false,lvWxErr=false,lvWxBusy='';
 /* past midnight the plan is still yesterday's; the weather is that of the new date */
 const liveWxNow=()=>liveNowMin()%1440;
-function liveWxDay(now=liveNowMin()){const it=(wxNow||[]).find(x=>x.di===liveDi);if(!it||now<1440)return it||null;
+/* where the weather is for: the stop at hand (being at it or on the way to it; before setting off, where the day starts).
+   Stops within 12 km of the day's own middle share its forecast. While the panel is open it keeps its place */
+let lvWxPin=null;
+function liveSpotOf(it,p){if(!p||p.lat==null||km(p,it.c)<=12)return {c:it.c,key:it.key,p};
+  const c={lat:+p.lat,lng:+p.lng};return {c,key:`${c.lat.toFixed(1)},${c.lng.toFixed(1)}`,p};}
+function liveSpot(it){if(lvWxPin&&liveSheet==='wx')return lvWxPin;
+  const st=liveState(T.days[liveDi],liveNowMin()),x=st.q&&st.q[st.phase==='start'?0:st.k];return liveSpotOf(it,x&&T.places[x.s.place]);}
+/* the town's name, else the stop's own */
+const liveSpotName=sp=>sp?cityOf(sp.c)||(sp.p?sp.p.name:''):'';
+const liveWxIt=()=>(wxNow||[]).find(x=>x.di===liveDi);
+function liveWxDay(now=liveNowMin(),sp){const it0=liveWxIt();if(!it0)return null;sp=sp||liveSpot(it0);const it={...it0,c:sp.c,key:sp.key};if(now<1440)return it;
   const x=new Date(it.date+'T12:00');x.setDate(x.getDate()+1);return {...it,date:ymd(x),late:true};}
+/* the day's forecast there with the name of the place it is for; until it has arrived, the one of the day's middle */
+function liveWxAt(){const it=liveWxIt();if(!it||!T.days[liveDi])return null;const sp=liveSpot(it),g=k=>WX[k]&&WX[k].data[it.date],w=g(sp.key);
+  if(w)return {w,name:liveSpotName(sp),own:true};const v=g(it.key);return v?{w:v,name:cityOf(it.c)}:null;}
+/* the temperature and sky there at this minute, once the hours are known */
+function wxNowOf(e,m){const h=Math.floor(m/60),x=e.h[h],nx=h<23?e.h[h+1].t:e.end;return {t:x.t+((nx==null?x.t:nx)-x.t)*(m/60-h),code:x.code};}
+/* every place of today is fetched ahead, so that the next town's weather is there without a network */
+let lvWxWarm='';
+async function liveWxAhead(){const it=liveWxIt(),d=T.days[liveDi];if(!it||!d||TESTMODE||hidden('wx')||isOff())return;
+  const m=new Map();[liveSpot(it),...liveSeq(d).map(x=>liveSpotOf(it,T.places[x.s.place]))].forEach(sp=>{if(!m.has(sp.key))m.set(sp.key,sp);});
+  const k=curId+'|'+it.date+'|'+[...m.keys()].sort().join('|')+'|'+Math.floor(Date.now()/WX_TTL);if(lvWxWarm===k)return;lvWxWarm=k;
+  for(const sp of [...m.values()].slice(0,6)){await fetchForecast(sp.c);await liveWxFetch(sp);if(!liveOn())return;liveRender();if(await fetchCity(sp.c)&&liveOn())liveRender();}}
 function liveWxData(){const it=liveWxDay();return it&&WXH[it.key+'|'+it.date]||null;}
 function wxHours(H){if(!H||!H.time||H.time.length<24)return null;const n=v=>v==null?null:+v,h=[];
   for(let i=0;i<24;i++)h.push({t:n(H.temperature_2m[i]),code:n(H.weather_code[i]),pp:n((H.precipitation_probability||[])[i+1]),mm:n((H.precipitation||[])[i+1])});
   return h.some(x=>x.t==null)?null:{h,end:n(H.temperature_2m[24])};}
-async function liveWxFetch(){const it=liveWxDay();if(!it||TESTMODE||hidden('wx')||isOff())return;const k=it.key+'|'+it.date;
+async function liveWxFetch(sp){const it=liveWxDay(undefined,sp);if(!it||TESTMODE||hidden('wx')||isOff())return;const k=it.key+'|'+it.date;
   if(lvWxBusy===k||WXH[k]&&Date.now()-WXH[k].at<WX_TTL)return;lvWxBusy=k;let ok=false;const x=new Date(it.date+'T12:00');x.setDate(x.getDate()+1);
   try{const r=await tfetch(`https://api.open-meteo.com/v1/forecast?latitude=${it.c.lat.toFixed(3)}&longitude=${it.c.lng.toFixed(3)}&hourly=temperature_2m,precipitation_probability,precipitation,weather_code&timezone=auto&start_date=${it.date}&end_date=${ymd(x)}`);
     const v=r.ok&&wxHours((await r.json()).hourly);if(v){WXH[k]={at:Date.now(),...v};ok=true;
-      Object.keys(WXH).sort((a,b)=>WXH[b].at-WXH[a].at).slice(4).forEach(y=>delete WXH[y]);lsSet('itinmap.wxh',JSON.stringify(WXH));}}catch(e){}
-  lvWxBusy='';lvWxErr=!ok;if(liveOn()&&liveSheet==='wx'&&!lvWxDrag){const s=$('#lvSheet'),r0=lvMo()&&!s.hidden?lvSnap(s):null;liveSheetOpen('wx',true);if(r0)lvMorph(s,r0,false);}}
+      Object.keys(WXH).sort((a,b)=>WXH[b].at-WXH[a].at).slice(10).forEach(y=>delete WXH[y]);lsSet('itinmap.wxh',JSON.stringify(WXH));}}catch(e){}
+  lvWxBusy='';const cur=liveOn()&&liveWxDay();if(!cur||cur.key+'|'+cur.date!==k)return;lvWxErr=!ok;if(liveOn()&&liveSheet==='wx'&&!lvWxDrag){const s=$('#lvSheet'),r0=lvMo()&&!s.hidden?lvSnap(s):null;liveSheetOpen('wx',true);if(r0)lvMorph(s,r0,false);}}
 /* the hours still to come with an even chance of rain or more, in words */
 function wxRainText(h,from){const run=[];for(let i=Math.max(0,from);i<24;i++)if((h[i].pp||0)>=50){const l=run[run.length-1];if(l&&l[1]===i)l[1]=i+1;else run.push([i,i+1]);}
   if(!run.length)return Math.max(...h.slice(Math.min(23,Math.max(0,from))).map(x=>x.pp||0))<20?tr('接下来不太会下雨','Rain is unlikely for the rest of today'):'';
   const snow=run.every(([a,b])=>h.slice(a,b).every(x=>x.code>=71&&x.code<=77||x.code===85||x.code===86)),t=run.slice(0,3).map(([a,b])=>`${a}:00–${b}:00`).join(tr('、',', '));
   return tr(`${t} 可能下${snow?'雪':'雨'}`,`${snow?'Snow':'Rain'} likely ${t}`);}
 function liveWxHTML(){const e=liveWxData();
-  if(!e){const it=liveWxDay(),w=it&&!it.late&&wxFor(liveDi),day=w?`<div class="lv-wxr">${wxInfo(w.code)[0]}<b>${w.max}°</b><span>${esc(wxInfo(w.code)[1])}<small>${tr('最低','Low')} ${w.min}°${w.pp!=null?` · ${tr('降水','Rain')} ${w.pp}%`:''}</small></span></div>`:'';
+  if(!e){const it=liveWxDay(),w=it&&!it.late&&(liveWxAt()||{}).w,day=w?`<div class="lv-wxr">${wxInfo(w.code)[0]}<b>${w.max}°</b><span>${esc(wxInfo(w.code)[1])}<small>${tr('最低','Low')} ${w.min}°${w.pp!=null?` · ${tr('降水','Rain')} ${w.pp}%`:''}</small></span></div>`:'';
     return day+(isOff()?offNote(0):lvWxErr?`<div class="lv-row lv-wxe"><span>${tr('没取到逐小时天气','Could not get the hourly weather')}</span><button type="button" class="st-retry" data-lv="wxretry">${ICO_RETRY}${tr('重试','Retry')}</button></div>`:skel(3,'wx-sk'));}
-  const h=e.h,now=liveWxNow(),cur=Math.floor(now/60),C=wxCurve(e),hi=Math.max(...h.map(x=>x.t)),lo=Math.min(...h.map(x=>x.t)),mp=Math.max(...h.map(x=>x.pp||0)),wet=mp>=20,pk=h.findIndex(x=>x.pp===mp);
+  const h=e.h,now=liveWxNow(),cur=Math.floor(now/60),C=wxCurve(e),hi=Math.max(...h.map(x=>x.t)),lo=Math.min(...h.map(x=>x.t)),mp=Math.max(...h.map(x=>x.pp||0)),wet=mp>=20,pk=wxPeakAt(h,mp,lo);
   const lab=(v,c)=>{const i=h.findIndex(x=>x.t===v);return `<small class="${c}" style="left:${Math.max(4,Math.min(96,i/24*100)).toFixed(1)}%;top:${C.y(v).toFixed(1)}%">${Math.round(v)}°</small>`;};
   /* what has passed is faded, up to the exact minute */
   const line=(c,l,r)=>`<svg class="${c}" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" style="clip-path:inset(-9px ${r}% -9px ${l}%)"><path d="${C.path}"/></svg>`,p=(now/14.4).toFixed(2);
   return `<div id="lvWxR"></div>
     <div class="lv-wxc${wet?' wet':''}" tabindex="0" role="slider" aria-label="${tr('逐小时天气','Weather by the hour')}" aria-valuemin="0" aria-valuemax="23">
       <div class="lv-wxb"><div class="lv-wxt">${line('past',-3,(100-p).toFixed(2))}${line('',p,-3)}${lab(hi,'hi')}${Math.round(hi)!==Math.round(lo)?lab(lo,'lo'):''}<u id="lvWxN"></u><i id="lvWxD"></i></div>
-      ${wet?`<div class="lv-wxp" aria-hidden="true">${h.map((x,i)=>`<i${i<cur?' class="past"':''} style="height:${x.pp||0}%"></i>`).join('')}<small style="left:${Math.max(5,Math.min(95,(pk+.5)/24*100)).toFixed(1)}%;top:${100-mp}%">${mp}%</small></div>`:''}</div>
+      ${wet?`<div class="lv-wxp" aria-hidden="true">${h.map((x,i)=>`<i${i<cur?' class="past"':''} style="height:${x.pp||0}%"></i>`).join('')}<small style="left:${pk.toFixed(1)}%;top:${100-mp}%">${mp}%</small></div>`:''}</div>
       <div class="lv-wxx" aria-hidden="true">${[3,6,9,12,15,18,21].map(v=>`<span${v<cur?' class="past"':''} style="left:${v/24*100}%">${wxInfo(h[v].code)[0]}${v}:00</span>`).join('')}</div>
     </div>${isOff()||Date.now()-e.at>3*WX_TTL?offNoteWx(e.at):''}`;}
+/* where the highest chance of rain is written, in % of the width: over an hour that has it, clear of the lowest temperature,
+   which stands just above the bars; when all of them are close to that, beside it */
+function wxPeakAt(h,mp,lo){const at=i=>Math.max(5,Math.min(95,(i+.5)/24*100)),l=Math.max(4,Math.min(96,h.findIndex(x=>x.t===lo)/24*100)),L=h.map((x,i)=>x.pp===mp?at(i):null).filter(v=>v!=null);
+  const v=L.find(v=>Math.abs(v-l)>=14);return v??(l<50?l+14:l-14);}
 /* the day's temperature as a smooth curve in a 100 × 100 box; a day that hardly changes runs through the middle. at(hours) is a point on it */
 function wxCurve(e){const ts=e.h.map(x=>x.t).concat(e.end==null?[]:[e.end]),top=Math.max(...ts),bot=Math.min(...ts),sp=Math.max(4,top-bot),y=t=>50+((top+bot)/2-t)/sp*100,Y=ts.map(y),n=ts.length-1;
   const c=i=>{const a=Y[Math.max(0,i-1)],b=Y[i],d=Y[i+1],g=Y[Math.min(n,i+2)],q=v=>Math.max(0,Math.min(100,v));return [b,q(b+(d-a)/6),q(d-(g-b)/6),d];};
