@@ -2842,6 +2842,10 @@ async function run(W){
       const rows=W.liveReflow(d,1,11*60+15,{},m);eq(rows.map(x=>[x.a,x.l]),[[695,725],[764,794],[1080,null]],'从现在往后排：第一站 11:35，第二站顺延（中间的空闲让出来，留下路上的时间），晚上的时间不变');}
     {const m=mk();I.T=m;const d=m.days[1];d.stops[1].done='11:00';d.stops[1].left='11:10';
       eq(W.liveReflow(d,2,14*60,{},m)[0].a,14*60,'早就离开上一站了：下一站从现在算，不再加一遍路上的时间');}
+    {const m=mk();I.T=m;W.eval('liveDi=1');const d=m.days[1];m.places.g=P('新酒店',48.84,2.36,'hotel');
+      d.stops=[{place:'h',time:'',end:'09:00',leg:''},{place:'a',time:'09:30',leg:'',done:'09:30'},{place:'g',time:'15:10',leg:''},{place:'b',time:'16:00',leg:''},{place:'g',time:'20:00',leg:'',done:'20:24'}];
+      const h=W.liveEndHTML(d,W.liveState(d,21*60)),bk=[...h.matchAll(/data-lv="bk" data-i="(\d+)"/g)].map(x=>+x[1]);
+      eq([bk,/<b>3\/4<\/b>/.test(h)],[[3],true],'今天结束：晚上回到的酒店，白天那一站不算没去，也不能放回备选');}
     /* hours late before a booked dinner: as many sights go back as it takes, from the last one on */
     {const m=mk();I.T=m;const d=m.days[1];m.places.c=P('C',48.84,2.36);m.places.e=P('E',48.83,2.37);
       d.stops=[{place:'h',time:'',end:'09:00',leg:''},{place:'a',time:'09:30',end:'11:30',leg:''},{place:'b',time:'12:00',end:'14:00',leg:''},{place:'c',time:'14:30',end:'16:30',leg:''},{place:'e',time:'17:00',ref:'X1',leg:''}];

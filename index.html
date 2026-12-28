@@ -13668,13 +13668,15 @@ function liveWayHTML(d,st){const q=st.q,pv=q[st.k-1];let m=null;try{const t=pv&&
 function liveAskHTML(){return `<div class="lv-ask"><b>${tr('到了吗？','Here yet?')}</b><button type="button" class="btn" data-lv="notyet">${tr('还没','Not yet')}</button><button type="button" class="btn primary" data-lv="here">${tr('到了','Here')}</button></div>`;}
 const liveEndName=()=>T.days[liveDi+1]?tr('今天结束','Day done'):tr('旅行结束','Trip over');
 function liveEndHTML(d,st){
-  const q=st.q,n=q.length-1,done=q.slice(1).filter(liveDone).length,skip=q.slice(1).filter(liveSkip),miss=q.slice(1).filter(y=>!liveDone(y)&&!liveSkip(y)&&y!==q[q.length-1]);
+  /* a place reached at another stop of the day (the hotel: parked there first, back at night) was not missed */
+  const q=st.q,n=q.length-1,went=new Set(q.filter(liveDone).map(y=>y.s.place)),been=new Set([...went,q[0].s.place,q[n].s.place]);
+  const done=q.slice(1).filter(y=>liveDone(y)||!liveSkip(y)&&went.has(y.s.place)).length,skip=q.slice(1).filter(liveSkip),left=[...skip,...q.slice(1).filter(y=>!liveDone(y)&&!liveSkip(y))].filter(y=>!been.has(y.s.place));
   const noCost=hidden('cost'),spent=noCost?{}:liveSpent(T,liveDi),plan=noCost?{}:costSums([d]),last=q[q.length-1];
   const nd=T.days[liveDi+1],nq=nd?liveSeq(nd):[],fixed=nq.filter((y,k)=>k>0&&y.a!=null&&(T.places[y.s.place]||{}).kind==='transport').slice(0,2),due=nd?bookingsDue({...T,days:[nd]}):[];
   return `<div class="lv-k">${esc(last.s.done?tr(`${last.s.done} 回到${zl(stopName(last.s))}`,`Back at ${stopName(last.s)} ${last.s.done}`):lvDayName(d,liveDi))}</div>
     <div class="lv-name">${liveEndName()}</div>
     <div class="lv-stats"><span><b>${done}/${n}</b>${tr('站','stops')}</span>${skip.length?`<span><b>${skip.length}</b>${tr('跳过','skipped')}</span>`:''}${Object.keys(spent).length?`<span><b>${esc(money(spent))}</b>${Object.keys(plan).length?`<small>/ ${esc(money(plan))}</small>`:''}</span>`:''}</div>
-    ${[...skip,...miss].slice(0,3).map(y=>`<div class="lv-tli"><span>${esc(stopName(y.s))}</span><small>${liveSkip(y)?tr('跳过','Skipped'):tr('没去','Missed')}</small><button type="button" class="linkbtn" data-lv="bk" data-i="${y.i}">${tr('放回备选','Move to backups')}</button></div>`).join('')}
+    ${left.slice(0,3).map(y=>`<div class="lv-tli"><span>${esc(stopName(y.s))}</span><small>${liveSkip(y)?tr('跳过','Skipped'):tr('没去','Missed')}</small><button type="button" class="linkbtn" data-lv="bk" data-i="${y.i}">${tr('放回备选','Move to backups')}</button></div>`).join('')}
     ${nd?`<div class="lv-tl"><div class="lv-tlh"><b>${esc(tr('明天','Tomorrow'))}</b><small>${esc(nd.title||'')}</small></div>
       ${nq[0]&&nq[1]?`<div class="lv-tli"><span>${esc(nq[0].l!=null?tr(`${liveHM(nq[0].l)} 出发，去${zl(stopName(nq[1].s))}`,`${liveHM(nq[0].l)} to ${stopName(nq[1].s)}`):tr(`先去${zl(stopName(nq[1].s))}`,`First: ${stopName(nq[1].s)}`))}</span></div>`:''}
       ${fixed.map(y=>`<div class="lv-tli">${LV_I.lock}<span>${esc(`${liveHM(y.a)} ${stopName(y.s)}`)}</span></div>`).join('')}
