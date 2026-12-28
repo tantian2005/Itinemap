@@ -2476,16 +2476,16 @@ async function run(W){
   {const METRO=W.eval('METRO'),MEN=W.eval('METRO_EN'),D={},P=(lat,lng)=>({lat,lng});
     for(const c of METRO)D[c.id]=await W.metroLoad(c);
     for(const c of METRO){const d=D[c.id],nm=c.name[0],by={};d.L.forEach(l=>(by[l.m]=by[l.m]||[]).push(l.n));
-      const flat=o=>Object.keys(o).sort().map(m=>m+':'+[].concat(o[m]).flatMap(x=>x.split(' ')).sort().join(' ')).join(' | ');
-      eq([d.id,d.date,flat(by)],[c.id,c.date,flat(c.lines)],nm+'：设置里列出的线路和数据文件一致');
+      const flat=o=>Object.keys(o).sort().map(m=>m+':'+[].concat(o[m]).flatMap(x=>x.split(' ')).map(x=>x.replace(/\u00a0/g,' ')).sort().join(' ')).join(' | ');
+      eq([d.id,d.date,flat(Object.fromEntries(Object.entries(by).map(([m,L])=>[m,L.map(n=>n.replace(/ /g,'\u00a0'))])))],[c.id,c.date,flat(c.lines)],nm+'：设置里列出的线路和数据文件一致');
       ok(Object.keys(by).every(m=>c.own.includes(m)),nm+'：文件里的每种交通方式都会用到');
       ok(d.L.every(l=>/^([0-9a-f]{6})?$/.test(l.c)&&l.n.length<=14),nm+'：线路颜色是六位十六进制，没有就留空');
       ok(d.L.every(l=>/^[\x20-\x7e]+$/.test(l.n)||MEN[l.n]),nm+'：中文线路名都有英文');
       ok(d.S.every(x=>x[2]&&x[0]>=c.box[0]&&x[0]<=c.box[2]&&x[1]>=c.box[1]&&x[1]<=c.box[3]),nm+'：车站都有名字，都在城市范围内');
       const bad=d.L.flatMap(l=>l.e.filter(([a,b,g])=>{const t=I.ptDec(g,5),n=t.reduce((x,y,i)=>i?x+W.km(P(...t[i-1]),P(...y)):0,0),far=(i,q)=>W.km(P(d.S[i][0],d.S[i][1]),P(...q));
         return t.length<2||far(a,t[0])>.6||far(b,t[t.length-1])>.6||n>W.km(P(...t[0]),P(...t[t.length-1]))*3+1.5;}).map(e=>l.n+' '+d.S[e[0]][2]+'–'+d.S[e[1]][2]));eq(bad,[],nm+'：每段轨道都接在两头的车站上，没有绕远');
-      /* every line hangs together, but for two whose middle is not open yet */
-      const TWO={can:'12',tsn:'4'};
+      /* every line hangs together, but for three whose middle is not open yet, two loops that meet at one station (Sengkang) and a gap of 200 m in New Orleans */
+      const TWO={can:'12',tsn:'4',del:'8',sin:'SKLRT',msy:'47'};
       const loose=d.L.filter(l=>{const at={};l.e.forEach(([a,b])=>{(at[a]=at[a]||[]).push(b);(at[b]=at[b]||[]).push(a);});const all=Object.keys(at),seen=new Set(),q=[all[0]];while(q.length){const x=String(q.pop());if(seen.has(x))continue;seen.add(x);q.push(...at[x]);}return seen.size!==all.length;}).map(l=>l.n).filter(n=>!(TWO[c.id]===n));eq(loose,[],nm+'：每条线从头到尾连着');}
     const way=(c,p,q,pf)=>{const r=W.metroPath(D[c],p,q,pf);return r&&r.lines.map((l,i)=>`${l} ${r.stops[i].join('→')}`).join('；');};
     const TAK=P(41.037,28.985),LEV=P(41.079,29.011),KAB=P(41.0335,28.9925),SUL=P(41.0054,28.9768);

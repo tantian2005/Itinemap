@@ -8121,9 +8121,68 @@ const METRO=[
   {id:'rom',date:'2026-12-24',name:['罗马','Rome'],box:[41.65,12.2,42.1,12.85],own:['subway','tram'],lines:{subway:'A B C Metromare Viterbo',tram:'2 3 5 8 14 19'}},
   {id:'mil',date:'2026-12-24',name:['米兰','Milan'],box:[45.3,8.95,45.65,9.5],own:['subway','tram'],lines:{subway:'M1 M2 M3 M4 M5',tram:'1 2 3 4 5 7 9 10 12 14 15 16 19 24 27 31 33 31/'}},
   {id:'lis',date:'2026-12-24',name:['里斯本','Lisbon'],box:[38.55,-9.5,38.95,-8.9],own:['subway','tram','cable'],lines:{subway:'Amarela Azul Verde Vermelha',tram:'12E 15E 18E 24E 25E 28E MST1 MST2 MST3 Sintra',cable:'51E 52E 53E 55E'}},
-  {id:'osa',date:'2026-12-24',name:['大阪','Osaka'],box:[34.4,135.35,34.92,135.78],own:['subway','tram'],lines:{subway:'C I K M Monorail N P S T Y',tram:'Hankai'}}];
+  {id:'osa',date:'2026-12-24',name:['大阪','Osaka'],box:[34.4,135.35,34.92,135.78],own:['subway','tram'],part:1,lines:{subway:'C I K M Monorail N P S T Y',tram:'Hankai'}},
+  {id:'sjw',date:'2026-12-28',name:['石家庄','Shijiazhuang'],box:[37.85,114.2,38.3,114.8],own:['subway'],lines:{subway:'1 2 3'}},
+  {id:'syx',date:'2026-12-28',name:['三亚','Sanya'],box:[18.1,109.1,18.45,109.8],own:['tram'],lines:{tram:'T1'}},
+  {id:'tpe',date:'2026-12-28',name:['台北、新北和桃园','Taipei, Taoyuan'],box:[24.8,121.1,25.25,121.7],own:['subway'],lines:{subway:'A BL BR G K LB O R V Y 新北投'}},
+  {id:'txg',date:'2026-12-28',name:['台中','Taichung'],box:[24.05,120.5,24.35,120.85],own:['subway'],lines:{subway:'綠線'}},
+  {id:'khh',date:'2026-12-28',name:['高雄','Kaohsiung'],box:[22.45,120.15,22.9,120.5],own:['subway'],lines:{subway:'C O R'}},
+  {id:'mfm',date:'2026-12-28',name:['澳门','Macau'],box:[22.1,113.51,22.22,113.61],own:['subway'],lines:{subway:'Hengqin Seac Pai Van Taipa'}},
+  {id:'sin',date:'2026-12-28',name:['新加坡','Singapore'],box:[1.2,103.6,1.48,104.05],own:['subway'],lines:{subway:'BPLRT CCL DTL EWL NEL NSL PGLRT SKLRT Sentosa TEL'}},
+  {id:'bkk',date:'2026-12-28',name:['曼谷','Bangkok'],box:[13.45,100.25,14.15,100.95],own:['subway','train'],lines:{subway:'Gold IMPACT MRT Blue MRT Pink MRT Purple MRT Yellow Silom Sukhumvit',train:'SRT Dark Red SRT Light Red'}},
+  {id:'kul',date:'2026-12-28',name:['吉隆坡','Kuala Lumpur'],box:[2.7,101.35,3.4,101.95],own:['subway','train'],lines:{subway:'9 11 12 AG KJ MR SP',train:'6 7'}},
+  {id:'han',date:'2026-12-28',name:['河内','Hanoi'],box:[20.9,105.65,21.15,105.95],own:['subway'],lines:{subway:'T2A T3'}},
+  {id:'sgn',date:'2026-12-28',name:['胡志明市','Ho Chi Minh City'],box:[10.65,106.55,10.95,106.9],own:['subway'],lines:{subway:'L1'}},
+  {id:'jkt',date:'2026-12-28',name:['雅加达','Jakarta'],box:[-6.45,106.6,-6.05,107.05],own:['subway'],lines:{subway:'BK CB M S'}},
+  {id:'mnl',date:'2026-12-28',name:['马尼拉','Manila'],box:[14.4,120.9,14.75,121.2],own:['subway'],lines:{subway:'1 2 3'}},
+  {id:'del',date:'2026-12-28',name:['德里','Delhi'],box:[28.3,76.85,29.09,77.73],own:['subway','train'],lines:{subway:'1 2 3 4 5 6 7 8 9 Airport Aqua Rapid Metro',train:'RRTS'}},
+  {id:'bom',date:'2026-12-28',name:['孟买','Mumbai'],box:[18.85,72.75,19.35,73.15],own:['subway'],lines:{subway:'1 2 2B 3 7 9 N1'}},
+  {id:'dxb',date:'2026-12-28',name:['迪拜','Dubai'],box:[24.8,54.9,25.4,55.5],own:['subway','tram'],lines:{subway:'Green Palm Red',tram:'Tram'}},
+  {id:'doh',date:'2026-12-28',name:['多哈','Doha'],box:[25.1,51.33,25.5,51.65],own:['subway','tram'],lines:{subway:'Gold Green Red',tram:'EC Blue EC Yellow Lusail Orange Lusail Pink Lusail Turq. Msheireb'}},
+  {id:'ruh',date:'2026-12-28',name:['利雅得','Riyadh'],box:[24.45,46.45,25,46.95],own:['subway'],lines:{subway:'1 2 3 4 5 6'}},
+  {id:'tbs',date:'2026-12-28',name:['第比利斯','Tbilisi'],box:[41.63,44.68,41.82,44.95],own:['subway','cable'],lines:{subway:'1 2',cable:'F1'}},
+  {id:'evn',date:'2026-12-28',name:['埃里温','Yerevan'],box:[40.1,44.42,40.25,44.6],own:['subway'],lines:{subway:'1'}},
+  {id:'bak',date:'2026-12-28',name:['巴库','Baku'],box:[40.3,49.7,40.5,50.05],own:['subway'],lines:{subway:'1 2 2B 3'}},
+  {id:'tas',date:'2026-12-28',name:['塔什干','Tashkent'],box:[41.18,69.1,41.42,69.45],own:['subway'],lines:{subway:'1 2 3 4'}},
+  {id:'ala',date:'2026-12-28',name:['阿拉木图','Almaty'],box:[43.15,76.75,43.35,77.05],own:['subway'],lines:{subway:'1'}},
+  {id:'kyo',date:'2026-12-28',name:['京都','Kyoto'],box:[34.88,135.62,35.1,135.88],own:['subway','tram','cable'],part:1,lines:{subway:'K T',tram:'A B',cable:'叡山ケーブル 坂本ケーブル'}},
+  {id:'ukb',date:'2026-12-28',name:['神户','Kobe'],box:[34.6,134.95,34.85,135.32],own:['subway','cable'],part:1,lines:{subway:'K P R S',cable:'六甲ケーブル 摩耶ケーブル'}},
+  {id:'ngo',date:'2026-12-28',name:['名古屋','Nagoya'],box:[35,136.75,35.3,137.13],own:['subway'],part:1,lines:{subway:'E H K L M S T'}},
+  {id:'yok',date:'2026-12-28',name:['横滨和镰仓','Yokohama, Kamakura'],box:[35.28,139.4,35.62,139.72],own:['subway','tram'],part:1,lines:{subway:'B G MM SL SMR',tram:'EN'}},
+  {id:'fuk',date:'2026-12-28',name:['福冈','Fukuoka'],box:[33.48,130.25,33.72,130.52],own:['subway'],part:1,lines:{subway:'H K N'}},
+  {id:'spk',date:'2026-12-28',name:['札幌','Sapporo'],box:[42.95,141.22,43.18,141.52],own:['subway','tram'],part:1,lines:{subway:'H N T',tram:'SC'}},
+  {id:'sdj',date:'2026-12-28',name:['仙台','Sendai'],box:[38.15,140.75,38.36,141.02],own:['subway'],part:1,lines:{subway:'Namboku Tozai'}},
+  {id:'oka',date:'2026-12-28',name:['那霸','Naha'],box:[26.15,127.6,26.3,127.78],own:['subway'],lines:{subway:'Yui Rail'}},
+  {id:'hij',date:'2026-12-28',name:['广岛','Hiroshima'],box:[34.25,132.28,34.5,132.55],own:['subway','tram'],part:1,lines:{subway:'1',tram:'1 2 3 5 6 7 8 9 L'}},
+  {id:'ngs',date:'2026-12-28',name:['长崎','Nagasaki'],box:[32.68,129.82,32.82,129.92],own:['tram'],part:1,lines:{tram:'1 2 3 4 5'}},
+  {id:'hkd',date:'2026-12-28',name:['函馆','Hakodate'],box:[41.73,140.68,41.84,140.82],own:['tram'],part:1,lines:{tram:'2 5'}},
+  {id:'rtm',date:'2026-12-28',name:['鹿特丹','Rotterdam'],box:[51.8,4,52.12,4.65],own:['subway'],part:1,lines:{subway:'A B C D E'}},
+  {id:'opo',date:'2026-12-28',name:['波尔图','Porto'],box:[41.05,-8.8,41.42,-8.45],own:['subway','tram','cable'],lines:{subway:'A B C D E F',tram:'1 18 22',cable:'Guindais'}},
+  {id:'zaz',date:'2026-12-28',name:['萨拉戈萨','Zaragoza'],box:[41.58,-1,41.72,-0.8],own:['tram'],lines:{tram:'L1'}},
+  {id:'pmi',date:'2026-12-28',name:['帕尔马','Palma'],box:[39.52,2.55,39.75,2.85],own:['subway'],part:1,lines:{subway:'M1 M2'}},
+  {id:'tci',date:'2026-12-28',name:['特内里费','Tenerife'],box:[28.4,-16.42,28.52,-16.2],own:['tram'],lines:{tram:'L1 L2'}},
+  {id:'vce',date:'2026-12-28',name:['威尼斯','Venice'],box:[45.38,12.15,45.55,12.42],own:['cable'],lines:{cable:'PM'}},
+  {id:'pmo',date:'2026-12-28',name:['巴勒莫','Palermo'],box:[38.03,13.25,38.2,13.5],own:['tram'],lines:{tram:'L1 L2 L3 L4'}},
+  {id:'yto',date:'2026-12-28',name:['多伦多','Toronto'],box:[43.55,-79.7,43.9,-79.15],own:['subway','tram'],lines:{subway:'1 2 4 5 6 LINK',tram:'306 501 503 504 505 506 507 509 510 511'}},
+  {id:'mex',date:'2026-12-28',name:['墨西哥城','Mexico City'],box:[19.15,-99.71,19.7,-98.9],own:['subway','train'],lines:{subway:'1 2 3 4 5 6 7 8 9 12 A B Tren Ligero',train:'El Insurgente Suburbano'}},
+  {id:'gdl',date:'2026-12-28',name:['瓜达拉哈拉','Guadalajara'],box:[20.45,-103.55,20.78,-103.2],own:['subway'],lines:{subway:'L1 L2 L3 L4'}},
+  {id:'mty',date:'2026-12-28',name:['蒙特雷','Monterrey'],box:[25.6,-100.5,25.82,-100.1],own:['subway'],lines:{subway:'1 2 3'}},
+  {id:'bue',date:'2026-12-28',name:['布宜诺斯艾利斯','Buenos Aires'],box:[-34.75,-58.62,-34.4,-58.3],own:['subway','train','tram'],lines:{subway:'A B C D E H',train:'Tren Costa',tram:'Premetro'}},
+  {id:'rio',date:'2026-12-28',name:['里约热内卢','Rio de Janeiro'],box:[-23.05,-43.45,-22.79,-43.1],own:['subway','tram','cable'],lines:{subway:'1 2 4',tram:'1 2 3 4 Santa Teresa',cable:'Corcovado'}},
+  {id:'lim',date:'2026-12-28',name:['利马','Lima'],box:[-12.3,-77.15,-11.9,-76.85],own:['subway'],lines:{subway:'L1 L2'}},
+  {id:'mde',date:'2026-12-28',name:['麦德林','Medellín'],box:[6.1,-75.7,6.4,-75.48],own:['subway'],lines:{subway:'A B'}},
+  {id:'uio',date:'2026-12-28',name:['基多','Quito'],box:[-0.4,-78.6,-0.05,-78.4],own:['subway'],lines:{subway:'1'}},
+  {id:'pty',date:'2026-12-28',name:['巴拿马城','Panama City'],box:[8.9,-79.65,9.15,-79.3],own:['subway'],lines:{subway:'L1 L2'}},
+  {id:'sdq',date:'2026-12-28',name:['圣多明各','Santo Domingo'],box:[18.4,-70.05,18.6,-69.8],own:['subway'],lines:{subway:'1 2'}},
+  {id:'las',date:'2026-12-28',name:['拉斯维加斯','Las Vegas'],box:[36.05,-115.22,36.2,-115.1],own:['subway'],lines:{subway:'M'}},
+  {id:'msy',date:'2026-12-28',name:['新奥尔良','New Orleans'],box:[29.9,-90.15,30.02,-90.02],own:['tram'],lines:{tram:'2 12 47 48'}},
+  {id:'cas',date:'2026-12-28',name:['卡萨布兰卡','Casablanca'],box:[33.48,-7.75,33.66,-7.45],own:['tram'],lines:{tram:'T1 T2 T3 T4'}},
+  {id:'rba',date:'2026-12-28',name:['拉巴特','Rabat'],box:[33.93,-6.92,34.08,-6.72],own:['tram'],lines:{tram:'1 2'}},
+  {id:'alg',date:'2026-12-28',name:['阿尔及尔','Algiers'],box:[36.65,2.95,36.82,3.28],own:['subway','tram'],lines:{subway:'L1',tram:'T1'}},
+  {id:'tun',date:'2026-12-28',name:['突尼斯','Tunis'],box:[36.7,10.04,36.9,10.36],own:['subway'],lines:{subway:'1 2 3 4 5 6 TGM'}}];
 const METRO_EN={浦江:'Pujiang',磁浮:'Maglev',昌平:'Changping',亦庄:'Yizhuang',房山:'Fangshan',燕房:'Yanfang',西郊:'Xijiao',首都机场:'Capital Airport',大兴机场:'Daxing Airport',环:'Loop',广佛:'Guangfo',佛山2:'Foshan 2',佛山3:'Foshan 3',南海1:'Nanhai 1',高明1:'Gaoming 1',黄埔1:'Huangpu 1',黄埔2:'Huangpu 2',海珠1:'Haizhu 1',
-  云巴:'SkyShuttle',璧铜:'Bitong',江跳:'Jiangtiao',杭海:'Hanghai',绍兴1:'Shaoxing 1',绍兴2:'Shaoxing 2',宁滁:'Ningchu',津静:'Jinjing',郑许:'Zhengxu',蓝谷快线:'Blue Valley',西海岸快线:'West Coast',滨海快线:'Binhai Express'};
+  云巴:'SkyShuttle',璧铜:'Bitong',江跳:'Jiangtiao',杭海:'Hanghai',绍兴1:'Shaoxing 1',绍兴2:'Shaoxing 2',宁滁:'Ningchu',津静:'Jinjing',郑许:'Zhengxu',蓝谷快线:'Blue Valley',西海岸快线:'West Coast',滨海快线:'Binhai Express',
+  新北投:'Xinbeitou',綠線:'Green',叡山ケーブル:'Eizan Cable',坂本ケーブル:'Sakamoto Cable',六甲ケーブル:'Rokko Cable',摩耶ケーブル:'Maya Cable'};
 const METRO_REL={subway:{subway:1,train:.6,tram:.6,cable:.6},train:{train:1,subway:.4,tram:.4,cable:.4},tram:{tram:1,subway:.4,train:.4,cable:.4},cable:{cable:1,subway:.4,train:.4,tram:.4},any:{subway:1,train:1,tram:1,cable:1}};
 const METRO_KMH={subway:36,train:48,tram:19,cable:18},METRO_WALK=1.5,metroNo=new Set(),metroAsk=new Map(),metroGot={};
 const METRO_SRC=()=>`${tr('地铁线路','Metro lines')} © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>`;
@@ -12749,7 +12808,7 @@ function lineRuns(t){const o=[];t.split(' ').forEach(n=>{const m=/^(\D*)(\d+)$/.
   const w=n=>lang==='en'?METRO_EN[n]||n:n;return o.flatMap(r=>r.n>2?[r.first+'–'+r.last]:r.n>1?[w(r.first),w(r.last)]:[w(r.first)]).join(tr('、',', '));}
 function ptCov(){const row=(n,v)=>`<div${v.length>20?' class="pt-long"':''}><dt>${esc(n)}</dt><dd>${esc(v)}</dd></div>`,kinds=t=>t.split(' ').map(modeName).join(tr('、',', '));
   return `<details class="pt-cov"${ptCovOpen?' open':''}><summary>${MODE_ICON.subway}<span>${tr('能画实际线路的城市','Cities with real transit routes')}</span><svg class="ico pt-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
-  ${METRO.length?`<h4>${tr('用过一次，没网也能看','Works offline after the first use')}</h4>${[[['国内','Mainland China'],true],[['国外','Elsewhere'],false]].map(([g,cn])=>`<h5>${tr(...g)}</h5><dl class="pt-own">${METRO.filter(c=>inMainland((c.box[0]+c.box[2])/2,(c.box[1]+c.box[3])/2)===cn).map(c=>row(tr(...c.name),Object.entries(c.lines).map(([m,t])=>/[ \d]/.test(t)?`${modeName(m)} ${lineRuns(t).replace(/([一-鿿])(?=\d)/g,'$1 ')}`:lineRuns(t)).join(tr('；','; ')))).join('')}</dl>`).join('')}<p>${tr('时间是估算的，换乘以当地为准。数据','Times are estimates. Check transfers locally. Data')} © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></p>`:''}
+  ${METRO.length?`<h4>${tr('用过一次，没网也能看','Works offline after the first use')}</h4>${[[['中国大陆','Mainland China'],true],[['其他地区','Elsewhere'],false]].map(([g,cn])=>`<h5>${tr(...g)}</h5><dl class="pt-own">${METRO.filter(c=>inMainland((c.box[0]+c.box[2])/2,(c.box[1]+c.box[3])/2)===cn).map(c=>row(tr(...c.name),Object.entries(c.lines).map(([m,t])=>/[ \d]/.test(t)?`${modeName(m)} ${lineRuns(t).replace(/([一-鿿])(?=\d)/g,'$1 ')}`:lineRuns(t)).join(tr('；','; ')))).join('')}</dl>`).join('')}<p>${tr('时间是估算的，换乘以当地为准。数据','Times are estimates. Check transfers locally. Data')} © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></p>`:''}
   <h4>${tr('需要联网','Needs internet')}</h4>${PT_CITIES.map(([g,L])=>`<h5>${tr(...g)}</h5><dl>${L.map(c=>row(tr(c[0],c[1]),kinds(c[2]))).join('')}</dl>`).join('')}
   <p>${tr('没列出的城市也可能有，查不到就画大概的线。数据来自','Other cities may work too. If not, you get a rough line. Data from')} <a href="https://transitous.org/sources/" target="_blank" rel="noopener">Transitous</a></p></details>`;}
 const setItem=(icon,label,ctl)=>`<div class="set-item"><div class="set-l">${icon}<span>${label}</span></div>${ctl}</div>`;
