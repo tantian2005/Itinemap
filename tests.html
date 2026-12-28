@@ -723,9 +723,9 @@ async function run(W){
     I.T=r.t;W.derive();W.computeIssues();eq(I.issues.map(x=>x.msg),[],L+'：例子没有检查问题');
     const t=r.t,d2=t.days[1],lv=d2.stops.find(s=>s.place==='louvre');
     eq([t.year,t.cur,t.todo.length],[2027,'EUR',2],L+'：year、currency、todo');
-    eq([lv.cost,lv.cur,lv.ref],['22','EUR','LV-8K2Q'],L+'：一站的费用和预订号');
-    {const cf=d2.stops.find(s=>s.place==='cafe'),gn=d2.stops.find(s=>s.place==='gare_nord');eq([cf.stay,cf.legCost,gn.legCost,gn.legCur],[60,'2.5','89','EUR'],L+'：停留时长和途中车费');
-      eq(W.costByKind(t).transport.EUR,91.5,L+'：途中车费算进交通');ok(['stay','legCost','legCur','slack','ignore','meal'].every(k=>txt.includes(k)),L+'：提示词讲到新字段');}
+    eq([lv.cost,lv.cur,lv.ref],['44','EUR','LV-8K2Q'],L+'：一站的费用和预订号');
+    {const cf=d2.stops.find(s=>s.place==='cafe'),gn=d2.stops.find(s=>s.place==='gare_nord');eq([cf.stay,cf.legCost,gn.legCost,gn.legCur],[60,'5','178','EUR'],L+'：停留时长和途中车费');
+      eq(W.costByKind(t).transport.EUR,183,L+'：途中车费算进交通');ok(['stay','legCost','legCur','slack','meal','outline','to','km'].every(k=>txt.includes(k)),L+'：提示词讲到新字段');}
     eq(W.closedDays(t.places.louvre),[2],L+'：facts 里的闭馆日');ok(W.openHours(t.places.louvre),L+'：facts 里的开放时间');
     eq(W.bookingsDue(t).map(x=>x.id),[],L+'：有预订号的地方不再列入待办');
     eq(W.exportObj(W.normalize(W.exportObj(t)).t),W.exportObj(t),L+'：导出再导入不变');
@@ -735,8 +735,74 @@ async function run(W){
     eq([t.days[0].stops.at(-1).meal,t.days[0].stops.at(-1).time],['dinner','20:30'],L+'：例子里地点待定的晚饭');
     ok(Object.values(t.places).every(p=>!W.eval('isAddr')(p.nameLocal))&&['cdg','louvre'].every(k=>t.places[k].nameLocal)&&/浅草寺/.test(txt)&&/拿给当地人看|show to people there/.test(txt),L+'：要当地文字的名称，例子里也有');
     for(const m of I.MODE_KEYS)ok(txt.includes(m),L+'：提到交通方式 '+m);
+    ok(ex.days.every(d=>{const S=d.stops.filter(s=>s.place);return S.slice(0,-1).every((s,i)=>I.MODE_KEYS.includes(s.mode)&&s.leg&&s.to===S[i+1].place&&s.km>0);}),L+'：例子里每个还有下一站的地点都写了 to、km、mode 和 leg');
+    ok(L==='zh'?/后面还有地点就必须写全/.test(txt)&&/不能写"自动"/.test(txt)&&/不要译成中文/.test(txt)&&/只写你确定的/.test(txt):/required whenever another place follows/.test(txt)&&/never "auto"/.test(txt)&&/do not translate them/.test(txt)&&/only what you are sure of/.test(txt),L+'：每段都要写交通方式，线路和站名不猜、不翻译');
+    /* the kinds of transport the prompt gives as the first word of a part, read back as the right mode */
+    for(const [w,m] of L==='zh'?[['步行','walk'],['地铁','subway'],['公交','bus'],['电车','tram'],['火车','train'],['高铁','hsr'],['打车','car'],['船','boat']]:[['walk','walk'],['metro','subway'],['bus','bus'],['tram','tram'],['train','train'],['high-speed train','hsr'],['taxi','car'],['boat','boat']]){ok(txt.includes(w),L+'：提示词里有 '+w);eq(W.kwMode(w+' X→Y'),m,L+'：leg 开头的「'+w+'」读成 '+m);}
     for(const k of I.KINDS)ok(txt.includes(k),L+'：提到类型 '+k);
   }
+
+  group('AI 写的交通方式');
+  {eq(['汽车','长途汽车','公共汽车','捷运','U-Bahn U2','high_speed_rail','shuttle','自动','auto','公共交通','public transport'].map(W.normMode),['car','bus','bus','subway','subway','hsr','bus','','','',''],'常见写法都认得，「自动」当作没写');
+    const r=W.normalize({places:{a:{name:'A',lat:48.87,lng:2.34},b:{name:'B',lat:48.86,lng:2.33}},days:[{stops:[{place:'a',mode:'自动',leg:'自动'},{place:'b',leg:'自动贩卖机旁的公交'},{place:'a',mode:'auto',leg:'Auto'},{place:'b'}]}]}).t.days[0].stops;
+    eq(r.map(s=>[s.mode,s.leg]),[[undefined,''],[undefined,'自动贩卖机旁的公交'],[undefined,''],[undefined,'']],'「自动」不会当成交通说明显示');}
+
+  {const day=(...S)=>({date:'',weekday:'',title:'',notes:'',stops:S}),s=(place,mode='',leg='')=>({place,time:'',...(mode?{mode}:{}),leg}),keep=I.T;
+    I.T=trip({h:P('H',34.26,108.94,'hotel'),a:P('A',34.262,108.95),b:P('B',34.27,108.96),x:P('西安站',34.28,108.96,'transport'),y:P('柳园南',41.01,95.46,'transport'),g:P('G',40.1,94.66,'hotel')},
+      [day(s('h','walk','步行'),s('a','walk','步行'),s('b','subway','地铁 2 号线'),s('a','subway','地铁 2 号线'),s('x','train','21:30–14:20 Z4171 西安→柳园南')),day(s('y','car','包车'),s('g'))]);
+    W.derive();W.computeIssues();const m=I.issues.map(x=>x.msg).join(' | ');
+    ok(!/重复|both list/.test(m),'连着两段都写「步行」「地铁 2 号线」不算重复',m);ok(!I.issues.some(x=>/^(start|end):/.test(x.k)),'夜车上过夜：不说没回住处、没从住处出发',m);
+    I.T.days[0].stops.at(-1).leg='';W.computeIssues();ok(I.issues.some(x=>/^end:/.test(x.k)),'没写夜车时照样提醒没回住处');I.T=keep;W.derive();
+    const r=W.normalize({places:{a:{name:'A',lat:35.23,lng:139.1},b:{name:'B',lat:34.98,lng:135.76}},days:[{stops:[{place:'a',mode:'hsr',leg:'火车 箱根湯本→小田原；10:07–12:11 Hikari 637 小田原→京都'},{place:'b',mode:'boat',leg:'长江索道 渝中→南岸'},{place:'a'}]}]}).t.days[0].stops;
+    eq([r[0].end||'',r[1].time],['','12:11'],'后一段的发车时间不当成离开这一站的时间，到达时间照用');eq(r[1].mode,'cable','索道写成了船：按索道');
+    const of=t=>I.ptxOf({dk:3,long:false,items:[{text:t,mode:'subway'}]});eq([of('地铁 市区→人民公园'),of('地铁 酒店→犀浦站'),!!of('地铁 天府广场→人民公园')],[null,null,true],'「市区」「酒店」不当车站');
+    eq(W.ptxStop('上野',[{name:'上野 Ueno',lat:35.7118,lon:139.7775}],{lat:35.659,lng:139.7},{lat:35.7108,lng:139.7812}).sure,true,'上野 = 上野 Ueno');eq(W.lineOf({routeShortName:'9977621'})[0],'','内部编号不当线路号显示');}
+
+  {const PL={a:{name:'文殊院',lat:30.676,lng:104.073},b:{name:'武侯祠',lat:30.646,lng:104.048},c:{name:'锦里',lat:30.645,lng:104.049}},go=(st,own)=>W.normalize({places:PL,days:[{stops:st}]},own),
+      far=go([{place:'a',mode:'walk',leg:'步行'},{meal:'lunch'},{place:'b',mode:'walk',leg:'步行'},{place:'c'}]),S=far.t.days[0].stops;
+    eq([S[0].mode,S[0].leg,S[2].mode,far.W.length],[undefined,'','walk',1],'4 公里的「步行」改为自动查线路并说明，近的照旧');
+    eq(go([{place:'a',mode:'walk',leg:'徒步 约 1.5 小时'},{place:'b'}]).t.days[0].stops[0].mode,'walk','写了时长的徒步不动');eq(go([{place:'a',mode:'walk',leg:'步行'},{place:'b'}],true).t.days[0].stops[0].mode,'walk','别人分享的行程不动');
+    const M=go([{place:'a',mode:'walk',leg:'步行'},{meal:'lunch',mode:'subway',leg:'地铁 1 号线 文殊院→省体育馆；地铁 3 号线 省体育馆→高升桥'},{place:'b'}]).t.days[0].stops;
+    eq([M[0].leg,M[0].mode,M[1].leg],['步行；地铁 1 号线 文殊院→省体育馆；地铁 3 号线 省体育馆→高升桥',undefined,''],'写在吃饭那站的地铁接到前一站，不丢掉');}
+
+  {/* ChatGPT, Dec 2026: from lunch on, each way is written on the stop it leads to */
+    const PL=Object.fromEntries('abcdef'.split('').map((k,i)=>[k,{name:k.toUpperCase(),lat:30.6+i*.01,lng:104}])),go=(...A)=>W.normalize({places:PL,days:[{stops:A.map(([place,mode,leg])=>place?{place,...(mode?{mode}:{}),leg}:{meal:'lunch'})}]}).t.days[0].stops.filter(s=>s.place).map(s=>s.leg);
+    eq(go(['a','car','打车'],['b','hsr','城际高铁 犀浦→都江堰'],['c','car','打车'],[],['d','hsr','城际列车 都江堰→犀浦；打车 犀浦→成都东站'],['e','car','18:05–19:40 G8607 成都东→重庆西'],['f','','打车']),
+      ['打车','城际高铁 犀浦→都江堰','城际列车 都江堰→犀浦；打车 犀浦→成都东站','18:05–19:40 G8607 成都东→重庆西','打车',''],'整体晚了一站的交通移回出发那一站');
+    const okd=[['a','walk','步行'],['b','subway','地铁 2 号线'],['c','car','打车'],['d','','18:40 航班回国']];eq(go(...okd),okd.map(x=>x[2]),'本来就对的不动，哪怕最后一站写了航班');}
+
+  group('AI 写的算式和坐标核对');
+  {eq(['22*2','54*2+45*2','2.5 × 2','€22*2','146x2 CNY','22*2=44','30-40','1,200','免费'].map(W.amt),[44,198,5,44,292,44,30,1200,0],'每人的价乘人数，由 App 算');
+    const O=(name,lat,lng,category='tourism',type='attraction',o={})=>({name,lat:String(lat),lon:String(lng),category,type,osm_type:'node',namedetails:{name},...o}),p=(name,lat,lng,kind='sight',o={})=>({name,lat,lng,kind,...o}),h=(a,...l)=>W.posHit(a,l),at=r=>r&&(r.ok?'ok':[r.lat,r.lng]);
+    const st=p('重庆西站',29.536,106.417,'transport');eq(at(h(st,O('重庆西站亚朵酒店',29.5108,106.4327,'tourism','hotel'),O('重庆西',29.5029,106.4322,'railway','station'))),[29.5029,106.4322],'偏了几公里的车站移到同名的车站，不是旁边的酒店');
+    eq(at(h(st,O('重庆西站',29.5359,106.4171,'railway','station'))),'ok','本来就对的不动');
+    eq(h(p('星巴克',30.65,104.06,'food'),O('星巴克',30.655,104.06,'amenity','cafe'),O('星巴克',30.638,104.06,'amenity','cafe')),null,'附近有两家同名的：不知道是哪家，不动');
+    eq(at(h(p('太古里',30.6562,104.082),O('太古里',30.2,104.3),O('成都远洋太古里',30.655,104.081))),[30.655,104.081],'远处的同名地点不如近处的全称');
+    eq(h(p('兵马俑',34.386,109.273),O('兵马俑',34.44,109.28,'highway','bus_stop')),null,'景点不会移到公交站');
+    eq(h(p('钟楼美居酒店',34.262,108.94,'hotel'),O('钟楼',34.261,108.942)),null,'酒店不会移到名字里的景点');
+    eq(at(h(p('熊猫基地',30.742,104.145),O('熊猫基地',30.733,104.139,'tourism','zoo',{osm_type:'way',boundingbox:['30.727','30.745','104.130','104.150']}))),'ok','在园区里面就算对');
+    eq(at(h(p('成田机场',35.7647,140.3864,'transport'),O('成田机场',35.7758,140.3933,'aeroway','aerodrome'))),'ok','机场写在航站楼就算对');
+    eq(h(p('A寺',10,100),O('A寺',11.5,100)),null,'一百多公里外的同名景点不当真');
+    const t={places:{a:p('重庆西站',29.536,106.417,'transport',{nameLocal:'重庆西'}),b:p('B塔',29.6,106.5,'sight',{approx:true})}},asked=[],got=await W.posCheck(t,()=>true,async q=>{asked.push(q);return q==='重庆西'?[O('重庆西',29.5029,106.4322,'railway','station')]:q==='B塔'?[O('B塔',29.6,106.5)]:[];});
+    eq([asked[0],at(got.a),got.b.ok,t.places.a.lat],['B塔',[29.5029,106.4322],1,29.536],'先查标了大致位置的，只报告不改动');
+    let n=0;await W.posCheck(t,()=>true,async()=>{n++;throw new Error('x');});eq(n,3,'网络不通时三次就停');
+    /* the whole step on a trip in the list: moved, sure ones no longer approximate, one undo */
+    const keepF=W.fetch,id=I.uid?I.uid():'poscheck',tr0=W.normalize({title:'核对',places:{a:{name:'重庆西站',lat:29.536,lng:106.417,kind:'transport'},b:{name:'B塔',lat:29.6,lng:106.5,approx:true}},days:[{stops:[{place:'a',mode:'car',leg:'打车',cost:'50*2'},{place:'b'}]}]}).t;
+    eq(tr0.days[0].stops[0].cost,'100','导入时算式算成总价');
+    W.fetch=async u=>({ok:true,json:async()=>/nominatim/.test(u)?(decodeURIComponent(u).includes('重庆西站')?[O('重庆西',29.5029,106.4322,'railway','station')]:decodeURIComponent(u).includes('B塔')?[O('B塔',29.6,106.5)]:[]):{}});
+    try{I.store.trips.push({id,updated:1,trip:tr0});await W.posFix(id);const e=I.store.trips.find(x=>x.id===id);eq([e.trip.places.a.lat,e.trip.places.b.approx],[29.5029,false],'没打开的行程也挪正');}
+    finally{W.fetch=keepF;I.store.trips=I.store.trips.filter(x=>x.id!==id);}
+  }
+
+  group('AI 写的高德坐标');
+  {const G=W.wgs2gcj(30.6586,104.0647),mk=(top,pl={})=>W.normalize({...top,places:{cd:{name:'天府广场',lat:G[0],lng:G[1],...pl},hk:{name:'中环',lat:22.2819,lng:114.1582},pa:{name:'卢浮宫',lat:48.8606,lng:2.3376}},days:[{stops:['cd','hk','pa']}]}).t,at=p=>[p.lat.toFixed(4),p.lng.toFixed(4)];
+    const a=mk({cnCoords:'gcj02'});eq(at(a.places.cd),['30.6586','104.0647'],'写了 cnCoords：大陆的地点从高德坐标换算');
+    eq([at(a.places.hk),at(a.places.pa)],[['22.2819','114.1582'],['48.8606','2.3376']],'香港和国外的地点不动');
+    const raw=[G[0].toFixed(4),G[1].toFixed(4)];eq(at(mk({}).places.cd),raw,'没写 cnCoords：以前的 JSON 和分享的行程不动');
+    eq(at(mk({cnCoords:'gcj02',tripId:'x'}).places.cd),raw,'交给 AI 修改的行程本来就是 WGS-84，整份标记不算');
+    eq(at(mk({tripId:'x'},{cnCoords:'gcj02'}).places.cd),['30.6586','104.0647'],'改行程时，新地点自己带标记才换算');
+    const x=W.exportObj(a);ok(!JSON.stringify(x).includes('cnCoords'),'导出不带标记');eq(at(W.normalize(x).t.places.cd),['30.6586','104.0647'],'导出再导入不会换算两次');
+    for(const k of ['#promptZh','#promptEn'])ok((doc.querySelector(k).textContent.match(/"cnCoords":"gcj02"/g)||[]).length>=2,k+' 讲到 cnCoords');}
 
   group('提示胶囊');
   {const el=doc.querySelector('#toast');let n=0;
@@ -2467,7 +2533,21 @@ async function run(W){
       const c=await I.ptxRun(p,q,S);ok(c&&[BS,LU,VI].every(z=>c.some(x=>x[0]===z[0]&&x[1]===z[1])),'整段查不到就一段一段查，经过写下的每个车站',JSON.stringify(c));
       ok(c&&c.parts.every(x=>x[0]==='walk'||x.length===5)&&c.parts.some(x=>x[3]==='3600'),'一段一段查的也带线路号',JSON.stringify(c&&c.parts));
       ok(calls.some(u=>/geocode\?text=Luzern&type=STOP/.test(u))&&/time=\d{4}-\d\d-\d\dT0[56]%3A27%3A00Z/.test(calls[0]),'按 07:27 查，车站用 Transitous 的站名搜索',calls.slice(0,3).join(' | '));}
-    finally{W.fetch=kf;const st=W.walkStore();Object.keys(st).forEach(x=>{if(!k0.includes(x))delete st[x];});if(o==null)W.localStorage.removeItem(I.PT_KEY);else W.localStorage.setItem(I.PT_KEY,o);}}
+    finally{W.fetch=kf;const st=W.walkStore();Object.keys(st).forEach(x=>{if(!k0.includes(x))delete st[x];});if(o==null)W.localStorage.removeItem(I.PT_KEY);else W.localStorage.setItem(I.PT_KEY,o);}
+    group('AI 写的线路和站名对不上时');
+    eq([W.ptxSame('명동','명동역'),W.ptxSame('명동','명동'),W.ptxSame('Σύνταγμα','ΣΥΝΤΑΓΜΑ'),W.ptxSame('หมอชิต','หมอชิต'),W.ptxSame('Арбатская','арбатская'),W.ptxSame('浅草','浅草')],[false,true,true,true,true,true],'韩文、希腊文、泰文、俄文的站名也能比对');
+    eq([W.eval('ptxLine')('4','서울4호선'),W.eval('ptxLine')('3','서울4호선')],[true,false],'首尔 4 号线');
+    const of1=(t,m)=>I.ptxOf({dk:5,long:false,items:t.split('；').map(text=>({text,mode:m}))}),a={lat:BS[0],lng:BS[1]},b={lat:47.56,lng:7.62},sub={duration:900,legs:[ride('SUBWAY','7','Le Peletier','Palais Royal',BS,[47.56,7.62])]},tram={duration:700,legs:[ride('TRAM','108','x','y',BS,[47.56,7.62])]},f1=W.fetch,calls=[];
+    const serve=(free,only)=>{calls.length=0;W.fetch=async u=>{u=String(u);calls.push(u);return {ok:true,status:200,json:async()=>/geocode/.test(u)?[]:{itineraries:/transitModes/.test(u)?only:free}};};};
+    try{serve([sub],[]);let c=await I.ptxRun(a,b,of1('地铁 7 号线 勒佩勒捷→皇家宫殿','subway'));eq(c&&c.parts.map(x=>x[3]),['7'],'站名译成了中文：按写的交通方式画最好的一条');
+      c=await I.ptxRun(a,b,of1('地铁 9 号线 勒佩勒捷→皇家宫殿','subway'));eq(c&&c.parts.map(x=>x[3]),[''],'坐的不是写的那条线：不标别的线路号');
+      serve([tram],[sub]);c=await I.ptxRun(a,b,of1('地铁 勒佩勒捷→皇家宫殿','subway'));eq(c&&c.parts.map(x=>x[0]),['subway'],'只查到电车时，再单独查一次地铁');
+      serve([fast],[]);eq(await I.ptxRun(p,q,of1('火车 巴塞尔→卢塞恩','train').R&&{...of1('火车 巴塞尔→卢塞恩；火车 卢塞恩→菲茨瑙','train'),R:[{mode:'train',fr:'巴塞尔',to:'卢塞恩',hs:[],ln:''},{mode:'boat',fr:'卢塞恩',to:'菲茨瑙',hs:[],ln:''}]}),null,'写了坐船，就不拿全程火车的路线代替');
+      serve([tram],[sub]);c=await W.ptBest({itineraries:[tram]},'pt-subway',a,b,'u');eq([c.parts[0][0],calls.length],['subway',1],'只写「地铁」：电车不够好，换成地铁');
+      calls.length=0;c=await W.ptBest({itineraries:[sub]},'pt-subway-7',a,b,'u');eq([c.parts[0][3],calls.length],['7',0],'第一次就对上，不多查');}
+    finally{W.fetch=f1;}
+    const es={mode:'HIGHSPEED_RAIL',agencyName:'Eurostar',routeShortName:'FRPNO -> GBSPX',tripShortName:'9031'},er=of1('Eurostar 9031 Paris Gare du Nord→London St Pancras','hsr').R[0];
+    eq([W.eval('ptxFit')(er,es),W.lineOf(es)[0]],[1,''],'认得列车自己的车次；内部代号不当线路名显示');}
   group('中文里的日期、名字和时长');
     eq([W.eval("zl('12.22')"),W.eval("zl('第 2 天')"),W.eval("zr('12.22')"),W.eval("zr(zl('Louvre'))"),W.eval("zl('Été')")],[' 12.22','第 2 天','12.22 ',' Louvre ',' Été'],'数字和拉丁字母旁边空一格，汉字旁边不空');
     {const l0=W.eval('lang');W.eval("lang='zh'");const r=[5,60,65,120].map(m=>W.eval('fmtDur('+m+')'));W.eval(`lang='${l0}'`);
