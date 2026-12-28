@@ -2424,6 +2424,21 @@ async function run(W){
     W.eval('liveDi=0;lvSp={}');const s=doc.createElement('div');s.innerHTML=W.liveSpendHTML(I.T.days[0]);box.append(s);s.querySelector('[data-lv="spat"]').click();
     ok(!!doc.querySelector('.menu [data-m]'),'记一笔：点「算在」，菜单打开');W.closeMenu();s.remove();W.eval('liveDi=null');I.T=keep;}
 
+  group('手机搜索时：上拉栏收起，露出地图');
+  {const fr=document.getElementById('app'),kw=fr.style.width,app=doc.querySelector('#app'),kh=app.hidden,kT=I.T;fr.style.width='390px';await new Promise(r=>setTimeout(r,200));
+    I.T=trip({a:P('A',48.86,2.33),b:P('B',48.861,2.334)},[{date:'',stops:[{place:'a',time:'',leg:''},{place:'b',time:'',leg:''}]}]);app.hidden=false;W.derive();W.renderAll();
+    const q=doc.querySelector('#msq'),res=doc.querySelector('#msres'),side=doc.querySelector('#side'),tick=ms=>new Promise(r=>setTimeout(r,ms||30)),sh=()=>W.eval('sheet'),off=()=>doc.body.classList.contains('srch'),focus=()=>q.dispatchEvent(new W.Event('focus'));
+    q.value='';W.hideRes();W.setSheet('half');await tick(420);
+    focus();await tick(420);ok(off()&&W.getComputedStyle(side).visibility==='hidden'&&side.getBoundingClientRect().top>=app.getBoundingClientRect().bottom,'点搜索框：上拉栏滑到屏幕外');eq(W.sheetOffset(),0,'地图用整个屏幕');
+    q.dispatchEvent(new W.KeyboardEvent('keydown',{key:'Escape',bubbles:true}));await tick(420);eq([off(),sh(),W.getComputedStyle(side).visibility],[false,'half','visible'],'退出搜索：回到原来的高度');
+    focus();await tick();I.map.fire('click',{latlng:W.L.latLng(48.9,2.4)});await tick();eq([off(),sh()],[false,'peek'],'点地图退出：上拉栏留在低位');
+    W.setSheet('half');focus();await tick();q.value='cafe';W.pinsSet([{name:'X',lat:48.861,lng:2.341}]);W.pinLayer.getLayers()[0].fire('click',{latlng:W.L.latLng(48.861,2.341)});await tick();ok(off(),'打开添加卡片：仍然收起');
+    W.clearPreview();await tick();ok(off()&&doc.querySelectorAll('#map .rp').length===1,'关掉卡片，编号点还在图上：仍然收起，可以接着点下一个');
+    doc.body.classList.add('rd-on');await tick(420);ok(W.getComputedStyle(side).visibility==='visible'&&side.getBoundingClientRect().top<app.getBoundingClientRect().bottom,'把结果拖到某一天：上拉栏回来');doc.body.classList.remove('rd-on');
+    W.activateMarker('a',W.L.latLng(48.86,2.33));await tick();eq([off(),res.hidden,sh()],[false,true,'half'],'点地图上已有的地点：搜索结束，上拉栏显示它');
+    W.eval('selected=null');q.value='';W.hideRes();focus();await tick();W.setPick(true);await tick();eq([off(),sh()],[false,'peek'],'地图选点：上拉栏在低位，提示和退出按钮照常');W.setPick(false);
+    app.hidden=kh;I.T=kT;fr.style.width=kw;await tick(200);}
+
   group('手机上拉栏：跟手、松手不弹回');
   {const fr=document.getElementById('app'),kw=fr.style.width,app=doc.querySelector('#app'),kh=app.hidden,kT=I.T;fr.style.width='390px';await new Promise(r=>setTimeout(r,60));
     I.T=trip({a:P('A',48.86,2.33)},[{date:'',stops:[{place:'a',time:'',leg:''}]}]);app.hidden=false;W.derive();W.renderAll();

@@ -1369,6 +1369,10 @@ body.pb-solo #mapwrap .ctl{visibility:hidden;opacity:0;pointer-events:none}
 @media (max-width:820px){
   body.pb-solo #side{transform:translateY(calc(100% + 24px));pointer-events:none}
   body.pb-solo #tbar,body.pb-solo #dockX{display:none}
+  /* while searching, the sheet and the dock step aside too: the map with the results on it is what matters. A result being
+     dragged onto a day needs the days, so the sheet comes back for it */
+  body.srch:not(.rd-on) #side{transform:translateY(calc(100% + 24px));visibility:hidden;pointer-events:none;transition:height var(--dur-3) var(--ease-out),transform var(--dur-3) var(--ease-out),visibility 0s var(--dur-3)}
+  body.srch #app .tbar,body.srch .dockx{opacity:0;pointer-events:none}
   #side{transition:height var(--dur-3) var(--ease-out),transform var(--dur-3) var(--ease-out)}
   /* under the finger nothing may ease: this must win over the line above */
   #side.dragging{transition:none}
@@ -4914,7 +4918,7 @@ function renderAll(){
 }
 /* save the title and dates, then show the title again */
 /* a trip with no places yet: after naming it, the next step is finding the first place, so go to the search box */
-function toFirstPlace(){if(Object.keys(T.places).length||$('#app').hidden)return;if(mob.matches)setSheet('peek');const q=$('#msq');if(q)q.focus();flyToTitle();}
+function toFirstPlace(){if(Object.keys(T.places).length||$('#app').hidden)return;srchLow();const q=$('#msq');if(q)q.focus();flyToTitle();}
 /* a new trip has no places to frame the map: look its title up (「东京 5 日」, "My Lisbon trip") and go there, so searches start nearby */
 function tripPlaceName(title){return String(title||'').replace(/[（(].*?[)）]/g,'').replace(/\d+\s*(日|天|晚|days?|nights?)|in\s+\d+.*$/ig,'').replace(/^(我的|my)\s*/i,'').replace(/(之旅|旅行|旅游|自由行|行程|\s+(trip|holiday|vacation))$/i,'').trim();}
 async function flyToTitle(){const name=tripPlaceName(T.title),id=curId;if(!name||['新行程','New trip'].includes(name))return;
@@ -6515,7 +6519,7 @@ function openPlace(id,move,visit){
   if(!visit&&typeof activeDay==='number'&&T.days[activeDay]){const i=T.days[activeDay].stops.findIndex(s=>s.place===id);if(i>=0)visit={di:activeDay,i};}
   curVisit=visit||null;selected=id;renderAll();panel.scrollTop=0;
   const cv=panel.querySelector('.visit.cur textarea');if(cv&&!mob.matches)cv.scrollIntoView({block:'nearest'});
-  if(mob.matches&&sheet!=='half')setSheet('half');
+  srchEnd();if(mob.matches&&sheet!=='half')setSheet('half');
   if(move)centerOn(id);
 }
 /* A day usually ends back at the stay. A stop added to such a day goes before that return, and takes over the way
@@ -6853,7 +6857,7 @@ function initMap(){
     if(selMode)return;
     if(legSel&&!pickMode){legPick(null);return;}
     if(pickMode){setPick(false);previewAt([e.latlng.lat,e.latlng.lng]);return;}
-    closeLayers();if(!pv)hideRes();
+    closeLayers();if(!pv){srchBack=null;hideRes();}
     if(mob.matches&&sheet!=='peek')setSheet('peek');
   });
   map.on('contextmenu',e=>{if(measMode){if(!COARSE)measPop();return;}if(stayMode)return;setPick(false);previewAt([e.latlng.lat,e.latlng.lng]);});
@@ -7403,7 +7407,7 @@ function listRow(id){const rows=[...panel.querySelectorAll(`.place[data-id="${CS
   return rows.find(r=>{const li=r.closest('li.stop');return li&&+li.dataset.di===activeDay;})||rows[0]||null;}
 function locateInList(id){
   const r=listRow(id);if(!r)return false;
-  if(mob.matches&&sheet==='peek')setSheet('half');
+  srchEnd();if(mob.matches&&sheet==='peek')setSheet('half');
   followHold=Date.now()+900;
   const li=r.closest('li.stop,.bkw')||r,pr=panel.getBoundingClientRect(),rr=li.getBoundingClientRect();
   panel.scrollTo({top:panel.scrollTop+rr.top-pr.top-Math.max(12,(pr.height-rr.height)/3),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
@@ -7902,8 +7906,19 @@ function parseLoc(v){
     if(a!=null&&b!=null&&Math.abs(b)<=90&&Math.abs(a)<=180)return {ll:r6(gcj2wgs(b,a)),name:''};}
   return null;
 }
+/* phones: the bottom sheet is out of the way for as long as a search is on (its list, its numbered pins or the add card), and
+   comes back at the height it had. A map tool keeps the sheet: its hint and its ✕ sit above it */
+let srchBack=null;
+const srchTool=()=>pickMode||moveMode||linkMode||selMode||ringMode||measMode||stayMode;
+function srchOn(){return mob.matches&&!srchTool()&&(!ms.res.hidden||!!ms.wait||!!(pinItems&&pinItems.length&&ms.q.value.trim()));}
+function srchLow(){if(!mob.matches||sheet==='peek')return;srchBack=srchTool()?null:sheet;setSheet('peek');}
+function srchSync(){const on=srchOn(),c=document.body.classList;if(c.contains('srch')===on)return;c.toggle('srch',on);
+  if(!on){const b=srchBack;srchBack=null;if(b&&sheet==='peek')setSheet(b);}
+  if(map&&T)labelsLay();}
+/* a place opened from the map ends the search: its page is in the sheet */
+function srchEnd(){if(!srchOn())return;srchBack=null;if(pv)clearPreview();hideRes();srchSync();}
 /* leaving the search (Esc, a tap elsewhere, a tool) takes its numbered pins off the map too; focusing the box again searches again */
-function hideRes(){if(pv)return;ms.res.hidden=true;ms.items=[];ms.active=-1;pinsSet([]);}
+function hideRes(){if(pv)return;ms.wait=false;ms.res.hidden=true;ms.items=[];ms.active=-1;pinsSet([]);}
 function resFoot(q){
   const c=map.getCenter();
   const gc=wgs2gcj(c.lat,c.lng),cn=inMainland(c.lat,c.lng);
@@ -7947,6 +7962,7 @@ const LASTRES='itinmap.lastres';
 function lastResGet(q){try{const o=JSON.parse(localStorage.getItem(LASTRES)||'{}');return o[q]||null;}catch(e){return null;}}
 function lastResPut(q,items,c){if(!items.length)return;try{const o=JSON.parse(localStorage.getItem(LASTRES)||'{}');delete o[q];o[q]={at:Date.now(),c,items:items.slice(0,10)};const ks=Object.keys(o);ks.slice(0,Math.max(0,ks.length-10)).forEach(k=>delete o[k]);localStorage.setItem(LASTRES,JSON.stringify(o));}catch(e){}}
 async function runSearch(near){
+  ms.wait=false;
   if(near===undefined&&ringMode&&ringC)near=ringBox();
   if(near!==undefined)ms.near=near;else ms.near=null;
   const v=ms.q.value.trim();
@@ -8002,7 +8018,7 @@ function previewAt(ll,name,addr,kind,fromText){
   if(pvMarker)pvMarker.remove();
   pvMarker=L.marker([pv.lat,pv.lng],{icon:L.divIcon({className:'mkw',html:'<div class="mk-new"></div>',iconSize:[28,28],iconAnchor:[14,14]}),draggable:true,keyboard:false,zIndexOffset:90000}).addTo(map);
   pvMarker.on('dragend',()=>{const p=pvMarker.getLatLng().wrap();pv.lat=+p.lat.toFixed(6);pv.lng=+p.lng.toFixed(6);revGeo();renderCard();});
-  if(mob.matches&&sheet!=='peek')setSheet('peek');
+  srchLow();
   syncHint();pinsDraw();areaSync();
   renderCard();
   /* put the new pin in the open part of the map: below the card, above the bottom sheet */
@@ -8210,7 +8226,7 @@ function addFromPreview(){
   {const pm=mealLive();if(pm&&pv.day===String(pm.di)){const name=pv.name.trim()||tr('新地点','New place'),id=slug(name,T.places),x=pv,nm=x.names||{},loc=nm.local&&nm.local!==name?nm.local:x.addr&&x.addr!==name?x.addr:'';
     let at=-1;commit(()=>{T.places[id]={name,nameLocal:loc,lat:x.lat,lng:x.lng,approx:false,kind:x.kind,desc:x.desc||'',facts:(x.facts||[]).map(f=>f.slice()),link:x.link||''};at=mealToStop(T.days[pm.di],pm.k,id);curVisit={di:pm.di,i:at};},
       tr(`${mealName(pm.m.meal)}定在「${name}」`,`${mealName(pm.m.meal)} at “${name}”`));
-    pendingMeal=null;mealPh(null);lastAddDay=String(pm.di);clearPreview();pendingDay=null;ms.q.value='';ms.x.hidden=true;pinsSet([]);openPlace(id,false,curVisit);return;}}
+    pendingMeal=null;mealPh(null);lastAddDay=String(pm.di);clearPreview();pendingDay=null;ms.q.value='';ms.x.hidden=true;pinsSet([]);openPlace(id,mob.matches,curVisit);return;}}
   const name=pv.name.trim()||tr('新地点','New place'),day=pv.day,id=slug(name,T.places),x=pv;
   recentAdd({...(x.names||{}),name,lat:x.lat,lng:x.lng,kind:x.kind,addr:x.addr});
   commit(()=>{
@@ -8223,7 +8239,7 @@ function addFromPreview(){
   },day!==''&&day!=='b'?tr(`已把「${name}」加入${zl(dayName(T.days[+day],+day))}`,`Added “${name}” to ${dayName(T.days[+day],+day)}`):tr(`已添加「${name}」`,`Added “${name}”`));
   lastAddDay=day===''?null:day;clearPreview();pendingDay=null;ms.q.value='';ms.x.hidden=true;pinsSet([]);
   if(editTrip&&document.activeElement!==$('#tTitle')){editTrip=false;renderHead();}
-  openPlace(id,false,curVisit);
+  openPlace(id,mob.matches,curVisit);
 }
 function syncHint(){$('#dragHint').hidden=!moveMode||pickMode||!!pv;}
 function setMove(on){if(on)offTools();moveMode=on;if(on&&pickMode)setPick(false);if(on&&linkMode)setLink(false);$('#moveBtn').setAttribute('aria-pressed',on);$('#map').classList.toggle('moving',on);if(on&&mob.matches)setSheet('peek');renderMap();syncHint();}
@@ -8256,18 +8272,19 @@ function setPick(on){
   if(on&&moveMode)setMove(false);
   if(on&&linkMode)setLink(false);
   pickMode=on;$('#map').classList.toggle('picking',on);$('#pick').setAttribute('aria-pressed',on);$('#pickHint').hidden=!on;
-  if(on){clearPreview();hideRes();if(mob.matches)setSheet('peek');}
+  if(on){clearPreview();srchBack=null;hideRes();if(mob.matches)setSheet('peek');}
   syncHint();
 }
 function newPlace(dayIdx){
   pendingDay=dayIdx;if(pendingMeal){pendingMeal=null;mealPh(null);}clearPreview();
-  if(mob.matches)setSheet('peek');
+  srchLow();
   ms.q.focus();if(ms.q.value.trim())runSearch();else showTips();
 }
-ms.q.addEventListener('input',e=>{ms.x.hidden=!ms.q.value;if(pv)clearPreview();clearTimeout(ms.t);if(e.isComposing)return;ms.t=setTimeout(runSearch,ms.q.value.trim().length>2?180:350);});
+ms.q.addEventListener('input',e=>{ms.x.hidden=!ms.q.value;if(pv){clearPreview();ms.wait=true;}clearTimeout(ms.t);if(e.isComposing)return;ms.t=setTimeout(runSearch,ms.q.value.trim().length>2?180:350);});
 ms.q.addEventListener('compositionend',()=>{clearTimeout(ms.t);ms.t=setTimeout(runSearch,180);});
 ms.q.addEventListener('blur',()=>setTimeout(()=>{if(pendingMeal&&!pv&&!ms.q.value.trim()&&document.activeElement!==ms.q){pendingMeal=null;mealPh(null);}},400));
-ms.q.addEventListener('focus',()=>{if(mob.matches&&sheet!=='peek')setSheet('peek');if(pv)return;if(!ms.q.value.trim())showTips();else if(ms.res.hidden)runSearch();});
+new MutationObserver(srchSync).observe(ms.res,{attributes:true,attributeFilter:['hidden']});mob.addEventListener('change',srchSync);
+ms.q.addEventListener('focus',()=>{srchLow();if(pv)return;if(!ms.q.value.trim())showTips();else if(ms.res.hidden)runSearch();});
 ms.q.addEventListener('keydown',e=>{
   const it=$$('.ms-item',ms.res);
   if(e.key==='ArrowDown'||e.key==='ArrowUp'){if(!it.length)return;e.preventDefault();ms.active=(ms.active+(e.key==='ArrowDown'?1:-1)+it.length)%it.length;it.forEach((b,i)=>b.classList.toggle('on',i===ms.active));it[ms.active].scrollIntoView({block:'nearest'});}
@@ -8479,7 +8496,7 @@ panel.addEventListener('keydown',e=>{
   if(moveStop({di,i},di,j)){const n=panel.querySelector(`[data-drag="stop"][data-di="${di}"][data-i="${j}"] .grip`);if(n)n.focus();
     const st=T.days[di].stops[j],nm=stopName(st),L=T.days[di].stops.length;say(tr(`「${nm}」移到第 ${j+1} 站，共 ${L} 站`,`“${nm}” moved to stop ${j+1} of ${L}`));}
 });
-function sheetOffset(){return mob.matches&&!(typeof playMode!=='undefined'&&playMode)?sheetPx(sheet):0;}
+function sheetOffset(){return mob.matches&&!(typeof playMode!=='undefined'&&playMode)&&!srchOn()?sheetPx(sheet):0;}
 /* below the search box, wherever the status bar pushes it (home-screen app on iPhone and iPad) */
 function fitTop(){const m=map&&map.getContainer().getBoundingClientRect(),b=$('.ms-box');if(!m||!b)return 0;const r=b.getBoundingClientRect();return r.height?r.bottom-m.top+20:0;}
 function fitPad(){return mob.matches?{paddingTopLeft:[28,Math.max(64,fitTop())],paddingBottomRight:[28,sheetOffset()+24]}:{paddingTopLeft:[56,Math.max(80,fitTop())],paddingBottomRight:[70,96]};}
@@ -9359,7 +9376,7 @@ function planRank(items,q){
   if(catOf(q))out.sort((a,b)=>(a.add-(a.wd?.25:0)-(a.imp||0)*.3)-(b.add-(b.wd?.25:0)-(b.imp||0)*.3));
   return out;
 }
-function pinsSet(items){pinItems=(items||[]).filter(it=>it&&it.lat!=null&&it.lng!=null);pinAt=map&&pinItems.length?{c:map.getCenter(),z:map.getZoom()}:null;pinsDraw();areaSync();}
+function pinsSet(items){pinItems=(items||[]).filter(it=>it&&it.lat!=null&&it.lng!=null);pinAt=map&&pinItems.length?{c:map.getCenter(),z:map.getZoom()}:null;pinsDraw();areaSync();queueMicrotask(srchSync);}
 function pinsDraw(){
   if(!map)return;if(!pinLayer)pinLayer=L.layerGroup().addTo(map);pinLayer.clearLayers();
   if(pv||!pinItems||!pinItems.length||!ms.q.value.trim())return;
