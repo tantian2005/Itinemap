@@ -2169,6 +2169,9 @@ async function run(W){
     {const [A,B]=pair();A.updated++;A.trip.days[0].spent=[{id:'e1',amt:'5',cur:'EUR'},{id:'e0',amt:'1',cur:'EUR'}];A.trip.days[0].stops[1].done='10:00';A.trip.days[0].stops[1].tix=[{id:'t1',name:'a',type:'',size:1}];const y=bk(A);B.seen=y.seen;B.trip=y.trip;
       ed(B,t=>{t.days[0].spent=[{id:'e1',amt:'5',cur:'EUR'},{id:'e2',amt:'7',cur:'EUR'}];t.days[0].stops[1].note='B';});ed(A,t=>{t.days[1].spent=[{id:'e3',amt:'9',cur:'EUR'}];});into(A,bk(B));
       eq([A.trip.days.map(d=>(d.spent||[]).map(x=>x.id).sort().join()),A.trip.days[0].stops[1].done,A.trip.days[0].stops[1].tix.length,A.trip.days[0].stops[1].note],[['e1,e2','e3','',''],'10:00',1,'B'],'两边记的钱都在，删掉的不回来；去过的站和票据还在');}
+    {const one=()=>{const [A,B]=pair();A.updated++;A.trip.days[0].spent=[{id:'e1',amt:'5',cur:'EUR'}];const y=bk(A);B.seen=y.seen;B.trip=y.trip;return [A,B];},sp=e=>e.trip.days.map(d=>(d.spent||[]).map(x=>x.id+x.amt).join());
+      {const [A,B]=one();ed(A,t=>{delete t.days[0].spent;t.days[1].spent=[{id:'e1',amt:'6',cur:'EUR',ed:5}];});into(A,bk(B));eq(sp(A).slice(0,2),['','e16'],'这台改过的一笔账，不会被另一台的旧账盖掉或多出一笔');into(B,bk(A));eq(sp(B).slice(0,2),['','e16'],'传过去另一台也跟着改');}
+      {const [A,B]=one();ed(A,t=>{t.days[0].spent[0]={id:'e1',amt:'6',cur:'EUR',ed:5};});ed(B,t=>{t.days[0].spent[0]={id:'e1',amt:'7',cur:'EUR',ed:9};});into(A,bk(B));eq(sp(A)[0],'e17','同一笔账两边都改过：留后改的，只有一笔');}}
     {const A=dev(),B=dev();B.trip.days[0].title='别的';B.updated=500;const p=I.syPlan(A,B.trip,[],500,()=>'备份');eq([st(p),p.rows[0].def],[['d:0 diff'],'mine'],'以前的备份没有标记：问一次，先选较新的一边');}
     {const [A,B]=pair();A.trip.cur='EUR';A.trip.days[0].stops[1].cost='10';B.trip.cur='CNY';B.trip.days[1].stops[1].cost='20';const p=I.syPlan(A,B.trip,I.syRead(B.seen),1,()=>'');const t=p.build(new Map([['f:cur','mine'],['d:1','theirs'],['d:0','mine']]));
       eq([t.cur,t.days[1].stops[1].cur,t.days[0].stops[1].cur],['EUR','CNY',undefined],'拿过来的那天，费用的货币不变');}
@@ -3114,6 +3117,13 @@ async function run(W){
   {/* what was noted on the way */
     const t=I.T=trip({a:P('馆',48.86,2.33)},[{date:'5.1',weekday:'',title:'',notes:'',stops:[{place:'a',time:'',leg:'',cost:'20',cur:'EUR'}],spent:[{id:'1',amt:4.5,cur:'EUR',cat:'food',note:'咖啡'},{id:'2',amt:12,cur:'EUR',cat:'shop',place:'a'}]}]);
     const e=doc.createElement('div');e.innerHTML=W.costBox().body;ok(/16\.50/.test(e.querySelector('.cs-sp').textContent),'规划页的费用里有旅行中记的账',e.textContent);
+    {/* an expense noted twice: change it or take it out, on any day */
+      const app=doc.querySelector('#app'),hid=app.hidden,c=t.days[0].spent;c.push({...c[0],id:'3'});t.days.push({date:'5.2',weekday:'',title:'',notes:'',stops:[]});app.hidden=false;W.derive();W.eval("cardOpen='cost';costT=curId;costSp=true");W.renderAll();
+      const row=k=>doc.querySelector(`#panel [data-spent="${k}"]`),fire=(el,v)=>{el.value=v;el.dispatchEvent(new Event('change',{bubbles:true}));},m=()=>doc.querySelector('.menu.ps-menu');
+      ok(!!row('0:2'),'记的每一笔账都能点');if(row('0:2')){row('0:2').click();ok(!!m(),'点一笔账打开卡片');m().querySelector('[data-m=del]').click();eq(I.T.days[0].spent.map(x=>x.id),['1','2'],'重复记的一笔可以删掉');W.undo();eq(I.T.days[0].spent.length,3,'删错能撤销');
+        row('0:2').click();fire(m().querySelector('[data-e=amt]'),'12,5');fire(m().querySelector('[data-e=day]'),'1');fire(m().querySelector('[data-e=note]'),'晚饭');const x=I.T.days[1].spent[0];
+        eq([I.T.days[0].spent.length,x.id,x.amt,x.note,x.ed>0],[2,'3','12.5','晚饭',true],'改金额、换到另一天、改备注');fire(m().querySelector('[data-e=amt]'),'');eq(I.T.days[1].spent[0].amt,'12.5','金额清空时保留原来的');m().querySelector('[data-m=del]').click();ok(!I.T.days[1].spent,'换了日期之后还能删');}
+      W.closeMenu();app.hidden=hid;I.T=t;t.days.length=1;t.days[0].spent=c.slice(0,2);doc.querySelectorAll('.toast').forEach(e=>e.classList.remove('show'));}
     const x=new TextDecoder().decode(await W.buildXlsx(t).arrayBuffer());ok(/sheet name="(记账|Spending)"/.test(x)&&x.includes('咖啡')&&x.includes('<v>16.5</v>'),'Excel 里有记账表和合计');
     delete t.days[0].stops[0].cost;ok(W.costBox()&&!W.costBox().body.includes('cs-k'),'没有计划费用、只记了账时也看得到');delete t.days[0].spent;ok(W.costBox()===null,'什么都没有时不显示费用');
     ok(!/(记账|Spending)"/.test(new TextDecoder().decode(await W.buildXlsx(t).arrayBuffer())),'没记过账时 Excel 不多一张表');}
