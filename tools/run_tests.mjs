@@ -92,8 +92,27 @@ touchBad.push(...await small());
   v = await two('list', -80, 'list', 0); check(v[1].list > 20, 'one finger scrolls the list again', v);
   v = await two('head', -90, 'head', 0); check(v[1].h > v[0].h + 40, 'one finger pulls the sheet again', v);
   await pp.evaluate(() => { setSheet('half'); panel.scrollTop = 0; });
+
+  // My trips: a held card opens its menu, a short tap opens the trip, a scroll does neither
+  await pp.evaluate(() => { const t = JSON.parse(JSON.stringify(T)); store.trips = ['一', '二', '三', '四', '五', '六'].map((n, i) => ({ id: 'hold' + i, updated: i + 1, trip: { ...t, title: n } })); showHome('gallery'); });
+  await pp.waitForTimeout(700);
+  const cards = () => pp.evaluate(() => ({ n: store.trips.length, home: !document.querySelector('#home').hidden, menu: !!menuEl, lift: document.querySelectorAll('.lift').length, y: Math.round(scrollY), hid: [...document.querySelectorAll('#trips .trip')].filter(e => e.style.visibility).length }));
+  const mid = sel => pp.evaluate(s => { const r = document.querySelector(s).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, sel);
+  const hold = async (to, ms = 650) => { const [x, y] = await mid('#trips .trip'); await send('touchStart', [[1, x, y]]); await pp.waitForTimeout(ms);
+    if (to) { const [u, v] = await to(); for (let i = 1; i <= 6; i++) { await send('touchMove', [[1, x + (u - x) * i / 6, y + (v - y) * i / 6]]); await pp.waitForTimeout(16); } }
+    await send('touchEnd', []); await pp.waitForTimeout(500); return cards(); };
+  const item = () => mid('.menu [data-m=del]'), tap = async ([x, y]) => { await pp.touchscreen.tap(x, y); await pp.waitForTimeout(600); return cards(); };
+  v = await hold(); check(v.menu && v.home && v.lift === 1 && v.n === 6, 'held card: its menu stays open after the finger leaves', v);
+  v = await pp.evaluate(() => { const c = document.querySelector('.lift-c').getBoundingClientRect(), m = menuEl.getBoundingClientRect(); return { ok: c.top >= 0 && c.bottom <= innerHeight && m.top >= 0 && m.bottom <= innerHeight && (m.top >= c.bottom || m.bottom <= c.top), c, m }; });
+  check(v.ok, 'held card: card and menu on the screen, side by side', v);
+  v = await tap([8, 300]); check(!v.menu && v.home && !v.lift && !v.hid && v.n === 6, 'a tap beside it only closes the menu', v);
+  await hold(); v = await tap(await item()); check(v.n === 5 && !v.menu && !v.lift && v.home, 'the menu deletes the trip', v);
+  v = await hold(item); check(v.n === 4 && !v.menu && !v.lift && v.home, 'sliding onto the item and letting go deletes too', v);
+  v = await hold(async () => { const [x, y] = await mid('#trips .trip'); return [x, y - 80]; }, 60); check(!v.menu && v.home && v.y > 20, 'a scroll opens nothing', v);
+  await pp.evaluate(() => scrollTo(0, 0)); await pp.waitForTimeout(300);
+  v = await tap(await mid('#trips .trip')); check(!v.home && !v.menu, 'a tap opens the trip', v);
 }
-for (const x of twoBad) console.log('FAIL two fingers, ' + x);
+for (const x of twoBad) console.log('FAIL touch gesture, ' + x);
 // rendered text uses only the five sizes (12/14/16/20/24px): catches what lint cannot see, like <small> or em sizes
 const FS_OK = [12, 14, 16, 20, 24];
 const fontBad = async pg => pg.evaluate(ok => {
@@ -129,5 +148,5 @@ if (gone.length) console.log('note: no longer small, remove from TOUCH_KNOWN:', 
 await browser.close(); server.close();
 if (!res) process.exit(2);
 for (const f of failed) console.log('FAIL', f);
-console.log(`${res.fail || newBad.length || twoBad.length ? 'FAIL' : 'PASS'} ${res.pass} passed, ${res.fail} failed, ${newBad.length} touch targets too small or off-scale font sizes, ${twoBad.length} two-finger faults (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
+console.log(`${res.fail || newBad.length || twoBad.length ? 'FAIL' : 'PASS'} ${res.pass} passed, ${res.fail} failed, ${newBad.length} touch targets too small or off-scale font sizes, ${twoBad.length} touch gesture faults (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
 process.exit(res.fail || newBad.length || twoBad.length ? 1 : 0);
