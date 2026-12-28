@@ -4677,17 +4677,21 @@ function posFind(q,p){
     return cachedJson(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=8&namedetails=1&accept-language=${NOM_LANG()}&viewbox=${(p.lng-.5).toFixed(3)},${(p.lat+.4).toFixed(3)},${(p.lng+.5).toFixed(3)},${(p.lat-.4).toFixed(3)}&q=${encodeURIComponent(q)}`,6000);};
   const pr=nomQ.then(run,run);nomQ=pr.catch(()=>{});return pr;
 }
-/* the places to check, in the order of the days; of more than 60 those marked approximate are kept first */
-function posIds(t){const all=[...new Set([...t.days.flatMap(d=>d.stops.map(s=>s.place)),...Object.keys(t.places)])].filter(id=>t.places[id]&&t.places[id].lat!=null);
-  if(all.length<=60)return all;const keep=new Set([...all].sort((a,b)=>!!t.places[b].approx-!!t.places[a].approx).slice(0,60));return all.filter(id=>keep.has(id));}
+/* the places to check: those their legs wait for (posShy) first, the day on screen before the others, 60 at most */
+function posIds(t,day){const D=t.days.map((d,i)=>[i===day?-1:i,d]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+  return [...new Set([...D.flatMap(d=>d.stops.map(s=>s.place)),...Object.keys(t.places)])].filter(id=>t.places[id]&&t.places[id].lat!=null).sort((a,b)=>posShy(t.places[b])-posShy(t.places[a])).slice(0,60);}
 /* while a trip's positions are checked, a leg's line is asked for only when both its ends are settled: asked before, it would be
-   asked once more after the pin moved, and the lookups a day are few */
+   asked once more after the pin moved, and the lookups a day are few. Any other place counts as settled from the
+   start: its pin seldom moves far, and a line is kept when it moves by less than POS_NEAR. */
+const POS_NEAR=.15;
+/* places whose legs wait for the check: approximate ones, stations and airports (an AI is often off by a kilometre there) */
+const posShy=p=>!!p.approx||p.kind==='transport';
 let posOpen=null;const posNow=()=>posOpen&&posOpen.trip===curId?posOpen:null;
 /* a pin about to move: its line is asked for from where it will be */
 const posAt=(id,p)=>{const w=posNow(),h=w&&w.at[id];return h&&p.lat===h.from.lat&&p.lng===h.from.lng?{...p,lat:h.lat,lng:h.lng}:p;};
 /* {id:{lat,lng,d,exact}|{ok}} for the places it could tell */
-async function posCheck(t,live=()=>true,find=posFind,seen){
-  const ids=posIds(t),out={};let down=0;
+async function posCheck(t,live=()=>true,find=posFind,seen,day){
+  const ids=posIds(t,day),out={};let down=0;
   for(const id of ids){const p=t.places[id],plain=v=>v.replace(/[（(]\s*([^）)]*?)\s*[）)]/g,' $1').trim(),bare=v=>v.replace(/[（(][^）)]*[）)]/g,'').trim();
     const own=posOwn(p),qs=[...new Set(own.flatMap(v=>[plain(v),bare(v)]))].filter(v=>v.length>=2).slice(0,4);
     /* a long move only after the place was asked for by each of its names */
@@ -4698,26 +4702,49 @@ async function posCheck(t,live=()=>true,find=posFind,seen){
     if(hit)out[id]=hit;if(seen)seen(id,hit);}
   return out;
 }
-/* run it for a trip just imported, and put the pins right in one step that can be undone; then look up the ways the guide left open */
+/* run it for a trip just imported: pins go where they belong and the ways the guide left open are looked up, side by side, each shown
+   as soon as it is known, all in one step that can be undone */
 async function posFix(id,guess=[]){
   const e=store.trips.find(x=>x.id===id);if(!e||isOff())return;const t0=JSON.parse(JSON.stringify(e.trip));
-  const here=()=>curId===id&&!!T&&!$('#app').hidden,trip=()=>here()?T:(store.trips.find(x=>x.id===id)||{}).trip,show=()=>{if(here())askAgain();},open=legOpen(trip(),guess);
-  const w=posOpen={trip:id,ids:new Set(posIds(t0)),at:{},legs:new Set(open.map(o=>o.s))};let got={},tm=0;
-  try{got=await posCheck(t0,()=>store.trips.some(x=>x.id===id),undefined,(k,h)=>{w.ids.delete(k);if(h&&!h.ok)w.at[k]={lat:h.lat,lng:h.lng,from:t0.places[k]};if(!tm)tm=setTimeout(()=>{tm=0;if(posOpen===w)show();},1500);});
-    w.ids.clear();posMove(id,here(),trip(),t0,got);show();await legFill(open,trip,here);}
-  finally{clearTimeout(tm);if(posOpen===w)posOpen=null;show();}
+  const here=()=>curId===id&&!!T&&!$('#app').hidden,trip=()=>here()?T:(store.trips.find(x=>x.id===id)||{}).trip,open=legOpen(trip(),guess),far=p=>posShy(p)||inMainland(p.lat,p.lng);
+  const w=posOpen={trip:id,ids:new Set(posIds(t0).filter(k=>far(t0.places[k]))),at:{},legs:new Set(open.map(o=>o.s)),wake:[]};
+  const one=stepOne(here),moved=[],found=[];let pins={},legs=[],tm=0;
+  /* what came in since the last time goes in together, at most once a second */
+  const put=()=>{clearTimeout(tm);tm=0;const p=pins,l=legs;pins={};legs=[];const n=posMove(trip(),t0,p,here()?one:fn=>{fn();saveStore();},here());moved.push(...n);
+      const ok=here()&&!readOnly?l.filter(o=>legSame(trip(),o)):[];if(ok.length&&one(()=>ok.forEach(legPut)))found.push(...ok);
+      l.forEach(o=>w.legs.delete(o.s));if(posOpen===w&&here())askAgain();},
+    soon=()=>{if(!tm)tm=setTimeout(put,moved.length||found.length?1000:300);};
+  try{const ck=posCheck(t0,()=>store.trips.some(x=>x.id===id)&&!one.off,undefined,(k,h)=>{if(h)pins[k]=h;w.ids.delete(k);if(h&&!h.ok)w.at[k]={lat:h.lat,lng:h.lng,from:t0.places[k]};w.wake.splice(0).forEach(f=>f());soon();},here()&&typeof activeDay==='number'?activeDay:0)
+      .catch(()=>{}).then(()=>{w.ids.clear();w.wake.splice(0).forEach(f=>f());});
+    await Promise.all([ck,...open.map(o=>legFill(o,w,trip,here,one).then(x=>{if(x)legs.push(x);else w.legs.delete(o.s);soon();}).catch(()=>{w.legs.delete(o.s);}))]);}
+  finally{put();if(posOpen===w)posOpen=null;if(here())askAgain();}
+  if(!here()||one.off||!moved.length&&!found.length)return;
+  const m=moved.sort((a,b)=>b.d-a.d),a=found.length,b=m.length;
+  toast(a&&b?tr(`查到 ${a} 段路的实际公共交通，按地图移动了 ${b} 个地点`,`Found the real transit route for ${a} leg${a>1?'s':''} and moved ${b} place${b>1?'s':''} to match the map`)
+    :a?tr(`查到了 ${a} 段路的实际公共交通`,`Found the real transit route for ${a} leg${a>1?'s':''}`)
+    :tr(`按地图核对了位置，移动了 ${b} 个地点，最远的是「${m[0].name}」（${fmtKm(m[0].d)}）`,`Checked positions on the map and moved ${b} place${b>1?'s':''}, the farthest “${m[0].name}” (${fmtKm(m[0].d)})`),one.top()?undo:null);
 }
-function posMove(id,here,t,t0,got){
-  if(!t||here&&readOnly)return;
+/* several changes over a while as one step of the history. Once the user undoes it, nothing more goes in (off); after a change of their
+   own the rest makes a new step. False when nothing could be done now. */
+function stepOne(here){let e=null;const last=()=>undoStack[undoStack.length-1],f=fn=>{if(!here()||readOnly||f.off)return false;if(e&&!undoStack.includes(e)){f.off=true;return false;}
+    const was=last();commit(fn,null,true);const z=last();if(z!==was){if(e&&was===e)undoStack.pop();else{e=z;e.l=tr('核对位置、查线路','Checked places and routes');}syncUndo();}return true;};
+  f.off=false;f.top=()=>!!e&&last()===e;return f;}
+/* the pins to move, told apart from the sure ones; [{name,d}] of those moved */
+function posMove(t,t0,got,step,here){
+  if(!t||here&&readOnly)return [];
   /* a pin the user moved meanwhile stays where they put it */
   const same=k=>{const a=t0.places[k],b=t.places[k];return b&&a.lat===b.lat&&a.lng===b.lng;},sure=Object.keys(got).filter(k=>same(k)&&got[k].exact&&t.places[k].approx),mv=Object.keys(got).filter(k=>same(k)&&!got[k].ok);
-  if(!mv.length&&!sure.length)return;
-  const fn=()=>{mv.forEach(k=>{t.places[k].lat=got[k].lat;t.places[k].lng=got[k].lng;});sure.forEach(k=>{t.places[k].approx=false;});};
-  if(!here){fn();saveStore();return;}
-  if(!mv.length){fn();persist();renderAll();return;}
-  mv.sort((a,b)=>got[b].d-got[a].d);const far=t.places[mv[0]].name,n=mv.length;
-  commit(fn,tr(`按地图核对了位置，移动了 ${n} 个地点，最远的是「${far}」（${fmtKm(got[mv[0]].d)}）`,`Checked positions on the map and moved ${n} place${n>1?'s':''}, the farthest “${far}” (${fmtKm(got[mv[0]].d)})`),true);
+  if(!mv.length&&!sure.length)return [];
+  const keep=here?posLines(t,got,mv):[];
+  const did=step(()=>{mv.forEach(k=>{t.places[k].lat=got[k].lat;t.places[k].lng=got[k].lng;});sure.forEach(k=>{t.places[k].approx=false;});keep.forEach(([k,v])=>{if(!walkStore()[k])walkPut(k,v);});});
+  return did===false?[]:mv.map(k=>({name:t.places[k].name,d:got[k].d}));
 }
+/* transit lines already found (or not) for legs whose pins move only a little stay */
+function posLines(t,got,mv){const out=[],M=new Set(mv),at=id=>M.has(id)?{...t.places[id],lat:got[id].lat,lng:got[id].lng}:t.places[id];
+  t.days.forEach(d=>d.stops.forEach((s,i)=>{const nx=!isMeal(s)&&d.stops[nextReal(d,i)];if(!nx||!M.has(s.place)&&!M.has(nx.place))return;
+    const mvd=Math.max(...[s.place,nx.place].map(id=>M.has(id)?got[id].d:0));if(mvd>3)return;const p=t.places[s.place],q=t.places[nx.place],inf=legInfo(d,i),pf=inf&&legRoute(p,q,inf).pf;
+    if(!isPt(pf))return;const v=walkStore()[walkK(p,q,pf)];/* stations by name that gave nothing give nothing from a little further away either */
+    if(v&&!v.o&&(mvd<=POS_NEAR||!v.c&&/^pt-x/.test(pf)))out.push([walkK(at(s.place),at(nx.place),pf),v]);}));return out;}
 /* The ways a guide leaves open ("then on to the castle"). The AI marks them "guess":true; a leg with nothing but the kind of
    transport ("Metro"), or nothing at all, counts too. Never one on foot, by car or by air, nor one with a time, a line or a station
    from the guide. [{di,i,s,guess,named}]: named, a guess with its line written, is looked up only when that line is not found. */
@@ -4728,17 +4755,17 @@ function legOpen(t,guess=[]){const out=[];if(!t)return out;
     if(RANGE.test(s.leg)||/\d{1,2}[:：]\d{2}/.test(s.leg||'')||m&&!PT_REL[m]||!bare&&!g||dk<(m?.3:1.2)||dk>100||cnBoth(p,q))return;
     out.push({di,i,s,guess:g||!m,named:!bare,mode:m,leg:s.leg||''});}));
   return out;}
-/* one after another, in the same queue as the map's own lookups, so the two never ask at once; found ones go in together */
-async function legFill(L,trip,here){if(!L.length||!ptOn())return;const got=[];
-  for(const o of L){const t=trip();if(!t||!here()||readOnly||isOff()||ptFail>=3||ptDay()>=PT_DAY)break;
-    const d=t.days[o.di],s=d&&d.stops[o.i];if(!s||s!==o.s||(s.leg||'')!==o.leg)continue;const j=nextReal(d,o.i),p=t.places[s.place],q=j>=0&&t.places[d.stops[j].place];if(!p||!q||km(p,q)<.3)continue;
-    if(o.named){const inf=legInfo(d,o.i),pf=inf&&ptxPf(inf);if(!pf||await walkFetch(p,q,pf)||!(walkStore()[walkK(p,q,pf)]||{}).n)continue;}
-    const run=()=>legAsk(d,s,p,q,o),pr=ptQ.then(run,run);ptQ=pr.catch(()=>{});let it=null;try{it=await pr;ptFail=0;}catch(e){ptFail++;continue;}
-    if(it)got.push({...o,p,q,it});}
+/* the leg is still there as it was */
+const legSame=(t,o)=>{const d=t&&t.days[o.di];return !!d&&d.stops[o.i]===o.s&&(o.s.leg||'')===o.leg;};
+/* one of them, through the queue of the map's own lookups: {…, it} when found. It waits until both its places are settled. */
+async function legFill(o,w,trip,here,one){if(!ptOn())return null;const ends=()=>{const t=trip();if(!here()||readOnly||one.off||!legSame(t,o))return null;const d=t.days[o.di],j=nextReal(d,o.i);return j<0?null:[t,d,o.s.place,d.stops[j].place];};
+  for(let e;(e=ends())&&(w.ids.has(e[2])||w.ids.has(e[3]));)await new Promise(r=>w.wake.push(r));
+  const e=ends();if(!e||isOff()||ptFail>=3||ptDay()>=PT_DAY)return null;const [t,d]=e,p=posAt(e[2],t.places[e[2]]),q=posAt(e[3],t.places[e[3]]);if(km(p,q)<.3)return null;
+  if(o.named){const inf=legInfo(d,o.i),pf=inf&&ptxPf(inf);if(!pf)return null;walkKeep.add(walkK(p,q,pf));try{if(await walkFetch(p,q,pf)||!(walkStore()[walkK(p,q,pf)]||{}).n)return null;}finally{walkKeep.delete(walkK(p,q,pf));}}
+  let it=null;try{it=await ptQueue(()=>ends()?legAsk(d,o.s,p,q,o):null);ptFail=0;}catch(e){ptFail++;return null;}
   /* not under the hands of someone typing in a card */
   for(let n=0;n<120&&menuEl;n++)await new Promise(r=>setTimeout(r,1000));
-  const t=trip(),ok=here()&&!readOnly?got.filter(o=>{const d=t.days[o.di];return d&&d.stops[o.i]===o.s&&(o.s.leg||'')===o.leg&&t.places[o.s.place]===o.p;}):[];if(!ok.length)return;
-  commit(()=>ok.forEach(legPut),tr(`查到了 ${ok.length} 段路的实际公共交通`,`Found the real transit route for ${ok.length} leg${ok.length>1?'s':''}`),true);}
+  return it?{...o,it}:null;}
 /* the itinerary for a leg left open: by the kind of transport written if that is about as quick, else, for a guess, the best there is */
 async function legAsk(d,s,p,q,o){const u=ptxQ(p,q,tqWhen(d,s,p),5),j=await ptxGet(u),any=o.guess?ptPickIt(j,'pt-any',p,q):null;let c=o.mode?ptPickIt(j,'pt-'+o.mode,p,q):null;
   if(c&&!c.fit)c=null;if(!c&&!o.guess&&PT_ONLY[o.mode]&&(j.itineraries||[]).length&&ptDay()<PT_DAY){c=ptPickIt(await ptxGet(u+'&transitModes='+PT_ONLY[o.mode]),'pt-'+o.mode,p,q);if(c&&!c.fit)c=null;}
@@ -4746,7 +4773,7 @@ async function legAsk(d,s,p,q,o){const u=ptxQ(p,q,tqWhen(d,s,p),5),j=await ptxGe
   /* a long-distance train has its own number and times: which one to take is not for the app to say */
   return b&&!b.it.legs.some(l=>/HIGHSPEED|LONG_DISTANCE|NIGHT|AIRPLANE/.test(l.mode))?b.it:null;}
 /* write it into the leg as 查线路 does; the numbers of single trains (8144621, 快速605号) say nothing to a rider */
-function legPut({di,i,s,p,q,it}){const legs=it.legs.map(l=>({...l,routeShortName:TQ_MODE[l.mode]==='train'&&/^\d{3,}$/.test(l.routeShortName||'')?'':String(l.routeShortName||'').replace(/^\d{4,}$|(?<=\D)\d{2,}号$/,'')})),ms=legs.map(l=>TQ_MODE[l.mode]).filter(m=>m&&m!=='walk');
+function legPut({di,i,s,it}){const d=T.days[di],p=T.places[s.place],q=T.places[d.stops[nextReal(d,i)].place];const legs=it.legs.map(l=>({...l,routeShortName:TQ_MODE[l.mode]==='train'&&/^\d{3,}$/.test(l.routeShortName||'')?'':String(l.routeShortName||'').replace(/^\d{4,}$|(?<=\D)\d{2,}号$/,'')})),ms=legs.map(l=>TQ_MODE[l.mode]).filter(m=>m&&m!=='walk');
   s.leg=tqText({...it,legs});s.mode=ms.reduce((a,m)=>(MODE_RANK[m]??-1)>(MODE_RANK[a]??-1)?m:a,ms[0]);
   const inf=legInfo(T.days[di],i),xp=inf&&(ptxPf(inf)||ptPf(mainMode(inf),inf)),c=ptxPath(legs);if(xp&&c.length>1)walkPut(walkK(p,q,xp),{...ptThin(c,Math.max(4,km(p,q)*.5)),k:2});}
 let importing=false;
@@ -7727,7 +7754,7 @@ const IDB=(()=>{let db=null;
 /* routes: in memory while the page is open, in IndexedDB between visits (tests.html uses its own key and starts empty);
    routes kept in localStorage by 0.8.6 and earlier move over once and leave localStorage */
 const WALK_IDB=SKEY==='itinmap.test'?'walk-test':'walk';
-let walkMem=null,walkReady=null,walkQ=Promise.resolve(),walkLast=0,walkFail=0,walkVer=0,walkWant=null;
+let walkMem=null,walkReady=null,walkQ=Promise.resolve(),walkJobs=[],walkLast=0,walkFail=0,walkVer=0,walkWant=null;
 function walkStore(){return walkMem||(walkMem={});}
 function walkLoad(){return walkReady||(walkReady=(async()=>{if(WALK_IDB==='walk-test')return;let m=null;
   try{m=await IDB.get(WALK_IDB);}catch(e){}
@@ -7760,7 +7787,9 @@ function walkFetch1(p,q,pf){
     if(!r.ok)throw new Error(r.status);const j=await r.json(),g=j&&j.code==='Ok'&&j.routes&&j.routes[0];walkFail=0;
     if(!g||!g.geometry||g.distance>(pf==='car'?km(p,q)*3000+3000:km(p,q)*4000+300)){walkFar.add(k);return null;}
     walkPut(k,{c:walkThin(g.geometry.coordinates.map(([x,y])=>[+y.toFixed(5),+x.toFixed(5)]),Math.max(4,km(p,q)*.5))});return walkGet(p,q,pf);};
-  const pr=walkQ.then(run,run);walkQ=pr.catch(()=>{/* three failures in a row: no more questions for two minutes */if(++walkFail>=3)setTimeout(()=>{walkFail=0;askAgain();},12e4);});return pr.catch(()=>null);
+  const next=()=>walkJobs.splice(Math.max(0,walkJobs.findIndex(j=>walkHold.has(j.k))),1)[0].go();let go;const pr=new Promise((y,n)=>{go=()=>run().then(y,n);});walkJobs.push({k,go:()=>{go();return pr;}});
+  /* one a second; the way to the station of a ride goes before the plain walks, or its line would wait for all of them */
+  walkQ=walkQ.then(next,next).catch(()=>{/* three failures in a row: no more questions for two minutes */if(++walkFail>=3)setTimeout(()=>{walkFail=0;askAgain();},12e4);});return pr.catch(()=>null);
 }
 /* drop points that sit within tol metres (~4 m; half a metre per km on long drives) of the line through their neighbours (Douglas–Peucker) */
 function walkThin(c,tol=4){if(c.length<3)return c;const C=L.CRS.EPSG3857,P=c.map(([a,b])=>C.project(L.latLng(a,b))),keep=L.LineUtil.simplify(P,tol);
@@ -7818,7 +7847,7 @@ const ptFull=v=>!!v.s&&v.s.every(x=>x[0]==='walk'||x.length>3),ptOld=(a,b,pf)=>{
 const lineLen=p=>{let n=0;for(let i=1;i<p.length;i++)n+=p[i-1].distanceTo(p[i]);return n;};
 function lineMid(pts){const s=segLine({},pts),a=lineAt(s,.47).ll,m=lineAt(s,.5).ll,b=lineAt(s,.53).ll,C=L.CRS.EPSG3857,p=C.project(a),q=C.project(b);return {ll:m,ang:Math.atan2(-(q.y-p.y),q.x-p.x)*180/Math.PI};}
 /* ask for the open trip's walking legs, the day on screen first; a new one redraws the map (once a second at most) */
-function walkNeed(list){/* tests.html (?test) asks on its own, with a stand-in fetch */if(SKEY==='itinmap.test')return;walkWant=new Set(list.map(([a,b,,pf])=>walkK(a,b,pf)));let n=0;
+function walkNeed(list){/* tests.html (?test) asks on its own, with a stand-in fetch */if(SKEY==='itinmap.test')return;walkWant=new Set(list.map(([a,b,,pf])=>walkK(a,b,pf)));ptDayK.clear();list.forEach(([a,b,on,pf])=>{if(on&&isPt(pf))ptDayK.add(walkK(a,b,pf));});let n=0;
   list.forEach(([a,b,,pf])=>walkFetch(a,b,pf).then(w=>{if(!w||!map)return;clearTimeout(walkNeed.t);walkNeed.t=setTimeout(()=>{if(T)renderMap();},n++?1000:150);}));}
 const WALK_SRC=()=>`${tr('道路路线','Road routes')} <a href="https://routing.openstreetmap.de/about.html" target="_blank" rel="noopener">FOSSGIS OSRM</a> · <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">${tr('报告地图错误','Report a map error')}</a>`;
 /* Transit legs follow their real lines from Transitous (设置 → 地图, on by default). Coverage has holes (none in mainland
@@ -7868,7 +7897,11 @@ async function ptBest(j,pf,p,q,u){const only=PT_ONLY[pf.split('-')[1]],c=ptPick(
   const d=await ptxGet(u+'&transitModes='+only).then(x=>ptPick(x,pf,p,q),e=>{if(c)return null;throw e;});return d&&(!c||d.fit)?d:c;}
 /* automatic lookups today on this device */
 const PT_DAY=200,PT_N='itinmap.ptn2',ptDay=add=>{const d=new Date().toISOString().slice(0,10),[k,n]=(lsGet(PT_N)||'').split(' '),v=(k===d?+n||0:0)+(add||0);if(add)lsSet(PT_N,d+' '+v);return v;};
-let ptQ=Promise.resolve(),ptFail=0;const ptAsk=new Map();
+let ptFail=0;const ptAsk=new Map(),/* wanted although the map does not ask for them now */walkKeep=new Set();
+/* a few legs at a time (PT_AT), those of the day on screen first; each still sends its own questions one after another */
+const PT_AT=3,ptWait=[],ptDayK=new Set();let ptRun=0;
+function ptQueue(run,k){return new Promise((y,n)=>{ptWait.push({k,go:()=>Promise.resolve().then(run).then(y,n).finally(()=>{ptRun--;ptNext();})});ptNext();});}
+function ptNext(){while(ptRun<PT_AT&&ptWait.length){ptRun++;ptWait.splice(Math.max(0,ptWait.findIndex(j=>ptDayK.has(j.k))),1)[0].go();}}
 function ptFetch1(p,q,pf){
   const k=walkK(p,q,pf),v=walkStore()[k];if(v&&v.c&&ptFull(v)&&!v.d)return Promise.resolve(walkGet(p,q,pf));
   /* a city with a file of its own answers first, also without a network; a "none found" kept from before does not stand in its way */
@@ -7886,14 +7919,14 @@ function ptFetch2(p,q,pf){
   if(navigator.onLine===false||ptFail>=3||ptDay()>=PT_DAY||!walkOK(p,q,pf))return Promise.resolve(null);
   /* the map is drawn many times while lines come in: a leg waiting in the queue is not put in again */
   if(ptAsk.has(k))return ptAsk.get(k);
-  const run=async()=>{ptAsk.delete(k);const v=walkStore()[k];if(v&&(v.c?ptFull(v):Date.now()-v.t<PT_RETRY))return walkGet(p,q,pf);if(walkWant&&!walkWant.has(k)||ptDay()>=PT_DAY)return null;
+  const run=async()=>{ptAsk.delete(k);const v=walkStore()[k];if(v&&(v.c?ptFull(v):Date.now()-v.t<PT_RETRY))return walkGet(p,q,pf);if(walkWant&&!walkWant.has(k)&&!walkKeep.has(k)||ptDay()>=PT_DAY)return null;
     let c;if(/^pt-x/.test(pf)){const S=ptxSpec.get(pf);if(!S)return null;c=await ptxRun(p,q,S);}
     else{const u=ptxQ(p,q,ptWhen(p),5);c=await ptBest(await ptxGet(u),pf,p,q,u);}ptFail=0;
     /* a line kept before 1.0.1 without its parts stays when nothing better comes back */
     walkPut(k,c?{...ptThin(c,Math.max(4,km(p,q)*.5)),k:2}:v&&v.c?{...(v.o?{o:1}:{}),c:v.c,s:(v.s||[]).map(x=>ptFull({s:[x]})?x:[...x.slice(0,3),'',''])}:{n:1});return walkGet(p,q,pf);};
-  const pr=ptQ.then(run,run),out=pr.catch(()=>null);ptAsk.set(k,out);
+  const pr=ptQueue(run,k),out=pr.catch(()=>null);ptAsk.set(k,out);
   /* asked once more a little later; three failures in a row: no more questions for two minutes */
-  ptQ=pr.catch(()=>{const n=++ptFail;clearTimeout(ptFetch2.t);ptFetch2.t=setTimeout(()=>{if(ptFail>=3)ptFail=0;askAgain();},n>=3?12e4:2e4);});return out;}
+  pr.catch(()=>{const n=++ptFail;clearTimeout(ptFetch2.t);ptFetch2.t=setTimeout(()=>{if(ptFail>=3)ptFail=0;askAgain();},n>=3?12e4:2e4);});return out;}
 const PT_SRC=()=>`${tr('公共交通线路','Transit lines')} ${TQ_SRC}`;
 /* A leg written as its rides (「IR26 Basel SBB→Luzern；游船 Luzern→Vitznau；登山火车 Vitznau→Rigi Kulm」) is drawn as those rides,
    never as whatever is fastest between its two ends. Asked at the leg's own clock time, an itinerary must pass most of the
@@ -7975,7 +8008,12 @@ function ptxOne(j,r,a,b){const rel=PT_REL[r.mode]||{[r.mode]:1};let best=null,bs
   const c=ptxPath(legs);if(c.length<2)return null;c.hit=fit?1:0;c.n=ptxRides({legs}).length;c.cut=cut;
   /* another line than the one numbered in the text: its way between the two stations is right, its number would not be */
   if(!fit&&r.hs.length)c.parts=c.parts.map(x=>x[0]==='walk'?x:[...x.slice(0,3),'','']);return c;}
-async function ptxGet(u){ptDay(1);const r=await tfetch(u,12000);if(!r.ok)throw new Error(r.status);return r.json();}
+/* the same question is sent once: a trip names the same stations again and again, and a leg asked anew after its pin moved still
+   rides between the same two. The last PTX_KEEP answers stay while the page is open; a failed one is forgotten. */
+const PTX_KEEP=60,ptxGot=new Map();
+function ptxGet(u){let r=ptxGot.get(u);if(r)return r;ptDay(1);
+  r=(async()=>{const r=await tfetch(u,12000);if(!r.ok)throw new Error(r.status);return r.json();})();ptxGot.set(u,r);r.catch(()=>{if(ptxGot.get(u)===r)ptxGot.delete(u);});
+  if(ptxGot.size>PTX_KEEP)ptxGot.delete(ptxGot.keys().next().value);return r;}
 /* Which of the stops found is the station a text names. Stop search is loose (Bank gives East Bank in Stratford first, Bank Hall in
    Liverpool too), so every word must be there and the way from p over the stop to q stay sensible. sure: nothing else in the name
    but words like Station or DLR. The one with the least detour wins. */
@@ -7988,14 +8026,14 @@ async function ptxFoot(a,b){if(km(a,b)<.03||!walkOK(a,b)||navigator.onLine===fal
   try{const w=await walkFetch1(a,b,'foot');return w&&w.map(l=>[+l.lat.toFixed(5),+l.lng.toFixed(5)]);}finally{walkHold.delete(k);}}
 /* j: the answer for the whole leg, whose own stops are the first place to look for a station */
 async function ptxChain(p,q,S,j){const memo=new Map(),seen=((j&&j.itineraries)||[]).flatMap(ptxRides).flatMap(l=>[l.from,l.to]).filter(x=>x&&x.name);
-  const ask=async(t,near)=>{const j=await ptxGet(`${TQ_GEO}?text=${encodeURIComponent(t)}&type=STOP&place=${f6(near.lat)},${f6(near.lng)}`);return Array.isArray(j)?j:[];};
-  const stop=async(name,near)=>{if(memo.has(name))return memo.get(name);let v=ptxStop(name,seen,p,q);
+  const ask=async(t,near)=>{const j=await ptxGet(`${TQ_GEO}?text=${encodeURIComponent(t)}&type=STOP&place=${near.lat.toFixed(1)},${near.lng.toFixed(1)}`);return Array.isArray(j)?j:[];};
+  const stop=(name,near)=>{if(!memo.has(name))memo.set(name,find(name,near));return memo.get(name);},find=async(name,near)=>{let v=ptxStop(name,seen,p,q);
     if(!v||!v.sure){const L=[...seen,...await ask(name,near)];v=ptxStop(name,L,p,q);
       if((!v||!v.sure)&&/^[\x20-\u024f]+$/.test(name)&&!/station|bahnhof|gare/i.test(name))v=ptxStop(name,[...L,...await ask(name+' station',near)],p,q);}
-    memo.set(name,v);return v;};
+    return v;};
   const out=[];out.parts=[];out.hit=out.n=0;let cur=p,off=null;const walk=async(a,b)=>{const w=await ptxFoot(a,b);if(w){const i0=out.length;out.push(...w);out.parts.push(['walk',i0,out.length-1]);}};
   for(let k=0;k<S.R.length;k++){const r=S.R[k],last=k===S.R.length-1,nx=S.R[k+1];
-    const A=r.fr?await stop(r.fr,cur):cur;
+    const first=r.fr&&stop(r.fr,cur);if(first&&r.to)stop(r.to,cur).catch(()=>{});const A=first?await first:cur;
     /* the last ride ends at the station the text names, and the rest is on foot: no bus for the last stretch */
     if(last&&r.to&&A){const e=await stop(r.to,A);if(e&&e.sure&&km(e,q)<=2&&km(e,q)<km(A,q))off=e;}
     const B=last?off||q:r.to?await stop(r.to,A||cur):nx&&nx.fr?await stop(nx.fr,A||cur):null;if(!A||!B)return null;

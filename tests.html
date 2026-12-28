@@ -798,6 +798,8 @@ async function run(W){
     eq(h(p('A寺',10,100),O('A寺',11.5,100)),null,'一百多公里外的同名景点不当真');
     const t={days:[{stops:[{place:'b'},{place:'a'}]}],places:{a:p('重庆西站',29.536,106.417,'transport',{nameLocal:'重庆西'}),b:p('B塔',29.6,106.5,'sight',{approx:true})}},asked=[],got=await W.posCheck(t,()=>true,async q=>{asked.push(q);return q==='重庆西'?[O('重庆西',29.5029,106.4322,'railway','station')]:q==='B塔'?[O('B塔',29.6,106.5)]:[];});
     eq([asked[0],at(got.a),got.b.ok,t.places.a.lat],['B塔',[29.5029,106.4322],1,29.536],'按行程的顺序查，只报告不改动');
+    {const P=(o={})=>({name:'x',lat:1,lng:1,...o}),t={places:{a:P(),b:P(),c:P({approx:true}),s:P({kind:'transport'}),n:P({lat:null})},days:[{stops:[{place:'a'},{place:'n'}]},{stops:[{place:'s'},{place:'b'},{place:'c'}]}]};
+      eq([W.posIds(t,0).join(''),W.posIds(t,1).join('')],['scab','scba'],'先查大概位置和车站，再查正在看的那一天');}
     let n=0;await W.posCheck(t,()=>true,async()=>{n++;throw new Error('x');});eq(n,3,'网络不通时三次就停');
     /* the whole step on a trip in the list: moved, sure ones no longer approximate, one undo */
     const keepF=W.fetch,id=I.uid?I.uid():'poscheck',tr0=W.normalize({title:'核对',places:{a:{name:'重庆西站',lat:29.536,lng:106.417,kind:'transport'},b:{name:'B塔',lat:29.6,lng:106.5,approx:true}},days:[{stops:[{place:'a',mode:'car',leg:'打车',cost:'50*2'},{place:'b'}]}]}).t;
@@ -1373,6 +1375,10 @@ async function run(W){
     {const n=I.undoStack.length,t0=I.T.title;W.commit(()=>{I.T.title=I.T.title;},'已改标题');eq(I.undoStack.length,n,'没改动的一步不进历史（撤销不会白按）');
       W.commit(()=>{I.T.days[0].stops[0].note=I.T.days[0].stops[0].note;},null,true);eq(I.undoStack.length,n,'安静的空改动也不进');
       try{W.commit(()=>{I.T.title='坏';throw new Error('x');});}catch(e){}eq([I.undoStack.length,I.T.title],[n,t0],'中途出错的一步退回原样，不留空步');}
+    /* what the import looks up comes in bit by bit and is still one step */
+    {const n=I.undoStack.length,t0=I.T.title,one=W.stepOne(()=>true),set=x=>one(()=>{I.T.title=x;});set('一');set('二');eq([I.undoStack.length,I.T.title,one.top()],[n+1,'二',true],'陆续查到的合成一步');
+      W.commit(()=>{I.T.title='自己改';});set('三');eq([I.undoStack.length,one.top()],[n+3,true],'中间自己改过，后面的另算一步');
+      W.undo();eq([I.T.title,set('四'),I.T.title],['自己改',false,'自己改'],'撤销以后不再往里填');W.undo();W.undo();eq(I.T.title,t0,'撤销回到原样');}
     {const t0=I.T.title;W.commit(()=>{I.T.title='巴黎 2';});const n=I.undoStack.length;W.showHome();W.openTrip('t7');
       eq([I.undoStack.length,I.T.title],[n,'巴黎 2'],'回首页再打开，历史还在');W.undo();eq(I.T.title,t0,'回来后还能撤销');W.redo();
       W.showHome();I.store.trips.find(x=>x.id==='t7').trip=JSON.parse(JSON.stringify({...I.T,title:'别处改过'}));W.openTrip('t7');
@@ -2445,6 +2451,11 @@ async function run(W){
         {ans={itineraries:[A]};const q3={lat:48.8702,lng:2.3606};await W.walkFetch(p,q3,A.legs.some(l=>l.mode==='SUBWAY')?'pt-tram':'pt-subway');ok(calls.length===4&&/&transitModes=(TRAM|SUBWAY)$/.test(calls[3])&&!/transitModes/.test(calls[2]),'有别的交通方式、没有这一种时，再单独问一次这一种',calls.slice(2).join(' '));}
         /* Dec 2026: one Kyoto trip used 156 of the 200 lookups a day, because every redraw queued its open legs again */
         {calls.length=0;ans={itineraries:[]};const q4={lat:48.89,lng:2.38};await Promise.all([1,2,3].map(()=>W.walkFetch(p,q4,'pt-train')));eq(calls.length,1,'同一段路排队时只问一次');}
+        /* the same question goes out once, a failed one can be asked again; three legs at a time, the day on screen first */
+        {calls.length=0;const u='https://api.transitous.org/x';await Promise.all([W.ptxGet(u),W.ptxGet(u)]);await W.ptxGet(u);eq(calls.length,1,'同一个问题只发一次');
+          const f=W.fetch;let m=0;W.fetch=async()=>{m++;throw new Error('net');};for(const _ of [1,2])await W.ptxGet(u+'2').catch(()=>{});W.fetch=f;eq(m,2,'失败的可以再问');
+          let open=0,most=0;const seq=[],D=W.eval('ptDayK'),had=[...D];D.add('d');await Promise.all(['a','b','c','e','d'].map(k=>W.ptQueue(async()=>{seq.push(k);most=Math.max(most,++open);await new Promise(r=>setTimeout(r,5));open--;},k)));D.clear();had.forEach(k=>D.add(k));
+          eq([most,seq.indexOf('d')],[3,3],'同时最多查三段，正在看的那一天插到前面');}
         ok(I.legRoute(p,q,info).real,'地图上直接用存下的线路');
         /* the ways a guide leaves open, looked up after the import and written into the leg */
         const PL={a:{name:'A',lat:48.86,lng:2.34},b:{name:'B',lat:48.8702,lng:2.3605},c:{name:'C',lat:48.8862,lng:2.3431},x:{name:'X',lat:48.8605,lng:2.341}},t=W.normalize({places:PL,days:[{stops:[{place:'a',mode:'subway',leg:'地铁',guess:true},{place:'b',mode:'subway',leg:'地铁 4 号线 Cité→Château Rouge'},{place:'c',mode:'car',leg:'打车',guess:true},{place:'b',leg:'自动'},{place:'a',mode:'bus',leg:'公交',time:'09:00'},{place:'c',mode:'subway',leg:'10:00–10:20 地铁',guess:true},{place:'a',mode:'subway',leg:'地铁',guess:true},{place:'x'}]}]}).t;
@@ -2452,7 +2463,7 @@ async function run(W){
         const L=W.legOpen(t,[[0,0],[0,2],[0,5],[0,6]]);eq(L.map(o=>[o.i,o.guess,o.named]),[[0,true,false],[3,true,false],[4,false,false]],'只补没写清楚的：写了线路、时间、打车的和很近的不动');
         ans={itineraries:[A]};const it=await W.legAsk(t.days[0],L[0].s,PL.a,PL.b,L[0]);eq(it,A,'查到就用');
         const keepT=I.T;try{I.T=t;W.legPut({...L[0],p:t.places.a,q:t.places.b,it});ok(/\d+ ?(?:min|分钟)/.test(t.days[0].stops[0].leg)&&!!t.days[0].stops[0].mode,'写进这段交通',t.days[0].stops[0].leg);ok(I.legRoute(t.places.a,t.places.b,W.legInfo(t.days[0],0)).real,'地图上马上贴合，不用再查');}finally{I.T=keepT;}
-        ans={itineraries:[{...A,legs:A.legs.map(l=>({...l,mode:l.mode==='WALK'?'WALK':'HIGHSPEED_RAIL'}))}]};eq(await W.legAsk(t.days[0],L[1].s,PL.a,PL.b,L[1]),null,'长途列车不替人选车次');}
+        W.eval('ptxGot').clear();ans={itineraries:[{...A,legs:A.legs.map(l=>({...l,mode:l.mode==='WALK'?'WALK':'HIGHSPEED_RAIL'}))}]};eq(await W.legAsk(t.days[0],L[1].s,PL.a,PL.b,L[1]),null,'长途列车不替人选车次');}
       finally{W.fetch=kf;const st=W.walkStore();Object.keys(st).forEach(x=>{if(!k.includes(x))delete st[x];});}}
     finally{if(o==null)W.localStorage.removeItem(I.PT_KEY);else W.localStorage.setItem(I.PT_KEY,o);}}
   group('Transitous 没有的城市：自带地铁线路');
@@ -2526,11 +2537,11 @@ async function run(W){
         put(v2);const pl=W.legLine(p,q,info,.16).plain;ok(pl.some(x=>Math.abs(x.lat-48.86)<4e-4&&Math.abs(x.lng-2.335)<6e-4),'远看：较长的步行沿真实路线画，不拉直线',JSON.stringify(pl));put(v);}
       ok(!W.legRoute(p,q,info).old,'分好段的线路不再查');
       put({c:v.c});l=W.legLine(p,q,info,.16);eq([l.parts.length,l.stops.length,l.old],[1,0,true],'以前存的线路没有分段：照旧画，再查一次');
-      const kf=W.fetch;let n=0;W.fetch=async()=>{n++;return {ok:true,status:200,json:async()=>({itineraries:[]})};};
+      W.eval('ptxGot').clear();const kf=W.fetch;let n=0;W.fetch=async()=>{n++;return {ok:true,status:200,json:async()=>({itineraries:[]})};};
       try{const w=await W.walkFetch(p,q,'pt-subway');ok(n===1&&w&&w.length>4,'再查没有结果，以前的线路还在');ok(!W.legRoute(p,q,info).old,'只再查一次');}finally{W.fetch=kf;}
       put(v);eq(W.legLine(p,q,info,.16).parts.map(x=>x.ln&&[x.ln.n,x.ln.c]||null),[null,['M2','f8b322'],['','7a0603'],null],'每一段车带着自己的线路号和颜色，走路没有');
       {const v3={c:v.c,s:v.s.map(x=>x.slice(0,3))};put(v3);l=W.legLine(p,q,info,.16);ok(l.old&&l.parts.length===4,'存过分段、没有线路号的：照旧画，再查一次');
-        W.fetch=async()=>({ok:true,status:200,json:async()=>({itineraries:[]})});try{await W.walkFetch(p,q,'pt-subway');l=W.legLine(p,q,info,.16);ok(!l.old&&l.parts.length===4&&l.stops.length===3,'没查到新的：分段留着，不再查');}finally{W.fetch=kf;}}
+        W.eval('ptxGot').clear();W.fetch=async()=>({ok:true,status:200,json:async()=>({itineraries:[]})});try{await W.walkFetch(p,q,'pt-subway');l=W.legLine(p,q,info,.16);ok(!l.old&&l.parts.length===4&&l.stops.length===3,'没查到新的：分段留着，不再查');}finally{W.fetch=kf;}}
       eq([{routeShortName:'A',routeColor:'00A562'},{routeShortName:'',routeLongName:'Thameslink',routeColor:'#ff5aa4'},{routeLongName:'Nemocnice Motol - Petřiny - Skalka',routeColor:'ffffff',routeTextColor:'000000'},{}].map(x=>W.lineOf(x)),[['A','00a562'],['Thameslink','ff5aa4'],['',''],['','']],'线路号和颜色只用数据里有的，没有就空着');
       eq(['f8b322','7a0603','0055c8'].map(c=>[W.eval('lineTone')(c),/color:(#\w+)/.exec(W.eval('tagHTML')({n:'B',c}).replace('background',''))[1]]),[[' ln-lt','#11151f'],[' ln-dk','#fff'],['','#fff']],'浅色线描深边、配深色字，深色线配白字');
       eq(W.legLine(p,q,{dk:2,items:[{text:'',mode:'walk'}],long:false},.16).parts.map(x=>x.walk),[false],'整段步行仍是一条实线');
@@ -2576,7 +2587,7 @@ async function run(W){
       finally{W.fetch=kf;const st=W.walkStore();Object.keys(st).forEach(x=>{if(!k1.includes(x))delete st[x];});}
       {/* gets off at the station written, no bus for the last stretch */
         const tcr={name:'Tottenham Court Road Station',lat:TC[0],lng:TC[1]},cenT=ride('SUBWAY','Central',good.name,tcr.name,BA,TC),bus=ride('BUS','14',tcr.name,'Museum Street',TC,[51.5174,-.1246]);let to='';
-        W.fetch=async u=>{u=String(u);if(/routing/.test(u))return {ok:true,status:200,json:async()=>({code:'NoRoute'})};to=u;return {ok:true,status:200,json:async()=>({itineraries:/toPlace=51\.516300/.test(u)?[{duration:900,legs:[cenT]}]:[{duration:900,legs:[cenT,bus]}]})};};
+        W.eval('ptxGot').clear();W.fetch=async u=>{u=String(u);if(/routing/.test(u))return {ok:true,status:200,json:async()=>({code:'NoRoute'})};to=u;return {ok:true,status:200,json:async()=>({itineraries:/toPlace=51\.516300/.test(u)?[{duration:900,legs:[cenT]}]:[{duration:900,legs:[cenT,bus]}]})};};
         try{const c=await W.ptxChain(P1,Q1,S1,{itineraries:[{legs:[{...cenT,from:good,to:tcr}]}]});ok(/toPlace=51\.516300/.test(to)&&c&&!c.parts.some(x=>x[0]==='bus'),'写了在哪站下车，就在那站下，后面走路，不接公交',JSON.stringify(c&&c.parts));}
         finally{W.fetch=kf;const st=W.walkStore();Object.keys(st).forEach(x=>{if(!k1.includes(x))delete st[x];});}}
       const K=n=>'pt-x'+n+'|51.51300,-0.08000,51.51940,-0.12700',m={[K('a')]:{c:[[51.5419,-.0128],TC]},[K('b')]:{c:[BA,HO]},[K('c')]:{c:[[51.5419,-.0128],TC],k:2},[K('d')]:{c:[BA,HO],k:1}};
