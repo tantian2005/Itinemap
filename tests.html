@@ -796,8 +796,8 @@ async function run(W){
     eq(at(h(p('熊猫基地',30.742,104.145),O('熊猫基地',30.733,104.139,'tourism','zoo',{osm_type:'way',boundingbox:['30.727','30.745','104.130','104.150']}))),'ok','在园区里面就算对');
     eq(at(h(p('成田机场',35.7647,140.3864,'transport'),O('成田机场',35.7758,140.3933,'aeroway','aerodrome'))),'ok','机场写在航站楼就算对');
     eq(h(p('A寺',10,100),O('A寺',11.5,100)),null,'一百多公里外的同名景点不当真');
-    const t={places:{a:p('重庆西站',29.536,106.417,'transport',{nameLocal:'重庆西'}),b:p('B塔',29.6,106.5,'sight',{approx:true})}},asked=[],got=await W.posCheck(t,()=>true,async q=>{asked.push(q);return q==='重庆西'?[O('重庆西',29.5029,106.4322,'railway','station')]:q==='B塔'?[O('B塔',29.6,106.5)]:[];});
-    eq([asked[0],at(got.a),got.b.ok,t.places.a.lat],['B塔',[29.5029,106.4322],1,29.536],'先查标了大致位置的，只报告不改动');
+    const t={days:[{stops:[{place:'b'},{place:'a'}]}],places:{a:p('重庆西站',29.536,106.417,'transport',{nameLocal:'重庆西'}),b:p('B塔',29.6,106.5,'sight',{approx:true})}},asked=[],got=await W.posCheck(t,()=>true,async q=>{asked.push(q);return q==='重庆西'?[O('重庆西',29.5029,106.4322,'railway','station')]:q==='B塔'?[O('B塔',29.6,106.5)]:[];});
+    eq([asked[0],at(got.a),got.b.ok,t.places.a.lat],['B塔',[29.5029,106.4322],1,29.536],'按行程的顺序查，只报告不改动');
     let n=0;await W.posCheck(t,()=>true,async()=>{n++;throw new Error('x');});eq(n,3,'网络不通时三次就停');
     /* the whole step on a trip in the list: moved, sure ones no longer approximate, one undo */
     const keepF=W.fetch,id=I.uid?I.uid():'poscheck',tr0=W.normalize({title:'核对',places:{a:{name:'重庆西站',lat:29.536,lng:106.417,kind:'transport'},b:{name:'B塔',lat:29.6,lng:106.5,approx:true}},days:[{stops:[{place:'a',mode:'car',leg:'打车',cost:'50*2'},{place:'b'}]}]}).t;
@@ -2443,7 +2443,16 @@ async function run(W){
         ans={itineraries:[]};const q2={lat:48.88,lng:2.37};eq(await W.walkFetch(p,q2,'pt-subway'),null,'查不到就留着弧线');
         await W.walkFetch(p,q2,'pt-subway');eq(calls.length,2,'查不到也记下，几天内不再问');
         {ans={itineraries:[A]};const q3={lat:48.8702,lng:2.3606};await W.walkFetch(p,q3,A.legs.some(l=>l.mode==='SUBWAY')?'pt-tram':'pt-subway');ok(calls.length===4&&/&transitModes=(TRAM|SUBWAY)$/.test(calls[3])&&!/transitModes/.test(calls[2]),'有别的交通方式、没有这一种时，再单独问一次这一种',calls.slice(2).join(' '));}
-        ok(I.legRoute(p,q,info).real,'地图上直接用存下的线路');}
+        /* Dec 2026: one Kyoto trip used 156 of the 200 lookups a day, because every redraw queued its open legs again */
+        {calls.length=0;ans={itineraries:[]};const q4={lat:48.89,lng:2.38};await Promise.all([1,2,3].map(()=>W.walkFetch(p,q4,'pt-train')));eq(calls.length,1,'同一段路排队时只问一次');}
+        ok(I.legRoute(p,q,info).real,'地图上直接用存下的线路');
+        /* the ways a guide leaves open, looked up after the import and written into the leg */
+        const PL={a:{name:'A',lat:48.86,lng:2.34},b:{name:'B',lat:48.8702,lng:2.3605},c:{name:'C',lat:48.8862,lng:2.3431},x:{name:'X',lat:48.8605,lng:2.341}},t=W.normalize({places:PL,days:[{stops:[{place:'a',mode:'subway',leg:'地铁',guess:true},{place:'b',mode:'subway',leg:'地铁 4 号线 Cité→Château Rouge'},{place:'c',mode:'car',leg:'打车',guess:true},{place:'b',leg:'自动'},{place:'a',mode:'bus',leg:'公交',time:'09:00'},{place:'c',mode:'subway',leg:'10:00–10:20 地铁',guess:true},{place:'a',mode:'subway',leg:'地铁',guess:true},{place:'x'}]}]}).t;
+        ok(!/guess|_g/.test(JSON.stringify(t)),'guess 不留在行程里');
+        const L=W.legOpen(t,[[0,0],[0,2],[0,5],[0,6]]);eq(L.map(o=>[o.i,o.guess,o.named]),[[0,true,false],[3,true,false],[4,false,false]],'只补没写清楚的：写了线路、时间、打车的和很近的不动');
+        ans={itineraries:[A]};const it=await W.legAsk(t.days[0],L[0].s,PL.a,PL.b,L[0]);eq(it,A,'查到就用');
+        const keepT=I.T;try{I.T=t;W.legPut({...L[0],p:t.places.a,q:t.places.b,it});ok(/\d+ ?(?:min|分钟)/.test(t.days[0].stops[0].leg)&&!!t.days[0].stops[0].mode,'写进这段交通',t.days[0].stops[0].leg);ok(I.legRoute(t.places.a,t.places.b,W.legInfo(t.days[0],0)).real,'地图上马上贴合，不用再查');}finally{I.T=keepT;}
+        ans={itineraries:[{...A,legs:A.legs.map(l=>({...l,mode:l.mode==='WALK'?'WALK':'HIGHSPEED_RAIL'}))}]};eq(await W.legAsk(t.days[0],L[1].s,PL.a,PL.b,L[1]),null,'长途列车不替人选车次');}
       finally{W.fetch=kf;const st=W.walkStore();Object.keys(st).forEach(x=>{if(!k.includes(x))delete st[x];});}}
     finally{if(o==null)W.localStorage.removeItem(I.PT_KEY);else W.localStorage.setItem(I.PT_KEY,o);}}
   group('Transitous 没有的城市：自带地铁线路');

@@ -3343,8 +3343,8 @@ body.live.lvwide .toast{max-width:min(560px,calc(100vw - clamp(340px,32vw,420px)
   {"date":"5.1","weekday":"周六","title":"抵达巴黎","notes":"早点休息",
    "stops":[
     {"place":"cdg","time":"14:30","end":"15:10","to":"hotel","km":21,"mode":"train","leg":"15:10–15:45 RER B Aéroport Charles de Gaulle 2 TGV→Gare du Nord；15:50–16:05 步行"},
-    {"place":"hotel","time":"16:05","cost":180,"cur":"EUR","ref":"BK-4471902","to":"sacre_coeur","km":1.6,"mode":"subway","leg":"地铁"},
-    {"place":"sacre_coeur","stay":60,"cost":0,"note":"傍晚看日落","to":"hotel","km":1.6,"mode":"subway","leg":"地铁"},
+    {"place":"hotel","time":"16:05","cost":180,"cur":"EUR","ref":"BK-4471902","to":"sacre_coeur","km":1.6,"mode":"subway","leg":"地铁","guess":true},
+    {"place":"sacre_coeur","stay":60,"cost":0,"note":"傍晚看日落","to":"hotel","km":1.6,"mode":"subway","leg":"地铁","guess":true},
     {"meal":"dinner","note":"蒙马特附近找家小馆"},
     {"place":"hotel"}]},
   {"date":"5.2","weekday":"周日","title":"卢浮宫，去伦敦","notes":"07:00 起床",
@@ -3385,6 +3385,7 @@ body.live.lvwide .toast{max-width:min(560px,calc(100vw - clamp(340px,32vw,420px)
 - 这四个写在出发的那一站，说的是从这里去 to，不是怎么来的。后面还有地点就必须写全；当天最后一个地点不写。中间隔着没店名的饭也一样：写在饭前面那个地点，to 是饭后面的地点。
 - mode 只能是 walk、bike、subway、bus、tram、cable、train、hsr、car、boat、flight，和 leg 里最长的一段一致，不能写"自动""公共交通""待定"。subway 含轻轨和城市轨道；cable 是缆车、索道、登山缆车；train 是市郊和普通火车；hsr 是高铁、动车、城际快车、新干线；car 是自驾、包车、打车。
 - 攻略写了怎么走就照写。没写就看 km：1 以内写 walk；1 到 3 看顺不顺路，市内一般坐车；3 以上不写 walk（徒步路线除外）。市内坐当地最方便的（subway、tram、bus），城市之间写 train 或 hsr，上岛过河写 boat，公共交通不方便或自驾的写 car。这一站本身就是缆车、索道、游船的，坐过去的那段写 cable、boat，不写步行。
+- 攻略没写怎么去、由你选的那段，加 "guess":true，App 会去查实际线路；攻略写了的不加。
 - leg 每段写成"种类 线路 上车站→下车站"，换乘用"；"分开，例如"地铁 丸ノ内線 新宿→赤坂見附；地铁 銀座線 赤坂見附→浅草"。每段以种类开头：步行、骑车、地铁、公交、电车、缆车、火车、高铁、打车、船、飞机；RER B、TGV 6611 这样看得出种类的可以直接写。
 - 线路和车站，攻略没写时只写你确定的：不确定车站就写"地铁 7 号线"，不确定线路就写"地铁"。写之前核对一遍：这条线真的经过这两站吗？站名用当地文字的正式站名（"浅草"、"명동"），不要译成中文；"市区""酒店""景区"不是车站，不写在箭头两边。
 - 只有攻略给了时间的那段才以时间段开头。有车次、航班号的写上车次和时刻，例如"07:50–10:55 MU5101 上海虹桥→北京首都"；下一站的 time 就是到达时间。
@@ -3445,8 +3446,8 @@ Follow this example of two days for two people:
   {"date":"5.1","weekday":"Sat","title":"Arrive in Paris","notes":"Early night",
    "stops":[
     {"place":"cdg","time":"14:30","end":"15:10","to":"hotel","km":21,"mode":"train","leg":"15:10–15:45 RER B Aéroport Charles de Gaulle 2 TGV→Gare du Nord; 15:50–16:05 walk"},
-    {"place":"hotel","time":"16:05","cost":180,"cur":"EUR","ref":"BK-4471902","to":"sacre_coeur","km":1.6,"mode":"subway","leg":"Metro"},
-    {"place":"sacre_coeur","stay":60,"cost":0,"note":"For the sunset","to":"hotel","km":1.6,"mode":"subway","leg":"Metro"},
+    {"place":"hotel","time":"16:05","cost":180,"cur":"EUR","ref":"BK-4471902","to":"sacre_coeur","km":1.6,"mode":"subway","leg":"Metro","guess":true},
+    {"place":"sacre_coeur","stay":60,"cost":0,"note":"For the sunset","to":"hotel","km":1.6,"mode":"subway","leg":"Metro","guess":true},
     {"meal":"dinner","note":"A small place in Montmartre"},
     {"place":"hotel"}]},
   {"date":"5.2","weekday":"Sun","title":"Louvre, on to London","notes":"Up at 07:00",
@@ -3487,6 +3488,7 @@ D. The way to the next stop (to, km, mode, leg)
 - These four go on the stop you leave from and say how to get from here to "to", never how you came. They are required whenever another place follows that day; the last place of the day has none. With a meal without a restaurant in between, put them on the place before the meal; to is the place after it.
 - mode is one of walk, bike, subway, bus, tram, cable, train, hsr, car, boat, flight, the same as the longest part of leg, and never "auto", "public transport" or "TBD". subway includes light rail; cable is a cable car, gondola, chairlift or funicular; train is a suburban or ordinary train; hsr is a high-speed or intercity train; car is driving yourself, a hired driver or a taxi.
 - When the guide says how to go, follow it. When it does not, look at km: up to 1 write walk; 1 to 3 usually a ride in a city; over 3 never walk (except on a hike). In a city take what is handiest there (subway, tram, bus); between cities train or hsr; to an island or across water boat; car where public transport is poor or on a road trip. When the stop is itself a cable car or a boat trip, the ride across is cable or boat, not walk.
+- When the guide does not say how to go and you chose the way, add "guess":true and the app looks up the real route; never where the guide says it.
 - leg gives each ride as "kind line from→to", with ";" between rides, such as "Metro 丸ノ内線 新宿→赤坂見附; Metro 銀座線 赤坂見附→浅草". Start each part with its kind: walk, bike, metro, bus, tram, cable car, train, high-speed train, taxi, boat, flight; names that already show it, such as RER B or TGV 6611, can stand alone.
 - When the guide does not name the line or stations, write only what you are sure of: just "Metro line 7" without the stations, just "Metro" without the line. Check before you write: does this line really stop at both stations? Write stations by their official name in the local script ("浅草", "명동") and do not translate them. "City centre", "hotel" and the like are not stations and never stand beside the arrow.
 - Start a part with its times only when the guide gives them. With a train or flight number, write the number and its times, such as "07:50–10:55 BA 304 London Heathrow→Paris Charles de Gaulle"; the time of the next stop is the arrival.
@@ -3786,6 +3788,8 @@ function legTimes(leg){
   if(all.length)return {start:RANGE.test(legParts(leg)[0]||'')?normTime(all[0][1]):'',end:normTime(all[all.length-1][2])};
   const m=String(leg||'').match(/^\s*(\d{1,2}[:：]\d{2})/);return m?{start:normTime(m[1]),end:''}:null;
 }
+/* stops of an import whose way on the AI chose itself, because the guide did not say */
+const legGuess=new WeakSet();
 const MEAL_PLACE=/^(?:.{0,12}(?:旁边?|附近|周边|一带|边上))?(?:吃)?(?:早|午|中|晚)[饭餐]$|^(?:breakfast|lunch|dinner)(?:\s+(?:near|nearby|by|around|next to)\b.{0,30})?$/i;
 const LEG_VAGUE=/((?:^|[；;])\s*(?!步行|打车|包车|自驾|walk|taxi|car|drive)[^；;→]*\s)(?:[^\s；;→]+\s*→\s*(?:市区|市中心|城区|酒店|住处|景区|旅馆)|(?:市区|市中心|城区|酒店|住处|景区|旅馆)\s*→\s*[^\s；;→]+)\s*(?=$|[；;])/gi;
 /* Some AIs write how a stop was reached instead of the way on, often from some point of the day only, while the modes sit right. The sign: the
@@ -4007,7 +4011,7 @@ function normalize(raw,own=false){
       const md=normMode(pick(s,A.mode));
       const lcv=pick(s,['legCost','fare','legPrice','交通费用','车费']),lc=amt(lcv),lcur=(str(pick(s,['legCur','fareCur','legCurrency']))||amtCur(lcv)).toUpperCase();
       const note=strs(pick(s,A.snote)),cost=amt(pick(s,A.scost)),cur=(str(pick(s,A.scur))||amtCur(pick(s,A.scost))).toUpperCase(),bref=str(pick(s,A.sref));
-      return {place:pid,time:t0,end:clockIn(pick(s,A.end))||t1,leg:strs(pick(s,A.leg)).replace(LEG_NIL,''),...(!own&&str(s.to)?{_to:sid(str(s.to))}:{}),...(md?{mode:md}:{}),...(note?{note}:{}),...(cost>0?{cost:String(cost)}:cost===0&&String(pick(s,A.scost)).trim()!==''?{cost:'0'}:{}),...(cost>0&&/^[A-Z]{3}$/.test(cur)?{cur}:{}),...(bref?{ref:bref}:{}),...(s.booked===true||s.booked===1||s.booked==='true'?{booked:1}:{}),...(lc>0?{legCost:String(lc)}:{}),...(lc>0&&/^[A-Z]{3}$/.test(lcur)?{legCur:lcur}:{}),...(+s.stay>0&&+s.stay<=1440?{stay:Math.round(+s.stay)}:{}),...(s.ta?{ta:1}:{}),...(s.ea?{ea:1}:{}),...(s.pass===true||s.pass===1?{pass:1}:s.pass===false||s.pass===0?{pass:0}:{}),...(tixMeta(s.tix))};
+      return {place:pid,time:t0,end:clockIn(pick(s,A.end))||t1,leg:strs(pick(s,A.leg)).replace(LEG_NIL,''),...(!own&&str(s.to)?{_to:sid(str(s.to))}:{}),...(!own&&/^(true|1|yes)$/i.test(str(s.guess))?{_g:1}:{}),...(md?{mode:md}:{}),...(note?{note}:{}),...(cost>0?{cost:String(cost)}:cost===0&&String(pick(s,A.scost)).trim()!==''?{cost:'0'}:{}),...(cost>0&&/^[A-Z]{3}$/.test(cur)?{cur}:{}),...(bref?{ref:bref}:{}),...(s.booked===true||s.booked===1||s.booked==='true'?{booked:1}:{}),...(lc>0?{legCost:String(lc)}:{}),...(lc>0&&/^[A-Z]{3}$/.test(lcur)?{legCur:lcur}:{}),...(+s.stay>0&&+s.stay<=1440?{stay:Math.round(+s.stay)}:{}),...(s.ta?{ta:1}:{}),...(s.ea?{ea:1}:{}),...(s.pass===true||s.pass===1?{pass:1}:s.pass===false||s.pass===0?{pass:0}:{}),...(tixMeta(s.tix))};
     }).filter(Boolean);
     const wd=pick(d,A.weekday);
     /* meals listed apart from the stops go in by their time */
@@ -4036,7 +4040,7 @@ function normalize(raw,own=false){
     if(!f||z.leg||z.mode)return;
     const p=t.places[z.place],h=t.places[f.place];if(!p||!h||h.kind!=='hotel'||p.kind==='hotel'||p.lat!=null&&h.lat!=null&&km(p,h)>80)return;
     add(f.place);});
-  t.days.forEach(d=>d.stops.forEach(x=>delete x._to));
+  t.days.forEach(d=>d.stops.forEach(x=>{delete x._to;if(x._g){delete x._g;legGuess.add(x);}}));
   if(ends.length)W.push(tr(`补上了漏写的最后一站：${ends.join('、')}。`,`Added the last stop that was left out: ${ends.join(', ')}.`));
   const bks=pick(o,A.backups),bl=tr('备选里','Backups: ');
   (Array.isArray(bks)?bks:[]).forEach((b,j)=>{
@@ -4673,9 +4677,17 @@ function posFind(q,p){
     return cachedJson(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=8&namedetails=1&accept-language=${NOM_LANG()}&viewbox=${(p.lng-.5).toFixed(3)},${(p.lat+.4).toFixed(3)},${(p.lng+.5).toFixed(3)},${(p.lat-.4).toFixed(3)}&q=${encodeURIComponent(q)}`,6000);};
   const pr=nomQ.then(run,run);nomQ=pr.catch(()=>{});return pr;
 }
-/* {id:{lat,lng,d,exact}|{ok}} for the places it could tell; places marked approximate go first */
-async function posCheck(t,live=()=>true,find=posFind){
-  const ids=Object.keys(t.places).filter(id=>t.places[id].lat!=null).sort((a,b)=>!!t.places[b].approx-!!t.places[a].approx).slice(0,60),out={};let down=0;
+/* the places to check, in the order of the days; of more than 60 those marked approximate are kept first */
+function posIds(t){const all=[...new Set([...t.days.flatMap(d=>d.stops.map(s=>s.place)),...Object.keys(t.places)])].filter(id=>t.places[id]&&t.places[id].lat!=null);
+  if(all.length<=60)return all;const keep=new Set([...all].sort((a,b)=>!!t.places[b].approx-!!t.places[a].approx).slice(0,60));return all.filter(id=>keep.has(id));}
+/* while a trip's positions are checked, a leg's line is asked for only when both its ends are settled: asked before, it would be
+   asked once more after the pin moved, and the lookups a day are few */
+let posOpen=null;const posNow=()=>posOpen&&posOpen.trip===curId?posOpen:null;
+/* a pin about to move: its line is asked for from where it will be */
+const posAt=(id,p)=>{const w=posNow(),h=w&&w.at[id];return h&&p.lat===h.from.lat&&p.lng===h.from.lng?{...p,lat:h.lat,lng:h.lng}:p;};
+/* {id:{lat,lng,d,exact}|{ok}} for the places it could tell */
+async function posCheck(t,live=()=>true,find=posFind,seen){
+  const ids=posIds(t),out={};let down=0;
   for(const id of ids){const p=t.places[id],plain=v=>v.replace(/[（(]\s*([^）)]*?)\s*[）)]/g,' $1').trim(),bare=v=>v.replace(/[（(][^）)]*[）)]/g,'').trim();
     const own=posOwn(p),qs=[...new Set(own.flatMap(v=>[plain(v),bare(v)]))].filter(v=>v.length>=2).slice(0,4);
     /* a long move only after the place was asked for by each of its names */
@@ -4683,13 +4695,20 @@ async function posCheck(t,live=()=>true,find=posFind){
     /* 李子坝站 is only 李子坝 on the map: asked for last, when the full name found nothing */
     for(const q of short?[...qs,short]:qs){if(q===short&&hit)break;if(!live()||isOff())return out;let l=null;try{l=await find(q,p);down=0;}catch(e){if(++down>=3)return out;continue;}
       if(Array.isArray(l))all=all.concat(l);hit=posHit(p,all);if(hit&&!(hit.d>3))break;}
-    if(hit)out[id]=hit;}
+    if(hit)out[id]=hit;if(seen)seen(id,hit);}
   return out;
 }
-/* run it for a trip just imported, and put the pins right in one step that can be undone */
-async function posFix(id){
-  const e=store.trips.find(x=>x.id===id);if(!e||isOff())return;const t0=JSON.parse(JSON.stringify(e.trip)),got=await posCheck(t0,()=>store.trips.some(x=>x.id===id));
-  const here=curId===id&&!$('#app').hidden,t=here?T:(store.trips.find(x=>x.id===id)||{}).trip;if(!t||here&&readOnly)return;
+/* run it for a trip just imported, and put the pins right in one step that can be undone; then look up the ways the guide left open */
+async function posFix(id,guess=[]){
+  const e=store.trips.find(x=>x.id===id);if(!e||isOff())return;const t0=JSON.parse(JSON.stringify(e.trip));
+  const here=()=>curId===id&&!!T&&!$('#app').hidden,trip=()=>here()?T:(store.trips.find(x=>x.id===id)||{}).trip,show=()=>{if(here())askAgain();},open=legOpen(trip(),guess);
+  const w=posOpen={trip:id,ids:new Set(posIds(t0)),at:{},legs:new Set(open.map(o=>o.s))};let got={},tm=0;
+  try{got=await posCheck(t0,()=>store.trips.some(x=>x.id===id),undefined,(k,h)=>{w.ids.delete(k);if(h&&!h.ok)w.at[k]={lat:h.lat,lng:h.lng,from:t0.places[k]};if(!tm)tm=setTimeout(()=>{tm=0;if(posOpen===w)show();},1500);});
+    w.ids.clear();posMove(id,here(),trip(),t0,got);show();await legFill(open,trip,here);}
+  finally{clearTimeout(tm);if(posOpen===w)posOpen=null;show();}
+}
+function posMove(id,here,t,t0,got){
+  if(!t||here&&readOnly)return;
   /* a pin the user moved meanwhile stays where they put it */
   const same=k=>{const a=t0.places[k],b=t.places[k];return b&&a.lat===b.lat&&a.lng===b.lng;},sure=Object.keys(got).filter(k=>same(k)&&got[k].exact&&t.places[k].approx),mv=Object.keys(got).filter(k=>same(k)&&!got[k].ok);
   if(!mv.length&&!sure.length)return;
@@ -4699,6 +4718,37 @@ async function posFix(id){
   mv.sort((a,b)=>got[b].d-got[a].d);const far=t.places[mv[0]].name,n=mv.length;
   commit(fn,tr(`按地图核对了位置，移动了 ${n} 个地点，最远的是「${far}」（${fmtKm(got[mv[0]].d)}）`,`Checked positions on the map and moved ${n} place${n>1?'s':''}, the farthest “${far}” (${fmtKm(got[mv[0]].d)})`),true);
 }
+/* The ways a guide leaves open ("then on to the castle"). The AI marks them "guess":true; a leg with nothing but the kind of
+   transport ("Metro"), or nothing at all, counts too. Never one on foot, by car or by air, nor one with a time, a line or a station
+   from the guide. [{di,i,s,guess,named}]: named, a guess with its line written, is looked up only when that line is not found. */
+const LEG_BARE=/^(?:乘坐?|坐|搭乘?)?(?:地铁|轻轨|公交车?|巴士|有轨电车|电车|火车|高铁|船|渡轮|轮渡|缆车|索道|步行|metro|subway|underground|tube|bus|tram|train|ferry|boat|cable car|walk)$/i;
+function legOpen(t,guess=[]){const out=[];if(!t)return out;
+  t.days.forEach((d,di)=>d.stops.forEach((s,i)=>{if(isMeal(s))return;const nx=d.stops.slice(i+1).find(x=>!isMeal(x)),p=t.places[s.place],q=nx&&t.places[nx.place];if(!p||!q||p.lat==null||q.lat==null)return;
+    const g=guess.some(([a,b])=>a===di&&b===i),P=legParts(s.leg),bare=P.every(x=>LEG_BARE.test(x)),m=s.mode||P.map(kwMode).filter(x=>x&&x!=='walk')[0]||(P.length?'walk':''),dk=km(p,q);
+    if(RANGE.test(s.leg)||/\d{1,2}[:：]\d{2}/.test(s.leg||'')||m&&!PT_REL[m]||!bare&&!g||dk<(m?.3:1.2)||dk>100||cnBoth(p,q))return;
+    out.push({di,i,s,guess:g||!m,named:!bare,mode:m,leg:s.leg||''});}));
+  return out;}
+/* one after another, in the same queue as the map's own lookups, so the two never ask at once; found ones go in together */
+async function legFill(L,trip,here){if(!L.length||!ptOn())return;const got=[];
+  for(const o of L){const t=trip();if(!t||!here()||readOnly||isOff()||ptFail>=3||ptDay()>=PT_DAY)break;
+    const d=t.days[o.di],s=d&&d.stops[o.i];if(!s||s!==o.s||(s.leg||'')!==o.leg)continue;const j=nextReal(d,o.i),p=t.places[s.place],q=j>=0&&t.places[d.stops[j].place];if(!p||!q||km(p,q)<.3)continue;
+    if(o.named){const inf=legInfo(d,o.i),pf=inf&&ptxPf(inf);if(!pf||await walkFetch(p,q,pf)||!(walkStore()[walkK(p,q,pf)]||{}).n)continue;}
+    const run=()=>legAsk(d,s,p,q,o),pr=ptQ.then(run,run);ptQ=pr.catch(()=>{});let it=null;try{it=await pr;ptFail=0;}catch(e){ptFail++;continue;}
+    if(it)got.push({...o,p,q,it});}
+  /* not under the hands of someone typing in a card */
+  for(let n=0;n<120&&menuEl;n++)await new Promise(r=>setTimeout(r,1000));
+  const t=trip(),ok=here()&&!readOnly?got.filter(o=>{const d=t.days[o.di];return d&&d.stops[o.i]===o.s&&(o.s.leg||'')===o.leg&&t.places[o.s.place]===o.p;}):[];if(!ok.length)return;
+  commit(()=>ok.forEach(legPut),tr(`查到了 ${ok.length} 段路的实际公共交通`,`Found the real transit route for ${ok.length} leg${ok.length>1?'s':''}`),true);}
+/* the itinerary for a leg left open: by the kind of transport written if that is about as quick, else, for a guess, the best there is */
+async function legAsk(d,s,p,q,o){const u=ptxQ(p,q,tqWhen(d,s,p),5),j=await ptxGet(u),any=o.guess?ptPickIt(j,'pt-any',p,q):null;let c=o.mode?ptPickIt(j,'pt-'+o.mode,p,q):null;
+  if(c&&!c.fit)c=null;if(!c&&!o.guess&&PT_ONLY[o.mode]&&(j.itineraries||[]).length&&ptDay()<PT_DAY){c=ptPickIt(await ptxGet(u+'&transitModes='+PT_ONLY[o.mode]),'pt-'+o.mode,p,q);if(c&&!c.fit)c=null;}
+  const b=c&&(!any||c.it.duration<=any.it.duration*1.25)?c:any;
+  /* a long-distance train has its own number and times: which one to take is not for the app to say */
+  return b&&!b.it.legs.some(l=>/HIGHSPEED|LONG_DISTANCE|NIGHT|AIRPLANE/.test(l.mode))?b.it:null;}
+/* write it into the leg as 查线路 does; the numbers of single trains (8144621, 快速605号) say nothing to a rider */
+function legPut({di,i,s,p,q,it}){const legs=it.legs.map(l=>({...l,routeShortName:TQ_MODE[l.mode]==='train'&&/^\d{3,}$/.test(l.routeShortName||'')?'':String(l.routeShortName||'').replace(/^\d{4,}$|(?<=\D)\d{2,}号$/,'')})),ms=legs.map(l=>TQ_MODE[l.mode]).filter(m=>m&&m!=='walk');
+  s.leg=tqText({...it,legs});s.mode=ms.reduce((a,m)=>(MODE_RANK[m]??-1)>(MODE_RANK[a]??-1)?m:a,ms[0]);
+  const inf=legInfo(T.days[di],i),xp=inf&&(ptxPf(inf)||ptPf(mainMode(inf),inf)),c=ptxPath(legs);if(xp&&c.length>1)walkPut(walkK(p,q,xp),{...ptThin(c,Math.max(4,km(p,q)*.5)),k:2});}
 let importing=false;
 async function importText(text,source){
   if(importing)return;let own=source==='shared';
@@ -4727,8 +4777,9 @@ async function importText(text,source){
   }
   if(r.E.length){back();showErrors(r.E,r);return;}
   {const e=source==='demo'||source==='shared'?null:updTarget(raw,r.t);if(e){updOpen(e,r.t,r.W);return;}}
+  const guess=r.t.days.flatMap((d,di)=>d.stops.flatMap((s,i)=>legGuess.has(s)?[[di,i]]:[]));
   createTrip(r.t,r.W,source==='demo'||source==='shared');
-  if(source==='shared')setReadOnly(true);else if(source!=='demo'&&!own&&!TESTMODE)posFix(curId);
+  if(source==='shared')setReadOnly(true);else if(source!=='demo'&&!own&&!TESTMODE)posFix(curId,guess);
 }
 let demoEntry=null;
 /* a trip someone shared opens read-only: no editing controls, one bar to save it as your own */
@@ -7709,7 +7760,7 @@ function walkFetch1(p,q,pf){
     if(!r.ok)throw new Error(r.status);const j=await r.json(),g=j&&j.code==='Ok'&&j.routes&&j.routes[0];walkFail=0;
     if(!g||!g.geometry||g.distance>(pf==='car'?km(p,q)*3000+3000:km(p,q)*4000+300)){walkFar.add(k);return null;}
     walkPut(k,{c:walkThin(g.geometry.coordinates.map(([x,y])=>[+y.toFixed(5),+x.toFixed(5)]),Math.max(4,km(p,q)*.5))});return walkGet(p,q,pf);};
-  const pr=walkQ.then(run,run);walkQ=pr.catch(()=>{/* three failures in a row: no more questions for two minutes */if(++walkFail>=3)setTimeout(()=>{walkFail=0;},12e4);});return pr.catch(()=>null);
+  const pr=walkQ.then(run,run);walkQ=pr.catch(()=>{/* three failures in a row: no more questions for two minutes */if(++walkFail>=3)setTimeout(()=>{walkFail=0;askAgain();},12e4);});return pr.catch(()=>null);
 }
 /* drop points that sit within tol metres (~4 m; half a metre per km on long drives) of the line through their neighbours (Douglas–Peucker) */
 function walkThin(c,tol=4){if(c.length<3)return c;const C=L.CRS.EPSG3857,P=c.map(([a,b])=>C.project(L.latLng(a,b))),keep=L.LineUtil.simplify(P,tol);
@@ -7799,7 +7850,10 @@ function ptDec(s,pr=6){const f=10**pr,out=[];let i=0,la=0,lo=0;
   return out;}
 /* the itinerary to draw for a leg ridden by mode m: most of its ride time in m (or a near mode), a named line ridden, few changes,
    not much slower than the fastest; its whole path, walks to and from the stops included, or null */
-function ptPick(j,pf,p,q){const [m,h='']=pf.slice(3).split('-'),hs=h?h.split('.'):[],rel=PT_REL[m]||{};
+function ptPick(j,pf,p,q){const b=ptPickIt(j,pf,p,q);if(!b)return null;const c=ptxPath(b.it.legs);
+  if(c.length<2)return null;c.fit=b.fit;let len=0;for(let i=1;i<c.length;i++)len+=km({lat:c[i-1][0],lng:c[i-1][1]},{lat:c[i][0],lng:c[i][1]});
+  return len>km(p,q)*4+3?null:c;}
+function ptPickIt(j,pf,p,q){const [m,h='']=pf.slice(3).split('-'),hs=h?h.split('.'):[],rel=PT_REL[m]||{};
   const its=((j&&j.itineraries)||[]).filter(x=>(x.legs||[]).some(l=>TQ_MODE[l.mode]&&TQ_MODE[l.mode]!=='walk'));if(!its.length)return null;
   const fast=Math.min(...its.map(x=>x.duration||1e9));let best=null,bs=-1e9,fit=false;
   its.forEach(it=>{const rides=it.legs.filter(l=>TQ_MODE[l.mode]&&TQ_MODE[l.mode]!=='walk'),sec=l=>Math.max(1,(Date.parse(l.endTime)-Date.parse(l.startTime))/1e3||l.duration||1);
@@ -7808,15 +7862,13 @@ function ptPick(j,pf,p,q){const [m,h='']=pf.slice(3).split('-'),hs=h?h.split('.'
     if(share<.5&&!named)return;
     const sc=share+(named?.6:0)-.12*(rides.length-1)-.4*Math.max(0,(it.duration||fast)/fast-1);if(sc>bs){bs=sc;best=it;fit=(m==='any'||rides.some(l=>TQ_MODE[l.mode]===m))&&(!!named||!hs.some(x=>/\d/.test(x)));}});
   /* no way was written and this one is no quicker than walking: not worth a line */
-  if(!best||m==='any'&&best.duration/3600>km(p,q)/4)return null;const c=ptxPath(best.legs);
-  if(c.length<2)return null;c.fit=fit;let len=0;for(let i=1;i<c.length;i++)len+=km({lat:c[i-1][0],lng:c[i-1][1]},{lat:c[i][0],lng:c[i][1]});
-  return len>km(p,q)*4+3?null:c;}
+  return !best||m==='any'&&best.duration/3600>km(p,q)/4?null:{it:best,fit};}
 /* the same, and once more with only the leg's own kind of transport when the free answer has none of it, or not the line named */
 async function ptBest(j,pf,p,q,u){const only=PT_ONLY[pf.split('-')[1]],c=ptPick(j,pf,p,q);if(c&&c.fit||!only||!(j.itineraries||[]).length||ptDay()>=PT_DAY)return c;
   const d=await ptxGet(u+'&transitModes='+only).then(x=>ptPick(x,pf,p,q),e=>{if(c)return null;throw e;});return d&&(!c||d.fit)?d:c;}
 /* automatic lookups today on this device */
-const PT_DAY=200,PT_N='itinmap.ptn',ptDay=add=>{const d=new Date().toISOString().slice(0,10),[k,n]=(lsGet(PT_N)||'').split(' '),v=(k===d?+n||0:0)+(add||0);if(add)lsSet(PT_N,d+' '+v);return v;};
-let ptQ=Promise.resolve(),ptFail=0;
+const PT_DAY=200,PT_N='itinmap.ptn2',ptDay=add=>{const d=new Date().toISOString().slice(0,10),[k,n]=(lsGet(PT_N)||'').split(' '),v=(k===d?+n||0:0)+(add||0);if(add)lsSet(PT_N,d+' '+v);return v;};
+let ptQ=Promise.resolve(),ptFail=0;const ptAsk=new Map();
 function ptFetch1(p,q,pf){
   const k=walkK(p,q,pf),v=walkStore()[k];if(v&&v.c&&ptFull(v)&&!v.d)return Promise.resolve(walkGet(p,q,pf));
   /* a city with a file of its own answers first, also without a network; a "none found" kept from before does not stand in its way */
@@ -7832,12 +7884,16 @@ function ptFetch1(p,q,pf){
 function ptFetch2(p,q,pf){
   const k=walkK(p,q,pf),v=walkStore()[k];if(v&&(v.c?ptFull(v):Date.now()-v.t<PT_RETRY)||cnBoth(p,q))return Promise.resolve(walkGet(p,q,pf));
   if(navigator.onLine===false||ptFail>=3||ptDay()>=PT_DAY||!walkOK(p,q,pf))return Promise.resolve(null);
-  const run=async()=>{const v=walkStore()[k];if(v&&v.c&&ptFull(v))return walkGet(p,q,pf);if(walkWant&&!walkWant.has(k)||ptDay()>=PT_DAY)return null;
+  /* the map is drawn many times while lines come in: a leg waiting in the queue is not put in again */
+  if(ptAsk.has(k))return ptAsk.get(k);
+  const run=async()=>{ptAsk.delete(k);const v=walkStore()[k];if(v&&(v.c?ptFull(v):Date.now()-v.t<PT_RETRY))return walkGet(p,q,pf);if(walkWant&&!walkWant.has(k)||ptDay()>=PT_DAY)return null;
     let c;if(/^pt-x/.test(pf)){const S=ptxSpec.get(pf);if(!S)return null;c=await ptxRun(p,q,S);}
     else{const u=ptxQ(p,q,ptWhen(p),5);c=await ptBest(await ptxGet(u),pf,p,q,u);}ptFail=0;
     /* a line kept before 1.0.1 without its parts stays when nothing better comes back */
     walkPut(k,c?{...ptThin(c,Math.max(4,km(p,q)*.5)),k:2}:v&&v.c?{...(v.o?{o:1}:{}),c:v.c,s:(v.s||[]).map(x=>ptFull({s:[x]})?x:[...x.slice(0,3),'',''])}:{n:1});return walkGet(p,q,pf);};
-  const pr=ptQ.then(run,run);ptQ=pr.catch(()=>{ptFail++;});return pr.catch(()=>null);}
+  const pr=ptQ.then(run,run),out=pr.catch(()=>null);ptAsk.set(k,out);
+  /* asked once more a little later; three failures in a row: no more questions for two minutes */
+  ptQ=pr.catch(()=>{const n=++ptFail;clearTimeout(ptFetch2.t);ptFetch2.t=setTimeout(()=>{if(ptFail>=3)ptFail=0;askAgain();},n>=3?12e4:2e4);});return out;}
 const PT_SRC=()=>`${tr('公共交通线路','Transit lines')} ${TQ_SRC}`;
 /* A leg written as its rides (「IR26 Basel SBB→Luzern；游船 Luzern→Vitznau；登山火车 Vitznau→Rigi Kulm」) is drawn as those rides,
    never as whatever is fastest between its two ends. Asked at the leg's own clock time, an itinerary must pass most of the
@@ -7947,6 +8003,8 @@ async function ptxChain(p,q,S,j){const memo=new Map(),seen=((j&&j.itineraries)||
     const when=ptWhen(A,undefined,r.at??S.at??600);let c=ptxOne(await ptxGet(ptxQ(A,B,when)),r,A,B);
     /* the line named is not among the first answers: look further once */
     if(ptxWants(r)&&!(c&&c.hit)&&ptDay()<PT_DAY){const c2=ptxOne(await ptxGet(ptxQ(A,B,when,20)),r,A,B);if(c2&&(!c||c2.hit))c=c2;}
+    /* one line written, but at that hour it goes only part of the way: by day it may go all of it */
+    if(ptxWants(r)&&c&&c.hit&&c.n>1&&ptDay()<PT_DAY){const c2=ptxOne(await ptxGet(ptxQ(A,B,ptWhen(A),20)),r,A,B);if(c2&&c2.hit&&c2.n<c.n)c=c2;}
     if(c){out.hit+=c.hit;out.n+=c.n;}else{out.gap=true;out.n++;}
     c=c||Object.assign([[+A.lat,+A.lng],[+B.lat,+B.lng]],{parts:[[r.mode,0,1,'','']]});
     /* from the platform straight to the place, not over the middle of the station first */
@@ -8209,6 +8267,10 @@ function followList(){
   if(L.latLngBounds(a,z).contains(b))return;
   map.fitBounds(b,{...pad,maxZoom:map.getZoom(),animate:true,duration:.5});
 }
+/* legs still without a line are asked for when the map is drawn, and it is drawn only when something changed: askAgain says so
+   (positions settled, a lookup failed a while ago, the network is back) */
+let askVer=0;function askAgain(){askVer++;if(T&&map&&!$('#app').hidden&&SKEY!=='itinmap.test')renderMap();}
+addEventListener('online',()=>{ptFail=walkFail=0;askAgain();});
 function renderMap(){
   if(!map)return;
   const ae=document.activeElement,refocus=ae&&ae._mkId;
@@ -8249,7 +8311,7 @@ function legPick(s){if(legSel===s)return;legSel=s;renderMap();}
 /* a leg tapped on the map; the tools keep the tap for themselves */
 function legTap(e,s){if(selMode||ringMode||measMode||stayMode||linkMode||moveMode||pickMode||playMode)return;L.DomEvent.stopPropagation(e);legPick(legSel===s?null:s);}
 function mapSig(){
-  return JSON.stringify([activeDay,selected,moveMode,mapBand(),legSel&&T.days.map(d=>d.stops.indexOf(legSel)),liveGoing.k=liveOn()?T.days[liveDi]&&T.days[liveDi].stops.indexOf(liveGoing()):null,liveOn()&&lvWhole,lang,readOnly,mob.matches,walkVer,T.days.map(d=>realStops(d).map(s=>[s.place,s.leg||'',s.mode||''])),
+  return JSON.stringify([activeDay,selected,moveMode,mapBand(),legSel&&T.days.map(d=>d.stops.indexOf(legSel)),liveGoing.k=liveOn()?T.days[liveDi]&&T.days[liveDi].stops.indexOf(liveGoing()):null,liveOn()&&lvWhole,lang,readOnly,mob.matches,walkVer,askVer,T.days.map(d=>realStops(d).map(s=>[s.place,s.leg||'',s.mode||''])),
     Object.keys(T.places).map(id=>{const p=T.places[id];return [id,p.lat,p.lng,p.kind,p.name,dimmed(id),markerHTML(id),markerLabel(id)];})]);}
 function drawRoutesAndMarkers(refocus){
   routeLayer.clearLayers();markerLayer.clearLayers();markers={};hlId=null;
@@ -8264,7 +8326,8 @@ function drawRoutesAndMarkers(refocus){
       const a=T.places[d.stops[i-1].place],b=T.places[d.stops[i].place];
       if(!a||!b||(a.lat===b.lat&&a.lng===b.lng))continue;
       const long=isLong(a,b,d.stops[i-1].leg)||d.stops[i-1].mode==='flight',info=legInfo(d,i-1),lw=legLine(a,b,info,long?.2:.16),pts=lw.line;
-      if(lw.real)nWalk++;if(lw.real?lw.old:lw.walk)wantW.push([a,b,di===activeDay,lw.pf]);
+      if(lw.real)nWalk++;{const s0=d.stops[i-1],w=posNow(),x=w?posAt(s0.place,a):a,y=w?posAt(d.stops[i].place,b):b,r=x===a&&y===b?lw:legRoute(x,y,info);
+        if((r.real?r.old:r.walk)&&!(w&&(w.ids.has(s0.place)||w.ids.has(d.stops[i].place)||w.legs.has(s0)&&isPt(r.pf))))wantW.push([x,y,di===activeDay,r.pf]);}
       /* on the trip: the way at hand alone, the others with 全览 */
       if(only&&d.stops[i-1]!==going)continue;
       const road=!long||lw.real,stop=d.stops[i-1],on=stop===legSel||stop===going,pale=faded&&!on||legSel&&!on,fine=on?zoom>=12||lw.lines.length>1:!live&&!pale&&zoom>=(one?15:16),cls='rt '+dcls(di)+' lg'+(i-1);
