@@ -3225,153 +3225,197 @@ body.live.lvwide .toast{max-width:min(560px,calc(100vw - clamp(340px,32vw,420px)
 <div class="sr" id="sr" role="status" aria-live="polite"></div>
 <div class="dropzone" id="dropzone" hidden><div data-t="松开以导入|Drop to import"></div></div>
 
-<script type="text/plain" id="promptZh">把下面的旅行攻略整理成一份 JSON 行程。如果你能生成文件，请输出 itinerary.json；否则只输出一个 ```json 代码块，代码块外不要写任何文字。
+<script type="text/plain" id="promptZh">把最后面的旅行攻略整理成一份 JSON 行程，给地图 App「路书」用。能生成文件就输出 itinerary.json；否则只输出一个 ```json 代码块，代码块外不要写任何文字。
 
-格式照这个两天的例子：
+最重要的三点：
+- 攻略里提到的每个地方、每顿饭、每个时间、每笔钱、每条提醒，都要在 JSON 里有位置，不漏、不合并。
+- 攻略没写的时间、价格、车次、预订号不要补。只有坐标、当地名称、每段路怎么走这三样，攻略没写也要按你的了解补上。
+- 不确定的就写得粗一点（只写"地铁"、approx:true），不要编得很具体。App 会自己查线路，写错了反而查不到。
+
+按这个顺序写：
+1. outline：先把攻略从头读到尾，每天一句，按顺序列出当天所有的站、饭和交通。后面的 days 照它写，一站不少。
+2. places：outline 里出现的每个地方建一次。
+3. days：每一站先写 to（下一个地点的 id）和 km（到那里的直线公里数），再决定 mode 和 leg。
+
+格式照这个两天、两个人的例子：
 
 {"version":1,"title":"巴黎2日","year":2027,"dateRange":"5.1–5.2","currency":"EUR",
+ "outline":[
+  "5.1：18:30 到戴高乐机场 →RER B→ Hôtel du Nord 入住 → 晚饭（酒店附近）",
+  "5.2：Hôtel du Nord →地铁→ 卢浮宫 → Café Kitsuné → 巴黎北站 →14:31 欧洲之星 9031→ 15:57 伦敦圣潘克拉斯站"],
  "places":{
-  "cdg":{"name":"戴高乐机场","nameLocal":"Aéroport Paris-Charles-de-Gaulle","lat":49.0097,"lng":2.5479,"approx":false,"kind":"transport","desc":"","facts":[]},
-  "hotel":{"name":"Hôtel du Nord","lat":48.8721,"lng":2.3426,"approx":true,"kind":"hotel","desc":"住 1 晚","facts":[]},
-  "louvre":{"name":"卢浮宫","nameLocal":"Musée du Louvre","nameEn":"Louvre Museum","lat":48.8606,"lng":2.3376,"approx":false,"kind":"sight","desc":"世界上参观人数最多的博物馆","facts":[["开放","09:00–18:00"],["闭馆","周二"],["预约","需在官网预约时段票"]],"link":"https://www.louvre.fr"},
-  "cafe":{"name":"Café Kitsuné","lat":48.8638,"lng":2.3375,"approx":true,"kind":"food","desc":"午饭","facts":[]},
-  "gare_nord":{"name":"巴黎北站","nameLocal":"Gare du Nord","lat":48.8809,"lng":2.3553,"approx":false,"kind":"transport","desc":"","facts":[]},
-  "st_pancras":{"name":"伦敦圣潘克拉斯站","nameLocal":"London St Pancras","lat":51.5306,"lng":-0.1253,"approx":false,"kind":"transport","desc":"","facts":[]}},
+  "cdg":{"name":"戴高乐机场","nameLocal":"Aéroport Paris-Charles-de-Gaulle","lat":49.0097,"lng":2.5479,"kind":"transport"},
+  "hotel":{"name":"Hôtel du Nord","lat":48.8721,"lng":2.3426,"approx":true,"kind":"hotel","desc":"住 1 晚"},
+  "louvre":{"name":"卢浮宫","nameLocal":"Musée du Louvre","nameEn":"Louvre Museum","lat":48.8606,"lng":2.3376,"kind":"sight","desc":"世界上参观人数最多的博物馆","facts":[["开放","09:00–18:00"],["闭馆","周二"],["预约","需在官网预约时段票"]],"link":"https://www.louvre.fr"},
+  "cafe":{"name":"Café Kitsuné","lat":48.8638,"lng":2.3375,"approx":true,"kind":"food"},
+  "gare_nord":{"name":"巴黎北站","nameLocal":"Gare du Nord","lat":48.8809,"lng":2.3553,"kind":"transport"},
+  "st_pancras":{"name":"伦敦圣潘克拉斯站","nameLocal":"London St Pancras","lat":51.5306,"lng":-0.1253,"kind":"transport"}},
  "days":[
   {"date":"5.1","weekday":"周六","title":"抵达巴黎","notes":"早点休息",
    "stops":[
-    {"place":"cdg","time":"18:30","end":"19:10","mode":"train","leg":"19:10–19:45 RER B Aéroport Charles de Gaulle 2 TGV→Gare du Nord；19:50–20:05 步行"},
-    {"place":"hotel","time":"20:05","end":"","leg":"","cost":180,"cur":"EUR","ref":"BK-4471902"},
+    {"place":"cdg","time":"18:30","end":"19:10","to":"hotel","km":21,"mode":"train","leg":"19:10–19:45 RER B Aéroport Charles de Gaulle 2 TGV→Gare du Nord；19:50–20:05 步行"},
+    {"place":"hotel","time":"20:05","cost":180,"cur":"EUR","ref":"BK-4471902"},
     {"meal":"dinner","time":"20:30","note":"酒店附近找家小馆"}]},
   {"date":"5.2","weekday":"周日","title":"卢浮宫，去伦敦","notes":"07:00 起床",
    "stops":[
-    {"place":"hotel","time":"","end":"08:30","mode":"subway","leg":"08:30–08:50 地铁 7 号线 Le Peletier→Palais Royal"},
-    {"place":"louvre","time":"09:00","end":"12:00","mode":"walk","leg":"步行","note":"从金字塔入口进，先看蒙娜丽莎","cost":22,"cur":"EUR","ref":"LV-8K2Q"},
-    {"place":"cafe","time":"","end":"","stay":60,"mode":"subway","leg":"地铁 4 号线 Les Halles→Gare du Nord","legCost":2.5,"legCur":"EUR"},
-    {"place":"gare_nord","time":"","end":"14:31","mode":"hsr","leg":"14:31–15:57 Eurostar 9031 Paris Gare du Nord→London St Pancras","legCost":89,"legCur":"EUR","ref":"EUR-7Q3K"},
-    {"place":"st_pancras","time":"15:57","end":"","leg":""}]}],
+    {"place":"hotel","end":"08:30","to":"louvre","km":1.3,"mode":"subway","leg":"08:30–08:50 地铁 7 号线 Le Peletier→Palais Royal"},
+    {"place":"louvre","time":"09:00","end":"12:00","note":"从金字塔入口进，先看蒙娜丽莎","cost":"22*2","cur":"EUR","ref":"LV-8K2Q","to":"cafe","km":0.4,"mode":"walk","leg":"步行"},
+    {"place":"cafe","stay":60,"to":"gare_nord","km":2.3,"mode":"subway","leg":"地铁 4 号线 Les Halles→Gare du Nord","legCost":"2.5*2","legCur":"EUR"},
+    {"place":"gare_nord","end":"14:31","to":"st_pancras","km":343,"mode":"hsr","leg":"14:31–15:57 Eurostar 9031 Paris Gare du Nord→London St Pancras","legCost":"89*2","legCur":"EUR","ref":"EUR-7Q3K"},
+    {"place":"st_pancras","time":"15:57"}]}],
  "backups":[],
  "todo":["买欧洲之星车票","下载 RATP 地铁 App"]}
 
-要求：
-1. 行程只用攻略里的信息：攻略没写的时间、地点、费用、车次和预订号留空 "" 或省略，不要编造。攻略没写也要按你的了解补上的只有坐标、当地名称和每段路的交通方式（第 3、5、10 条）。
-2. title 是行程名称，简短，例如"巴黎2日"。year 是出发那年的四位数字（跨年的行程也写出发那年），攻略没写年份就省略。dateRange 是日期范围，如 "5.1–5.2"。currency 是花钱最多的币种的三位代码（EUR、CNY、JPY 等）。
-3. places 是地点表，id 用简短的英文。同一个地方只建一次，days 里用 id 引用。name 写中文名。nameLocal 写当地语言、当地文字的正式名称，旅途中要拿给当地人看，每个地点都尽量写，攻略没写也按你的了解写，例如 "浅草寺"、"วัดโพธิ์"、"Musée du Louvre"。只写名称，不写地址、拼音或读音；和 name 一样就省略，不确定正式名称也省略，不要自己硬译。nameEn 写英文名称，和 name 一样或不知道就省略。攻略写了地址就放进 facts，例如 ["地址","…"]。link 写官网，没有就省略。
-4. kind 只能是 sight（景点、购物）、food（有具体店名的餐厅）、hotel（住处）、transport（车站、机场、码头）、backup（备选）。
-5. 每个地点都必须有 lat、lng，用十进制数字。攻略里一般没有坐标，请按你对这个地点的了解填写，尽量对准具体的建筑或入口；拿不准就填大概的位置并写 approx:true。不要留空，不要写 0、null 或文字。中国大陆的地点写高德地图上的坐标（GCJ-02），不要自己换算，并在最外层写上 "cnCoords":"gcj02"，App 会换算；不要用百度的坐标。没有中国大陆的地点就不写 cnCoords。
-6. desc 只写地点本身的一句介绍。车站、机场、码头等交通地点，攻略里没有介绍就留空，不要自己编。facts 是 [标签, 内容] 的列表，开放时间、闭馆日、要预约分别写成 ["开放","09:00–18:00"]、["闭馆","周二"]、["预约","需在官网预约"]，App 会用它们检查行程有没有排在闭馆日或开放时间外，并把要预约的地方列进待办。门票价格等其他信息也可以写进 facts。
-7. 每天写 date（"5.1" 这样的 月.日）、weekday（"周六"）和一个简短的 title，例如"七姊妹崖徒步"。攻略只写了"第 1 天"而没有日期时，date 和 weekday 留空 ""。攻略有几天就写几天，不要合并、跳过或自己加天。
-8. 每天的 stops 按时间顺序，写出这一天实际去的每个地方：
-   - 每天从住处开始，到住处结束，攻略没写"回酒店"也要加上。第一天、最后一天从到达、离开的机场或车站算；坐夜车、夜航离开的那天到出发的车站或机场为止，第二天从到达的车站或机场开始。
-   - 第一天从出发的城市、车站或机场开始，路上经过的机场也要列出来。
-   - 徒步路线的起点、途经点和终点各是一站，一个 name 只写一个地方。
-   - 只是换乘的车站不单独列，写进 leg。但攻略写了时刻的火车、航班、轮船，出发的车站、机场、码头要单独列成一站：去那里的交通写在前一站，班次写在它自己的 leg 里。
-9. time 是到达这一站的时间，end 是离开的时间，都用 24 小时制 "HH:MM"，写当地时间。攻略没写就留空，不要估算：App 会按交通方式和距离补全空着的时间，每段路另留缓冲时间（默认 15 分钟）。攻略写了每段路想留多少缓冲，就把分钟数写进最外层的 slack。
-   攻略只写了在某处待多久（"玩 2 小时""停留 45 分钟"），就把分钟数写进这一站的 stay（如 "stay":120），不要自己算 end；App 会按到达时间加停留算出离开时间，并接着推后面的站。
-   过午夜或跨时区的夜车、航班，时间都按当地时间写：出发那站写当地出发时间，到达那天的第一站写当地到达时间。
-10. mode 和 leg 写在出发的那一站，说明怎么去下一站，不是怎么来到这一站；吃饭那一站（meal）不写。只要后面还有下一个地点，mode 就必须写，不能留空，也不要写"自动""公共交通""待定"：App 靠它在地图上画出真实路线、估算路上的时间。
-   mode 是主要的交通方式，要和 leg 里最长的那段一致，只能是 walk、bike、subway、bus、tram、cable、train、hsr、car、boat、flight 之一。cable 是缆车、索道和登山缆车（空中缆车、地面缆车都算）。train 是市郊和普通火车（RER、S-Bahn、地区火车），hsr 是高铁、动车和城际快车（TGV、ICE、欧洲之星、新干线等）。car 是自驾、包车和打车。
-   攻略写了怎么走就照攻略写；地点本身就是缆车、游船时，坐着它去下一站的那段写 cable、boat，不写 walk。没写就先看两地的距离：直线 1 公里以内写 walk，不要写 subway。再远就按当地最常用的走法选一种：市内看当地有什么，地铁方便写 subway，否则写 tram 或 bus；城市之间写 train、hsr 或长途 bus，很远才写 flight；上岛、过河写 boat；自驾或包车的行程，以及公共交通到不了的地方写 car。
-11. leg 写具体怎么坐，每段写成"种类 线路 上车站→下车站"，例如"地铁 7 号线 Le Peletier→Palais Royal"；要换乘就分段写，用"；"分开，例如"地铁 丸ノ内線 新宿→赤坂見附；地铁 銀座線 赤坂見附→浅草"。每段都以种类开头（步行、地铁、公交、电车、火车、高铁、打车、船等；RER B、TGV 6611 这样看得出种类的可以直接写）。
-   线路和车站，攻略没写时只写你有把握的：不确定车站就只写"地铁 7 号线"，不确定线路就只写"地铁"，不要猜。只写种类时 App 会自己查线路，写错了反而查不到。车站写当地文字的正式站名，和站牌上一样，例如 "Gare du Nord"、"浅草"、"명동"，不要译成中文；"市区""酒店""景区"不是车站，不要写在箭头两边。
-   只有攻略给了时间的那段才以时间段开头，例如"08:05–09:13 Thameslink London Bridge→Brighton；09:21–10:21 公交 12X 路 到 Seven Sisters"。火车、航班、轮渡攻略写了车次或航班号时，写上车次或航班号和时刻表上的出发、到达时间，例如"14:31–15:57 Eurostar 9031 Paris Gare du Nord→London St Pancras"、"07:50–10:55 MU5101 上海虹桥→北京首都"：App 把 leg 里的时间段当作固定班次，下一站的到达时间就用它。同一段交通只写一次。
-12. 费用和预订写在这一站：cost 是数字（不带币种符号），写全部同行的人一共要付的钱：攻略写了人数、价格是每人的，就乘以人数；没写人数就照写。cur 是币种代码，ref 是预订号、确认号或票号。门票写在景点那一站，免费的景点写 "cost":0，住宿写在入住那一站。车票、机票、船票、打车和租车这类途中的费用写在出发那一站的 legCost（数字）和 legCur（币种代码），车票、航班的订单号写在这一站的 ref。费用用攻略里写的币种，不同国家各用当地币种，不要自己换算：App 会把合计换算成用户选的币种。攻略没写就省略。
-   公交地铁的一日票、多日票、周票、72 小时卡和按天封顶（如伦敦 Oyster 每日封顶）写在开始用的那一天的 passes 里，例如 "passes":[{"name":"Navigo 周票","cost":31.6,"cur":"EUR","days":5,"modes":["subway","bus","tram","train"]}]。days 是覆盖的天数（一日票省略）；按小时算的票（24、48、72 小时）不写 days，写 "hours":24，攻略写了从几点开始用就写 "start":"10:00"，没写就省略（App 从当天第一次能用票的乘车算起）。坐飞机离开后票就不再用于之后的交通。modes 是能坐的交通方式，只能是 subway、bus、tram、cable、train、boat，省略就是地铁、公交、电车和火车（train，不含高铁）。这几天里票能坐的那几段不用再写 legCost，App 不会重复计算。高铁（hsr）从不算进交通票。攻略说某段不能用这张票（如机场线要另买票），就在出发那一站写 "pass":false；modes 以外但能用票的段写 "pass":true。
-   连住几晚的住处：每天开头和结尾都用同一个 hotel 的 id，desc 写"住 N 晚"，整段住宿的总价只写一次，写在入住那天到达住处的那一站。
-13. 交通安排都写进 leg，不要写进 notes。notes 只写起床、提醒等不在具体地点的事。
-   攻略里要吃但没写具体店名的早饭、午饭、晚饭（例如"附近吃午饭""找地方吃晚饭""早餐自理"），在 stops 里按时间顺序写成没有 place 的一站，例如 {"meal":"lunch","time":"12:00","end":"13:00","note":"卢浮宫附近"}。meal 只能是 breakfast、lunch、dinner；攻略写了大概在哪（"附近""车站旁"）或吃什么，就写进 note；没写时间就省略 time 和 end。它不放进 places；去下一个地点的交通仍写在它前面那个地点的 leg 里。在某个地点吃（比如转机时在机场吃、在景点里吃），就把它写在那个地点后面，时间写在那个地点的停留时间之内。
-   在某一站要做的事、要注意的事写进这一站的 note；同一个地方在不同时间去，可以写不同的 note。
-14. 备选地点的 kind 写 backup，并把 id 放进 backups。
-15. 出发前要办的事（签证、买票、订餐厅、换汇、保险等）写进 todo，每项一句话。没有就省略。
-16. 只输出标准 JSON：键和字符串用双引号，数字不加引号，不加注释，最后一项后面不加逗号。不要写 App 内部用的字段（ta、ea、ignore）。
+没有内容的键直接省略。
 
-输出前逐条检查：
-- 每个地点都有数字坐标，坐标在对应的城市；有中国大陆的地点时，用的是高德坐标，最外层写了 "cnCoords":"gcj02"。
-- 知道当地正式名称的地点都写了 nameLocal，用当地文字，里面没有地址。
-- 每天从住处出发并回到住处；攻略的每一天都在。
-- 攻略提到的一日票、多日票、通票都写在开始那天的 passes 里，带币种，不是只写进 todo。
-- 除了每天最后一个地点，每个地点都写了 mode，没有"自动"；leg 里没有猜的线路和车站，站名用当地文字。
-- 攻略里的每一段交通都在某个 leg 里，没有重复；攻略给了车次、航班号的写了时刻。
-- 时间按先后顺序，没有排在闭馆日或开放时间外；只写了待多久的用了 stay。
-- 途中的车费在 legCost，门票和住宿在 cost，每笔都带币种；攻略写了人数的，每人的门票和车票都乘了人数。
-- 没写店名的饭是没有 place 的一站（meal），不在 places 里。
-- 没有编造攻略里没有的时间、价格和预订号。
-- JSON 能直接解析。
+一、行程
+- title 简短。year 是出发那年的四位数，攻略没写就省略。dateRange 如 "5.1–5.2"。currency 是花钱最多的币种的三位代码。
+- 每天写 date（月.日）、weekday 和简短的 title。只写了"第 1 天"没有日期的，date 和 weekday 留空 ""。攻略有几天就写几天，不合并、不跳过、不加天。
+- notes 只写起床、提醒这类不在具体地点的事，交通不写进 notes。
+
+二、地点 places
+- id 用简短英文，同一个地方只建一次，days 里用 id 引用。一个 name 只写一个地方：攻略写"去 A 和 B"就是两个地点、两站；公园里的茶社、商场里的店，攻略点了名的也单独成站。
+- name 写中文名。nameLocal 写当地文字的正式名称，和招牌、站牌上一样（"浅草寺"、"วัดโพธิ์"、"Musée du Louvre"），攻略没写也按你的了解写，App 用它核对位置，也拿给当地人看；只写名称，不写地址、拼音；和 name 一样或不确定就省略。nameEn 写英文名称，酒店和餐厅写它的英文招牌名，不知道就省略。
+- kind 只能是 sight（景点、购物）、food（有具体店名的餐厅）、hotel（住处）、transport（车站、机场、码头）、backup（备选）。
+- lat、lng 每个地点都要有，写十进制数字，至少 4 位小数。先想清楚它在哪个城市、哪个区、挨着什么，再写数字，对准建筑或入口；同一天相邻的地点，坐标算出来的距离要和 km 对得上。拿不准就写大概位置并加 approx:true，不能写 0、null 或留空。
+- 中国大陆的地点写高德地图上的坐标（GCJ-02），不要自己换算，也不要用百度的，并在最外层加 "cnCoords":"gcj02"，App 会换算。没有中国大陆的地点就不加。
+- desc 只写地点本身的一句介绍，住处写"住 N 晚"。车站、机场、码头等交通地点，攻略里没有介绍就留空。
+- facts 是 [标签, 内容] 的列表：["开放","09:00–18:00"]、["闭馆","周二"]、["预约","需在官网预约"]、["地址","…"]，"最晚入场"也写进来。App 用它们检查有没有排在闭馆日，并提醒预约。link 写官网，不知道就省略。
+
+三、每天的站 stops（按时间顺序）
+- 每天从住处开始，回到住处结束，攻略没写"回酒店"也要加上。例外：第一天从出发或到达的车站、机场开始；最后一天到离开的车站、机场结束；坐夜车、夜航的那天到出发站为止，第二天从到达站开始。
+- 攻略写了时刻的火车、航班、轮船，出发站和到达站都单独成站：去出发站的路写在前一站，班次写在出发站的 leg 里。攻略点了名的中转地（换缆车的山腰站、换船的小镇）也各成一站；只有攻略没提到的换乘站才写进 leg。
+- 徒步的起点、途经点、终点各是一站。
+- 没写店名的饭是没有 place 的一站，不放进 places，也不写 to、mode、leg，例如 {"meal":"lunch","time":"12:00","end":"13:00","note":"卢浮宫附近"}。meal 只能是 breakfast、lunch、dinner；在哪附近、吃什么写进 note。在某个景点或机场里吃，就写在那一站后面。写了店名的餐厅是普通地点。
+- time 是到达，end 是离开，24 小时制 "HH:MM"，都用当地时间。攻略没写就省略，不要估算，App 会算；"上午""傍晚"写进 note。只写了待多久（"玩 2 小时"）就写 stay（分钟数），不写 end。预约、入场时间写 time。
+- 在这一站做什么、注意什么写进 note。
+
+四、怎么去下一站（to、km、mode、leg）
+- 这四个写在出发的那一站，说的是从这里去 to，不是怎么来的。后面还有地点就必须写全；当天最后一个地点不写。中间隔着没店名的饭也一样：写在饭前面那个地点，to 是饭后面的地点。
+- mode 只能是 walk、bike、subway、bus、tram、cable、train、hsr、car、boat、flight，和 leg 里最长的一段一致，不能写"自动""公共交通""待定"。subway 含轻轨和城市轨道；cable 是缆车、索道、登山缆车；train 是市郊和普通火车；hsr 是高铁、动车、城际快车、新干线；car 是自驾、包车、打车。
+- 攻略写了怎么走就照写。没写就看 km：1 以内写 walk；1 到 3 看顺不顺路，市内一般坐车；3 以上不写 walk（徒步路线除外）。市内坐当地最方便的（subway、tram、bus），城市之间写 train 或 hsr，上岛过河写 boat，公共交通不方便或自驾的写 car。
+- leg 每段写成"种类 线路 上车站→下车站"，换乘用"；"分开，例如"地铁 丸ノ内線 新宿→赤坂見附；地铁 銀座線 赤坂見附→浅草"。每段以种类开头：步行、骑车、地铁、公交、电车、缆车、火车、高铁、打车、船、飞机；RER B、TGV 6611 这样看得出种类的可以直接写。
+- 线路和车站，攻略没写时只写你确定的：不确定车站就写"地铁 7 号线"，不确定线路就写"地铁"。写之前核对一遍：这条线真的经过这两站吗？站名用当地文字的正式站名（"浅草"、"명동"），不要译成中文；"市区""酒店""景区"不是车站，不写在箭头两边。
+- 只有攻略给了时间的那段才以时间段开头。有车次、航班号的写上车次和时刻，例如"07:50–10:55 MU5101 上海虹桥→北京首都"；下一站的 time 就是到达时间。
+
+五、钱、票、预订
+- cost 是这一站的门票、住宿、餐费；legCost 是从这一站出发的车票、机票、打车、租车费。cur、legCur 是币种代码，用攻略里的币种，不换算。免费写 0，没写就省略。
+- 都写全部同行的人一共付的钱，要乘的写成算式，App 会算。先看攻略写没写几个人：
+  · 写了人数：门票、车票、机票、通票一律乘人数，没注明"每人"的也乘，例如两个人、门票 50 写 "50*2"。只有写明"一共""总共""两人共"的才不乘。
+  · 住宿、打车、包车、租车的价不乘人数；"每晚 180"住 3 晚写 "180*3"。
+  · 两样加起来写 "54*2+45*2"。没写人数就照写数字。
+- 住宿只在入住那天写一次。ref 写预订号、订单号，车票的写在出发站。
+- 交通卡和通票（一日票、72 小时卡、Swiss Travel Pass、每日封顶等）写在开始用的那天的 passes 里："passes":[{"name":"Navigo 周票","cost":"31.6*2","cur":"EUR","days":5,"modes":["subway","bus","tram","train"]}]。按天的写 days（一日票省略），按小时的写 "hours":24，写了几点开始就加 "start":"10:00"。modes 只能是 subway、bus、tram、cable、train、boat。票能坐的那几段不再写 legCost；某段不能用这张票，就在出发站写 "pass":false。
+
+六、其他
+- 攻略说"备选""没时间可以不去""下雨就去"的地方，kind 写 backup，id 放进 backups，不排进 days。
+- todo 写出发前要办的事：签证、买票、预约、换钱、下载 App、要带的东西，每项一句。
+- 攻略写了每段路想留多少分钟缓冲，写进最外层的 slack。
+- 标准 JSON：双引号，不加注释，最后一项后面不加逗号。
+
+写完对照攻略从头到尾查一遍再输出：
+1. 攻略里每个地名都在 outline、places 和某天的 stops（或 backups）里；每顿饭都在。
+2. 每个价格、时间、订单号、预约提醒、票卡都写进去了；攻略写了人数的，每张门票、车票、通票都是乘人数的算式。
+3. 每一站的 to 就是下一个地点，mode 和 leg 说的是去 to 的路；3 公里以上没有写步行。
+4. 有中国大陆的地点时，坐标是高德的，最外层写了 "cnCoords":"gcj02"。
+5. 没有编造的线路、车站、时间和价格。
 
 攻略：
 </script>
-<script type="text/plain" id="promptEn">Turn the travel guide below into a JSON itinerary. If you can create files, output itinerary.json; otherwise output only one ```json code block, with no text outside it.
+<script type="text/plain" id="promptEn">Turn the travel guide at the very end into a JSON itinerary for the map app Itinemap. If you can create files, output itinerary.json; otherwise output only one ```json code block, with no text outside it.
 
-Follow this two-day example:
+What matters most:
+- Every place, meal, time, price and reminder in the guide must have its spot in the JSON. Nothing left out, nothing merged.
+- Do not add times, prices, train numbers or booking numbers the guide does not give. Only three things are filled in from what you know: coordinates, local names, and how to travel each leg.
+- When unsure, write less (just "Metro", or approx:true) instead of making up details. The app looks up the line itself, and a wrong name stops it from finding one.
+
+Write in this order:
+1. outline: read the guide from start to end, then list, one line per day, all the stops, meals and transport of that day in order. The days below follow it, with no stop missing.
+2. places: each place in the outline, once.
+3. days: for every stop first write to (the id of the next place) and km (kilometres to it in a straight line), and only then decide mode and leg.
+
+Follow this example of two days for two people:
 
 {"version":1,"title":"Paris in 2 days","year":2027,"dateRange":"5.1–5.2","currency":"EUR",
+ "outline":[
+  "5.1: 18:30 at Charles de Gaulle Airport →RER B→ Hôtel du Nord, check in → dinner near the hotel",
+  "5.2: Hôtel du Nord →metro→ Louvre → Café Kitsuné → Gare du Nord →14:31 Eurostar 9031→ 15:57 London St Pancras"],
  "places":{
-  "cdg":{"name":"Charles de Gaulle Airport","nameLocal":"Aéroport Paris-Charles-de-Gaulle","lat":49.0097,"lng":2.5479,"approx":false,"kind":"transport","desc":"","facts":[]},
-  "hotel":{"name":"Hôtel du Nord","lat":48.8721,"lng":2.3426,"approx":true,"kind":"hotel","desc":"1 night","facts":[]},
-  "louvre":{"name":"Louvre","nameLocal":"Musée du Louvre","nameZh":"卢浮宫","lat":48.8606,"lng":2.3376,"approx":false,"kind":"sight","desc":"The most visited museum in the world","facts":[["Hours","09:00–18:00"],["Closed","Tuesdays"],["Booking","Book a timed ticket online"]],"link":"https://www.louvre.fr"},
-  "cafe":{"name":"Café Kitsuné","lat":48.8638,"lng":2.3375,"approx":true,"kind":"food","desc":"Lunch","facts":[]},
-  "gare_nord":{"name":"Gare du Nord","lat":48.8809,"lng":2.3553,"approx":false,"kind":"transport","desc":"","facts":[]},
-  "st_pancras":{"name":"London St Pancras","lat":51.5306,"lng":-0.1253,"approx":false,"kind":"transport","desc":"","facts":[]}},
+  "cdg":{"name":"Charles de Gaulle Airport","nameLocal":"Aéroport Paris-Charles-de-Gaulle","lat":49.0097,"lng":2.5479,"kind":"transport"},
+  "hotel":{"name":"Hôtel du Nord","lat":48.8721,"lng":2.3426,"approx":true,"kind":"hotel","desc":"1 night"},
+  "louvre":{"name":"Louvre Museum","nameLocal":"Musée du Louvre","lat":48.8606,"lng":2.3376,"kind":"sight","desc":"The most visited museum in the world","facts":[["Hours","09:00–18:00"],["Closed","Tuesdays"],["Booking","Book a time slot on the official site"]],"link":"https://www.louvre.fr"},
+  "cafe":{"name":"Café Kitsuné","lat":48.8638,"lng":2.3375,"approx":true,"kind":"food"},
+  "gare_nord":{"name":"Gare du Nord","lat":48.8809,"lng":2.3553,"kind":"transport"},
+  "st_pancras":{"name":"London St Pancras","lat":51.5306,"lng":-0.1253,"kind":"transport"}},
  "days":[
   {"date":"5.1","weekday":"Sat","title":"Arrive in Paris","notes":"Early night",
    "stops":[
-    {"place":"cdg","time":"18:30","end":"19:10","mode":"train","leg":"19:10–19:45 RER B Aéroport Charles de Gaulle 2 TGV→Gare du Nord; 19:50–20:05 walk"},
-    {"place":"hotel","time":"20:05","end":"","leg":"","cost":180,"cur":"EUR","ref":"BK-4471902"},
+    {"place":"cdg","time":"18:30","end":"19:10","to":"hotel","km":21,"mode":"train","leg":"19:10–19:45 RER B Aéroport Charles de Gaulle 2 TGV→Gare du Nord; 19:50–20:05 walk"},
+    {"place":"hotel","time":"20:05","cost":180,"cur":"EUR","ref":"BK-4471902"},
     {"meal":"dinner","time":"20:30","note":"A small place near the hotel"}]},
   {"date":"5.2","weekday":"Sun","title":"Louvre, on to London","notes":"Up at 07:00",
    "stops":[
-    {"place":"hotel","time":"","end":"08:30","mode":"subway","leg":"08:30–08:50 Metro line 7 Le Peletier→Palais Royal"},
-    {"place":"louvre","time":"09:00","end":"12:00","mode":"walk","leg":"walk","note":"Enter by the Pyramid; Mona Lisa first","cost":22,"cur":"EUR","ref":"LV-8K2Q"},
-    {"place":"cafe","time":"","end":"","stay":60,"mode":"subway","leg":"Metro line 4 Les Halles→Gare du Nord","legCost":2.5,"legCur":"EUR"},
-    {"place":"gare_nord","time":"","end":"14:31","mode":"hsr","leg":"14:31–15:57 Eurostar 9031 Paris Gare du Nord→London St Pancras","legCost":89,"legCur":"EUR","ref":"EUR-7Q3K"},
-    {"place":"st_pancras","time":"15:57","end":"","leg":""}]}],
+    {"place":"hotel","end":"08:30","to":"louvre","km":1.3,"mode":"subway","leg":"08:30–08:50 Metro line 7 Le Peletier→Palais Royal"},
+    {"place":"louvre","time":"09:00","end":"12:00","note":"Enter by the Pyramid; Mona Lisa first","cost":"22*2","cur":"EUR","ref":"LV-8K2Q","to":"cafe","km":0.4,"mode":"walk","leg":"walk"},
+    {"place":"cafe","stay":60,"to":"gare_nord","km":2.3,"mode":"subway","leg":"Metro line 4 Les Halles→Gare du Nord","legCost":"2.5*2","legCur":"EUR"},
+    {"place":"gare_nord","end":"14:31","to":"st_pancras","km":343,"mode":"hsr","leg":"14:31–15:57 Eurostar 9031 Paris Gare du Nord→London St Pancras","legCost":"89*2","legCur":"EUR","ref":"EUR-7Q3K"},
+    {"place":"st_pancras","time":"15:57"}]}],
  "backups":[],
  "todo":["Buy Eurostar tickets","Get the RATP metro app"]}
 
-Requirements:
-1. Take the plan only from the guide: leave times, places, prices, train numbers and booking numbers the guide does not give as "" or leave them out. Do not invent them. Only three things are filled in from what you know when the guide does not have them: coordinates, local names and the transport of each journey (points 3, 5 and 10).
-2. title is the trip's name, kept short, such as "Paris in 2 days". year is the four-digit year the trip starts (for a trip over New Year, the year it starts); leave it out if the guide gives none. dateRange is the dates, such as "5.1–5.2". currency is the three-letter code of the currency most of the money is spent in (EUR, USD, JPY and so on).
-3. places is the list of places with short English ids. Create each place once and refer to it by id in days. name is the English name. nameLocal is the official name in the local language and script, to show to people there: give it for every place you can, from what you know when the guide does not have it, such as "浅草寺", "วัดโพธิ์" or "Musée du Louvre". Write the name only, not an address, a romanization or a pronunciation. Leave it out when it is the same as name or when you are not sure of the official name; do not make up a translation. nameZh is the Chinese name; leave it out when unknown. An address the guide gives goes into facts, such as ["Address","…"]. link is the official website; leave it out if there is none.
-4. kind must be sight (sights, shopping), food (a named restaurant or cafe), hotel (where you sleep), transport (stations, airports, piers) or backup (alternatives).
-5. Every place must have lat and lng as decimal numbers. Guides rarely give coordinates, so fill them in from what you know about the place, as close to the building or entrance as you can. If you are not sure, give an approximate position and set approx:true. Never leave them empty, and never write 0, null or text. For places in mainland China give the coordinates of Amap (GCJ-02) without converting them, and add "cnCoords":"gcj02" at the top level: the app converts them. Do not use Baidu coordinates. Leave cnCoords out when no place is in mainland China.
-6. desc is one line about the place itself. For stations, airports, piers and other transport places, leave desc empty unless the guide describes them; don't make one up. facts is a list of [label, value] pairs. Write opening hours, closed days and booking as ["Hours","09:00–18:00"], ["Closed","Tuesdays"] and ["Booking","Book online"]: the app uses them to warn when a visit falls on a closed day or outside the hours, and to list places to book. Ticket prices and other details can go in facts too.
-7. Give every day a date (month.day, such as "5.1"), a weekday ("Sat") and a short title, such as "Seven Sisters hike". If the guide only says "Day 1" and gives no dates, leave date and weekday as "". Write as many days as the guide has: do not merge, skip or add days.
-8. Each day's stops are in time order and list every place actually visited that day:
-   - Start and end each day where you sleep, even when the guide does not say "back to the hotel". The first and last days start and end at the airport or station you arrive at or leave from; a day that ends on a night train or flight ends at the station or airport it leaves from, and the next day starts where it arrives.
-   - On the first day, start at the city, station or airport you leave from, and list the airports on the way.
-   - For a hike, the start, the points on the way and the end are separate stops. One name is one place.
-   - Stations where you only change trains are not stops; put them in leg. But when the guide gives the times of a train, flight or ship, the station, airport or pier it leaves from is a stop of its own: the way there goes on the stop before, and the timetabled ride in its own leg.
-9. time is when you arrive at the stop and end is when you leave, in 24-hour "HH:MM" local time. Leave them empty if the guide does not give them, and do not estimate: the app fills empty times from the transport and the distance, with a buffer on each journey (15 minutes by default). If the guide says how much buffer to leave, put the minutes in slack at the top level.
-   If the guide only says how long to spend somewhere ("2 hours here", "45 minutes"), put the minutes in that stop's stay (such as "stay":120) and do not work out end yourself: the app adds the stay to the arrival time and moves the following stops along.
-   For night trains and flights that pass midnight or change time zone, use local times: the local departure on the stop you leave from, and the local arrival on the first stop of the day you arrive.
-10. mode and leg belong to the stop you leave from and say how to get to the next stop, not how you came; a meal without a place has neither. Whenever another place follows, mode is required: never leave it empty, and never write "auto", "public transport" or "TBD". The app needs it to draw the real route on the map and to estimate the time on the way.
-   mode is the main means of transport, the same as the longest part of leg: one of walk, bike, subway, bus, tram, cable, train, hsr, car, boat, flight. cable is a cable car, gondola, chairlift or funicular. train is a suburban or regional train (RER, S-Bahn, regional services); hsr is a high-speed or intercity train (TGV, ICE, Eurostar, Shinkansen and the like). car is driving yourself, a hired driver or a taxi.
-   When the guide says how to go, follow it; when a place is itself a cable car or a boat trip that takes you onwards, the way on is cable or boat, not walk. When it does not, look at the distance first: within 1 km in a straight line write walk, not subway. Farther, choose what people there normally take: in a city, whatever the place has: subway where it is convenient, otherwise tram or bus; between cities train, hsr or a long-distance bus, and flight only for long distances; boat to islands or across water; car on a road trip and where public transport does not go.
-11. leg gives the details. Write each ride as "kind line from→to", such as "Metro line 7 Le Peletier→Palais Royal". With a change, write one part per ride, separated by ";", such as "Metro 丸ノ内線 新宿→赤坂見附; Metro 銀座線 赤坂見附→浅草". Start each part with its kind (walk, metro, bus, tram, train, high-speed train, taxi, boat and so on; names that already show it, such as RER B or TGV 6611, can stand alone).
-   When the guide does not name the line or the stations, write only what you are sure of: just "Metro line 7" if you are not sure of the stations, just "Metro" if you are not sure of the line. Do not guess: with only the kind the app looks up the line itself, but a wrong name stops it from finding one. Write stations by their official name in the local script, as on the signs, such as "Gare du Nord", "浅草" or "명동"; do not translate them. "City centre" or "hotel" is not a station: do not put it beside the arrow.
-   Start a part with its time period only when the guide gives the time, for example "08:05–09:13 Thameslink London Bridge→Brighton; 09:21–10:21 bus 12X to Seven Sisters". For a train, flight or ferry whose number the guide gives, write the number and the timetabled departure and arrival, for example "14:31–15:57 Eurostar 9031 Paris Gare du Nord→London St Pancras" or "07:50–10:55 BA 304 London Heathrow → Paris CDG": the app treats a time period in leg as a fixed timetable and uses it for the arrival at the next stop. Write each ride only once.
-12. Costs and bookings go on the stop: cost is a number (no currency sign) for everyone travelling together: when the guide gives the number of people and a price per person, multiply them; when it gives no number, write the price as it is. cur is the currency code, and ref is the booking, confirmation or ticket number. Tickets go on the sight's stop ("cost":0 when it is free) and a hotel on the stop where you check in. Fares on the way (train, flight, ferry, taxi, car hire) go in legCost (a number) and legCur (currency code) on the stop you leave from, with the train or flight booking number in that stop's ref. Keep each price in the currency the guide gives, each country in its own currency, and do not convert: the app converts the totals into the currency the user picks. Leave them out if the guide does not give them.
-   Day passes, multi-day passes, weekly passes, 72-hour cards and daily fare caps for public transport (such as the London Oyster daily cap) go in "passes" on the day they start, for example "passes":[{"name":"Navigo weekly pass","cost":31.6,"cur":"EUR","days":5,"modes":["subway","bus","tram","train"]}]. days is how many days it covers (leave it out for a day pass); a pass counted in hours (24, 48, 72 hours) has no days but "hours":24, plus "start":"10:00" when the guide says when it starts (without it the app starts it at the first ride it can take that day). Once a flight leaves, the pass no longer covers later rides. modes what it can be used on, only subway, bus, tram, cable, train or boat; without modes it covers metro, bus, tram and train (not hsr). Rides on those days that the pass covers need no legCost: the app does not count them twice. High-speed trains (hsr) are never on a pass. When the guide says a ride is not covered (an airport line needing its own ticket, say), write "pass":false on the stop it leaves from; write "pass":true for a ride outside modes that the pass does cover.
-   A stay of several nights: use the same hotel id at the start and end of each day, write "N nights" in desc, and write the price of the whole stay only once, on the stop where you arrive on the check-in day.
-13. All transport goes into leg, never into notes. notes is only for things without a place, such as wake-up time and reminders.
-   A breakfast, lunch or dinner the guide plans without naming a restaurant ("lunch nearby", "find somewhere for dinner") is a stop without a place, in time order in stops, for example {"meal":"lunch","time":"12:00","end":"13:00","note":"Near the Louvre"}. meal is breakfast, lunch or dinner; where or what the guide suggests ("nearby", "by the station") goes into note; leave out time and end when the guide gives none. It never goes into places, and the way to the next place stays in the leg of the place before it. A meal eaten at a place (at the airport during a layover, inside a museum) comes right after that place, with a time inside its stay.
-   What to do or remember at a stop goes into that stop's note; the same place visited at different times can have different notes.
-14. Backup places have kind backup and their ids go into backups.
-15. Things to do before the trip (visas, tickets, restaurant bookings, money, insurance) go into todo, one short line each. Leave it out if there are none.
-16. Output standard JSON only: double quotes around keys and strings, numbers without quotes, no comments and no comma after the last item. Do not write the fields the app uses internally (ta, ea, ignore).
+Leave out any key that has nothing in it.
 
-Before you answer, check each point:
-- Every place has numeric coordinates in the right city; with places in mainland China, those are Amap coordinates and "cnCoords":"gcj02" is at the top level.
-- Every place whose official local name you know has nameLocal, in the local script and without an address.
-- Every day starts from and returns to where you sleep, and every day of the guide is there.
-- Every day, multi-day or travel pass the guide mentions is in passes on the day it starts, with its currency, not only in todo.
-- Every place except the last of each day has a mode, never "auto"; no line or station in leg is a guess, and stations are in the local script.
-- Every journey in the guide is in some leg, none twice, and trains and flights the guide gives numbers for have their times.
-- Times are in order, and no visit falls on a closed day or outside the opening hours; places with only a length of stay use stay.
-- Fares on the way are in legCost, tickets and hotels in cost, each with its currency; when the guide gives the number of people, every price per person is multiplied by it.
-- A meal without a named restaurant is a stop with meal and no place, and is not in places.
-- Nothing is invented: no time, price or booking number the guide does not give.
-- The JSON parses as it is.
+A. The trip
+- title is short. year is the four-digit year the trip starts; leave it out if the guide gives none. dateRange is like "5.1–5.2". currency is the three-letter code of the currency most of the money is spent in.
+- Every day has a date (month.day), a weekday and a short title. If the guide only says "Day 1", leave date and weekday as "". Write as many days as the guide has: do not merge, skip or add days.
+- notes is only for things without a place, such as wake-up time and reminders. Transport never goes into notes.
+
+B. places
+- Short English ids; create each place once and refer to it by id in days. One name is one place: "go to A and B" is two places and two stops, and a teahouse in a park or a shop in a mall that the guide names is a stop of its own.
+- name is the English name. nameLocal is the official name in the local script, as on its sign ("浅草寺", "วัดโพธิ์", "Musée du Louvre"), from what you know when the guide does not have it: the app uses it to check the position and to show to people there. Only the name, no address or reading; leave it out when it is the same as name or you are not sure.
+- kind must be sight (sights, shopping), food (a named restaurant or cafe), hotel (where you sleep), transport (stations, airports, piers) or backup (alternatives).
+- lat and lng are required for every place, as decimal numbers with at least 4 decimals. First think which city and district it is in and what it is next to, then write the numbers, aimed at the building or entrance. The distance between neighbouring stops must agree with their km. If you are not sure, give an approximate position and add approx:true; never 0, null or empty.
+- For places in mainland China give the coordinates of Amap (GCJ-02) without converting them, not those of Baidu, and add "cnCoords":"gcj02" at the top level: the app converts them. Without places in mainland China leave it out.
+- desc is one line about the place itself, or "N nights" for where you sleep. For stations, airports, piers and other transport places, leave desc empty unless the guide describes them.
+- facts is a list of [label, value] pairs: ["Hours","09:00–18:00"], ["Closed","Tuesdays"], ["Booking","Book online"], ["Address","…"], and also the last entry time. The app uses them to warn about closed days and to remind you to book. link is the official website; leave it out if you do not know it.
+
+C. stops, in time order
+- Start and end each day where you sleep, even when the guide does not say "back to the hotel". Except: the first day starts at the station or airport you leave from or arrive at; the last day ends at the one you leave from; a day with a night train or flight ends where it departs, and the next day starts where it arrives.
+- For a train, flight or ship whose times the guide gives, both the departure and the arrival station are stops: the way to the station goes on the stop before, the ride in the leg of the departure station. Places the guide names where you change (a mid-mountain cable car station, a village where the boat leaves) are stops too; only changes the guide does not mention go into leg.
+- For a hike, the start, the points on the way and the end are separate stops.
+- A meal without a named restaurant is a stop without a place. It is not in places and has no to, mode or leg, for example {"meal":"lunch","time":"12:00","end":"13:00","note":"Near the Louvre"}. meal is breakfast, lunch or dinner; where and what goes into note. A meal eaten inside a sight or airport comes right after that stop. A named restaurant is an ordinary place.
+- time is when you arrive and end is when you leave, in 24-hour "HH:MM" local time. Leave them out if the guide does not give them, and do not estimate, the app works them out; "morning" or "at dusk" goes into note. When the guide only says how long ("2 hours here"), write stay in minutes and no end. A booked slot or entry time goes into time.
+- What to do or remember at a stop goes into its note.
+
+D. The way to the next stop (to, km, mode, leg)
+- These four go on the stop you leave from and say how to get from here to "to", never how you came. They are required whenever another place follows that day; the last place of the day has none. With a meal without a restaurant in between, put them on the place before the meal; to is the place after it.
+- mode is one of walk, bike, subway, bus, tram, cable, train, hsr, car, boat, flight, the same as the longest part of leg, and never "auto", "public transport" or "TBD". subway includes light rail; cable is a cable car, gondola, chairlift or funicular; train is a suburban or ordinary train; hsr is a high-speed or intercity train; car is driving yourself, a hired driver or a taxi.
+- When the guide says how to go, follow it. When it does not, look at km: up to 1 write walk; 1 to 3 usually a ride in a city; over 3 never walk (except on a hike). In a city take what is handiest there (subway, tram, bus); between cities train or hsr; to an island or across water boat; car where public transport is poor or on a road trip.
+- leg gives each ride as "kind line from→to", with ";" between rides, such as "Metro 丸ノ内線 新宿→赤坂見附; Metro 銀座線 赤坂見附→浅草". Start each part with its kind: walk, bike, metro, bus, tram, cable car, train, high-speed train, taxi, boat, flight; names that already show it, such as RER B or TGV 6611, can stand alone.
+- When the guide does not name the line or stations, write only what you are sure of: just "Metro line 7" without the stations, just "Metro" without the line. Check before you write: does this line really stop at both stations? Write stations by their official name in the local script ("浅草", "명동") and do not translate them. "City centre", "hotel" and the like are not stations and never stand beside the arrow.
+- Start a part with its times only when the guide gives them. With a train or flight number, write the number and its times, such as "07:50–10:55 BA 304 London Heathrow→Paris Charles de Gaulle"; the time of the next stop is the arrival.
+
+E. Money, tickets, bookings
+- cost is what is paid at this stop (tickets, room, food); legCost is the fare from this stop on (train, flight, taxi, hire car). cur and legCur are currency codes; use the guide's currency, do not convert. Write 0 when it is free, and leave it out when the guide does not say.
+- Always the total for everyone travelling. Write what has to be multiplied as a sum, the app works it out. First see whether the guide says how many people there are:
+  · If it does, multiply every entrance ticket, fare and pass by that number, even where it does not say "each": two people and a ticket of 50 is "50*2". Only a price the guide calls a total is not multiplied.
+  · Rooms, taxis, hired drivers and hire cars are not multiplied by people; "180 a night" for 3 nights is "180*3".
+  · Two things together: "54*2+45*2". If the guide does not say how many people, write the plain number.
+- Write a stay only once, on the check-in day. ref is the booking or order number; for a train or flight it goes on the departure station.
+- Travel cards and passes (day pass, 72-hour card, Swiss Travel Pass, daily fare cap) go into passes on the day they start: "passes":[{"name":"Navigo weekly pass","cost":"31.6*2","cur":"EUR","days":5,"modes":["subway","bus","tram","train"]}]. Count days with days (leave it out for one day) and hours with "hours":24, plus "start":"10:00" when the guide says when it starts. modes can be subway, bus, tram, cable, train, boat. Rides covered by the pass have no legCost; if a ride is not covered, write "pass":false on the stop it leaves from.
+
+F. The rest
+- Places the guide calls optional ("if there is time", "if it rains") have kind backup, their ids go into backups, and they are not in days.
+- todo is what to do before the trip: visas, tickets, bookings, money, apps, things to pack. One short line each.
+- If the guide says how many minutes of buffer to leave between stops, put it in slack at the top level.
+- Standard JSON: double quotes, no comments, no comma after the last item.
+
+Before you output, go through the guide once more from start to end:
+1. Every place name is in outline, in places and in the stops of some day (or in backups); every meal is there.
+2. Every price, time, booking number, booking reminder and pass is in; when the guide says how many people, every ticket, fare and pass is a sum times that number.
+3. Every to is the next place, and mode and leg describe the way to it; nothing over 3 km is a walk.
+4. With places in mainland China, their coordinates are those of Amap and "cnCoords":"gcj02" is at the top level.
+5. No line, station, time or price is made up.
 
 Guide:
 </script>
@@ -3597,6 +3641,9 @@ function clockIn(v){v=str(v);if(!/\d/.test(v))return v;
   const t=parseTimeInput(v);return mins(t)!=null?t:/^\d{1,2}[:：.]\d{2}$/.test(v)?'':v;}
 /* an amount from imported JSON: 1,200 · 1.200,50 · 12,50 · €15 · 30-40 (the first) · 免费/free = 0 */
 function amt(v){const s=String(v??'').trim();if(/^(免费|free|gratis|kostenlos|gratuit)$/i.test(s))return 0;
+  /* a sum the app works out itself: 22*2 (two people), 54*2+45*2 */
+  const sum=s.replace(/=.*$/,'').replace(/[€£$¥￥]|[A-Za-z]{3}(?![A-Za-z])|\s/g,'').replace(/[×xX]/g,'*');
+  if(/^\d+(?:\.\d+)?(?:[*+]\d+(?:\.\d+)?)+$/.test(sum))return Math.round(sum.split('+').reduce((n,p)=>n+p.split('*').reduce((x,y)=>x*y,1),0)*100)/100;
   const m=s.replace(/(\d)[\s'’](?=\d{3}(?!\d))/g,'$1').match(/\d[\d.,]*/);if(!m)return NaN;let x=m[0].replace(/[.,]+$/,'');
   const dot=x.lastIndexOf('.'),com=x.lastIndexOf(',');
   if(dot>=0&&com>=0)x=dot>com?x.replace(/,/g,''):x.replace(/\./g,'').replace(',','.');
@@ -4377,6 +4424,72 @@ async function geocodeMissing(t,ids,onProg){
   geocodeMissing.down=down>=4;
   return ok;
 }
+/* AIs write coordinates from memory: often a few hundred metres off, now and then ten kilometres. After an import each place
+   is looked up once by its own name, one request a second while the trip is already open, and a pin is moved only when the
+   map knows a place of that very name and there is no doubt which one is meant. */
+const posKey=v=>fzNorm(oneName(v).replace(/[（(][^）)]*[）)]/g,' ')).replace(/ /g,'').replace(/(?:火车站|高铁站|駅|站|역|railwaystation|trainstation|station)$/,'');
+const AIRPORT=/机场|機場|空港|공항|สนามบิน|ท่าอากาศยาน|airport|flughafen|a[ée]roport|aeropuerto|luchthaven|havaliman/i;
+const posOwn=p=>[p.nameLocal&&!isAddr(p.nameLocal)?p.nameLocal:'',p.name,p.nameEn,p.nameZh].filter(Boolean);
+/* what the search found (Nominatim's own answer) against one place: {at,ok} the pin is right, {at,lat,lng,exact} it belongs there, null not known */
+function posHit(p,list){
+  const own=posOwn(p),keys=[...new Set(own.map(posKey))].filter(k=>k.length>=2),stop=p.kind==='transport'||own.some(v=>/(站|駅|역|station)$/i.test(v)),branch=/[（(]/.test(p.name),air=own.some(v=>AIRPORT.test(v));
+  const hits=[];
+  for(const x of list){
+    const c=x.category||'',isStop=kindFromOsm(c,x.type)==='transport'||c==='aerialway'||/^(pier|train_station)$/.test(x.type),at={lat:+x.lat,lng:+x.lon},soft=isStop?0:/^(place|boundary|waterway|landuse)$/.test(c)?1:c==='highway'?.4:0;
+    if(air?c!=='aeroway':p.kind==='transport'&&!isStop&&soft!==1)continue;
+    if(/^(motorway|trunk|motorway_link|trunk_link|motorway_junction)$/.test(x.type)||x.type==='bus_stop'&&!stop)continue;
+    if(p.kind==='hotel'&&soft)continue;
+    const names=[x.name,...Object.entries(x.namedetails||{}).filter(([k])=>/name/.test(k)).flatMap(([,v])=>String(v).split(';'))].map(posKey).filter(k=>k.length>=2);
+    const same=!branch&&keys.some(k=>names.includes(k)),like=same||keys.some(k=>names.some(n=>k.length>=3&&n.endsWith(k)&&n.length<=k.length+5||(n.includes(k)||k.includes(n))&&Math.min(n.length,k.length)>=Math.max(2,Math.max(n.length,k.length)*.5)));
+    /* a street or district that only holds the name says nothing */
+    if(!like||soft&&!same)continue;
+    /* a pin anywhere on the grounds is right; a single point on the map has no grounds, its box is made up */
+    const b=(x.boundingbox||[]).map(Number),m=.0005,within=x.osm_type!=='node'&&b.length===4&&km({lat:b[0],lng:b[2]},{lat:b[1],lng:b[3]})<=8&&p.lat>=b[0]-m&&p.lat<=b[1]+m&&p.lng>=b[2]-m&&p.lng<=b[3]+m;
+    hits.push({...at,d:within?0:km(p,at),same,soft:air?1.5:soft,off:isStop&&!stop,bus:x.type==='bus_stop'});
+  }
+  /* a sight may share its name with the station beside it: that one only counts when nothing else does */
+  let g=hits.filter(h=>!h.off);if(!g.length)g=hits;
+  if(g.some(h=>!h.bus))g=g.filter(h=>!h.bus);
+  /* the very name first; but not a namesake far off when a longer form of the name is right here (太古里 · 成都远洋太古里) */
+  const eq=g.filter(h=>h.same);if(eq.length&&!(eq.every(h=>h.d>3)&&g.some(h=>h.d<=3)))g=eq;if(!g.length)return null;
+  g.sort((a,b)=>a.d-b.d);const h=g[0],rest=g.filter(x=>km(x,h)>1);
+  if(h.d<=(h.soft||.12))return {ok:1,exact:h.same};
+  if(h.d>(!h.same?3:stop?150:20))return null;
+  /* another one of the same name nearly as near, or anywhere at all when the move is a long one: leave the pin alone */
+  if(rest.some(x=>h.d>5?x.d<150:x.d<h.d*3))return null;
+  return {lat:+h.lat.toFixed(6),lng:+h.lng.toFixed(6),d:h.d,exact:h.same};
+}
+function posFind(q,p){
+  const run=async()=>{const w=Math.max(0,1100-(Date.now()-lastNom));if(w)await new Promise(r=>setTimeout(r,w));lastNom=Date.now();
+    return cachedJson(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=8&namedetails=1&accept-language=${NOM_LANG()}&viewbox=${(p.lng-.5).toFixed(3)},${(p.lat+.4).toFixed(3)},${(p.lng+.5).toFixed(3)},${(p.lat-.4).toFixed(3)}&q=${encodeURIComponent(q)}`,6000);};
+  const pr=nomQ.then(run,run);nomQ=pr.catch(()=>{});return pr;
+}
+/* {id:{lat,lng,d,exact}|{ok}} for the places it could tell; places marked approximate go first */
+async function posCheck(t,live=()=>true,find=posFind){
+  const ids=Object.keys(t.places).filter(id=>t.places[id].lat!=null).sort((a,b)=>!!t.places[b].approx-!!t.places[a].approx).slice(0,60),out={};let down=0;
+  for(const id of ids){const p=t.places[id],plain=v=>v.replace(/[（(]\s*([^）)]*?)\s*[）)]/g,' $1').trim(),bare=v=>v.replace(/[（(][^）)]*[）)]/g,'').trim();
+    const own=posOwn(p),qs=[...new Set(own.flatMap(v=>[plain(v),bare(v)]))].filter(v=>v.length>=2).slice(0,4);
+    /* a long move only after the place was asked for by each of its names */
+    let all=[],hit=null;const short=own.map(v=>bare(v).replace(/[站駅]$/,'')).find(v=>v.length>=2&&!qs.includes(v));
+    /* 李子坝站 is only 李子坝 on the map: asked for last, when the full name found nothing */
+    for(const q of short?[...qs,short]:qs){if(q===short&&hit)break;if(!live()||isOff())return out;let l=null;try{l=await find(q,p);down=0;}catch(e){if(++down>=3)return out;continue;}
+      if(Array.isArray(l))all=all.concat(l);hit=posHit(p,all);if(hit&&!(hit.d>3))break;}
+    if(hit)out[id]=hit;}
+  return out;
+}
+/* run it for a trip just imported, and put the pins right in one step that can be undone */
+async function posFix(id){
+  const e=store.trips.find(x=>x.id===id);if(!e||isOff())return;const t0=JSON.parse(JSON.stringify(e.trip)),got=await posCheck(t0,()=>store.trips.some(x=>x.id===id));
+  const here=curId===id&&!$('#app').hidden,t=here?T:(store.trips.find(x=>x.id===id)||{}).trip;if(!t||here&&readOnly)return;
+  /* a pin the user moved meanwhile stays where they put it */
+  const same=k=>{const a=t0.places[k],b=t.places[k];return b&&a.lat===b.lat&&a.lng===b.lng;},sure=Object.keys(got).filter(k=>same(k)&&got[k].exact&&t.places[k].approx),mv=Object.keys(got).filter(k=>same(k)&&!got[k].ok);
+  if(!mv.length&&!sure.length)return;
+  const fn=()=>{mv.forEach(k=>{t.places[k].lat=got[k].lat;t.places[k].lng=got[k].lng;});sure.forEach(k=>{t.places[k].approx=false;});};
+  if(!here){fn();saveStore();return;}
+  if(!mv.length){fn();persist();renderAll();return;}
+  mv.sort((a,b)=>got[b].d-got[a].d);const far=t.places[mv[0]].name,n=mv.length;
+  commit(fn,tr(`按地图核对了位置，移动了 ${n} 个地点，最远的是「${far}」（${fmtKm(got[mv[0]].d)}）`,`Checked positions on the map and moved ${n} place${n>1?'s':''}, the farthest “${far}” (${fmtKm(got[mv[0]].d)})`),true);
+}
 let importing=false;
 async function importText(text,source){
   if(importing)return;let own=source==='shared';
@@ -4406,7 +4519,7 @@ async function importText(text,source){
   if(r.E.length){back();showErrors(r.E,r);return;}
   {const e=source==='demo'||source==='shared'?null:updTarget(raw,r.t);if(e){updOpen(e,r.t,r.W);return;}}
   createTrip(r.t,r.W,source==='demo'||source==='shared');
-  if(source==='shared')setReadOnly(true);
+  if(source==='shared')setReadOnly(true);else if(source!=='demo'&&!own&&!TESTMODE)posFix(curId);
 }
 let demoEntry=null;
 /* a trip someone shared opens read-only: no editing controls, one bar to save it as your own */
