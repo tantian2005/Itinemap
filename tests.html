@@ -1008,6 +1008,30 @@ async function run(W){
     ok(pl[1]&&/2\/2/.test(pl[1].textContent),'后面的日子写 2/2',pl[1]&&pl[1].textContent);
     ok(doc.querySelector('#panel li.stop .leg-fee.in-pass s'),'票内的车费划掉');
     W.togglePass(0,0);eq(I.T.days[0].stops[0].pass,0,'关掉开关改成单独买票');W.togglePass(0,0);ok(!('pass' in I.T.days[0].stops[0]),'再点一次回到自动');
+    /* a national rail pass stays at home: Tian's trip, SNCB day pass and the RE11 in Germany on the same day */
+    {const k0=I.T,at=(a,b)=>W.countriesAt({lat:a,lng:b});
+      eq([at(50.86,4.36),at(51.22,6.79),at(51.71,8.74),at(55.67,12.57),at(48.86,2.35),at(35.68,139.77)],[['BE'],['DE'],['DE'],['DK'],['FR'],[]],'认得布鲁塞尔、杜塞尔多夫、帕德博恩、哥本哈根、巴黎在哪国，欧洲以外不判断');
+      eq([at(47.81,13.05).includes('DE')&&at(47.81,13.05).includes('AT'),at(47.55,7.59).includes('CH')&&at(47.55,7.59).includes('DE')],[true,true],'萨尔茨堡、巴塞尔紧挨边境，两国都算');
+      const Q={n:P('Bruxelles-Nord',50.86,4.361),g:P('Gent',51.036,3.71),b:P('Brugge',51.197,3.217),d:P('Düsseldorf Hbf',51.22,6.794),p:P('Paderborn Hbf',51.713,8.741),s:P('Dortmund',51.518,7.459),z:P('Salzburg',47.813,13.046),m:P('München',48.14,11.558)};
+      const tr2=(st,ps2)=>{I.T=trip(Q,[day(st.map(([place,leg,cost,mode])=>({place,time:'',leg:leg||'',mode:mode||(leg?'train':''),legCost:cost||'',legCur:cost?'EUR':''})),{passes:ps2})]);W.derive();return [0,1,2,3].slice(0,st.length-1).map(i=>{const x=W.legPass(I.T,0,i);return x?x.p.name||'x':null;});};
+      const st=[['g','S 51'],['n','',''],['d','RE11 50 分钟','18'],['p']];st[1]=['n','ICE 19','40','hsr'];
+      eq(tr2(st,[{name:'SNCB 一日票',cost:'22',cur:'EUR'}]),['SNCB 一日票',null,null],'比利时的票不自动包含德国境内的 RE11');
+      eq(W.costSums(I.T.days).EUR,22+40+18,'德国那段的车费计入合计');
+      I.T.days[0].stops[2].pass=1;ok(!!W.legPass(I.T,0,2),'手动打开开关仍然算数');
+      eq(tr2([['d','RE 1'],['s','RE11'],['p']],[{name:'SNCB 一日票'}]),[null,null],'票名写明国家时，不看哪国的车多');
+      eq(tr2([['b','S 1'],['g','S 2'],['n','ICE','','hsr'],['d','RE11'],['p']],[{}]),['x','x',null,null],'没写票名时，按多数路段在哪国判断');
+      eq(tr2([['n','RE 9'],['d','RE11'],['p']],[{name:'Interrail'}]),['Interrail','Interrail'],'欧铁通票各国都算');
+      eq(tr2([['m','RE 5'],['z']],[{name:'Bayern-Ticket'}]),['Bayern-Ticket'],'巴伐利亚票坐到萨尔茨堡仍然算');
+      eq(tr2([['g','S 5'],['n','RE'],['d','RE11'],['p']],[{name:'SNCB'},{name:'Deutschland-Ticket'}]),['SNCB',null,'Deutschland-Ticket'],'同一天两国的票各算各的');
+      /* InterCity: an ordinary train on some national passes, not on others */
+      const one=(a,b,leg,name,mode)=>tr2([[a,leg,'',mode],[b]],[{name}])[0];
+      eq(['IC 510','08:12–09:20 IC 1510','InterCity 510'].map(x=>one('g','n',x,'SNCB 一日票')),['SNCB 一日票','SNCB 一日票','SNCB 一日票'],'比利时国内的 IC 含在 SNCB 票里');
+      eq([one('g','n','IC 510','SNCB','hsr'),one('g','n','步行；IC 510；地铁 6 号线','SNCB')],['SNCB','SNCB'],'方式选了高铁、有换乘时也认得 IC');
+      eq([one('d','p','IC 2047','Deutschlandticket'),one('m','z','IC 2083','Bayern-Ticket')],[null,null],'德国的 IC 不在 Deutschlandticket 和州票里');
+      eq([one('d','p','IC 2047','Interrail'),one('g','n','IC 510','')],['Interrail',null],'欧铁通票含 IC；没写票名的不猜');
+      eq(['ICE 19','Eurostar 9410','TGV 9826','Intercity direct'].map(x=>one('g','n',x,'SNCB','hsr')),[null,null,null,null],'高铁和要补票的车仍然不算');
+      eq(one('n','d','IC 100','SNCB'),null,'开出国的 IC 不算');
+      I.T=k0;W.derive();}
     /* the transport card says in words whether the ride is on the pass, and which one */
     {const S=I.T.days[0].stops[0],card=()=>doc.querySelector('.menu.lc-menu'),sw=()=>card().querySelector('.lc-ps'),fn=()=>card().querySelector('.tq-f').hidden,way=m=>{card().querySelector('[data-lc-open="0"]').click();card().querySelector('[data-lc-grid]').click();card().querySelector(`[data-lm-k="${m}"]`).click();card().querySelector('[data-lc-back]').click();};
       W.legCard(doc.body,0,0);ok(!sw().hidden&&sw().getAttribute('aria-checked')==='true'&&/Navigo/.test(sw().textContent),'交通卡片写明含在哪张票里',sw().textContent);
