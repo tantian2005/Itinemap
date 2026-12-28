@@ -2894,6 +2894,12 @@ async function run(W){
     ok(/Itinemap: \d/.test(x)&&/Safe area/.test(x)&&/Trips: \d/.test(x),'有版本、屏幕和存储');
     for(let i=0;i<30;i++)I.errKeep('e'+i,'');eq(I.errList().length,20,'只留最近 20 条');
     if(old==null)W.localStorage.removeItem('itinmap.errlog');else W.localStorage.setItem('itinmap.errlog',old);}
+  {/* the date block: room beside the digits, and the same gap above and below it */
+    const app=doc.getElementById('app'),hid=app.hidden;app.hidden=false;
+    I.T=trip({a:P('A',48.86,2.33)},[{date:'11.20',weekday:'周五',title:'x',notes:'早点出门',stops:[{place:'a',time:'',leg:''}]}]);W.renderAll();
+    const R=s=>doc.querySelector('#panel .day '+s).getBoundingClientRect(),b=R('.badge'),n=R('.badge b'),h=R('.day-h'),t=R('.notes'),up=b.top-h.top,dn=t.top-b.bottom;
+    ok(n.left-b.left>=6&&b.right-n.right>=6,'日期色块里数字两侧不挤',[b.left,n.left,n.right,b.right].join(' '));
+    ok(Math.abs(up-dn)<=2,'日期色块上下的空一样',up+' / '+dn);app.hidden=hid;}
   {eq([W.noteLong('晚饭在酒店附近'),W.noteLong('早饭；'.repeat(40)),W.noteLong('a\nb\nc\nd')],[false,true,true],'三行以内的备注不收起');}
 
   group('设计规范：机器能查的部分');
