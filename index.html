@@ -8594,7 +8594,7 @@ const sheetH=h=>side.style.setProperty('--sh',Math.min(sheetPx('full'),Math.max(
    A tap on a button there still works, it becomes a drag once the finger moves; a sideways swipe on the chips scrolls them */
 side.addEventListener('pointerdown',e=>{
   if(!mob.matches||e.button>0||drag||!e.target.closest('.grab,.side-head,.d-top')||e.target.closest('input,textarea,select,[contenteditable]'))return;
-  drag={y0:e.clientY,x0:e.clientX,row:!!e.target.closest('.chips'),moved:false,id:e.pointerId,pend:true,tap:!!e.target.closest('.grab,.head-drag')&&!e.target.closest('button,a,label')};
+  drag={y0:e.clientY,x0:e.clientX,row:!!e.target.closest('.chips'),moved:false,id:e.pointerId,pend:true,fresh:e.pointerType==='touch',tap:!!e.target.closest('.grab,.head-drag')&&!e.target.closest('button,a,label')};
 });
 side.addEventListener('pointermove',e=>{
   if(!drag||e.pointerId!==drag.id)return;
@@ -8611,6 +8611,18 @@ function endDrag(e,ok){
 }
 side.addEventListener('pointerup',e=>endDrag(e,true));
 side.addEventListener('pointercancel',e=>endDrag(e,false));
+/* one finger at a time, the first one wins: with a finger on the list or the map the sheet cannot be picked up as well, and
+   while a sheet (this one, or the card of 旅行中) is held another finger does nothing. Two at once pulled the list both ways.
+   A finger's touchstart comes right after its pointerdown, and only it knows how many fingers are down */
+const sheetHeld=()=>!!drag||!!lvG&&lvG.mode==='drag';
+document.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'&&sheetHeld()&&!(drag&&e.pointerId===drag.id))e.stopPropagation();},true);
+document.addEventListener('touchstart',e=>{const one=e.touches.length<2;
+  if(drag&&drag.fresh){drag.fresh=false;if(!one)drag=null;return;}
+  /* the only finger down, yet a drag is on: its end got lost */
+  if(drag&&one){if(drag.pend)drag=null;else sheetEnd();}
+  if(sheetHeld()&&!one){if(e.cancelable)e.preventDefault();e.stopPropagation();}
+  /* touched while the sheet still glides: the list follows the finger, not its old place */
+  else if(panel.contains(e.target))shTop=null;},{capture:true,passive:false});
 let rt,lastMob=mob.matches;
 addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(function go(){
   if(drag&&!drag.pend){rt=setTimeout(go,200);return;}
