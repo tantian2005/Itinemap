@@ -3250,143 +3250,207 @@ body.live.lvwide .toast{max-width:min(560px,calc(100vw - clamp(340px,32vw,420px)
 <div class="sr" id="sr" role="status" aria-live="polite"></div>
 <div class="dropzone" id="dropzone" hidden><div data-t="松开以导入|Drop to import"></div></div>
 
-<script type="text/plain" id="promptZh">把下面的旅行攻略整理成一份 JSON 行程。如果你能生成文件，请输出 itinerary.json；否则只输出一个 ```json 代码块，代码块外不要写任何文字。
+<script type="text/plain" id="promptZh">把最后面的旅行攻略整理成一份 JSON 行程，给地图 App「路书」用。能生成文件就输出 itinerary.json；否则只输出一个 ```json 代码块，代码块外不要写任何文字。
 
-格式照这个两天的例子：
+最重要的三点：
+- 攻略里提到的每个地方、每顿饭、每个时间、每笔钱、每条提醒，都要在 JSON 里有位置，不漏、不合并。
+- 攻略没写的时间、价格、车次、预订号不要补。只有坐标、当地名称、每段路怎么走这三样，攻略没写也要按你的了解补上。
+- 不确定的就写得粗一点（只写"地铁"、approx:true），不要编得很具体。App 会自己查线路，写错了反而查不到。
+- 能联网搜索就先搜：每个地点的坐标、当地名称，和攻略没写的线路、车站，不要只凭记忆写。时间、价格、车次只看攻略，搜到了也不补。不能联网就按你的了解写。
+
+按这个顺序写：
+1. outline：先把攻略从头读到尾，每天一句，按顺序列出当天所有的站、饭和交通。后面的 days 照它写，一站不少。
+2. places：outline 里出现的每个地方建一次。
+3. days：每一站先写 to（下一个地点的 id）和 km（到那里的直线公里数），再决定 mode 和 leg。
+
+格式照这个两天、两个人的例子：
 
 {"version":1,"title":"巴黎2日","year":2027,"dateRange":"5.1–5.2","currency":"EUR",
+ "outline":[
+  "5.1：14:30 到戴高乐机场 →RER B→ Hôtel du Nord 入住 →地铁→ 圣心大教堂 → 晚饭（蒙马特附近）→地铁→ 回 Hôtel du Nord",
+  "5.2：Hôtel du Nord →地铁→ 卢浮宫 → Café Kitsuné → 巴黎北站 →14:31 欧洲之星 9031→ 15:57 伦敦圣潘克拉斯站"],
  "places":{
-  "cdg":{"name":"戴高乐机场","nameLocal":"Aéroport Paris-Charles-de-Gaulle","lat":49.0097,"lng":2.5479,"approx":false,"kind":"transport","desc":"","facts":[]},
-  "hotel":{"name":"Hôtel du Nord","lat":48.8721,"lng":2.3426,"approx":true,"kind":"hotel","desc":"住 1 晚","facts":[]},
-  "louvre":{"name":"卢浮宫","nameLocal":"Musée du Louvre","nameEn":"Louvre Museum","lat":48.8606,"lng":2.3376,"approx":false,"kind":"sight","desc":"世界上参观人数最多的博物馆","facts":[["开放","09:00–18:00"],["闭馆","周二"],["预约","需在官网预约时段票"]],"link":"https://www.louvre.fr"},
-  "cafe":{"name":"Café Kitsuné","lat":48.8638,"lng":2.3375,"approx":true,"kind":"food","desc":"午饭","facts":[]},
-  "gare_nord":{"name":"巴黎北站","nameLocal":"Gare du Nord","lat":48.8809,"lng":2.3553,"approx":false,"kind":"transport","desc":"","facts":[]},
-  "st_pancras":{"name":"伦敦圣潘克拉斯站","nameLocal":"London St Pancras","lat":51.5306,"lng":-0.1253,"approx":false,"kind":"transport","desc":"","facts":[]}},
+  "cdg":{"name":"戴高乐机场","nameLocal":"Aéroport Paris-Charles-de-Gaulle","lat":49.0097,"lng":2.5479,"kind":"transport"},
+  "hotel":{"name":"Hôtel du Nord","lat":48.8721,"lng":2.3426,"approx":true,"kind":"hotel","desc":"住 1 晚"},
+  "sacre_coeur":{"name":"圣心大教堂","nameLocal":"Basilique du Sacré-Cœur","lat":48.8867,"lng":2.3431,"kind":"sight"},
+  "louvre":{"name":"卢浮宫","nameLocal":"Musée du Louvre","nameEn":"Louvre Museum","lat":48.8606,"lng":2.3376,"kind":"sight","desc":"世界上参观人数最多的博物馆","facts":[["开放","09:00–18:00"],["闭馆","周二"],["预约","需在官网预约时段票"]],"link":"https://www.louvre.fr"},
+  "cafe":{"name":"Café Kitsuné","lat":48.8638,"lng":2.3375,"approx":true,"kind":"food"},
+  "gare_nord":{"name":"巴黎北站","nameLocal":"Gare du Nord","lat":48.8809,"lng":2.3553,"kind":"transport"},
+  "st_pancras":{"name":"伦敦圣潘克拉斯站","nameLocal":"London St Pancras","lat":51.5306,"lng":-0.1253,"kind":"transport"}},
  "days":[
   {"date":"5.1","weekday":"周六","title":"抵达巴黎","notes":"早点休息",
    "stops":[
-    {"place":"cdg","time":"18:30","end":"19:10","mode":"train","leg":"19:10–19:45 RER B 到巴黎北站；19:50–20:05 步行"},
-    {"place":"hotel","time":"20:05","end":"","leg":"","cost":180,"cur":"EUR","ref":"BK-4471902"},
-    {"meal":"dinner","time":"20:30","note":"酒店附近找家小馆"}]},
+    {"place":"cdg","time":"14:30","end":"15:10","to":"hotel","km":21,"mode":"train","leg":"15:10–15:45 RER B Aéroport Charles de Gaulle 2 TGV→Gare du Nord；15:50–16:05 步行"},
+    {"place":"hotel","time":"16:05","cost":180,"cur":"EUR","ref":"BK-4471902","to":"sacre_coeur","km":1.6,"mode":"subway","leg":"地铁"},
+    {"place":"sacre_coeur","stay":60,"cost":0,"note":"傍晚看日落","to":"hotel","km":1.6,"mode":"subway","leg":"地铁"},
+    {"meal":"dinner","note":"蒙马特附近找家小馆"},
+    {"place":"hotel"}]},
   {"date":"5.2","weekday":"周日","title":"卢浮宫，去伦敦","notes":"07:00 起床",
    "stops":[
-    {"place":"hotel","time":"","end":"08:30","mode":"subway","leg":"08:30–08:50 地铁 7 号线"},
-    {"place":"louvre","time":"09:00","end":"12:00","mode":"walk","leg":"步行","note":"从金字塔入口进，先看蒙娜丽莎","cost":22,"cur":"EUR","ref":"LV-8K2Q"},
-    {"place":"cafe","time":"","end":"","stay":60,"mode":"subway","leg":"地铁 4 号线","legCost":2.5,"legCur":"EUR"},
-    {"place":"gare_nord","time":"","end":"14:31","mode":"hsr","leg":"14:31–15:57 Eurostar 9031 到伦敦圣潘克拉斯","legCost":89,"legCur":"EUR","ref":"EUR-7Q3K"},
-    {"place":"st_pancras","time":"15:57","end":"","leg":""}]}],
+    {"place":"hotel","end":"08:30","to":"louvre","km":1.3,"mode":"subway","leg":"08:30–08:50 地铁 7 号线 Le Peletier→Palais Royal"},
+    {"place":"louvre","time":"09:00","end":"12:00","note":"从金字塔入口进，先看蒙娜丽莎","cost":"22*2","cur":"EUR","ref":"LV-8K2Q","to":"cafe","km":0.4,"mode":"walk","leg":"步行"},
+    {"place":"cafe","stay":60,"to":"gare_nord","km":2.3,"mode":"subway","leg":"地铁 4 号线 Les Halles→Gare du Nord","legCost":"2.5*2","legCur":"EUR"},
+    {"place":"gare_nord","end":"14:31","to":"st_pancras","km":343,"mode":"hsr","leg":"14:31–15:57 Eurostar 9031 Paris Gare du Nord→London St Pancras","legCost":"89*2","legCur":"EUR","ref":"EUR-7Q3K"},
+    {"place":"st_pancras","time":"15:57"}]}],
  "backups":[],
  "todo":["买欧洲之星车票","下载 RATP 地铁 App"]}
 
-要求：
-1. 行程只用攻略里的信息：攻略没写的时间、地点、交通、费用和预订号留空 "" 或省略，不要编造。
-2. title 是行程名称，简短，例如"巴黎2日"。year 是出发那年的四位数字（跨年的行程也写出发那年），攻略没写年份就省略。dateRange 是日期范围，如 "5.1–5.2"。currency 是花钱最多的币种的三位代码（EUR、CNY、JPY 等）。
-3. places 是地点表，id 用简短的英文。同一个地方只建一次，days 里用 id 引用。name 写中文名。nameLocal 写当地语言、当地文字的正式名称，旅途中要拿给当地人看，每个地点都尽量写，攻略没写也按你的了解写，例如 "浅草寺"、"วัดโพธิ์"、"Musée du Louvre"。只写名称，不写地址、拼音或读音；和 name 一样就省略，不确定正式名称也省略，不要自己硬译。nameEn 写英文名称，和 name 一样或不知道就省略。攻略写了地址就放进 facts，例如 ["地址","…"]。link 写官网，没有就省略。
-4. kind 只能是 sight（景点、购物）、food（有具体店名的餐厅）、hotel（住处）、transport（车站、机场、码头）、backup（备选）。
-5. 每个地点都必须有 lat、lng，用十进制数字。攻略里一般没有坐标，请按你对这个地点的了解填写，尽量对准具体的建筑或入口；拿不准就填大概的位置并写 approx:true。不要留空，不要写 0、null 或文字。中国大陆的地点也用 WGS-84（GPS）坐标，不要用高德、百度等国内地图的 GCJ-02 或 BD-09 坐标。
-6. desc 只写地点本身的一句介绍。车站、机场、码头等交通地点，攻略里没有介绍就留空，不要自己编。facts 是 [标签, 内容] 的列表，开放时间、闭馆日、要预约分别写成 ["开放","09:00–18:00"]、["闭馆","周二"]、["预约","需在官网预约"]，App 会用它们检查行程有没有排在闭馆日或开放时间外，并把要预约的地方列进待办。门票价格等其他信息也可以写进 facts。
-7. 每天写 date（"5.1" 这样的 月.日）、weekday（"周六"）和一个简短的 title，例如"七姊妹崖徒步"。攻略只写了"第 1 天"而没有日期时，date 和 weekday 留空 ""。攻略有几天就写几天，不要合并、跳过或自己加天。
-8. 每天的 stops 按时间顺序，写出这一天实际去的每个地方：
-   - 每天从出发的地方开始（通常是住处），到结束的地方为止（通常是住处，最后一天是离开的机场或车站）。
-   - 第一天从出发的城市、车站或机场开始，路上经过的机场也要列出来。
-   - 徒步路线的起点、途经点和终点各是一站，一个 name 只写一个地方。
-   - 只是换乘的车站不单独列，写进 leg。
-9. time 是到达这一站的时间，end 是离开的时间，都用 24 小时制 "HH:MM"，写当地时间。攻略没写就留空，不要估算：App 会按交通方式和距离补全空着的时间，每段路另留缓冲时间（默认 15 分钟）。攻略写了每段路想留多少缓冲，就把分钟数写进最外层的 slack。
-   攻略只写了在某处待多久（"玩 2 小时""停留 45 分钟"），就把分钟数写进这一站的 stay（如 "stay":120），不要自己算 end；App 会按到达时间加停留算出离开时间，并接着推后面的站。
-   过午夜或跨时区的夜车、航班，时间都按当地时间写：出发那站写当地出发时间，到达那天的第一站写当地到达时间。
-10. leg 写在出发的那一站，说明怎么去下一站。多段交通用"；"分开。只有攻略给了时间的那段才以时间段开头，例如"08:05–09:13 Thameslink 到 Brighton；09:21–10:21 12X 巴士到 Seven Sisters"；没给时间就只写交通，例如"地铁 4 号线"。火车、航班、轮渡有车次或航班号时，写上车次或航班号和时刻表上的出发、到达时间，例如"14:31–15:57 Eurostar 9031 到伦敦圣潘克拉斯"、"07:50–10:55 MU5101 上海虹桥→北京首都"：App 把 leg 里的时间段当作固定班次，下一站的到达时间就用它。同一段交通只写一次。
-11. mode 写去下一站的主要交通方式，只能是 walk、bike、subway、bus、tram、cable、train、hsr、car、boat、flight 之一。cable 是缆车、索道和登山缆车（空中缆车、地面缆车都算）。train 是市郊和普通火车（RER、S-Bahn、地区火车），hsr 是高铁、动车和城际快车（TGV、ICE、欧洲之星、新干线等）。
-12. 费用和预订写在这一站：cost 是数字（不带币种符号），cur 是币种代码，ref 是预订号、确认号或票号。门票写在景点那一站，免费的景点写 "cost":0，住宿写在入住那一站。车票、机票、船票、打车和租车这类途中的费用写在出发那一站的 legCost（数字）和 legCur（币种代码），车票、航班的订单号写在这一站的 ref。费用用攻略里写的币种，不同国家各用当地币种，不要自己换算：App 会把合计换算成用户选的币种。攻略没写就省略。
-   公交地铁的一日票、多日票、周票、72 小时卡和按天封顶（如伦敦 Oyster 每日封顶）写在开始用的那一天的 passes 里，例如 "passes":[{"name":"Navigo 周票","cost":31.6,"cur":"EUR","days":5,"modes":["subway","bus","tram","train"]}]。days 是覆盖的天数（一日票省略）；按小时算的票（24、48、72 小时）不写 days，写 "hours":24，攻略写了从几点开始用就写 "start":"10:00"，没写就省略（App 从当天第一次能用票的乘车算起）。坐飞机离开后票就不再用于之后的交通。modes 是能坐的交通方式，只能是 subway、bus、tram、cable、train、boat，省略就是地铁、公交、电车和火车（train，不含高铁）。这几天里票能坐的那几段不用再写 legCost，App 不会重复计算。高铁（hsr）从不算进交通票。攻略说某段不能用这张票（如机场线要另买票），就在出发那一站写 "pass":false；modes 以外但能用票的段写 "pass":true。
-   连住几晚的住处：每天开头和结尾都用同一个 hotel 的 id，desc 写"住 N 晚"，整段住宿的总价只写一次，写在入住那天到达住处的那一站。
-13. 交通安排都写进 leg，不要写进 notes。notes 只写起床、提醒等不在具体地点的事。
-   攻略里要吃但没写具体店名的早饭、午饭、晚饭（例如"附近吃午饭""找地方吃晚饭""早餐自理"），在 stops 里按时间顺序写成没有 place 的一站，例如 {"meal":"lunch","time":"12:00","end":"13:00","note":"卢浮宫附近"}。meal 只能是 breakfast、lunch、dinner；攻略写了大概在哪（"附近""车站旁"）或吃什么，就写进 note；没写时间就省略 time 和 end。它不放进 places；去下一个地点的交通仍写在它前面那个地点的 leg 里。在某个地点吃（比如转机时在机场吃、在景点里吃），就把它写在那个地点后面，时间写在那个地点的停留时间之内。
-   在某一站要做的事、要注意的事写进这一站的 note；同一个地方在不同时间去，可以写不同的 note。
-14. 备选地点的 kind 写 backup，并把 id 放进 backups。
-15. 出发前要办的事（签证、买票、订餐厅、换汇、保险等）写进 todo，每项一句话。没有就省略。
-16. 只输出标准 JSON：键和字符串用双引号，数字不加引号，不加注释，最后一项后面不加逗号。不要写 App 内部用的字段（ta、ea、ignore）。
+没有内容的键直接省略。
 
-输出前逐条检查：
-- 每个地点都有数字坐标，坐标在对应的城市，中国大陆的坐标是 WGS-84。
-- 知道当地正式名称的地点都写了 nameLocal，用当地文字，里面没有地址。
-- 每天从住处出发并回到住处；攻略的每一天都在。
-- 一日票、多日票写在开始那天的 passes 里，带币种。
-- 攻略里的每一段交通都在某个 leg 里，没有重复；有车次、航班号的写了时刻。
-- 时间按先后顺序，没有排在闭馆日或开放时间外；只写了待多久的用了 stay。
-- 途中的车费在 legCost，门票和住宿在 cost，每笔都带币种。
-- 没写店名的饭是没有 place 的一站（meal），不在 places 里。
-- 没有编造攻略里没有的时间、价格和预订号。
-- JSON 能直接解析。
+一、行程
+- title 简短。year 是出发那年的四位数，攻略没写就省略。dateRange 如 "5.1–5.2"。currency 是花钱最多的币种的三位代码。
+- 每天写 date（月.日）、weekday 和简短的 title。只写了"第 1 天"没有日期的，date 和 weekday 留空 ""。攻略有几天就写几天，不合并、不跳过、不加天。
+- notes 只写起床、提醒这类不在具体地点的事，交通不写进 notes。
+
+二、地点 places
+- id 用简短英文，同一个地方只建一次，days 里用 id 引用。一个 name 只写一个地方：攻略写"去 A 和 B"就是两个地点、两站；公园里的茶社、商场里的店，攻略点了名的也单独成站。
+- name 写中文名；酒店、餐厅、店铺照攻略的写法，原文是外文就保留外文，不要音译。nameLocal 写当地文字的正式名称，和招牌、站牌上一样（"浅草寺"、"วัดโพธิ์"、"Musée du Louvre"），攻略没写也按你的了解写，App 用它核对位置，也拿给当地人看；只写名称，不写地址、拼音；和 name 一样或不确定就省略。nameEn 写英文名称，酒店和餐厅写它的英文招牌名，不知道就省略。
+- kind 只能是 sight（景点、购物）、food（有具体店名的餐厅）、hotel（住处）、transport（车站、机场、码头）、backup（备选）。
+- lat、lng 每个地点都要有，写十进制数字，至少 4 位小数。先想清楚它在哪个城市、哪个区、挨着什么，再写数字，对准建筑或入口；同一天相邻的地点，坐标算出来的距离要和 km 对得上。拿不准就写大概位置并加 approx:true，不能写 0、null 或留空。
+- 中国大陆的地点写高德地图上的坐标（GCJ-02），不要自己换算，也不要用百度的，并在最外层加 "cnCoords":"gcj02"，App 会换算。没有中国大陆的地点就不加。
+- desc 只写地点本身的一句介绍，住处写"住 N 晚"。车站、机场、码头等交通地点，攻略里没有介绍就留空。
+- facts 是 [标签, 内容] 的列表：["开放","09:00–18:00"]、["闭馆","周二"]、["预约","需在官网预约"]、["地址","…"]，"最晚入场"也写进来。App 用它们检查有没有排在闭馆日，并提醒预约。link 写官网，不知道就省略。
+
+三、每天的站 stops（按时间顺序）
+- 每天第一站是住处，最后一站也是住处：像例子的 5.1 那样，晚上再写一站住处，攻略没写"回酒店"也要写。只有三种例外：第一天从出发或到达的车站、机场开始；最后一天到离开的车站、机场结束；坐夜车、夜航的那天到出发站为止，第二天从到达站开始。
+- 攻略写了时刻的火车、航班、轮船，出发站和到达站都单独成站：去出发站的路写在前一站，班次写在出发站的 leg 里。攻略点了名的中转地（换缆车的山腰站、换船的小镇）也各成一站；只有攻略没提到的换乘站才写进 leg。
+- 徒步的起点、途经点、终点各是一站。
+- 没写店名的饭也单独成一站（"午饭在旁边吃""随便吃点"都算），不要只写进别的站的 note。它没有 place，不放进 places，也不写 to、mode、leg，例如 {"meal":"lunch","time":"12:00","end":"13:00","note":"卢浮宫附近"}。meal 只能是 breakfast、lunch、dinner；在哪附近、吃什么写进 note。在某个景点或机场里吃，就写在那一站后面。写了店名的餐厅是普通地点。
+- time 是到达，end 是离开，24 小时制 "HH:MM"，都用当地时间。攻略没写就省略，不要估算，App 会算；"上午""傍晚"写进 note。只写了待多久（"玩 2 小时"）就写 stay（分钟数），不写 end。预约、入场时间写 time。有班次的出发站，end 写开车、起飞的时间，不是到达的时间。
+- 在这一站做什么、注意什么写进 note。
+
+四、怎么去下一站（to、km、mode、leg）
+- 这四个写在出发的那一站，说的是从这里去 to，不是怎么来的。后面还有地点就必须写全；当天最后一个地点不写。中间隔着没店名的饭也一样：写在饭前面那个地点，to 是饭后面的地点。
+- mode 只能是 walk、bike、subway、bus、tram、cable、train、hsr、car、boat、flight，和 leg 里最长的一段一致，不能写"自动""公共交通""待定"。subway 含轻轨和城市轨道；cable 是缆车、索道、登山缆车；train 是市郊和普通火车；hsr 是高铁、动车、城际快车、新干线；car 是自驾、包车、打车。
+- 攻略写了怎么走就照写。没写就看 km：1 以内写 walk；1 到 3 看顺不顺路，市内一般坐车；3 以上不写 walk（徒步路线除外）。市内坐当地最方便的（subway、tram、bus），城市之间写 train 或 hsr，上岛过河写 boat，公共交通不方便或自驾的写 car。
+- leg 每段写成"种类 线路 上车站→下车站"，换乘用"；"分开，例如"地铁 丸ノ内線 新宿→赤坂見附；地铁 銀座線 赤坂見附→浅草"。每段以种类开头：步行、骑车、地铁、公交、电车、缆车、火车、高铁、打车、船、飞机；RER B、TGV 6611 这样看得出种类的可以直接写。
+- 线路和车站，攻略没写时只写你确定的：不确定车站就写"地铁 7 号线"，不确定线路就写"地铁"。写之前核对一遍：这条线真的经过这两站吗？站名用当地文字的正式站名（"浅草"、"명동"），不要译成中文；"市区""酒店""景区"不是车站，不写在箭头两边。
+- 只有攻略给了时间的那段才以时间段开头。有车次、航班号的写上车次和时刻，例如"07:50–10:55 MU5101 上海虹桥→北京首都"；下一站的 time 就是到达时间。
+
+五、钱、票、预订
+- cost 是这一站的门票、住宿、餐费；legCost 是从这一站出发的车票、机票、打车、租车费。cur、legCur 是币种代码，用攻略里的币种，不换算。免费写 0，没写就省略。
+- 都写全部同行的人一共付的钱，要乘的写成算式，App 会算。先看攻略写没写几个人：
+  · 写了人数：门票、车票、机票、通票一律乘人数，没注明"每人"的也乘，例如两个人、门票 50 写 "50*2"。只有写明"一共""总共"或人数和价连在一起（"两人共 100""三个人 78 欧"）的才不乘。大人、小孩价不同就分开写："19.5*2+12"。
+  · 住宿、打车、包车、租车的价不乘人数；"每晚 180"住 3 晚写 "180*3"。
+  · 两样加起来写 "54*2+45*2"。没写人数就照写数字。
+- 住宿只在入住那天写一次。ref 写预订号、订单号，车票的写在出发站。
+- 交通卡和通票（一日票、72 小时卡、Swiss Travel Pass、每日封顶等）写在开始用的那天的 passes 里："passes":[{"name":"Navigo 周票","cost":"31.6*2","cur":"EUR","days":5,"modes":["subway","bus","tram","train"]}]。按天的写 days（一日票省略），按小时的写 "hours":24，写了几点开始就加 "start":"10:00"。modes 只能是 subway、bus、tram、cable、train、boat。票能坐的那几段不再写 legCost；某段不能用这张票，就在出发站写 "pass":false。
+
+六、其他
+- 攻略说"备选""没时间可以不去""下雨就去"的地方，kind 写 backup，id 放进 backups，不排进 days。
+- todo 写出发前要办的事：签证、买票、预约、换钱、下载 App、要带的东西，每项一句。
+- 攻略写了每段路想留多少分钟缓冲，写进最外层的 slack。
+- 标准 JSON：双引号，不加注释，最后一项后面不加逗号。
+
+写完对照攻略从头到尾查一遍再输出：
+1. 攻略里每个地名都在 outline、places 和某天的 stops（或 backups）里；每顿饭都在。
+2. 除了离开的那天，每天最后一站都是住处。
+3. 每个价格、时间、订单号、预约提醒、票卡都写进去了；攻略写了人数的，每张门票、车票、通票都是乘人数的算式。
+4. 每一站的 to 就是下一个地点，mode 和 leg 说的是去 to 的路；3 公里以上没有写步行。
+5. 有中国大陆的地点时，坐标是高德的，最外层写了 "cnCoords":"gcj02"。
+6. 没有编造的线路、车站、时间和价格。
 
 攻略：
 </script>
-<script type="text/plain" id="promptEn">Turn the travel guide below into a JSON itinerary. If you can create files, output itinerary.json; otherwise output only one ```json code block, with no text outside it.
+<script type="text/plain" id="promptEn">Turn the travel guide at the very end into a JSON itinerary for the map app Itinemap. If you can create files, output itinerary.json; otherwise output only one ```json code block, with no text outside it.
 
-Follow this two-day example:
+What matters most:
+- Every place, meal, time, price and reminder in the guide must have its spot in the JSON. Nothing left out, nothing merged.
+- Do not add times, prices, train numbers or booking numbers the guide does not give. Only three things are filled in from what you know: coordinates, local names, and how to travel each leg.
+- When unsure, write less (just "Metro", or approx:true) instead of making up details. The app looks up the line itself, and a wrong name stops it from finding one.
+- If you can search the web, search first: the coordinates and local name of each place, and the lines and stations the guide leaves out, rather than relying on memory. Times, prices and train numbers come from the guide only, even if you find others. If you cannot search, use what you know.
+
+Write in this order:
+1. outline: read the guide from start to end, then list, one line per day, all the stops, meals and transport of that day in order. The days below follow it, with no stop missing.
+2. places: each place in the outline, once.
+3. days: for every stop first write to (the id of the next place) and km (kilometres to it in a straight line), and only then decide mode and leg.
+
+Follow this example of two days for two people:
 
 {"version":1,"title":"Paris in 2 days","year":2027,"dateRange":"5.1–5.2","currency":"EUR",
+ "outline":[
+  "5.1: 14:30 at Charles de Gaulle Airport →RER B→ Hôtel du Nord, check in →metro→ Sacré-Cœur → dinner in Montmartre →metro→ back to Hôtel du Nord",
+  "5.2: Hôtel du Nord →metro→ Louvre → Café Kitsuné → Gare du Nord →14:31 Eurostar 9031→ 15:57 London St Pancras"],
  "places":{
-  "cdg":{"name":"Charles de Gaulle Airport","nameLocal":"Aéroport Paris-Charles-de-Gaulle","lat":49.0097,"lng":2.5479,"approx":false,"kind":"transport","desc":"","facts":[]},
-  "hotel":{"name":"Hôtel du Nord","lat":48.8721,"lng":2.3426,"approx":true,"kind":"hotel","desc":"1 night","facts":[]},
-  "louvre":{"name":"Louvre","nameLocal":"Musée du Louvre","nameZh":"卢浮宫","lat":48.8606,"lng":2.3376,"approx":false,"kind":"sight","desc":"The most visited museum in the world","facts":[["Hours","09:00–18:00"],["Closed","Tuesdays"],["Booking","Book a timed ticket online"]],"link":"https://www.louvre.fr"},
-  "cafe":{"name":"Café Kitsuné","lat":48.8638,"lng":2.3375,"approx":true,"kind":"food","desc":"Lunch","facts":[]},
-  "gare_nord":{"name":"Gare du Nord","lat":48.8809,"lng":2.3553,"approx":false,"kind":"transport","desc":"","facts":[]},
-  "st_pancras":{"name":"London St Pancras","lat":51.5306,"lng":-0.1253,"approx":false,"kind":"transport","desc":"","facts":[]}},
+  "cdg":{"name":"Charles de Gaulle Airport","nameLocal":"Aéroport Paris-Charles-de-Gaulle","lat":49.0097,"lng":2.5479,"kind":"transport"},
+  "hotel":{"name":"Hôtel du Nord","lat":48.8721,"lng":2.3426,"approx":true,"kind":"hotel","desc":"1 night"},
+  "sacre_coeur":{"name":"Sacré-Cœur","nameLocal":"Basilique du Sacré-Cœur","lat":48.8867,"lng":2.3431,"kind":"sight"},
+  "louvre":{"name":"Louvre Museum","nameLocal":"Musée du Louvre","lat":48.8606,"lng":2.3376,"kind":"sight","desc":"The most visited museum in the world","facts":[["Hours","09:00–18:00"],["Closed","Tuesdays"],["Booking","Book a time slot on the official site"]],"link":"https://www.louvre.fr"},
+  "cafe":{"name":"Café Kitsuné","lat":48.8638,"lng":2.3375,"approx":true,"kind":"food"},
+  "gare_nord":{"name":"Gare du Nord","lat":48.8809,"lng":2.3553,"kind":"transport"},
+  "st_pancras":{"name":"London St Pancras","lat":51.5306,"lng":-0.1253,"kind":"transport"}},
  "days":[
   {"date":"5.1","weekday":"Sat","title":"Arrive in Paris","notes":"Early night",
    "stops":[
-    {"place":"cdg","time":"18:30","end":"19:10","mode":"train","leg":"19:10–19:45 RER B to Gare du Nord; 19:50–20:05 walk"},
-    {"place":"hotel","time":"20:05","end":"","leg":"","cost":180,"cur":"EUR","ref":"BK-4471902"},
-    {"meal":"dinner","time":"20:30","note":"A small place near the hotel"}]},
+    {"place":"cdg","time":"14:30","end":"15:10","to":"hotel","km":21,"mode":"train","leg":"15:10–15:45 RER B Aéroport Charles de Gaulle 2 TGV→Gare du Nord; 15:50–16:05 walk"},
+    {"place":"hotel","time":"16:05","cost":180,"cur":"EUR","ref":"BK-4471902","to":"sacre_coeur","km":1.6,"mode":"subway","leg":"Metro"},
+    {"place":"sacre_coeur","stay":60,"cost":0,"note":"For the sunset","to":"hotel","km":1.6,"mode":"subway","leg":"Metro"},
+    {"meal":"dinner","note":"A small place in Montmartre"},
+    {"place":"hotel"}]},
   {"date":"5.2","weekday":"Sun","title":"Louvre, on to London","notes":"Up at 07:00",
    "stops":[
-    {"place":"hotel","time":"","end":"08:30","mode":"subway","leg":"08:30–08:50 Metro line 7"},
-    {"place":"louvre","time":"09:00","end":"12:00","mode":"walk","leg":"walk","note":"Enter by the Pyramid; Mona Lisa first","cost":22,"cur":"EUR","ref":"LV-8K2Q"},
-    {"place":"cafe","time":"","end":"","stay":60,"mode":"subway","leg":"Metro line 4","legCost":2.5,"legCur":"EUR"},
-    {"place":"gare_nord","time":"","end":"14:31","mode":"hsr","leg":"14:31–15:57 Eurostar 9031 to London St Pancras","legCost":89,"legCur":"EUR","ref":"EUR-7Q3K"},
-    {"place":"st_pancras","time":"15:57","end":"","leg":""}]}],
+    {"place":"hotel","end":"08:30","to":"louvre","km":1.3,"mode":"subway","leg":"08:30–08:50 Metro line 7 Le Peletier→Palais Royal"},
+    {"place":"louvre","time":"09:00","end":"12:00","note":"Enter by the Pyramid; Mona Lisa first","cost":"22*2","cur":"EUR","ref":"LV-8K2Q","to":"cafe","km":0.4,"mode":"walk","leg":"walk"},
+    {"place":"cafe","stay":60,"to":"gare_nord","km":2.3,"mode":"subway","leg":"Metro line 4 Les Halles→Gare du Nord","legCost":"2.5*2","legCur":"EUR"},
+    {"place":"gare_nord","end":"14:31","to":"st_pancras","km":343,"mode":"hsr","leg":"14:31–15:57 Eurostar 9031 Paris Gare du Nord→London St Pancras","legCost":"89*2","legCur":"EUR","ref":"EUR-7Q3K"},
+    {"place":"st_pancras","time":"15:57"}]}],
  "backups":[],
  "todo":["Buy Eurostar tickets","Get the RATP metro app"]}
 
-Requirements:
-1. Take the plan only from the guide: leave times, places, transport, prices and booking numbers the guide does not give as "" or leave them out. Do not invent them.
-2. title is the trip's name, kept short, such as "Paris in 2 days". year is the four-digit year the trip starts (for a trip over New Year, the year it starts); leave it out if the guide gives none. dateRange is the dates, such as "5.1–5.2". currency is the three-letter code of the currency most of the money is spent in (EUR, USD, JPY and so on).
-3. places is the list of places with short English ids. Create each place once and refer to it by id in days. name is the English name. nameLocal is the official name in the local language and script, to show to people there: give it for every place you can, from what you know when the guide does not have it, such as "浅草寺", "วัดโพธิ์" or "Musée du Louvre". Write the name only, not an address, a romanization or a pronunciation. Leave it out when it is the same as name or when you are not sure of the official name; do not make up a translation. nameZh is the Chinese name; leave it out when unknown. An address the guide gives goes into facts, such as ["Address","…"]. link is the official website; leave it out if there is none.
-4. kind must be sight (sights, shopping), food (a named restaurant or cafe), hotel (where you sleep), transport (stations, airports, piers) or backup (alternatives).
-5. Every place must have lat and lng as decimal numbers. Guides rarely give coordinates, so fill them in from what you know about the place, as close to the building or entrance as you can. If you are not sure, give an approximate position and set approx:true. Never leave them empty, and never write 0, null or text. Places in mainland China also use WGS-84 (GPS) coordinates, not the GCJ-02 or BD-09 coordinates of Chinese map services.
-6. desc is one line about the place itself. For stations, airports, piers and other transport places, leave desc empty unless the guide describes them; don't make one up. facts is a list of [label, value] pairs. Write opening hours, closed days and booking as ["Hours","09:00–18:00"], ["Closed","Tuesdays"] and ["Booking","Book online"]: the app uses them to warn when a visit falls on a closed day or outside the hours, and to list places to book. Ticket prices and other details can go in facts too.
-7. Give every day a date (month.day, such as "5.1"), a weekday ("Sat") and a short title, such as "Seven Sisters hike". If the guide only says "Day 1" and gives no dates, leave date and weekday as "". Write as many days as the guide has: do not merge, skip or add days.
-8. Each day's stops are in time order and list every place actually visited that day:
-   - Start where the day starts (usually the hotel) and end where it ends (usually the hotel; on the last day, the airport or station you leave from).
-   - On the first day, start at the city, station or airport you leave from, and list the airports on the way.
-   - For a hike, the start, the points on the way and the end are separate stops. One name is one place.
-   - Stations where you only change trains are not stops; put them in leg.
-9. time is when you arrive at the stop and end is when you leave, in 24-hour "HH:MM" local time. Leave them empty if the guide does not give them, and do not estimate: the app fills empty times from the transport and the distance, with a buffer on each journey (15 minutes by default). If the guide says how much buffer to leave, put the minutes in slack at the top level.
-   If the guide only says how long to spend somewhere ("2 hours here", "45 minutes"), put the minutes in that stop's stay (such as "stay":120) and do not work out end yourself: the app adds the stay to the arrival time and moves the following stops along.
-   For night trains and flights that pass midnight or change time zone, use local times: the local departure on the stop you leave from, and the local arrival on the first stop of the day you arrive.
-10. leg belongs to the stop you leave from and describes how to get to the next stop. Separate several legs with ";". Start a leg with its time period only when the guide gives the time, for example "08:05–09:13 Thameslink to Brighton; 09:21–10:21 bus 12X to Seven Sisters"; otherwise write just the transport, such as "Metro line 4". For a train, flight or ferry with a number, write the number and the timetabled departure and arrival, for example "14:31–15:57 Eurostar 9031 to London St Pancras" or "07:50–10:55 BA 304 London Heathrow → Paris CDG": the app treats a time period in leg as a fixed timetable and uses it for the arrival at the next stop. Write each leg only once.
-11. mode is the main way to the next stop: one of walk, bike, subway, bus, tram, cable, train, hsr, car, boat, flight. cable is a cable car, gondola, chairlift or funicular. train is a suburban or regional train (RER, S-Bahn, regional services); hsr is a high-speed or intercity train (TGV, ICE, Eurostar, Shinkansen and the like).
-12. Costs and bookings go on the stop: cost is a number (no currency sign), cur the currency code, and ref the booking, confirmation or ticket number. Tickets go on the sight's stop ("cost":0 when it is free) and a hotel on the stop where you check in. Fares on the way (train, flight, ferry, taxi, car hire) go in legCost (a number) and legCur (currency code) on the stop you leave from, with the train or flight booking number in that stop's ref. Keep each price in the currency the guide gives, each country in its own currency, and do not convert: the app converts the totals into the currency the user picks. Leave them out if the guide does not give them.
-   Day passes, multi-day passes, weekly passes, 72-hour cards and daily fare caps for public transport (such as the London Oyster daily cap) go in "passes" on the day they start, for example "passes":[{"name":"Navigo weekly pass","cost":31.6,"cur":"EUR","days":5,"modes":["subway","bus","tram","train"]}]. days is how many days it covers (leave it out for a day pass); a pass counted in hours (24, 48, 72 hours) has no days but "hours":24, plus "start":"10:00" when the guide says when it starts (without it the app starts it at the first ride it can take that day). Once a flight leaves, the pass no longer covers later rides. modes what it can be used on, only subway, bus, tram, cable, train or boat; without modes it covers metro, bus, tram and train (not hsr). Rides on those days that the pass covers need no legCost: the app does not count them twice. High-speed trains (hsr) are never on a pass. When the guide says a ride is not covered (an airport line needing its own ticket, say), write "pass":false on the stop it leaves from; write "pass":true for a ride outside modes that the pass does cover.
-   A stay of several nights: use the same hotel id at the start and end of each day, write "N nights" in desc, and write the price of the whole stay only once, on the stop where you arrive on the check-in day.
-13. All transport goes into leg, never into notes. notes is only for things without a place, such as wake-up time and reminders.
-   A breakfast, lunch or dinner the guide plans without naming a restaurant ("lunch nearby", "find somewhere for dinner") is a stop without a place, in time order in stops, for example {"meal":"lunch","time":"12:00","end":"13:00","note":"Near the Louvre"}. meal is breakfast, lunch or dinner; where or what the guide suggests ("nearby", "by the station") goes into note; leave out time and end when the guide gives none. It never goes into places, and the way to the next place stays in the leg of the place before it. A meal eaten at a place (at the airport during a layover, inside a museum) comes right after that place, with a time inside its stay.
-   What to do or remember at a stop goes into that stop's note; the same place visited at different times can have different notes.
-14. Backup places have kind backup and their ids go into backups.
-15. Things to do before the trip (visas, tickets, restaurant bookings, money, insurance) go into todo, one short line each. Leave it out if there are none.
-16. Output standard JSON only: double quotes around keys and strings, numbers without quotes, no comments and no comma after the last item. Do not write the fields the app uses internally (ta, ea, ignore).
+Leave out any key that has nothing in it.
 
-Before you answer, check each point:
-- Every place has numeric coordinates in the right city; coordinates in mainland China are WGS-84.
-- Every place whose official local name you know has nameLocal, in the local script and without an address.
-- Every day starts from and returns to where you sleep, and every day of the guide is there.
-- Day and multi-day passes are in passes on the day they start, with their currency.
-- Every journey in the guide is in some leg, none twice, and numbered trains and flights have their times.
-- Times are in order, and no visit falls on a closed day or outside the opening hours; places with only a length of stay use stay.
-- Fares on the way are in legCost, tickets and hotels in cost, each with its currency.
-- A meal without a named restaurant is a stop with meal and no place, and is not in places.
-- Nothing is invented: no time, price or booking number the guide does not give.
-- The JSON parses as it is.
+A. The trip
+- title is short. year is the four-digit year the trip starts; leave it out if the guide gives none. dateRange is like "5.1–5.2". currency is the three-letter code of the currency most of the money is spent in.
+- Every day has a date (month.day), a weekday and a short title. If the guide only says "Day 1", leave date and weekday as "". Write as many days as the guide has: do not merge, skip or add days.
+- notes is only for things without a place, such as wake-up time and reminders. Transport never goes into notes.
+
+B. places
+- Short English ids; create each place once and refer to it by id in days. One name is one place: "go to A and B" is two places and two stops, and a teahouse in a park or a shop in a mall that the guide names is a stop of its own.
+- name is the English name; write hotels, restaurants and shops the way the guide does. nameLocal is the official name in the local script, as on its sign ("浅草寺", "วัดโพธิ์", "Musée du Louvre"), from what you know when the guide does not have it: the app uses it to check the position and to show to people there. Only the name, no address or reading; leave it out when it is the same as name or you are not sure.
+- kind must be sight (sights, shopping), food (a named restaurant or cafe), hotel (where you sleep), transport (stations, airports, piers) or backup (alternatives).
+- lat and lng are required for every place, as decimal numbers with at least 4 decimals. First think which city and district it is in and what it is next to, then write the numbers, aimed at the building or entrance. The distance between neighbouring stops must agree with their km. If you are not sure, give an approximate position and add approx:true; never 0, null or empty.
+- For places in mainland China give the coordinates of Amap (GCJ-02) without converting them, not those of Baidu, and add "cnCoords":"gcj02" at the top level: the app converts them. Without places in mainland China leave it out.
+- desc is one line about the place itself, or "N nights" for where you sleep. For stations, airports, piers and other transport places, leave desc empty unless the guide describes them.
+- facts is a list of [label, value] pairs: ["Hours","09:00–18:00"], ["Closed","Tuesdays"], ["Booking","Book online"], ["Address","…"], and also the last entry time. The app uses them to warn about closed days and to remind you to book. link is the official website; leave it out if you do not know it.
+
+C. stops, in time order
+- The first stop of each day is where you sleep and so is the last: as on 5.1 in the example, write the hotel once more in the evening, even when the guide does not say "back to the hotel". Only three exceptions: the first day starts at the station or airport you leave from or arrive at; the last day ends at the one you leave from; a day with a night train or flight ends where it departs, and the next day starts where it arrives.
+- For a train, flight or ship whose times the guide gives, both the departure and the arrival station are stops: the way to the station goes on the stop before, the ride in the leg of the departure station. Places the guide names where you change (a mid-mountain cable car station, a village where the boat leaves) are stops too; only changes the guide does not mention go into leg.
+- For a hike, the start, the points on the way and the end are separate stops.
+- A meal without a named restaurant is a stop of its own too ("lunch nearby", "grab something"), not just a note on another stop. It has no place, is not in places and has no to, mode or leg, for example {"meal":"lunch","time":"12:00","end":"13:00","note":"Near the Louvre"}. meal is breakfast, lunch or dinner; where and what goes into note. A meal eaten inside a sight or airport comes right after that stop. A named restaurant is an ordinary place.
+- time is when you arrive and end is when you leave, in 24-hour "HH:MM" local time. Leave them out if the guide does not give them, and do not estimate, the app works them out; "morning" or "at dusk" goes into note. When the guide only says how long ("2 hours here"), write stay in minutes and no end. A booked slot or entry time goes into time. At a station with a timetabled departure, end is when the train or flight leaves, not when it arrives.
+- What to do or remember at a stop goes into its note.
+
+D. The way to the next stop (to, km, mode, leg)
+- These four go on the stop you leave from and say how to get from here to "to", never how you came. They are required whenever another place follows that day; the last place of the day has none. With a meal without a restaurant in between, put them on the place before the meal; to is the place after it.
+- mode is one of walk, bike, subway, bus, tram, cable, train, hsr, car, boat, flight, the same as the longest part of leg, and never "auto", "public transport" or "TBD". subway includes light rail; cable is a cable car, gondola, chairlift or funicular; train is a suburban or ordinary train; hsr is a high-speed or intercity train; car is driving yourself, a hired driver or a taxi.
+- When the guide says how to go, follow it. When it does not, look at km: up to 1 write walk; 1 to 3 usually a ride in a city; over 3 never walk (except on a hike). In a city take what is handiest there (subway, tram, bus); between cities train or hsr; to an island or across water boat; car where public transport is poor or on a road trip.
+- leg gives each ride as "kind line from→to", with ";" between rides, such as "Metro 丸ノ内線 新宿→赤坂見附; Metro 銀座線 赤坂見附→浅草". Start each part with its kind: walk, bike, metro, bus, tram, cable car, train, high-speed train, taxi, boat, flight; names that already show it, such as RER B or TGV 6611, can stand alone.
+- When the guide does not name the line or stations, write only what you are sure of: just "Metro line 7" without the stations, just "Metro" without the line. Check before you write: does this line really stop at both stations? Write stations by their official name in the local script ("浅草", "명동") and do not translate them. "City centre", "hotel" and the like are not stations and never stand beside the arrow.
+- Start a part with its times only when the guide gives them. With a train or flight number, write the number and its times, such as "07:50–10:55 BA 304 London Heathrow→Paris Charles de Gaulle"; the time of the next stop is the arrival.
+
+E. Money, tickets, bookings
+- cost is what is paid at this stop (tickets, room, food); legCost is the fare from this stop on (train, flight, taxi, hire car). cur and legCur are currency codes; use the guide's currency, do not convert. Write 0 when it is free, and leave it out when the guide does not say.
+- Always the total for everyone travelling. Write what has to be multiplied as a sum, the app works it out. First see whether the guide says how many people there are:
+  · If it does, multiply every entrance ticket, fare and pass by that number, even where it does not say "each": two people and a ticket of 50 is "50*2". Only a total is not multiplied: a price the guide calls a total, or one given for the group ("78 for the three of us"). Different prices for adults and children: "19.5*2+12".
+  · Rooms, taxis, hired drivers and hire cars are not multiplied by people; "180 a night" for 3 nights is "180*3".
+  · Two things together: "54*2+45*2". If the guide does not say how many people, write the plain number.
+- Write a stay only once, on the check-in day. ref is the booking or order number; for a train or flight it goes on the departure station.
+- Travel cards and passes (day pass, 72-hour card, Swiss Travel Pass, daily fare cap) go into passes on the day they start: "passes":[{"name":"Navigo weekly pass","cost":"31.6*2","cur":"EUR","days":5,"modes":["subway","bus","tram","train"]}]. Count days with days (leave it out for one day) and hours with "hours":24, plus "start":"10:00" when the guide says when it starts. modes can be subway, bus, tram, cable, train, boat. Rides covered by the pass have no legCost; if a ride is not covered, write "pass":false on the stop it leaves from.
+
+F. The rest
+- Places the guide calls optional ("if there is time", "if it rains") have kind backup, their ids go into backups, and they are not in days.
+- todo is what to do before the trip: visas, tickets, bookings, money, apps, things to pack. One short line each.
+- If the guide says how many minutes of buffer to leave between stops, put it in slack at the top level.
+- Standard JSON: double quotes, no comments, no comma after the last item.
+
+Before you output, go through the guide once more from start to end:
+1. Every place name is in outline, in places and in the stops of some day (or in backups); every meal is there.
+2. Except on the day you leave, the last stop of every day is where you sleep.
+3. Every price, time, booking number, booking reminder and pass is in; when the guide says how many people, every ticket, fare and pass is a sum times that number.
+4. Every to is the next place, and mode and leg describe the way to it; nothing over 3 km is a walk.
+5. With places in mainland China, their coordinates are those of Amap and "cnCoords":"gcj02" is at the top level.
+6. No line, station, time or price is made up.
 
 Guide:
 </script>
@@ -3399,6 +3463,8 @@ const VERSION='1.3.1';
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const str=v=>v==null?'':(typeof v==='object'?'':String(v).trim());
+/* a text an AI wrote as a list of sentences */
+const strs=v=>Array.isArray(v)?v.map(str).filter(Boolean).join(tr('；','; ')):str(v);
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const median=a=>{const s=[...a].sort((x,y)=>x-y),m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2;};
 function km(a,b){const R=6371,r=Math.PI/180,dLa=(b.lat-a.lat)*r,dLo=(b.lng-a.lng)*r;
@@ -3571,14 +3637,16 @@ function looseParse(src){
   function value(){ws();if(i>=n){trunc=true;return undefined;}const c=src[i];
     if(c==='{')return obj();if(c==='[')return arr();if(OPEN[c])return string();
     const t=bare(',，}]');return t===''?undefined:word(t);}
-  function key(){if(OPEN[src[i]])return string();notes.add('bare');return bare(':：=,，}');}
+  function key(){if(OPEN[src[i]])return string();notes.add('bare');return bare(':：=,，}').replace(/["“”]+$/,'').trimEnd();}
   function obj(){i++;const o={};
     for(;;){if(++steps>4*n+100)return o;ws();if(i>=n){trunc=true;return o;}
       const c=src[i];
       if(c==='}'){i++;return o;}
       if(isSep(c)){i++;continue;}
       if(c===']'){notes.add('bracket');i++;return o;}
-      const st=i,k=key();ws();
+      const q=OPEN[c],st=i,k=key();ws();
+      /* a stray quote before a key: ],"\n"backups":[] */
+      if(q&&!k.trim()&&i<n&&!/[:：=,，}]/.test(src[i])){notes.add('quote');continue;}
       if(src[i]===':'||src[i]==='：'||src[i]==='='){if(src[i]!==':')notes.add('colon');i++;}
       else if(i>=n){trunc=true;return o;}
       else if(isSep(src[i])||src[i]==='}'){if(k)o[k]=null;continue;}
@@ -3636,6 +3704,9 @@ function clockIn(v){v=str(v);if(!/\d/.test(v))return v;
   const t=parseTimeInput(v);return mins(t)!=null?t:/^\d{1,2}[:：.]\d{2}$/.test(v)?'':v;}
 /* an amount from imported JSON: 1,200 · 1.200,50 · 12,50 · €15 · 30-40 (the first) · 免费/free = 0 */
 function amt(v){const s=String(v??'').trim();if(/^(免费|free|gratis|kostenlos|gratuit)$/i.test(s))return 0;
+  /* a sum the app works out itself: 22*2 (two people), 54*2+45*2 */
+  const sum=s.replace(/=.*$/,'').replace(/[€£$¥￥]|[A-Za-z]{3}(?![A-Za-z])|\s/g,'').replace(/[×xX]/g,'*');
+  if(/^\d+(?:\.\d+)?(?:[*+]\d+(?:\.\d+)?)+$/.test(sum))return Math.round(sum.split('+').reduce((n,p)=>n+p.split('*').reduce((x,y)=>x*y,1),0)*100)/100;
   const m=s.replace(/(\d)[\s'’](?=\d{3}(?!\d))/g,'$1').match(/\d[\d.,]*/);if(!m)return NaN;let x=m[0].replace(/[.,]+$/,'');
   const dot=x.lastIndexOf('.'),com=x.lastIndexOf(',');
   if(dot>=0&&com>=0)x=dot>com?x.replace(/,/g,''):x.replace(/\./g,'').replace(',','.');
@@ -3647,9 +3718,21 @@ function amtCur(v){const s=String(v??'');const c=s.toUpperCase().match(/(?:^|[^A
 function splitTime(v){v=str(v);const m=v.match(new RegExp('^\\s*'+RANGE.source+'\\s*$'));return m?[clockIn(m[1]),clockIn(m[2])]:[clockIn(v),''];}
 function legTimes(leg){
   const all=[...String(leg||'').matchAll(new RegExp(RANGE.source,'g'))];
-  if(all.length)return {start:normTime(all[0][1]),end:normTime(all[all.length-1][2])};
+  /* times on a later part only ("local train to the station; 10:07–12:11 express") say when that part leaves, not when this stop is left */
+  if(all.length)return {start:RANGE.test(legParts(leg)[0]||'')?normTime(all[0][1]):'',end:normTime(all[all.length-1][2])};
   const m=String(leg||'').match(/^\s*(\d{1,2}[:：]\d{2})/);return m?{start:normTime(m[1]),end:''}:null;
 }
+const LEG_VAGUE=/((?:^|[；;])\s*(?!步行|打车|包车|自驾|walk|taxi|car|drive)[^；;→]*\s)(?:[^\s；;→]+\s*→\s*(?:市区|市中心|城区|酒店|住处|景区|旅馆)|(?:市区|市中心|城区|酒店|住处|景区|旅馆)\s*→\s*[^\s；;→]+)\s*(?=$|[；;])/gi;
+/* Some AIs write how a stop was reached instead of the way on, often from some point of the day only, while the modes sit right. The sign: the
+   last stop has a way on but no mode. From the stop where it starts, the texts then move back by one, if that makes more
+   of them agree with their modes and nearly all from there on; only a bare word ("taxi") is ever dropped for it */
+function legsBack(stops){const S=stops.filter(s=>!isMeal(s)),n=S.length-1,z=S[n];if(n<2||!z.leg||z.mode)return false;
+  const near={hsr:'train',tram:'subway'},same=m=>near[m]||m,fits=(leg,m)=>!!m&&legParts(leg).some(x=>{const k=kwMode(x);return k&&same(k)===same(m);}),L=S.map(s=>s.leg||''),sum=(a,b,d)=>{let c=0;for(let i=a;i<b;i++)if(fits(L[i+d],S[i].mode))c++;return c;};
+  let k=-1,gain=0;for(let i=0;i<n-1;i++){if(/\d|→|->/.test(L[i]))continue;const now=sum(i,n,0),then=sum(i,n,1);
+    /* one more is enough when all then agree and the odd one names its stations */
+    const least=then===n-i&&n-i>=3&&S.slice(i,n).some((s,j)=>/→|->/.test(s.leg)&&!fits(s.leg,s.mode))?1:2;
+    if(then-now>gain&&then-now>=least&&then>=(n-i)*.75){gain=then-now;k=i;}}
+  if(k<0)return false;for(let i=k;i<n;i++)S[i].leg=L[i+1];z.leg='';return true;}
 /* AIs often write the departure time as "time", and put the arrival time only in the previous leg
    ("17:14-18:41 train"). Work out when each stop starts and ends from the legs around it. */
 function inferTimes(stops){
@@ -3779,6 +3862,9 @@ function normalize(raw,own=false){
   let days=pick(o,A.days);
   if(days&&typeof days==='object'&&!Array.isArray(days))days=Object.entries(days).map(([k,v])=>v&&typeof v==='object'&&!Array.isArray(v)?(pick(v,A.date)===undefined?{date:k,...v}:v):{date:k,stops:v});
   if(!Array.isArray(days)){if(days!==undefined)E.push(tr('days（每天的行程）的格式不对。','days has the wrong format.'));days=[];}
+  /* AIs know mainland China by Amap's coordinates (GCJ-02): the prompt has them say so, for the whole trip or for one place, and only
+     then are they converted. A trip that went out to be changed (tripId) is in WGS-84 already: there only the mark on a new place counts */
+  const isGcj=x=>/^gcj-?0?2$/i.test(str(x)),gcjAll=!own&&!raw.tripId&&!o.tripId&&(isGcj(o.cnCoords)||isGcj(raw.cnCoords));
   const bad=new Set();
   const addPlace=(id,p)=>{
     const name=str(pick(p,A.pname))||id, where=tr(`地点「${name}」（${id}）`,`Place “${name}” (${id})`);
@@ -3786,17 +3872,18 @@ function normalize(raw,own=false){
     if(c&&c[0]===0&&c[1]===0)c=null;
     if(!c){
       const kd0=kindOf(pick(p,A.kind));
-      t.places[id]={name,nameLocal:str(pick(p,A.plocal)),...xNames(p),lat:null,lng:null,approx:true,kind:kd0.k,desc:str(pick(p,A.desc)),facts:factsFrom(pick(p,A.facts)),link:str(pick(p,A.link))};
+      t.places[id]={name,nameLocal:str(pick(p,A.plocal)),...xNames(p),lat:null,lng:null,approx:true,kind:kd0.k,desc:strs(pick(p,A.desc)),facts:factsFrom(pick(p,A.facts)),link:str(pick(p,A.link))};
       return true;}
     let [lat,lng]=c;
     if(Math.abs(lat)>90&&Math.abs(lng)<=90){[lat,lng]=[lng,lat];W.push(tr(`${where}的经纬度写反了，已经对调。`,`${where} had latitude and longitude swapped. They were switched back.`));}
     if(Math.abs(lat)>90||Math.abs(lng)>180){E.push(tr(`${where}的坐标 ${lat}, ${lng} 超出范围。`,`${where} has coordinates ${lat}, ${lng}, which are out of range.`));bad.add(id);return false;}
     if(lat===0&&lng===0){E.push(tr(`${where}的坐标是 0, 0，应该是没有填写。`,`${where} has coordinates 0, 0, which means they were not filled in.`));bad.add(id);return false;}
+    if(!own&&(gcjAll||isGcj(p.cnCoords))&&inMainland(lat,lng))[lat,lng]=gcj2wgs(lat,lng);
     const kd=kindOf(pick(p,A.kind));
     if(kd.unknown)W.push(tr(`${where}的类型「${str(pick(p,A.kind))}」无法识别，按景点处理。`,`${where} has an unknown kind “${str(pick(p,A.kind))}”, so it is treated as a sight.`));
     const ap=pick(p,A.approx);
     t.places[id]={name,nameLocal:str(pick(p,A.plocal)),...xNames(p),lat:+lat.toFixed(6),lng:+lng.toFixed(6),
-      approx:ap===true||/^(true|yes|1|是|对)$/i.test(str(ap)),kind:kd.k,desc:str(pick(p,A.desc)),facts:factsFrom(pick(p,A.facts)),link:str(pick(p,A.link))};
+      approx:ap===true||/^(true|yes|1|是|对)$/i.test(str(ap)),kind:kd.k,desc:strs(pick(p,A.desc)),facts:factsFrom(pick(p,A.facts)),link:str(pick(p,A.link))};
     return true;
   };
   /* an id such as constructor is a name every JavaScript object already has */
@@ -3820,7 +3907,10 @@ function normalize(raw,own=false){
     if(hit){W.push(tr(`${label}第 ${j+1} 站的「${r}」按名称对应到地点「${t.places[hit].name}」。`,`${label}, stop ${j+1}: “${r}” was matched to “${t.places[hit].name}” by name.`));return hit;}
     E.push(tr(`${label}第 ${j+1} 站引用的地点「${r}」在 places 里不存在。`,`${label}, stop ${j+1}: place “${r}” is not in places.`));return null;
   };
-  let inferred=0;
+  let inferred=0;const ends=[];
+  /* the same day twice, once without anything in it */
+  if(!own)days=days.filter((d,i)=>{const e=x=>{const v=x&&!Array.isArray(x)&&typeof x==='object'?pick(x,A.stops):x;return v==null||typeof v==='object'&&!Object.keys(v).length;},dt=x=>x&&typeof x==='object'?str(pick(x,A.date)):'';
+    return !(e(d)&&dt(d)&&[days[i-1],days[i+1]].some(q=>dt(q)===dt(d)&&!e(q)));});
   days.forEach((d,i)=>{
     if(Array.isArray(d))d={stops:d};
     if(!d||typeof d!=='object'){E.push(tr(`第 ${i+1} 天的内容不是对象。`,`Day ${i+1} is not an object.`));return;}
@@ -3830,8 +3920,8 @@ function normalize(raw,own=false){
     /* a meal with its place still to be decided: a stop without a place */
     const mealFrom=x=>{if(typeof x==='string')x={meal:x};if(!x||typeof x!=='object')return null;
       const [t0,t1]=splitTime(pick(x,A.time)),m=normMeal(pick(x,['meal','type','kind','name','餐','类型']),t0);if(!m)return null;
-      const end=clockIn(pick(x,A.end))||t1,note=str(pick(x,A.snote)),cost=amt(pick(x,A.scost)),cur=(str(pick(x,A.scur))||amtCur(pick(x,A.scost))).toUpperCase();
-      return {meal:m,time:t0,...(x.here===undefined?(own?{}:{_auto:1}):x.here&&x.here!=='false'?{here:1}:{}),...(end?{end}:{}),leg:str(pick(x,A.leg)),...(note?{note}:{}),...(cost>0?{cost:String(cost)}:{}),...(cost>0&&/^[A-Z]{3}$/.test(cur)?{cur}:{}),...(+x.stay>0&&+x.stay<=1440?{stay:Math.round(+x.stay)}:{}),...(x.ta?{ta:1}:{}),...(x.ea?{ea:1}:{})};};
+      const end=clockIn(pick(x,A.end))||t1,note=strs(pick(x,A.snote)),cost=amt(pick(x,A.scost)),cur=(str(pick(x,A.scur))||amtCur(pick(x,A.scost))).toUpperCase();
+      return {meal:m,time:t0,...(x.here===undefined?(own?{}:{_auto:1}):x.here&&x.here!=='false'?{here:1}:{}),...(end?{end}:{}),leg:strs(pick(x,A.leg)),...(note?{note}:{}),...(cost>0?{cost:String(cost)}:{}),...(cost>0&&/^[A-Z]{3}$/.test(cur)?{cur}:{}),...(+x.stay>0&&+x.stay<=1440?{stay:Math.round(+x.stay)}:{}),...(x.ta?{ta:1}:{}),...(x.ea?{ea:1}:{})};};
     const stops=(Array.isArray(ss)?ss:[]).map((s,j)=>{
       if(typeof s==='string')s={place:s};else if(Array.isArray(s))s={place:s[0],time:s[1],leg:s[2]};
       if(!s||typeof s!=='object')return null;
@@ -3848,18 +3938,37 @@ function normalize(raw,own=false){
       const [t0,t1]=splitTime(pick(s,A.time));
       const md=normMode(pick(s,A.mode));
       const lcv=pick(s,['legCost','fare','legPrice','交通费用','车费']),lc=amt(lcv),lcur=(str(pick(s,['legCur','fareCur','legCurrency']))||amtCur(lcv)).toUpperCase();
-      const note=str(pick(s,A.snote)),cost=amt(pick(s,A.scost)),cur=(str(pick(s,A.scur))||amtCur(pick(s,A.scost))).toUpperCase(),bref=str(pick(s,A.sref));
-      return {place:pid,time:t0,end:clockIn(pick(s,A.end))||t1,leg:str(pick(s,A.leg)),...(md?{mode:md}:{}),...(note?{note}:{}),...(cost>0?{cost:String(cost)}:cost===0&&String(pick(s,A.scost)).trim()!==''?{cost:'0'}:{}),...(cost>0&&/^[A-Z]{3}$/.test(cur)?{cur}:{}),...(bref?{ref:bref}:{}),...(s.booked===true||s.booked===1||s.booked==='true'?{booked:1}:{}),...(lc>0?{legCost:String(lc)}:{}),...(lc>0&&/^[A-Z]{3}$/.test(lcur)?{legCur:lcur}:{}),...(+s.stay>0&&+s.stay<=1440?{stay:Math.round(+s.stay)}:{}),...(s.ta?{ta:1}:{}),...(s.ea?{ea:1}:{}),...(s.pass===true||s.pass===1?{pass:1}:s.pass===false||s.pass===0?{pass:0}:{}),...(tixMeta(s.tix))};
+      const note=strs(pick(s,A.snote)),cost=amt(pick(s,A.scost)),cur=(str(pick(s,A.scur))||amtCur(pick(s,A.scost))).toUpperCase(),bref=str(pick(s,A.sref));
+      return {place:pid,time:t0,end:clockIn(pick(s,A.end))||t1,leg:strs(pick(s,A.leg)).replace(LEG_NIL,''),...(!own&&str(s.to)?{_to:sid(str(s.to))}:{}),...(md?{mode:md}:{}),...(note?{note}:{}),...(cost>0?{cost:String(cost)}:cost===0&&String(pick(s,A.scost)).trim()!==''?{cost:'0'}:{}),...(cost>0&&/^[A-Z]{3}$/.test(cur)?{cur}:{}),...(bref?{ref:bref}:{}),...(s.booked===true||s.booked===1||s.booked==='true'?{booked:1}:{}),...(lc>0?{legCost:String(lc)}:{}),...(lc>0&&/^[A-Z]{3}$/.test(lcur)?{legCur:lcur}:{}),...(+s.stay>0&&+s.stay<=1440?{stay:Math.round(+s.stay)}:{}),...(s.ta?{ta:1}:{}),...(s.ea?{ea:1}:{}),...(s.pass===true||s.pass===1?{pass:1}:s.pass===false||s.pass===0?{pass:0}:{}),...(tixMeta(s.tix))};
     }).filter(Boolean);
     const wd=pick(d,A.weekday);
     /* meals listed apart from the stops go in by their time */
     {const ms=pick(d,['meals','用餐']);(Array.isArray(ms)?ms:ms&&typeof ms==='object'?[ms]:[]).forEach(x=>{const m=mealFrom(x);if(m)stops.splice(mealSlot(stops,m.meal,m.time,t.places),0,m);});}
     /* the way on from a meal belongs on the stop before it */
-    stops.forEach((x,k)=>{if(!isMeal(x)||!x.leg)return;let j=k-1;while(j>=0&&isMeal(stops[j]))j--;const pv=stops[j];if(pv&&!pv.leg){pv.leg=x.leg;}x.leg='';});
+    stops.forEach((x,k)=>{if(!isMeal(x)||!x.leg)return;let j=k-1;while(j>=0&&isMeal(stops[j]))j--;const pv=stops[j];
+      /* "walk" on the stop, then the metro on the lunch after it: one way in two parts, and its main means is read from the text */
+      if(pv&&!pv.leg)pv.leg=x.leg;else if(pv&&!own&&!legParts(pv.leg).includes(x.leg)&&legParts(pv.leg).every(y=>kwMode(y)==='walk')&&(kwMode(x.leg)||'walk')!=='walk'){pv.leg+='；'+x.leg;delete pv.mode;}x.leg='';});
+    if(!own){legsBack(stops);
+      stops.forEach(x=>{if(isMeal(x))return;
+        /* a timetabled ride's times written as this stop's own: it is left when the ride leaves */
+        const o=legTimes(x.leg);if(o&&o.start&&o.end&&o.start!==o.end&&x.time===o.start&&(!x.end||x.end===o.end)){x.time='';x.end=o.start;}
+        /* "Metro 18 airport→city centre": the line is right, those are no stations */
+        x.leg=x.leg.replace(LEG_VAGUE,(m,a)=>a.trim());});
+      /* "长江索道 渝中→南岸" marked as a boat */stops.forEach(x=>{if(!isMeal(x)&&x.mode&&legParts(x.leg).length===1&&kwMode(x.leg)==='cable')x.mode='cable';});}
     const nt=own?0:inferTimes(stops.filter(x=>!isMeal(x)));if(nt)inferred+=nt;
     {const dd={stops};stops.forEach((x,k)=>{if(x._auto){delete x._auto;autoHere(dd,k);}});}
-    t.days.push({date,weekday:typeof wd==='string'?wd.trim():'',title:str(pick(d,A.dtitle)),notes:str(pick(d,A.notes)),stops});
+    t.days.push({date,weekday:typeof wd==='string'?wd.trim():'',title:str(pick(d,A.dtitle)),notes:strs(pick(d,A.notes)),stops});
   });
+  /* each stop says where it leads: when the last one of a day leads on, the stop there was forgotten (unless it is a night train, and
+     the next day starts there). And back to where the next day starts from, which AIs often leave out */
+  if(!own)t.days.forEach((d,i)=>{const nx=t.days[i+1],R=d.stops.filter(x=>!isMeal(x)),z=R[R.length-1],f=nx&&nx.stops.find(x=>!isMeal(x));if(!z)return;
+    const add=place=>{d.stops.push({place,time:(legTimes(z.leg)||{}).end||'',end:'',leg:''});ends.push(tr(`第 ${i+1} 天`,`Day ${i+1}`));};
+    if(z._to&&z._to!==z.place&&t.places[z._to]){if(!f||f.place!==z._to||t.places[z._to].kind==='hotel')add(z._to);return;}
+    if(!f||z.leg||z.mode)return;
+    const p=t.places[z.place],h=t.places[f.place];if(!p||!h||h.kind!=='hotel'||p.kind==='hotel'||p.lat!=null&&h.lat!=null&&km(p,h)>80)return;
+    add(f.place);});
+  t.days.forEach(d=>d.stops.forEach(x=>delete x._to));
+  if(ends.length)W.push(tr(`补上了漏写的最后一站：${ends.join('、')}。`,`Added the last stop that was left out: ${ends.join(', ')}.`));
   const bks=pick(o,A.backups),bl=tr('备选里','Backups: ');
   (Array.isArray(bks)?bks:[]).forEach((b,j)=>{
     const id=b&&typeof b==='object'?resolve(coordsFrom(b)?b:pick(b,A.splace)??pick(b,A.pname),bl,j):resolve(b,bl,j);
@@ -3875,6 +3984,10 @@ function normalize(raw,own=false){
   {const td=pick(o,['todo','todos','checklist','待办','清单']);if(Array.isArray(td)){const l=td.map(x=>typeof x==='string'?{text:x.trim(),done:false}:x&&typeof x==='object'?{text:str(x.text??x.title??x.item),done:!!(x.done??x.checked)}:null).filter(x=>x&&x.text);if(l.length)t.todo=l;}}
   /* transit passes: on the day they start, in the same order as the days that were read */
   days.filter(d=>Array.isArray(d)||d&&typeof d==='object').forEach((d,i)=>{const ps=Array.isArray(d)?[]:normPasses(pick(d,['passes','pass','tickets','交通票']));if(ps.length&&t.days[i])t.days[i].passes=ps;});
+  /* AIs write a bare "walk" for ways across the city: nothing said is better, then the app looks for the way. A walk with a length, a route or 徒步 stays */
+  if(!own)t.days.forEach((d,di)=>d.stops.forEach((s,i)=>{if(isMeal(s)||s.mode!=='walk'||!/^(?:步行|走路|walk(?:ing)?|on foot)$/i.test(s.leg||''))return;
+    const nx=d.stops[nextReal(d,i)],p=t.places[s.place],q=nx&&t.places[nx.place];if(!p||!q||p.lat==null||q.lat==null)return;const dk=km(p,q);if(dk<=WALK_FAR)return;
+    delete s.mode;s.leg='';W.push(tr(`第 ${di+1} 天「${p.name}」到「${q.name}」相距 ${dk.toFixed(1)} 公里，没有按「步行」导入，改为自动查线路。`,`Day ${di+1}: “${p.name}” to “${q.name}” is ${dk.toFixed(1)} km, so it was not imported as a walk; the app looks up the way instead.`));}));
   if(inferred)W.push(tr(`根据交通里的时间，补全了 ${inferred} 处到达和离开时间。`,`Filled in ${inferred} arrival and departure times from the times in the transport notes.`));
   return {t,E,W};
 }
@@ -4394,6 +4507,72 @@ async function geocodeMissing(t,ids,onProg){
   geocodeMissing.down=down>=4;
   return ok;
 }
+/* AIs write coordinates from memory: often a few hundred metres off, now and then ten kilometres. After an import each place
+   is looked up once by its own name, one request a second while the trip is already open, and a pin is moved only when the
+   map knows a place of that very name and there is no doubt which one is meant. */
+const posKey=v=>fzNorm(oneName(v).replace(/[（(][^）)]*[）)]/g,' ')).replace(/ /g,'').replace(/(?:火车站|高铁站|駅|站|역|railwaystation|trainstation|station)$/,'');
+const AIRPORT=/机场|機場|空港|공항|สนามบิน|ท่าอากาศยาน|airport|flughafen|a[ée]roport|aeropuerto|luchthaven|havaliman/i;
+const posOwn=p=>[p.nameLocal&&!isAddr(p.nameLocal)?p.nameLocal:'',p.name,p.nameEn,p.nameZh].filter(Boolean);
+/* what the search found (Nominatim's own answer) against one place: {at,ok} the pin is right, {at,lat,lng,exact} it belongs there, null not known */
+function posHit(p,list){
+  const own=posOwn(p),keys=[...new Set(own.map(posKey))].filter(k=>k.length>=2),stop=p.kind==='transport'||own.some(v=>/(站|駅|역|station)$/i.test(v)),branch=/[（(]/.test(p.name),air=own.some(v=>AIRPORT.test(v));
+  const hits=[];
+  for(const x of list){
+    const c=x.category||'',isStop=kindFromOsm(c,x.type)==='transport'||c==='aerialway'||/^(pier|train_station)$/.test(x.type),at={lat:+x.lat,lng:+x.lon},soft=isStop?0:/^(place|boundary|waterway|landuse)$/.test(c)?1:c==='highway'?.4:0;
+    if(air?c!=='aeroway':p.kind==='transport'&&!isStop&&soft!==1)continue;
+    if(/^(motorway|trunk|motorway_link|trunk_link|motorway_junction)$/.test(x.type)||x.type==='bus_stop'&&!stop)continue;
+    if(p.kind==='hotel'&&soft)continue;
+    const names=[x.name,...Object.entries(x.namedetails||{}).filter(([k])=>/name/.test(k)).flatMap(([,v])=>String(v).split(';'))].map(posKey).filter(k=>k.length>=2);
+    const same=!branch&&keys.some(k=>names.includes(k)),like=same||keys.some(k=>names.some(n=>k.length>=3&&n.endsWith(k)&&n.length<=k.length+5||(n.includes(k)||k.includes(n))&&Math.min(n.length,k.length)>=Math.max(2,Math.max(n.length,k.length)*.5)));
+    /* a street or district that only holds the name says nothing */
+    if(!like||soft&&!same)continue;
+    /* a pin anywhere on the grounds is right; a single point on the map has no grounds, its box is made up */
+    const b=(x.boundingbox||[]).map(Number),m=.0005,within=x.osm_type!=='node'&&b.length===4&&km({lat:b[0],lng:b[2]},{lat:b[1],lng:b[3]})<=8&&p.lat>=b[0]-m&&p.lat<=b[1]+m&&p.lng>=b[2]-m&&p.lng<=b[3]+m;
+    hits.push({...at,d:within?0:km(p,at),same,soft:air?1.5:soft,off:isStop&&!stop,bus:x.type==='bus_stop'});
+  }
+  /* a sight may share its name with the station beside it: that one only counts when nothing else does */
+  let g=hits.filter(h=>!h.off);if(!g.length)g=hits;
+  if(g.some(h=>!h.bus))g=g.filter(h=>!h.bus);
+  /* the very name first; but not a namesake far off when a longer form of the name is right here (太古里 · 成都远洋太古里) */
+  const eq=g.filter(h=>h.same);if(eq.length&&!(eq.every(h=>h.d>3)&&g.some(h=>h.d<=3)))g=eq;if(!g.length)return null;
+  g.sort((a,b)=>a.d-b.d);const h=g[0],rest=g.filter(x=>km(x,h)>1);
+  if(h.d<=(h.soft||.12))return {ok:1,exact:h.same};
+  if(h.d>(!h.same?3:stop?150:20))return null;
+  /* another one of the same name nearly as near, or anywhere at all when the move is a long one: leave the pin alone */
+  if(rest.some(x=>h.d>5?x.d<150:x.d<h.d*3))return null;
+  return {lat:+h.lat.toFixed(6),lng:+h.lng.toFixed(6),d:h.d,exact:h.same};
+}
+function posFind(q,p){
+  const run=async()=>{const w=Math.max(0,1100-(Date.now()-lastNom));if(w)await new Promise(r=>setTimeout(r,w));lastNom=Date.now();
+    return cachedJson(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=8&namedetails=1&accept-language=${NOM_LANG()}&viewbox=${(p.lng-.5).toFixed(3)},${(p.lat+.4).toFixed(3)},${(p.lng+.5).toFixed(3)},${(p.lat-.4).toFixed(3)}&q=${encodeURIComponent(q)}`,6000);};
+  const pr=nomQ.then(run,run);nomQ=pr.catch(()=>{});return pr;
+}
+/* {id:{lat,lng,d,exact}|{ok}} for the places it could tell; places marked approximate go first */
+async function posCheck(t,live=()=>true,find=posFind){
+  const ids=Object.keys(t.places).filter(id=>t.places[id].lat!=null).sort((a,b)=>!!t.places[b].approx-!!t.places[a].approx).slice(0,60),out={};let down=0;
+  for(const id of ids){const p=t.places[id],plain=v=>v.replace(/[（(]\s*([^）)]*?)\s*[）)]/g,' $1').trim(),bare=v=>v.replace(/[（(][^）)]*[）)]/g,'').trim();
+    const own=posOwn(p),qs=[...new Set(own.flatMap(v=>[plain(v),bare(v)]))].filter(v=>v.length>=2).slice(0,4);
+    /* a long move only after the place was asked for by each of its names */
+    let all=[],hit=null;const short=own.map(v=>bare(v).replace(/[站駅]$/,'')).find(v=>v.length>=2&&!qs.includes(v));
+    /* 李子坝站 is only 李子坝 on the map: asked for last, when the full name found nothing */
+    for(const q of short?[...qs,short]:qs){if(q===short&&hit)break;if(!live()||isOff())return out;let l=null;try{l=await find(q,p);down=0;}catch(e){if(++down>=3)return out;continue;}
+      if(Array.isArray(l))all=all.concat(l);hit=posHit(p,all);if(hit&&!(hit.d>3))break;}
+    if(hit)out[id]=hit;}
+  return out;
+}
+/* run it for a trip just imported, and put the pins right in one step that can be undone */
+async function posFix(id){
+  const e=store.trips.find(x=>x.id===id);if(!e||isOff())return;const t0=JSON.parse(JSON.stringify(e.trip)),got=await posCheck(t0,()=>store.trips.some(x=>x.id===id));
+  const here=curId===id&&!$('#app').hidden,t=here?T:(store.trips.find(x=>x.id===id)||{}).trip;if(!t||here&&readOnly)return;
+  /* a pin the user moved meanwhile stays where they put it */
+  const same=k=>{const a=t0.places[k],b=t.places[k];return b&&a.lat===b.lat&&a.lng===b.lng;},sure=Object.keys(got).filter(k=>same(k)&&got[k].exact&&t.places[k].approx),mv=Object.keys(got).filter(k=>same(k)&&!got[k].ok);
+  if(!mv.length&&!sure.length)return;
+  const fn=()=>{mv.forEach(k=>{t.places[k].lat=got[k].lat;t.places[k].lng=got[k].lng;});sure.forEach(k=>{t.places[k].approx=false;});};
+  if(!here){fn();saveStore();return;}
+  if(!mv.length){fn();persist();renderAll();return;}
+  mv.sort((a,b)=>got[b].d-got[a].d);const far=t.places[mv[0]].name,n=mv.length;
+  commit(fn,tr(`按地图核对了位置，移动了 ${n} 个地点，最远的是「${far}」（${fmtKm(got[mv[0]].d)}）`,`Checked positions on the map and moved ${n} place${n>1?'s':''}, the farthest “${far}” (${fmtKm(got[mv[0]].d)})`),true);
+}
 let importing=false;
 async function importText(text,source){
   if(importing)return;let own=source==='shared';
@@ -4423,7 +4602,7 @@ async function importText(text,source){
   if(r.E.length){back();showErrors(r.E,r);return;}
   {const e=source==='demo'||source==='shared'?null:updTarget(raw,r.t);if(e){updOpen(e,r.t,r.W);return;}}
   createTrip(r.t,r.W,source==='demo'||source==='shared');
-  if(source==='shared')setReadOnly(true);
+  if(source==='shared')setReadOnly(true);else if(source!=='demo'&&!own&&!TESTMODE)posFix(curId);
 }
 let demoEntry=null;
 /* a trip someone shared opens read-only: no editing controls, one bar to save it as your own */
@@ -4445,8 +4624,8 @@ function createTrip(t,W,demo){
    failing that, the same title as one of my trips) updates that trip: each changed day is listed and can be taken or left,
    and the whole update is one undo step. */
 function aiEditText(id,t){const o={tripId:id,...exportObj(t)};
-  return tr('下面是我在路书 Itinemap 里的行程 JSON。请按最后写的要求修改：没改的部分原样保留，地点的 id 和 tripId 不变，新地点写上坐标，只输出修改后的完整 JSON。',
-    'Below is my trip from Itinemap as JSON. Change it as I ask at the end: keep everything else as it is, keep the place ids and tripId, give new places coordinates, and output only the complete changed JSON.')
+  return tr('下面是我在路书 Itinemap 里的行程 JSON。请按最后写的要求修改：没改的部分原样保留，地点的 id 和 tripId 不变，新地点写上坐标（在中国大陆的写高德坐标，并在这个地点里加上 "cnCoords":"gcj02"），添加或改动的路段在出发那一站写明 mode（walk、bike、subway、bus、tram、cable、train、hsr、car、boat、flight 之一，不要留空），有把握的线路和车站写进 leg，站名用当地文字，只输出修改后的完整 JSON。',
+    'Below is my trip from Itinemap as JSON. Change it as I ask at the end: keep everything else as it is, keep the place ids and tripId, give new places coordinates (in mainland China those of Amap, with the field cnCoords set to gcj02 inside that place), give every new or changed journey a mode on the stop it leaves from (one of walk, bike, subway, bus, tram, cable, train, hsr, car, boat, flight, never empty) and put the line and stations you are sure of in leg, with station names in the local script, and output only the complete changed JSON.')
     +'\n\n'+JSON.stringify(o)+'\n\n'+tr('我的要求：','What to change: ');}
 async function aiEditCopy(){if(!curId||curId==='demo')return;
   toast(await copyText(aiEditText(curId,T))?tr('已复制，写上要求发给 AI，回复粘贴到导入页','Copied. Add what to change, send it to an AI, then paste the reply on the Import page'):tr('无法复制','Could not copy'),null,null,'ok');}
@@ -5259,11 +5438,11 @@ const MODES=[
   ['flight',/\b[A-Z]{3}\s*[-–→>]\s*[A-Z]{3}\b/],
   ['flight',/^\s*(?!RE|EC|NJ|RJ|IC|CC)(?:[A-Z]{2}|\d[A-Z])\s?\d{3,4}\s*$/],
   ['boat',/船|轮渡|渡轮|ferry|boat|cruise|uber boat|thames clipper/i],
-  ['subway',/地铁|轻轨|\d+\s*号线|metro|subway|underground|\btube\b|elizabeth line|central line|piccadilly|circle line/i],
+  ['subway',/地铁|轻轨|捷运|u-bahn|\bMRT\b|\bMTR\b|\d+\s*号线|metro|subway|underground|\btube\b|elizabeth line|central line|piccadilly|circle line/i],
   ['cable',/缆车|索道|吊椅|ロープウェ[イー]|ケーブルカー|funicular|cable ?car|cableway|gondola|ropeway|chair ?lift|aerial (?:tram|lift)|lanovka|seilbahn|téléph[ée]rique|telepherique|funivia|funicolare|telef[ée]rico/i],
   ['tram',/有轨电车|路面电车|电车|\btram|streetcar|trolley|light rail|straßenbahn|\bLRT\b/i],
   ['bike',/骑行|骑车|自行车|单车|\bbike|bicycle|cycling|\bcycle\b/i],
-  ['bus',/巴士|公交|大巴|摆渡车|\bbus|coach|\bB\d{2,3}(?=\s+(?!出口|口)[^–—-]*\S\s*[–—-]|\s*(?:到达?|开?往|前往)\s*\S)|^\s*(\d{1,2}[:：]\d{2}\s*[-–—~]\s*\d{1,2}[:：]\d{2}\s*)?\d{1,3}[A-Z]?\s|\d+\s*路(?![口程边])/i],
+  ['bus',/巴士|公交|公共汽车|长途汽车|客车|大巴|摆渡车|\bbus|coach|\bB\d{2,3}(?=\s+(?!出口|口)[^–—-]*\S\s*[–—-]|\s*(?:到达?|开?往|前往)\s*\S)|^\s*(\d{1,2}[:：]\d{2}\s*[-–—~]\s*\d{1,2}[:：]\d{2}\s*)?\d{1,3}[A-Z]?\s|\d+\s*路(?![口程边])/i],
   ['hsr',/高铁|动车|城际|新干线|欧洲之星|\bTGV\b|\bICE\b|eurostar|thalys|frecciarossa|shinkansen|high[- ]speed|intercity train|\bICE?\s?\d{1,4}\b|\b[GDC]\d{1,4}\b/i],
   ['train',/火车|列车|铁路|特急|普速|绿皮|\b[KTZ]\d{1,4}\b|\b(?:IRE?|RE|RB|REX|EC|NJ|RJX?)\s?\d{1,4}\b|\b(?:IR)?VAE\b|\bS\d{1,2}\b(?!\s*(?:号|线|路|地铁|出口|口))|市郊|\bRER\b|s-bahn|\bTER\b|regional|\bJR\b|rail|train|thameslink|express|快线|\bline\b|线/i],
   ['car',/打车|出租|自驾|开车|包车|滴滴|网约车|taxi|uber|\bdrive|\bcar\b/i],
@@ -5294,10 +5473,13 @@ function kwMode(text){
   for(const [m,re] of MODES){const x=re.exec(text||'');if(x&&x.index<at){at=x.index;best=m;}}
   return best;
 }
+/* an AI's way of saying it did not choose: not a way to go */
+const WALK_FAR=3;/* km in a straight line, about an hour on foot */
+const LEG_NIL=/^\s*(?:自动(?:识别|选择)?|待定|公共交通|auto(?:matic)?|tbd|n\/a|public trans(?:port|it))\s*[。.]?\s*$/i;
 function normMode(v){
-  const s=str(v).toLowerCase();if(!s)return '';
+  const s=str(v).toLowerCase().replace(/_/g,' ');if(!s)return '';
   if(MODE_KEYS.includes(s))return s;
-  const al={bicycle:'bike',bicycling:'bike',cycling:'bike',cycle:'bike',streetcar:'tram',trolley:'tram',lrt:'tram',gondola:'cable',cablecar:'cable',cableway:'cable',ropeway:'cable',funicular:'cable',chairlift:'cable',aerialway:'cable',缆车:'cable',索道:'cable',vehicle:'motor',metro:'subway',tube:'subway',underground:'subway',rail:'train',hst:'hsr',highspeed:'hsr','high-speed':'hsr',intercity:'hsr',tgv:'hsr',ice:'hsr',shinkansen:'hsr',高铁:'hsr',动车:'hsr',plane:'flight',air:'flight',fly:'flight',ferry:'boat',ship:'boat',taxi:'car',drive:'car',driving:'car',foot:'walk',walking:'walk',coach:'bus'};
+  const al={bicycle:'bike',bicycling:'bike',cycling:'bike',cycle:'bike',streetcar:'tram',trolley:'tram',lrt:'tram',gondola:'cable',cablecar:'cable',cableway:'cable',ropeway:'cable',funicular:'cable',chairlift:'cable',aerialway:'cable',缆车:'cable',索道:'cable',vehicle:'motor',metro:'subway',tube:'subway',underground:'subway',rail:'train',hst:'hsr',highspeed:'hsr','high-speed':'hsr',intercity:'hsr','high speed rail':'hsr',tgv:'hsr',ice:'hsr',shinkansen:'hsr',高铁:'hsr',动车:'hsr',plane:'flight',air:'flight',fly:'flight',ferry:'boat',ship:'boat',taxi:'car',汽车:'car',drive:'car',driving:'car',foot:'walk',walking:'walk',coach:'bus',shuttle:'bus'};
   return typeof al[s]==='string'?al[s]:kwMode(s)||'';
 }
 const dur=(a,b)=>{const x=mins(a),y=mins(b);if(x==null||y==null)return null;let d=y-x;if(d<0)d+=1440;return d;};
@@ -5742,6 +5924,9 @@ function computeIssues(){
   flags.forEach((v,k)=>{const [di,i]=k.split(':').map(Number),d=T.days[di],id=d.stops[i].place;
     out.push({di,id,si:i,k:`far:${di}:${id}`,sh:tr('可能放错了地点','Possibly the wrong place'),msg:tr(`${dayName(d,di)}「${nm(id)}」离前后两站都很远，可能放错了地点。`,`${dayName(d,di)}: “${nm(id)}” is far from the stops before and after it, so it may be the wrong place.`),
       ai:tr(`${zr(dayName(d,di))}的「${nm(id)}」坐标离前后两站都很远，请核对它的坐标或者是不是用错了地点。`,`On ${dayName(d,di)}, “${nm(id)}” is far from the stops around it. Check its coordinates, or whether it is the wrong place.`)});});
+  /* the night between day k and the next is spent on a train, coach, ship or plane: its last stop is a station that is left again, and the next day starts elsewhere */
+  const rides=k=>{const A=T.days[k]&&realStops(T.days[k]),B=T.days[k+1]&&realStops(T.days[k+1]);if(!A||!B||!A.length||!B.length)return false;const z=A[A.length-1];
+    return !isHotel(z.place)&&!isHotel(B[0].place)&&z.place!==B[0].place&&legParts(z.leg).length>0&&['train','hsr','bus','boat','flight'].includes(z.mode||kwMode(z.leg));};
   T.days.forEach((d,di)=>{
     const R=realStops(d);if(!R.length)return;
     const first=R[0].place,last=R[R.length-1].place,prev=T.days[di-1],next=T.days[di+1];
@@ -5751,11 +5936,11 @@ function computeIssues(){
     const stays=k=>T.days[k]?realStops(T.days[k]).map(s=>s.place).filter(isHotel):[];
     let stay=null;for(let k=di-1;k>=0&&!stay;k--)stay=stays(k).pop()||null;
     for(let k=di;k<T.days.length&&!stay;k++)stay=stays(k)[0]||null;
-    if(di>0&&stay&&!isHotel(first)){const prevEnd=stay;
+    if(di>0&&stay&&!isHotel(first)&&!rides(di-1)){const prevEnd=stay;
       out.push({di,si:d.stops.indexOf(R[0]),k:`start:${di}:${prevEnd}`,sh:tr('这天没从住处出发','Does not start at the stay'),msg:tr(`${zr(dn)}没有从住处「${nm(prevEnd)}」出发，地图上少了从住处到「${nm(first)}」这段路。`,`${dn} does not start at “${nm(prevEnd)}”, so the way from there to “${nm(first)}” is missing.`),
         ai:tr(`${zr(dn)}的 stops 应该从住处「${nm(prevEnd)}」开始，并在它的 leg 里写出去「${nm(first)}」的交通。`,`${dn} should start at “${nm(prevEnd)}”, with the journey to “${nm(first)}” in its leg.`),
         fix:{label:tr('在开头加上住处','Start at the stay'),run:()=>d.stops.unshift({place:prevEnd,time:'',end:'',leg:''})}});}
-    if(next&&stay&&!isHotel(last))
+    if(next&&stay&&!isHotel(last)&&!rides(di))
       out.push({di,si:d.stops.indexOf(R[R.length-1]),k:`end:${di}:${stay}`,sh:tr('没回到住处','Does not end at the stay'),msg:tr(`${zr(dn)}没有回到住处「${nm(stay)}」。`,`${dn} does not end at “${nm(stay)}”.`),
         ai:tr(`${zr(dn)}的 stops 应该以住处「${nm(stay)}」结束，并在最后一站的 leg 里写出回去的交通。`,`${dn} should end at “${nm(stay)}”, with the way back in the last stop’s leg.`),
         /* a former last day: back at the stay, then off to the airport, and the next day starts at the stay again */
@@ -5770,7 +5955,8 @@ function computeIssues(){
         fix:{label:tr(`后面推后 ${need} 分钟`,`Move the rest ${need} min later`),run:()=>{for(let k=i+1;k<d.stops.length;k++){const z=d.stops[k];if(z.time)z.time=shiftTime(z.time,need);if(z.end)z.end=shiftTime(z.end,need);}}}});}
     for(let i=1;i<d.stops.length;i++){
       const a=legParts(d.stops[i-1].leg),b=legParts(d.stops[i].leg);
-      const dup=a.filter(x=>b.some(y=>(rangeKey(x)&&rangeKey(x)===rangeKey(y))||x.replace(/\s/g,'')===y.replace(/\s/g,'')));
+      /* the same words twice are the same ride only when they say where it goes: 「步行」 or 「地铁 2 号线」 on two legs in a row is normal */
+      const dup=a.filter(x=>b.some(y=>(rangeKey(x)&&rangeKey(x)===rangeKey(y))||/→|->|到|\bto\b/i.test(x)&&x.replace(/\s/g,'')===y.replace(/\s/g,'')));
       if(!dup.length)continue;
       const st=d.stops[i-1];
       out.push({di,si:i-1,k:`dup:${di}:${dup[0]}`,sh:tr('交通写重复了','Transport listed twice'),msg:tr(`「${sn(st)}」和「${sn(d.stops[i])}」都写了「${dup[0]}」，同一段交通重复了。`,`“${sn(st)}” and “${sn(d.stops[i])}” both list “${dup[0]}”.`),
@@ -7338,7 +7524,7 @@ const WALK_SRC=()=>`${tr('道路路线','Road routes')} <a href="https://routing
    Transitous' terms (transitous.org/api): open source, non-commercial, a link to its sources, a contact on the site; more than 720
    lookups a day in all need word with them first, so a device asks at most PT_DAY times a day, one at a time. */
 const PT_KEY='itinmap.lab.pt',ptOn=()=>lsGet(PT_KEY)!=='0',PT_RETRY=7*864e5;
-/* asked for by itself when the free answer has rides, but none in the leg's mode (a bus where the metro is quicker) */
+/* asked for by itself when the free answer has rides, but none in the leg's mode (a bus where the metro is quicker): ptBest */
 const PT_ONLY={subway:'SUBWAY',tram:'TRAM',bus:'BUS',boat:'FERRY'};
 const PT_REL={subway:{subway:1,train:.6,tram:.6},train:{train:1,hsr:.8,subway:.6,/* rack railways come as FUNICULAR */cable:.7},hsr:{hsr:1,train:.7},bus:{bus:1,tram:.7},tram:{tram:1,bus:.6,subway:.6},cable:{cable:1},boat:{boat:1},
   /* no way written: whichever is best */any:{subway:1,train:1,hsr:1,bus:1,tram:1,cable:1,boat:1}};
@@ -7361,16 +7547,19 @@ function ptDec(s,pr=6){const f=10**pr,out=[];let i=0,la=0,lo=0;
    not much slower than the fastest; its whole path, walks to and from the stops included, or null */
 function ptPick(j,pf,p,q){const [m,h='']=pf.slice(3).split('-'),hs=h?h.split('.'):[],rel=PT_REL[m]||{};
   const its=((j&&j.itineraries)||[]).filter(x=>(x.legs||[]).some(l=>TQ_MODE[l.mode]&&TQ_MODE[l.mode]!=='walk'));if(!its.length)return null;
-  const fast=Math.min(...its.map(x=>x.duration||1e9));let best=null,bs=-1e9;
+  const fast=Math.min(...its.map(x=>x.duration||1e9));let best=null,bs=-1e9,fit=false;
   its.forEach(it=>{const rides=it.legs.filter(l=>TQ_MODE[l.mode]&&TQ_MODE[l.mode]!=='walk'),sec=l=>Math.max(1,(Date.parse(l.endTime)-Date.parse(l.startTime))/1e3||l.duration||1);
     const all=rides.reduce((a,l)=>a+sec(l),0),share=rides.reduce((a,l)=>a+sec(l)*(rel[TQ_MODE[l.mode]]||0),0)/all;
-    const named=hs.length&&rides.some(l=>{const n=String(l.routeShortName||'').toLowerCase().replace(/\s+/g,'');return n&&hs.some(x=>x===n||x.replace(/^[a-z]+/,'')===n&&/\d/.test(n));});
+    const named=hs.length&&rides.some(l=>hs.some(x=>ptxLine(x,l.routeShortName)||ptxTrip(x,l)));
     if(share<.5&&!named)return;
-    const sc=share+(named?.6:0)-.12*(rides.length-1)-.4*Math.max(0,(it.duration||fast)/fast-1);if(sc>bs){bs=sc;best=it;}});
+    const sc=share+(named?.6:0)-.12*(rides.length-1)-.4*Math.max(0,(it.duration||fast)/fast-1);if(sc>bs){bs=sc;best=it;fit=(m==='any'||rides.some(l=>TQ_MODE[l.mode]===m))&&(!!named||!hs.some(x=>/\d/.test(x)));}});
   /* no way was written and this one is no quicker than walking: not worth a line */
   if(!best||m==='any'&&best.duration/3600>km(p,q)/4)return null;const c=ptxPath(best.legs);
-  if(c.length<2)return null;let len=0;for(let i=1;i<c.length;i++)len+=km({lat:c[i-1][0],lng:c[i-1][1]},{lat:c[i][0],lng:c[i][1]});
+  if(c.length<2)return null;c.fit=fit;let len=0;for(let i=1;i<c.length;i++)len+=km({lat:c[i-1][0],lng:c[i-1][1]},{lat:c[i][0],lng:c[i][1]});
   return len>km(p,q)*4+3?null:c;}
+/* the same, and once more with only the leg's own kind of transport when the free answer has none of it, or not the line named */
+async function ptBest(j,pf,p,q,u){const only=PT_ONLY[pf.split('-')[1]],c=ptPick(j,pf,p,q);if(c&&c.fit||!only||!(j.itineraries||[]).length||ptDay()>=PT_DAY)return c;
+  const d=await ptxGet(u+'&transitModes='+only).then(x=>ptPick(x,pf,p,q),e=>{if(c)return null;throw e;});return d&&(!c||d.fit)?d:c;}
 /* automatic lookups today on this device */
 const PT_DAY=200,PT_N='itinmap.ptn',ptDay=add=>{const d=new Date().toISOString().slice(0,10),[k,n]=(lsGet(PT_N)||'').split(' '),v=(k===d?+n||0:0)+(add||0);if(add)lsSet(PT_N,d+' '+v);return v;};
 let ptQ=Promise.resolve(),ptFail=0;
@@ -7391,8 +7580,7 @@ function ptFetch2(p,q,pf){
   if(navigator.onLine===false||ptFail>=3||ptDay()>=PT_DAY||!walkOK(p,q,pf))return Promise.resolve(null);
   const run=async()=>{const v=walkStore()[k];if(v&&v.c&&ptFull(v))return walkGet(p,q,pf);if(walkWant&&!walkWant.has(k)||ptDay()>=PT_DAY)return null;
     let c;if(/^pt-x/.test(pf)){const S=ptxSpec.get(pf);if(!S)return null;c=await ptxRun(p,q,S);}
-    else{const u=ptxQ(p,q,ptWhen(p),5),ask=async u=>{ptDay(1);const r=await tfetch(u,12000);if(!r.ok)throw new Error(r.status);return r.json();},j=await ask(u),only=PT_ONLY[pf.split('-')[1]];
-      c=ptPick(j,pf,p,q);if(!c&&only&&(j.itineraries||[]).length&&ptDay()<PT_DAY)c=ptPick(await ask(u+'&transitModes='+only),pf,p,q);}ptFail=0;
+    else{const u=ptxQ(p,q,ptWhen(p),5);c=await ptBest(await ptxGet(u),pf,p,q,u);}ptFail=0;
     /* a line kept before 1.0.1 without its parts stays when nothing better comes back */
     walkPut(k,c?{...ptThin(c,Math.max(4,km(p,q)*.5)),k:2}:v&&v.c?{...(v.o?{o:1}:{}),c:v.c,s:(v.s||[]).map(x=>ptFull({s:[x]})?x:[...x.slice(0,3),'',''])}:{n:1});return walkGet(p,q,pf);};
   const pr=ptQ.then(run,run);ptQ=pr.catch(()=>{ptFail++;});return pr.catch(()=>null);}
@@ -7404,20 +7592,22 @@ const PT_SRC=()=>`${tr('公共交通线路','Transit lines')} ${TQ_SRC}`;
    that cannot be found keeps the curve. The line found by 查实际线路 is kept for its text at once, setting on or off. */
 const TQ_GEO='https://api.transitous.org/api/v1/geocode',PTX_NO=new Set(['walk','route','car','bike','flight','motor']),ptxSpec=new Map();
 const f6=x=>(+x).toFixed(6),ptxQ=(a,b,when,n=6)=>`${TQ_API}?fromPlace=${f6(a.lat)},${f6(a.lng)}&toPlace=${f6(b.lat)},${f6(b.lng)}&time=${encodeURIComponent(when)}&numItineraries=${n}`;
-const ptxWords=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/ß/g,'ss').split(/[^a-z0-9\u3040-\u30ff\u4e00-\u9fff\uac00-\ud7af]+/).filter(Boolean)
+const ptxWords=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/ß/g,'ss').normalize('NFC').split(/[^\p{L}\p{M}\p{N}]+/u).filter(Boolean)
   /* German stations come shortened: Friedrichstr. Bhf */
   .map(w=>w==='bhf'?'bahnhof':w==='hbf'?'hauptbahnhof':w.replace(/([a-z])strasse$/,'$1str'));
 /* the same station: every word of the shorter name is in the longer (Basel SBB = Basel, Bahnhof SBB; Luzern = Luzern Bahnhofquai) */
 function ptxSame(a,b){const A=ptxWords(a),B=ptxWords(b);if(!A.length||!B.length)return false;const [x,y]=A.length<=B.length?[A,B]:[B,A],Y=new Set(y);return x.every(w=>Y.has(w));}
 /* a line known by name rather than number (Central, Elizabeth line), in the words before the ride's stations */
 const PTX_GEN=new Set(['line','metro','subway','railway','underground','tube','linea','ligne','linie','train','tram','from','take']);
-const ptxNamed=(r,l)=>[l.routeShortName,l.routeLongName].some(n=>{const all=ptxWords(n),w=all.filter(x=>x!=='line').join(' '),own=ptxWords(r.ln).filter(x=>/[a-z]{4}/.test(x)&&!PTX_GEN.has(x));
+/* the number of the train itself (Eurostar 9031), which the data keeps apart from its line */
+const ptxTrip=(h,l)=>/\d{3}/.test(h)&&String(l.tripShortName||'').replace(/\D/g,'').replace(/^0+/,'')===h.replace(/^[a-z]+/,'');
+const ptxNamed=(r,l)=>[l.routeShortName,l.routeLongName,/* fast trains go by their company's name */r.mode==='hsr'?l.agencyName:''].some(n=>{const all=ptxWords(n),w=all.filter(x=>x!=='line').join(' '),own=ptxWords(r.ln).filter(x=>/[a-z]{4}/.test(x)&&!PTX_GEN.has(x));
   return /[a-z]{4}/.test(w)&&(r.ln||'').includes(' '+w+' ')||own.length>0&&own.every(x=>all.includes(x))||(r.cj||[]).some(x=>String(n||'').replace(/線/g,'线').includes(x+'线'));});
 /* a line name in the text against a line in the data: IR26 = IR26, BAT3600 = 3600, CC82 = R82, 8 = 8 */
-const ptxLine=(h,n)=>{n=String(n||'').toLowerCase().replace(/\s+/g,'');if(!n)return false;const core=z=>z.replace(/^[a-z]+/,''),kind=z=>(z.match(/^(?:s|u|m|t|re|rb|ir|ic|ice)(?=\d)/)||[''])[0];
+const ptxLine=(h,n)=>{n=String(n||'').toLowerCase().replace(/\s+/g,'');if(!n)return false;/* Seoul: 서울4호선 = 4 */n=n.replace(/^[^\x00-\x7f]+(?=\d)/,'').replace(/(\d)(?:호선|号线|號線|号線)$/,'$1');const core=z=>z.replace(/^[a-z]+/,''),kind=z=>(z.match(/^(?:s|u|m|t|re|rb|ir|ic|ice)(?=\d)/)||[''])[0];
   return h===n||/\d/.test(n)&&core(h)===core(n)&&!(kind(h)&&kind(n)&&kind(h)!==kind(n));};
 /* how well a ride in the data is the line the text names: 1 the very name, .8 the same number, 0 another line. ptxWants: does the text name one */
-const ptxFit=(r,l)=>r.hs.includes(String(l.routeShortName||'').toLowerCase().replace(/\s+/g,''))||ptxNamed(r,l)?1:r.hs.some(h=>ptxLine(h,l.routeShortName))?.8:0;
+const ptxFit=(r,l)=>r.hs.includes(String(l.routeShortName||'').toLowerCase().replace(/\s+/g,''))||r.hs.some(h=>ptxTrip(h,l))||ptxNamed(r,l)?1:r.hs.some(h=>ptxLine(h,l.routeShortName))?.8:0;
 const ptxWants=r=>r.hs.length>0||(r.cj||[]).length>0||/ line /.test(r.ln||'');
 /* a line known by its letter (RER A, Metro B, A 线) */
 const PTX_LET=/(?:\b(?:RER|[Mm][eé]tro|[Ll]ine|[Ll][ií]nea|[Ll]igne|[Ll]inha|[Tt]ram)\s+|地铁\s*)([A-Z])(?![A-Za-z0-9'’])|(?<![A-Za-z0-9])([A-Z])\s*(?:号线|號線|线|線)/g;
@@ -7425,12 +7615,14 @@ const PTX_MODEW=/[车車船铁鐵線线路交士渡轮輪缆纜梯]|^(?:train|bu
 const ptxEnd=t=>String(t||'').replace(/\d+\s*(?:分钟|min(?:utes?|s)?\b)/gi,' ').split(/[，,(（]/)[0].trim();
 /* the station before an arrow: the words after the line and its kind (「BAT3600 游船 Luzern」→ Luzern, 「IR26 Basel SBB」→ Basel SBB) */
 function ptxStart(t){const w=ptxEnd(t).split(/\s+/).filter(Boolean),out=[];for(let i=w.length-1;i>=0;i--){if(/\d/.test(w[i])||PTX_MODEW.test(w[i]))break;out.unshift(w[i]);}return out.join(' ');}
+/* words an AI puts where a station should be: 市区, 酒店, 李子坝附近, city centre */
+const PTX_VAGUE=/^(?:.*附近|市区|市中心|城区|景区|酒店|宾馆|民宿|住处|(?:the |our |my )?hotel|(?:the )?city cent(?:er|re)|downtown)$/i,ptxStn=x=>PTX_VAGUE.test(x)?'':x;
 function ptxOf(info){
   if(!info||info.items.some(x=>x.mode==='flight'))return null;
   const R=info.items.filter(x=>x.text&&!PTX_NO.has(x.mode)).map(x=>{const r=x.text.match(RANGE)||x.text.match(/(\d{1,2}[:：]\d{2})/),t=x.text.replace(RANGE,' ').replace(/\d{1,2}[:：]\d{2}/g,' ');
     let fr='',to='',ln='';const a=t.split(/\s*(?:→|->|⇒|➔|⟶)\s*/);
-    if(a.length>1){fr=ptxStart(a[0]);to=ptxEnd(a[a.length-1]);ln=a[0].slice(0,fr?a[0].lastIndexOf(fr):undefined);}
-    else{const m=t.match(/^(.*)(?:到|至|\bto\b)(.*)$/i);if(m)to=ptxEnd(m[2]);ln=m?m[1]:t;}
+    if(a.length>1){fr=ptxStn(ptxStart(a[0]));to=ptxStn(ptxEnd(a[a.length-1]));ln=a[0].slice(0,fr?a[0].lastIndexOf(fr):undefined);}
+    else{const m=t.match(/^(.*)(?:到|至|\bto\b)(.*)$/i);if(m)to=ptxStn(ptxEnd(m[2]));ln=m?m[1]:t;}
     const hs=[...new Set([...(t.replace(/\d+\s*(?:分钟|min|站|stops?\b)/gi,' ').match(/[A-Za-z]{0,4}\d{1,5}[A-Za-z]?/g)||[]),...[...t.matchAll(PTX_LET)].map(z=>z[1]||z[2])].map(z=>z.toLowerCase()))];
     const cj=[...t.matchAll(/([\u4e00-\u9fff]{2,8}?)[线線]/g)].map(z=>z[1].replace(/^(?:换乘|乘坐|乘|坐|搭|地铁|电车|火车|轻轨)+/,'')).filter(z=>z.length>1&&!/[号路]$/.test(z));
     return {mode:x.mode,fr,to,hs,cj,ln:' '+ptxWords(ln).join(' ')+' ',at:r?mins(normTime(r[1])):null};});
@@ -7444,7 +7636,7 @@ function ptxPf(info){const S=ptxOf(info);if(!S)return '';let h=5381;const t=info
 const ptxRides=it=>(it.legs||[]).filter(l=>TQ_MODE[l.mode]&&TQ_MODE[l.mode]!=='walk');
 /* the whole path as points; .parts says what each stretch is: [mode, first point, last point] */
 /* a ride's line as its riders know it: [number or short name, colour], each '' when the data has none (GTFS writes white for "no colour") */
-function lineOf(l){const t=x=>String(x||'').trim(),n=[t(l.routeShortName),t(l.routeLongName)].find(x=>x&&x.length<=14)||'',c=t(l.routeColor).replace('#','').toLowerCase();
+function lineOf(l){const t=x=>String(x||'').trim(),n=[t(l.routeShortName),t(l.routeLongName)].find(x=>x&&x.length<=14&&!x.includes('->')&&!/^\d{5,}$/.test(x))||'',c=t(l.routeColor).replace('#','').toLowerCase();
   return [n,/^[0-9a-f]{6}$/.test(c)&&c!=='ffffff'&&!(c==='000000'&&t(l.routeTextColor)==='000000')?c:''];}
 function ptxPath(legs){const c=[];c.parts=[];(legs||[]).forEach(l=>{const g=l.legGeometry;if(!g||!g.points)return;const i0=c.length;
   ptDec(g.points,g.precision||6).forEach(x=>{const z=c[c.length-1];if(c.length===i0||z[0]!==x[0]||z[1]!==x[1])c.push(x);});
@@ -7465,7 +7657,7 @@ const PTX_CUT=1.2;
 /* one ride between its stations: a named line ridden, else only rides of its own kind, few changes */
 function ptxOne(j,r,a,b){const rel=PT_REL[r.mode]||{[r.mode]:1};let best=null,bs=-1e9,fit=0;
   ((j&&j.itineraries)||[]).forEach(it=>{const rd=ptxRides(it);if(!rd.length)return;const named=Math.max(...rd.map(l=>ptxFit(r,l))),z=rd[rd.length-1],ends=[[r.fr,rd[0].from],[r.to,z.to]].filter(([n,x])=>n&&x&&ptxSame(n,x.name)).length,share=rd.filter(l=>rel[TQ_MODE[l.mode]]).length/rd.length;
-    if(!named&&share<1)return;const sc=named*2+share+.4*ends-.3*(rd.length-1);if(sc>bs){bs=sc;best=it;fit=named;}});
+    if(!named&&share<1)return;/* one fast train written is one train: changing on the way counts more */const sc=named*2+share+.4*ends-(r.mode==='hsr'?.9:.3)*(rd.length-1);if(sc>bs){bs=sc;best=it;fit=named;}});
   if(!best)return null;let legs=best.legs,cut=false;
   /* a short extra ride before or after the line named, which the text does not have: walked instead (chain adds the walk) */
   if(fit&&a&&b&&ptxRides(best).length>1){const at=x=>({lat:+x.lat,lng:+(x.lng??x.lon)}),I=legs.map((l,i)=>TQ_MODE[l.mode]!=='walk'&&ptxFit(r,l)?i:-1).filter(i=>i>=0),x=legs[I[0]],y=legs[I[I.length-1]];
@@ -7478,9 +7670,9 @@ async function ptxGet(u){ptDay(1);const r=await tfetch(u,12000);if(!r.ok)throw n
    Liverpool too), so every word must be there and the way from p over the stop to q stay sensible. sure: nothing else in the name
    but words like Station or DLR. The one with the least detour wins. */
 const PTX_PLAIN=new Set('station stn underground tube metro subway dlr tram bus rail railway bahnhof hauptbahnhof bhf bf hbf gare stazione estacion halt stop u s'.split(' '));
-function ptxStop(name,L,p,q){const d=km(p,q),W=new Set(ptxWords(name)),w=x=>km(p,x)+km(x,q);
+function ptxStop(name,L,p,q){const d=km(p,q),W=new Set(ptxWords(name)),han=/[\u3040-\u30ff\u4e00-\u9fff\uac00-\ud7af]/.test(name),w=x=>km(p,x)+km(x,q);
   return L.map(x=>({lat:+x.lat,lng:+(x.lng??x.lon),name:x.name})).filter(x=>isFinite(x.lat)&&isFinite(x.lng)&&ptxSame(name,x.name)&&w(x)<=d*2.5+4)
-    .map(x=>({...x,sure:ptxWords(x.name).every(z=>W.has(z)||PTX_PLAIN.has(z)),w:w(x)})).sort((a,b)=>b.sure-a.sure||a.w-b.w)[0]||null;}
+    .map(x=>({...x,sure:ptxWords(x.name).every(z=>W.has(z)||PTX_PLAIN.has(z)||/* 上野 Ueno */han&&/^[\x00-\x7f]+$/.test(z)),w:w(x)})).sort((a,b)=>b.sure-a.sure||a.w-b.w)[0]||null;}
 /* the walk from one end to a named station along the streets; null leaves it straight */
 async function ptxFoot(a,b){if(km(a,b)<.03||!walkOK(a,b)||navigator.onLine===false||walkFail>=3)return null;const k=walkK(a,b);walkHold.add(k);
   try{const w=await walkFetch1(a,b,'foot');return w&&w.map(l=>[+l.lat.toFixed(5),+l.lng.toFixed(5)]);}finally{walkHold.delete(k);}}
@@ -7509,9 +7701,15 @@ async function ptxChain(p,q,S,j){const memo=new Map(),seen=((j&&j.itineraries)||
     const i0=out.length;out.push(...c);c.parts.forEach(([m,a,b,...ln])=>out.parts.push([m,i0+a,i0+b,...ln]));if(c.cut&&!(last&&off))await walk(pt(c[c.length-1]),B);cur=B;}
   if(off){const [lat,lng]=out[out.length-1];await walk({lat,lng},q);}
   return out;}
-async function ptxRun(p,q,S){const j=await ptxGet(ptxQ(p,q,ptWhen(p,undefined,S.at??600)));let c=ptxPick(j,S);
+/* nothing in the data fits the names written (a translated or misspelt station): the best way that uses every kind of transport
+   written, so a trip by boat never becomes one by train. A line the text does not name goes without its number */
+async function ptxNear(j,S,p,q,u){const ms=[...new Set(S.R.map(r=>r.mode))].filter(m=>PT_REL[m]);if(!ms.length)return null;
+  const its=((j&&j.itineraries)||[]).filter(it=>{const rd=ptxRides(it);return ms.every(m=>rd.some(l=>PT_REL[m][TQ_MODE[l.mode]]));}),main=ms.reduce((a,m)=>MODE_RANK[m]>MODE_RANK[a]?m:a);
+  const pf='pt-'+main,c=ms.length>1?ptPick({itineraries:its},pf,p,q):await ptBest(j,pf,p,q,u);if(!c||!S.R.some(ptxWants))return c;
+  c.parts=c.parts.map(x=>x[0]==='walk'||S.R.some(r=>ptxFit(r,{routeShortName:x[3]}))?x:[...x.slice(0,3),'','']);return c;}
+async function ptxRun(p,q,S){const u=ptxQ(p,q,ptWhen(p,undefined,S.at??600)),j=await ptxGet(u);let c=ptxPick(j,S);
   /* an answer that misses a line named, or adds a ride, gives way to the rides asked one by one if they do better */
-  if((!c||!c.ok)&&(S.names.length||S.R.length>1)){const d=await ptxChain(p,q,S,j).catch(e=>{if(c)return null;throw e;});if(d&&(!c||d.hit>c.hit||!d.gap&&d.hit===c.hit&&d.n<c.n))c=d;}if(!c)return null;
+  if((!c||!c.ok)&&(S.names.length||S.R.length>1)){const d=await ptxChain(p,q,S,j).catch(e=>{if(c)return null;throw e;});if(d&&(!c||d.hit>c.hit||!d.gap&&d.hit===c.hit&&d.n<c.n))c=d;}if(!c)c=await ptxNear(j,S,p,q,u);if(!c)return null;
   let len=0;for(let i=1;i<c.length;i++)len+=km({lat:c[i-1][0],lng:c[i-1][1]},{lat:c[i][0],lng:c[i][1]});return len>km(p,q)*4+3?null:c;}
 /* Cities whose metro Transitous does not have: their stations and tracks from OpenStreetMap, one file per city, made by
    tools/metro.py and loaded (as a script, so it works from file:// too) only when a leg there needs it; sw.js keeps it for offline.
@@ -7586,7 +7784,7 @@ const metroIs=(s,n)=>s.slice(2).some(x=>x&&ptxSame(metroName(x),metroName(n)));
 /* the quickest way by rail from p to q as points with .parts, like ptxPath; null when none fits */
 function metroPath(D,p,q,pf,ban=new Set()){
   const X=/^pt-x/.test(pf)?ptxSpec.get(pf):null,mode=metroMode(pf),rel=METRO_REL[mode];if(!rel)return null;
-  const hs=X?X.hs:(pf.slice(3).split('-')[1]||'').split('.').filter(Boolean),names=X?X.names:[],lines=new Set(D.L.map((l,i)=>hs.some(h=>ptxLine(h,l.n))?i:-1).filter(i=>i>=0));
+  const hs=X?X.hs:(pf.slice(3).split('-')[1]||'').split('.').filter(Boolean),names=X&&X.names.some(n=>D.S.some(s=>metroIs(s,n)))?X.names:[],/* none of the stations is known here: translated names, no help */lines=new Set(D.L.map((l,i)=>hs.some(h=>ptxLine(h,l.n))?i:-1).filter(i=>i>=0));
   /* minutes on foot; past half a kilometre people rather take one more ride */
   const foot=dk=>dk*1.3/4.4*60+Math.max(0,dk-.5)*12,ends=(x,name)=>{const all=D.pt.map((s,i)=>[i,km(x,s)]).filter(([i])=>!ban.has(i)),by=name?all.filter(([i,d])=>d<=3&&metroIs(D.S[i],name)):[];return by.length?by:all.filter(([,d])=>d<=METRO_WALK);};
   const A=ends(p,X&&X.R[0].fr),B=new Map(ends(q,X&&X.R[X.R.length-1].to));if(!A.length||!B.size)return null;
@@ -7607,7 +7805,8 @@ function metroPath(D,p,q,pf,ban=new Set()){
   const walk=km(p,D.pt[rides[0].s0])+km(q,D.pt[way[way.length-1].s]);
   if(rides.reduce((a,r)=>a+len(r)*rel[D.L[li(r)].m],0)/all<.5||rides.length>4||all>dk*2.5+2||walk>dk*.8)return null;
   if(lines.size&&[...new Set(hs.filter(h=>D.L.some(l=>ptxLine(h,l.n))))].filter(h=>rides.some(r=>ptxLine(h,D.L[li(r)].n))).length<Math.max(1,(X?X.R.length:1)*.5))return null;
-  if(names.length&&names.filter(n=>stops.some(i=>metroIs(D.S[i],n))).length/names.length<.6)return null;
+  /* a station by an older or longer name does not count against the very line written */
+  if(names.length&&!lines.size&&names.filter(n=>stops.some(i=>metroIs(D.S[i],n))).length/names.length<.6)return null;
   const c=[];c.parts=[];const add=(m,pts,...x)=>{const i0=c.length;c.push(...pts);c.parts.push([m,i0,c.length-1,...x]);},at=i=>[D.pt[i].lat,D.pt[i].lng];
   let last=[+(+p.lat).toFixed(5),+(+p.lng).toFixed(5)];
   rides.forEach((r,i)=>{const pts=[];r.forEach(o=>{const g=o.by.back?[...o.by.c].reverse():o.by.c;pts.push(...(pts.length?g.slice(1):g));});
