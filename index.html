@@ -149,7 +149,13 @@ button,input,select,textarea{font:inherit;color:inherit}
 .tdel .ico{width:16px;height:16px}
 .tdel:hover{color:var(--danger)}
 .trip:hover .tdel,.trip:focus-within .tdel{opacity:1}
-@media (hover:none){.tdel{opacity:1}}
+/* touch: holding the card opens the menu; the button is only there for screen readers and keyboards */
+.lift{position:fixed;inset:0;z-index:3095;touch-action:none}
+.lift-bg{position:absolute;inset:0;background:var(--scrim);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.lift>.trips{position:absolute;display:block}
+.trips.gal .lift-c,.trips.gal .lift-c:active{animation:none;transform:none;border-color:transparent;box-shadow:0 18px 44px -12px rgba(0,0,0,.45)}
+.lift .tdel{display:none}
+@media (hover:none){.trip .tdel:not(:focus-visible){width:1px;height:1px;opacity:0;overflow:hidden}.trip .tdel:not(:focus-visible)::before{content:none}}
 .trips.gal .empty{grid-column:1/-1;display:flex;align-items:center;gap:12px;border-radius:var(--r-xl);color:var(--muted)}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-xl);padding:22px;box-shadow:var(--shadow)}
 .h-import h1{font-size:var(--fs-xl);line-height:1.3;margin:6px 0 14px;text-wrap:balance}
@@ -959,9 +965,10 @@ body.ro :is(.td-new,.td .xbtn,.td-ref:placeholder-shown){display:none!important}
 .few .cs-c[aria-expanded=true]{background:none}.few [aria-expanded=true] .wx-c{transform:rotate(180deg)}
 .cost .cs-it{list-style:none;margin:4px 0 0;padding:3px 0;border-top:1px solid var(--line)}
 .cs-it button{all:unset;box-sizing:border-box;width:100%;min-height:36px;display:flex;align-items:center;gap:8px;font-size:var(--fs-s);cursor:pointer;font-variant-numeric:tabular-nums}
-.cs-it small{flex:none;width:38px;font-size:var(--fs-s)}
+.cs-it small{flex:none;min-width:38px;white-space:nowrap;font-size:var(--fs-s)}
 .cs-it span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cs-it b{font-weight:600}
+.cs-sp .cs-it .ico:last-child{flex:none;width:14px;height:14px;color:var(--muted)}
 /* what was noted on the way: one row under the plan, open for the list */
 .cs-sp{margin-top:3px;border-top:1px solid var(--line)}.cs-sp:first-child{margin:0;border:0}
 .cs-sh{all:unset;box-sizing:border-box;width:100%;min-height:44px;display:flex;align-items:center;gap:8px;font-size:var(--fs-s);cursor:pointer;font-variant-numeric:tabular-nums}
@@ -2274,6 +2281,8 @@ body.ro #panel input,body.ro #panel textarea,body.ro #panel select,body.ro #pane
 .set-bk .bk-auto.on{color:var(--ink)}
 .set-bk button.bk-auto:hover>span{text-decoration:underline}
 .set-bk button.bk-auto:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:var(--r-xs)}
+/* phones: the tab's own title is the top line; the app's name stays for screen readers */
+@media (max-width:699.98px){.brandrow{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}}
 @media (max-width:600px){.set-title{font-size:var(--fs-xl);margin-top:0}.set-card{padding:0 14px}.set-dockc{padding:12px}.set-bk{padding:16px}}
 /* meals with the place still to be decided */
 .st-node i.meal{width:20px;height:20px;background:var(--panel);border:1.5px dashed color-mix(in srgb,var(--c) 75%,transparent);color:var(--c)}
@@ -2693,6 +2702,8 @@ body.live{pointer-events:auto}
 .lv-tli .ico{width:16px;height:16px;color:var(--muted)}
 .lv-tli.warn small{color:var(--warn-ink)}
 .lv-tli.done{color:var(--muted)}
+.lv-spent{all:unset;box-sizing:border-box;flex:1;min-width:0;min-height:44px;display:flex;align-items:center;gap:var(--sp-2);cursor:pointer}
+.lv-spent:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;border-radius:var(--r-s)}
 .lv-tli .ibtn{width:44px;height:44px;flex:none}
 .lv-tli .linkbtn{min-height:40px;display:flex;align-items:center}
 .lv-stats{display:flex;gap:var(--sp-4);flex-wrap:wrap;align-items:baseline}
@@ -4523,13 +4534,59 @@ function renderTrips(){
 }
 function yearMenu(anchor,cur,onPick,t){const y=new Date().getFullYear(),ys=[y+1,y,y-1,y-2,y-3],x=t&&crossesYear(t);
   openMenu(anchor,`<div class="mh">${x?tr('哪年出发？','Year it starts'):tr('哪一年？','Which year?')}</div>`+ys.map(v=>`<button type="button" role="menuitem" data-m="${v}" class="${cur===v?'on':''}">${cur===v?'✓ ':''}${x?`${v}–${String(v+1).slice(2)}`:v}</button>`).join('')+(cur?`<hr><button type="button" role="menuitem" data-m="0">${tr('不填年份','No year')}</button>`:''),m=>onPick(+m),true);}
+function dropTrip(id){const i=store.trips.findIndex(x=>x.id===id);if(i<0)return;
+  const [en]=store.trips.splice(i,1);saveStore();renderTrips();
+  toast(tr(`已删除「${en.trip.title}」`,`Deleted “${en.trip.title}”`),()=>{store.trips.push(en);saveStore();renderTrips();});}
+const TRIP_DEL=()=>`<button type="button" role="menuitem" data-m="del" class="danger">${tr('删除','Delete')}</button>`;
+/* a held trip card, the way an iPhone's home screen does it: the page dims and blurs, the card comes up, its menu opens beside it */
+function tripLift(li,late){
+  const id=li.dataset.id,w=li.offsetWidth,h=li.offsetHeight,q=li.getBoundingClientRect(),x=q.left+q.width/2-w/2,y=q.top+q.height/2-h/2,from=q.width/w;
+  const still=matchMedia('(prefers-reduced-motion:reduce)').matches,sa=safeInsets(),lo=sa.t+12,hi=innerHeight-sa.b-12,gap=12;
+  const L=document.createElement('div');L.className='lift';L.innerHTML='<div class="lift-bg"></div><ul class="trips gal"></ul>';
+  const bg=L.firstChild,ul=L.lastChild,c=li.cloneNode(true);c.removeAttribute('tabindex');c.classList.add('lift-c');ul.append(c);L.setAttribute('aria-hidden','true');
+  ul.style.cssText=`left:${x}px;top:${y}px;width:${w}px`;document.body.append(L);li.style.visibility='hidden';
+  const left=x+w/2<innerWidth/2;
+  openMenu({getBoundingClientRect:()=>({left:x,right:x+w,width:w,top:y,bottom:y+h})},TRIP_DEL(),m=>{if(m!=='del')return;
+    if(!still)c.animate([{},{opacity:0,scale:.8}],{duration:180,easing:'ease-in',fill:'forwards'});dropTrip(id);},left||'end');
+  /* the whole card stays in sight with the menu under it, or above it where there is no room below */
+  /* no item looks picked before the finger gets there */
+  const M=menuEl;M.tabIndex=-1;M.style.outline='none';M.focus({preventScroll:true});
+  const mh=M.offsetHeight,y0=Math.max(lo,Math.min(y,hi-h)),below=y0+h+gap+mh<=hi,above=!below&&y0-gap-mh>=lo,y1=below||above?y0:Math.max(lo,hi-mh-gap-h);
+  M.style.top=(above?y1-gap-mh:y1+h+gap)+'px';M.style.setProperty('--mo',`${above?'bottom':'top'} ${left?'left':'right'}`);
+  const go=(el,k,o)=>still?null:el.animate(k,{fill:'both',...o});
+  go(bg,[{opacity:0},{opacity:1}],{duration:220,easing:'ease-out'});
+  if(still)ul.style.top=y1+'px';
+  go(ul,[{translate:'0 0',scale:from},{translate:`0 ${y1-y}px`,scale:1.03}],{duration:320,easing:'cubic-bezier(.3,1.35,.5,1)'});
+  M._off=()=>{L.style.pointerEvents='none';const end=()=>{L.remove();li.style.visibility='';};if(still){end();return;}
+    go(bg,[{opacity:getComputedStyle(bg).opacity},{opacity:0}],{duration:200,easing:'ease-out'});
+    const g=getComputedStyle(ul);ul.animate([{translate:g.translate,scale:g.scale},{translate:'0 0',scale:1}],{duration:220,easing:'cubic-bezier(.3,.8,.3,1)',fill:'both'}).finished.then(end,end);};
+  L.addEventListener('click',e=>{e.stopPropagation();if(!late())closeMenu();});
+}
+/* hold a trip card on a touch screen, or right-click it */
+{const box=$('#trips');let h=null,t=0,up=0;/* h: the finger on a card; h.on: its menu is open; up: when that finger left */
+  const late=()=>Date.now()-up<400||!!(h&&h.on),item=e=>{const p=e.changedTouches[0],b=document.elementFromPoint(p.clientX,p.clientY);return b&&menuEl&&menuEl.contains(b)?b.closest('button[data-m]'):null;};
+  const lit=b=>{if(menuEl)menuEl.querySelectorAll('button').forEach(x=>{x.style.background=x===b?'var(--fill-2)':'';});};
+  const stop=()=>{clearTimeout(t);if(h&&h.a){const li=h.li,v=getComputedStyle(li).scale;h.a.cancel();h.a=null;if(!h.on&&v!=='none'&&v!=='1')li.animate([{scale:v},{scale:1}],{duration:160,easing:'ease-out'});}};
+  const open=()=>{const g=h;clearTimeout(t);g.on=true;if(navigator.vibrate)try{navigator.vibrate(10);}catch(_){}tripLift(g.li,late);if(g.a)g.a.cancel();g.a=null;};
+  box.addEventListener('touchstart',e=>{stop();h=null;up=0;const li=e.target.closest('.trip');if(!li||e.touches.length>1)return;
+    h={li,x:e.touches[0].clientX,y:e.touches[0].clientY,on:false};t=setTimeout(open,450);
+    /* sinks a little while held, but not on a quick tap */
+    if(!matchMedia('(prefers-reduced-motion:reduce)').matches)h.a=li.animate([{scale:1},{scale:.95}],{delay:120,duration:330,easing:'ease-out',fill:'forwards'});},{passive:true});
+  box.addEventListener('touchmove',e=>{if(!h)return;if(h.on){if(e.cancelable)e.preventDefault();h.moved=h.moved||Math.hypot(e.touches[0].clientX-h.x,e.touches[0].clientY-h.y)>10;lit(h.moved?item(e):null);return;}
+    if(Math.hypot(e.touches[0].clientX-h.x,e.touches[0].clientY-h.y)>10){stop();h=null;}},{passive:false});
+  box.addEventListener('touchcancel',()=>{stop();if(h&&h.on)up=Date.now();h=null;lit(null);});
+  /* slid onto an item without letting go: lifting the finger there picks it */
+  box.addEventListener('touchend',e=>{stop();const g=h;h=null;if(!g||!g.on)return;up=Date.now();if(e.cancelable)e.preventDefault();const b=g.moved&&item(e);lit(null);if(b)b.click();});
+  box.addEventListener('contextmenu',e=>{const li=e.target.closest('.trip');if(!li)return;e.preventDefault();
+    if(h){if(!h.on)open();return;}if(Date.now()-up<400)return;
+    const id=li.dataset.id,en=store.trips.find(v=>v.id===id),r=li.getBoundingClientRect(),key=!e.clientX&&!e.clientY,x=key?r.left+r.width/2:e.clientX,y=key?r.top+r.height/2:e.clientY;if(!en)return;
+    openMenu({getBoundingClientRect:()=>({left:x,right:x,width:0,top:y,bottom:y})},`<div class="mh">${esc(en.trip.title)}</div>`+TRIP_DEL(),m=>{if(m==='del')dropTrip(id);},true);if(menuEl)menuEl._ctx=true;});
+  /* the click a lifted finger leaves behind does not open the trip, nor does one that closes the right-click menu */
+  box.addEventListener('click',e=>{const l=late();if(!l&&!(menuEl&&menuEl._ctx))return;up=0;e.stopPropagation();e.preventDefault();if(!l)closeMenu();},true);}
 $('#trips').addEventListener('click',e=>{
   const del=e.target.closest('[data-del]');
-  if(del){e.stopPropagation();const id=del.dataset.del,en0=store.trips.find(x=>x.id===id);if(!en0)return;
-    openMenu(del,`<div class="mh">${tr(`删除「${esc(en0.trip.title)}」？`,`Delete “${esc(en0.trip.title)}”?`)}</div><button type="button" role="menuitem" data-m="del" class="danger">${tr('删除','Delete')}</button><button type="button" role="menuitem" data-m="no">${tr('取消','Cancel')}</button>`,m=>{
-      if(m!=='del')return;const i=store.trips.findIndex(x=>x.id===id);if(i<0)return;
-      const [en]=store.trips.splice(i,1);saveStore();renderTrips();
-      toast(tr(`已删除「${en.trip.title}」`,`Deleted “${en.trip.title}”`),()=>{store.trips.push(en);saveStore();renderTrips();});});return;}
+  if(del){e.stopPropagation();const id=del.dataset.del,en=store.trips.find(x=>x.id===id);if(!en)return;
+    openMenu(del,`<div class="mh">${tr(`删除「${esc(en.trip.title)}」？`,`Delete “${esc(en.trip.title)}”?`)}</div><button type="button" role="menuitem" data-m="del" class="danger">${tr('删除','Delete')}</button><button type="button" role="menuitem" data-m="no">${tr('取消','Cancel')}</button>`,m=>{if(m==='del')dropTrip(id);});return;}
   if(e.target.closest('[data-goimp]')){setHomeTab('import');return;}
   if(e.target.closest('[data-gorecv]')){recvOpen();return;}
   if(e.target.closest('[data-goblank]')){newBlank();return;}
@@ -4849,7 +4906,8 @@ function syH(kind,v){const s=typeof v==='string'?v:JSON.stringify(v);let a=0xdea
 const syRead=s=>typeof s==='string'?s.match(/[A-Za-z][0-9a-z]{7}/g)||[]:[];
 /* as the trip comes out of a transfer, so a copy that was sent and one that was not give the same marks */
 function syCanon(t){try{const r=normalize(exportObj(t),true);if(!r.E.length)return r.t;}catch(e){}return t;}
-const sySpent=x=>x.id!=null?String(x.id):JSON.stringify(x);
+/* an expense changed later counts as a new one, so the copy from before the change goes */
+const sySpent=x=>x.id!=null?x.id+(x.ed?'~'+x.ed:''):JSON.stringify(x);
 const SY_F=['title','dateRange','year','cur','slack','dest'];
 /* the dates of the days are one part of their own: inserting a day moves all of them, and that is no change to the others */
 function syDates(t){const x=t.days.map(d=>dayDate(d,t));
@@ -4987,7 +5045,11 @@ function syPlan(e,t,seenT,upT,name){
     const M0=J(m).days,T0=J(t).days,idx=(x,s)=>from.findIndex(f=>f[s]===x),near=(x,s)=>{const k=idx(x,s);return k>=0?k:Math.min(x,days.length-1);};
     days.forEach(d=>{delete d.spent;d.stops.forEach(s=>{delete s.tix;});});
     const put=(D,s,seen,other)=>D.forEach((od,x)=>{const k=near(x,s),d=days[k];
-      (od.spent||[]).forEach(v=>{if(!other.spent.has(sySpent(v))&&seen.has(syH('s',sySpent(v))))return;if(days.some(z=>(z.spent||[]).some(u=>sySpent(u)===sySpent(v))))return;if(v.place&&s)v.place=nid(v.place);(d.spent=d.spent||[]).push(v);});
+      (od.spent||[]).forEach(v=>{if(!other.spent.has(sySpent(v))&&seen.has(syH('s',sySpent(v))))return;if(v.place&&s)v.place=nid(v.place);
+        /* changed on both sides: the later one stays */
+        const o=v.id!=null?days.find(z=>(z.spent||[]).some(u=>u.id===v.id)):days.find(z=>(z.spent||[]).some(u=>sySpent(u)===sySpent(v)));
+        if(o){const q=v.id!=null&&o.spent.findIndex(u=>u.id===v.id);if(v.id==null||(o.spent[q].ed||0)>=(v.ed||0))return;o.spent.splice(q,1);if(!o.spent.length)delete o.spent;}
+        (d.spent=d.spent||[]).push(v);});
       const left=d.stops.filter(z=>!isMeal(z));od.stops.forEach(os=>{if(isMeal(os))return;const pid=s?nid(os.place):os.place;
         const n=idx(x,s)<0?-1:left.findIndex(z=>z.place===pid),hit=n>=0?left.splice(n,1)[0]:null;
         if(hit)['done','left','skip'].forEach(v=>{if(os[v]!==undefined&&(hit[v]===undefined||s===(newer==='theirs'?1:0)))hit[v]=os[v];});
@@ -9381,7 +9443,7 @@ addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(function go(){
 
 /* ================= menus (trips, export) ================= */
 let menuEl=null;
-function closeMenu(){if(menuEl){const leg=menuEl._leg,ae=document.activeElement;/* a button tapped on an iPhone leaves the field active: what was typed still counts */const back=leg&&ae&&menuEl.contains(ae)&&window.event&&/^key/.test(window.event.type)&&menuEl._back;if(leg&&ae&&menuEl.contains(ae))ae.blur();if(!menuEl)return;menuEl.remove();menuEl=null;if(leg&&legSel===leg)legPick(null);/* closed from the keyboard: back to where it was opened */if(back){const b=document.querySelector(back);if(b)b.focus({preventScroll:true});}}}
+function closeMenu(){if(menuEl){const leg=menuEl._leg,ae=document.activeElement,off=menuEl._off;/* a button tapped on an iPhone leaves the field active: what was typed still counts */const back=leg&&ae&&menuEl.contains(ae)&&window.event&&/^key/.test(window.event.type)&&menuEl._back;if(leg&&ae&&menuEl.contains(ae))ae.blur();if(!menuEl)return;menuEl.remove();menuEl=null;if(off)off();if(leg&&legSel===leg)legPick(null);/* closed from the keyboard: back to where it was opened */if(back){const b=document.querySelector(back);if(b)b.focus({preventScroll:true});}}}
 /* the device is turned or the window made wider: a menu stays where its button was, which may now be off the screen. What was typed is kept.
    A keyboard sliding in changes only the height and closes nothing. */
 {let w=innerWidth;addEventListener('resize',()=>{if(innerWidth===w)return;w=innerWidth;if(!menuEl)return;const f=document.activeElement;if(f&&menuEl.contains(f))f.blur();closeMenu();});}
@@ -12121,13 +12183,38 @@ function costByKind(t,only){const o={},add=(k,c,v)=>{((o[k]=o[k]||{})[c]=(o[k][c
 /* what is open in the costs: a kind or a day, never both; and whether a long list is shown whole */
 let costK=null,costD=null,costAll=false,costT=null,costSp=false;
 /* what was noted on the way with 记一笔, in trip order: it comes on top of the planned prices */
-function spentAll(t){return t.days.flatMap((d,di)=>(Array.isArray(d.spent)?d.spent:[]).filter(e=>e&&+e.amt>0).map(e=>({...e,di,amt:+e.amt,name:spentName(t,e)})));}
+function spentAll(t){return t.days.flatMap((d,di)=>(Array.isArray(d.spent)?d.spent:[]).map((e,j)=>e&&+e.amt>0?{...e,di,j,amt:+e.amt,name:spentName(t,e)}:null).filter(Boolean));}
 function spentName(t,e){const p=e.place&&t.places[e.place];return [e.note||spendCatName(e.cat),e.way?tr('路上','On the way'):p?p.name:''].filter(Boolean).join(' · ');}
 const spendCatName=k=>{const c=SPEND_CATS.find(x=>x[0]===k)||SPEND_CATS[SPEND_CATS.length-1];return tr(c[1],c[2]);};
 const SPEND_K={ticket:'k3',food:'k4',ride:'k2',stay:'k1',shop:'k5',other:'k5'};
 function costSpent(only){const l=spentAll(T);if(!l.length)return '';const sums={};l.forEach(e=>sums[e.cur]=(sums[e.cur]||0)+e.amt);
   const to=curTo(),cv=needFx(sums,to);if(cv)loadFx();const m=cv&&moneyTo(sums,to),on=only||costSp;
-  return `<div class="cs-sp"><button type="button" class="cs-sh" data-costsp aria-expanded="${on}">${costIco('other','var(--muted)')}<span>${tr(`记的账 · ${l.length} 笔`,`Expenses · ${l.length}`)}</span><b>${m?'≈ '+esc(m):esc(money(sums))}</b>${WX_CHEV}</button>${on?`<ul class="cs-it">${l.map(e=>`<li><button type="button" data-day="${e.di}"><small>${esc(dShort(T.days[e.di].date)||dayName(T.days[e.di],e.di))}</small><svg class="ico cs-i" style="--c:var(--${SPEND_K[e.cat]||'k5'})" viewBox="0 0 24 24" aria-hidden="true">${SPEND_ICO[e.cat]||SPEND_ICO.other}</svg><span>${esc(e.name)}</span><b>${esc(money({[e.cur]:e.amt}))}</b></button></li>`).join('')}</ul>`:''}</div>`;}
+  return `<div class="cs-sp"><button type="button" class="cs-sh" data-costsp aria-expanded="${on}">${costIco('other','var(--muted)')}<span>${tr(`记的账 · ${l.length} 笔`,`Expenses · ${l.length}`)}</span><b>${m?'≈ '+esc(m):esc(money(sums))}</b>${WX_CHEV}</button>${on?`<ul class="cs-it">${l.map(e=>`<li><button type="button" data-spent="${e.di}:${e.j}" aria-haspopup="dialog"><small>${esc(dShort(T.days[e.di].date)||dayName(T.days[e.di],e.di))}</small><svg class="ico cs-i" style="--c:var(--${SPEND_K[e.cat]||'k5'})" viewBox="0 0 24 24" aria-hidden="true">${SPEND_ICO[e.cat]||SPEND_ICO.other}</svg><span>${esc(e.name)}</span><b>${esc(money({[e.cur]:e.amt}))}</b>${readOnly?'':ICON.edit}</button></li>`).join('')}</ul>`:''}</div>`;}
+/* one expense in a card: what it was, the amount, the day, the kind; every change is saved at once. ed says when it was last
+   changed, so another device's copy of it gives way */
+function spentEdit(a,di,j){
+  const E=()=>T.days[di]&&(T.days[di].spent||[])[j],e=E();if(!e)return;if(readOnly){ROTOAST();return;}
+  const cat=SPEND_CATS.some(c=>c[0]===e.cat)?e.cat:'other',where=spentName(T,{...e,note:'\0'}).split(' · ').slice(1).join(' · ');
+  openMenu(a,`<div class="mh">${tr('记的账','Expense')}</div><div class="tq-card ps-card">
+    <input class="ps-name" data-e="note" value="${esc(e.note||'')}" placeholder="${tr('备注','Note')}" aria-label="${tr('备注','Note')}" enterkeyhint="done">
+    <label class="tq-f"><span>${tr('金额','Amount')}</span><span class="ps-price"><input data-e="amt" inputmode="decimal" value="${esc(+e.amt)}" aria-label="${tr('金额','Amount')}" enterkeyhint="done"><select data-e="cur" aria-label="${tr('货币','Currency')}">${curOpts(e.cur,e.cur)}</select></span></label>
+    <label class="tq-f"><span>${tr('日期','Day')}</span><select data-e="day">${T.days.map((d,k)=>`<option value="${k}" ${k===di?'selected':''}>${esc(dShort(d.date)||dayName(d,k))}</option>`).join('')}</select></label>
+    <div class="ps-modes" role="radiogroup" aria-label="${tr('类别','Kind')}">${SPEND_CATS.map(c=>`<label class="ps-m"><input type="radio" name="spentCat" data-e="cat" value="${c[0]}" ${c[0]===cat?'checked':''}><svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${SPEND_ICO[c[0]]}</svg><span>${esc(tr(c[1],c[2]))}</span></label>`).join('')}</div>
+    ${where?`<p class="ps-rides">${esc(where)}</p>`:''}</div>
+    <button type="button" data-m="done" class="tq-done">${tr('完成','Done')}</button><hr><button type="button" data-m="del" class="danger">${tr('删除','Delete')}</button>`,
+    m=>{if(m==='del')spentDel(di,j);},true);
+  if(!menuEl)return;const M=menuEl;M.setAttribute('role','dialog');M.classList.add('tq-menu','ps-menu');refit(M);
+  const set=f=>commit(()=>{f(E());E().ed=Date.now();},null);
+  M.addEventListener('change',ev=>{const el=ev.target,k=el.dataset.e,S=E();if(!k||!S)return;
+    if(k==='note'){const v=el.value.trim();if(v!==(S.note||''))set(x=>{if(v)x.note=v;else delete x.note;});}
+    else if(k==='amt'){const v=Math.round(amt(el.value)*100)/100;if(!(v>0)){el.value=+S.amt;return;}el.value=v;if(v!==+S.amt)set(x=>{x.amt=String(v);});}
+    else if(k==='cur'||k==='cat')set(x=>{x[k]=el.value;});
+    else if(k==='day'){const to=+el.value;if(to===di||!T.days[to])return;
+      set(x=>{const d=T.days[di],n=T.days[to];d.spent.splice(j,1);if(!d.spent.length)delete d.spent;n.spent=[...(n.spent||[]),x];di=to;j=n.spent.length-1;});}});
+  M.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.matches('input')&&!ev.isComposing){ev.preventDefault();ev.target.blur();}});
+}
+function spentDel(di,j){const d=T.days[di],e=d&&(d.spent||[])[j];if(!e)return;const m=money({[e.cur]:+e.amt});
+  commit(()=>{d.spent.splice(j,1);if(!d.spent.length)delete d.spent;},tr(`删除了 ${m}`,`Removed ${m}`));}
 /* what makes up one kind's total: each stop, ride or pass with its amount, in trip order */
 function costItems(t,kind){const out=[];t.days.forEach((d,di)=>{
   if(kind==='transport')(Array.isArray(d.passes)?d.passes:[]).forEach(p=>{const v=parseFloat(p.cost);if(v>0)out.push({di,name:passName(p),sums:{[passCur(p)]:v}});});
@@ -12190,9 +12277,10 @@ function costDraw(){const sel='.cs-d .cs-c',was={};panel.querySelectorAll(sel).f
 /* more days than fit: the edge that hides some fades, as on the day chips */
 function csEdges(){const b=panel.querySelector('.cs-d.lots');if(!b)return;const m=b.scrollWidth-b.clientWidth;b.classList.toggle('more-l',b.scrollLeft>2);b.classList.toggle('more-r',b.scrollLeft<m-2);}
 panel.addEventListener('scroll',e=>{if(e.target.matches&&e.target.matches('.cs-d'))csEdges();},{capture:true,passive:true});
-document.getElementById('panel').addEventListener('click',e=>{const b=e.target.closest('[data-curpick],[data-costk],[data-costd],[data-costp],[data-costall],[data-costsp]');if(!b||!panel.contains(b))return;cardOpen='cost';
+document.getElementById('panel').addEventListener('click',e=>{const b=e.target.closest('[data-curpick],[data-costk],[data-costd],[data-costp],[data-costall],[data-costsp],[data-spent]');if(!b||!panel.contains(b))return;cardOpen='cost';
   if(b.dataset.costk){costD=null;costAll=false;costK=costK===b.dataset.costk?null:b.dataset.costk;costDraw();return;}
   if(b.dataset.costd){const d=+b.dataset.costd;costD=!costK&&costD===d?null:d;costK=null;costAll=false;costDraw();return;}
+  if(b.dataset.spent){spentEdit(b,...b.dataset.spent.split(':').map(Number));return;}
   if(b.dataset.costsp!=null){costSp=!costSp;costDraw();return;}
   if(b.dataset.costall!=null){costAll=true;costDraw();return;}
   if(b.dataset.costp){const [di,i]=b.dataset.costp.split(':').map(Number),st=T.days[di]&&T.days[di].stops[i];if(st)openPlace(st.place,true,{di,i});return;}
@@ -12776,7 +12864,7 @@ async function restoreZip(f){
    s.done (arrived, HH:MM), s.left (left, HH:MM), s.skip (1); money spent on the way in d.spent of its day,
    so that days added, removed or reordered keep their own. Marks go when a stop moves to another day (unmark). */
 const lvWide=matchMedia('(min-width:700px)');
-const LIVE_EDGE=4*60,LIVE_LATE=10,LIVE_NEAR=150,LIVE_NEAR_MAX=300,LIVE_SNOOZE=10*60e3,LIVE_STAY=4*3600e3,LIVE_VIEW='itinmap.lastView';
+const LIVE_EDGE=4*60,LIVE_LATE=10,LIVE_ASK=30,LIVE_NEAR=150,LIVE_NEAR_MAX=300,LIVE_SNOOZE=10*60e3,LIVE_STAY=4*3600e3,LIVE_VIEW='itinmap.lastView';
 /* the trip day the clock is in, and minutes since that day's midnight (01:30 after a long day is 1530) */
 function liveClock(now=new Date()){const m=now.getHours()*60+now.getMinutes();
   return m<LIVE_EDGE?{day:new Date(now.getFullYear(),now.getMonth(),now.getDate()-1),min:m+1440}:{day:new Date(now.getFullYear(),now.getMonth(),now.getDate()),min:m};}
@@ -12792,7 +12880,11 @@ function liveSeq(d){const out=[];let last=null;const up=v=>{if(v==null)return nu
   d.stops.forEach((s,i)=>{if(isMeal(s))return;const a=up(mins(s.time));let l=up(mins(s.end));if(l==null&&a!=null&&s.stay>0)l=a+s.stay;out.push({i,s,a,l});});
   return out;}
 const liveDone=x=>!!(x&&x.s.done),liveSkip=x=>!!(x&&x.s.skip);
-/* where the day stands at minute now: start (not yet left), way (going to k), at (arrived at k), end, or none.
+/* the shortest stay worth keeping of a planned one, in minutes */
+const liveMinStay=st=>st<=20?st:Math.max(20,Math.round(st/2));
+/* The next stop goes by the marks, never by the clock: the first one not visited or skipped after the last one visited.
+   Setting off late, the day still starts at its first stop.
+   where the day stands at minute now: start (not yet left), way (going to k), at (arrived at k), end, or none.
    late: minutes behind the planned arrival at k; ask: whether to ask "here yet?"; untimed: the day has no times. */
 function liveState(d,now,o={}){
   const q=liveSeq(d),n=q.length;if(!n)return {phase:'none',q};
@@ -12804,18 +12896,18 @@ function liveState(d,now,o={}){
   let j=-1;for(let k=n-1;k>=1;k--)if(liveDone(q[k])){j=k;break;}
   const after=k=>q.slice(k+1).some(x=>liveDone(x)||liveSkip(x));
   if(j>0&&!after(j)){if(j===n-1)return {phase:'end',q,k:j,untimed};
-    const x=q[j];if(!x.s.left&&(untimed||x.l==null||now<x.l)){const arr=mv(x.s.done);
-      return {phase:'at',q,k:j,arr,stayLeft:x.l!=null?x.l-now:null,short:x.l!=null&&x.a!=null&&arr!=null&&x.l-arr<(x.l-x.a)/2,untimed};}}
+    /* reached late: the leave time moves back until the shortest stay fits */
+    const x=q[j],arr=mv(x.s.done),leave=x.l!=null&&x.a!=null&&arr!=null&&arr>x.a?Math.max(x.l,arr+liveMinStay(x.l-x.a)):x.l;
+    if(!x.s.left&&(untimed||leave==null||now<leave)){
+      return {phase:'at',q,k:j,arr,leave,stayLeft:leave!=null?leave-now:null,short:x.l!=null&&x.a!=null&&arr!=null&&x.l-arr<(x.l-x.a)/2,untimed};}}
   for(let k=Math.max(1,j+1);k<n;k++){const x=q[k];if(liveDone(x)||liveSkip(x))continue;
-    if(!untimed&&k<n-1&&x.l!=null&&now>=x.l)continue;
-    /* no leave time written: the stop is behind once the next stop with a time has begun, or the day would stand still here */
-    if(!untimed&&x.l==null){const y=q.slice(k+1).find(y=>y.a!=null||y.l!=null);if(y&&now>=(y.a??y.l))continue;}
     const late=!untimed&&x.a!=null&&now-x.a>=LIVE_LATE?now-x.a:0;
     const prev=q[k-1],from=prev.s.left?mv(prev.s.left):prev.l??prev.a;
-    const ask=!o.snoozed&&(o.near||(!untimed&&x.a!=null&&now>=x.a));
+    /* long after the planned time it is clear the stop was not reached: how late it is comes first, not the question */
+    const ask=!!(!o.snoozed&&(o.near||(!untimed&&x.a!=null&&now>=x.a&&(k===n-1||now-x.a<LIVE_ASK))));
     return {phase:'way',q,k,late,ask,eta:x.a!=null?x.a-now:null,from,prog:x.a!=null&&from!=null&&x.a>from?Math.max(0,Math.min(1,(now-from)/(x.a-from))):null,left:n-k,untimed};}
   return {phase:'end',q,k:n-1,untimed};}
-/* stops passed by the clock that nobody confirmed */
+/* stops left behind (a later one is visited) that nobody confirmed */
 function liveUnsure(d,now){const q=liveSeq(d),st=liveState(d,now);if(st.phase==='start'||st.untimed)return [];
   const upto=st.phase==='end'?q.length:st.k;return q.slice(1,upto).filter(x=>!liveDone(x)&&!liveSkip(x)&&(x.l!=null?now>=x.l:st.phase!=='end'||x.a!=null)).map(x=>x.i);}
 
@@ -12837,17 +12929,21 @@ function liveReflow(d,k,now,pick={},t=T){
   const lockA=m=>{const x=q[m],pv=q[m-1];if(x.a==null)return false;if(pv&&legs[pv.i]&&legs[pv.i].fixed&&sched(pv.i))return true;
       return !x.s.ta&&(P(x).kind==='transport'||!!x.s.ref&&!x.s.stay);};
   const lockL=m=>{const x=q[m];return x.l!=null&&!!(legs[x.i]&&legs[x.i].from)&&sched(x.i);};
-  const rows=[],minStay=st=>st<=20?st:Math.max(20,Math.round(st/2)),pas=r=>['hotel','transport'].includes(r.kind);
-  /* the travel planned between two rows: from where the one before leaves to where this one is reached */
-  const tvOf=(r,pv)=>r.a0!=null&&pv&&(pv.l0??pv.a0)!=null?Math.max(0,r.a0-(pv.l0??pv.a0)):0;
+  const rows=[],minStay=liveMinStay,pas=r=>['hotel','transport'].includes(r.kind);
+  /* the time between leaving a stop and reaching the next one, as planned; a long gap also holds free time, which a late
+     day gives up: the ride and 15 minutes stay, at least half an hour, and an hour for a meal written in between (not on the way there right now) */
+  const way=m=>{const x=q[m],pv=q[m-1],from=pv&&(pv.l??pv.a);if(x.a==null||from==null)return 0;const gap=Math.max(0,x.a-from),g=legs[pv.i];
+    return g&&g.min>0?Math.min(gap,Math.max(30,Math.round(g.min)+15)+(m===k?0:60*d.stops.slice(pv.i+1,x.i).filter(isMeal).length)):gap;};
   let prevL=null,last=-1;
   for(let m=k;m<q.length;m++){const x=q[m],pv=q[m-1];
     /* a stop at the hotel or a station just before a fixed departure (luggage, check-in) keeps its time too */
     const r={i:x.i,place:x.s.place,a0:x.a,l0:x.l,lock:lockA(m)||lockL(m)&&passive(m),lockL:lockL(m),kind:P(x).kind,cut:0};
     /* the first stop ahead may be the place you are at already (breakfast back at the hotel): no way to go there */
     const here=m===k&&pv&&pv.s.place===x.s.place;
-    const tv=here?0:x.a!=null&&pv&&(pv.l??pv.a)!=null?Math.max(0,x.a-(pv.l??pv.a)):0;
-    let a=(m===k?now:prevL??now)+tv;if(x.a!=null&&!r.lock)a=Math.max(a,x.a);
+    const tv=r.tv=here?0:way(m);
+    /* already on the way since the last stop was left: that much of the ride is behind */
+    const gone=m===k&&pv?mins(pv.s.left):null,off=gone==null?now:Math.min(now,gone<LIVE_EDGE?gone+1440:gone);
+    let a=m===k?Math.max(now,off+tv):(prevL??now)+tv;if(x.a!=null&&!r.lock)a=Math.max(a,x.a);
     if(r.lock){r.late=a>x.a?a-x.a:0;a=x.a;}
     r.a=x.a==null?null:Math.round(a);
     const stay=x.l!=null&&x.a!=null?x.l-x.a:null;
@@ -12859,21 +12955,25 @@ function liveReflow(d,k,now,pick={},t=T){
         const give=Math.min(need,s.l-s.a-(pas(s)?0:minStay(s.l0-s.a0)));if(give<=0)continue;
         s.l-=give;s.cut+=give;for(let u=v+1;u<rows.length-1;u++){if(rows[u].a!=null)rows[u].a-=give;if(rows[u].l!=null&&!rows[u].lockL)rows[u].l-=give;}need-=give;}
       r.late=need;
-      /* still too late: the last sight before it is cut to what is left, or goes back to the backups */
-      if(need>0)for(let v=rows.length-2;v>last;v--){const s=rows[v];if(s.lock||s.lockL||s.a==null||pas(s))continue;
-        const nx=rows[v+1],room=(nx.lock?nx.a:nx.a-need)-tvOf(nx,s)-s.a;
-        s.clash='miss';s.room=room;s.need=r.place;s.choice=pick[s.i]||(room>=15?'short':'bk');r.late=0;break;}}
+      /* still too late: the last sight before it is cut to what is left or goes back to the backups, then the one before that */
+      if(need>0){let first=true;for(let v=rows.length-2;v>last&&need>0;v--){const s=rows[v];if(s.lock||s.lockL||s.a==null||pas(s))continue;
+          const nx=rows[v+1],stay=(s.l??s.a)-s.a,room=first?(nx.lock?nx.a:nx.a-need)-nx.tv-s.a:stay-need;first=false;
+          s.clash='miss';s.room=room;s.need=r.place;s.choice=pick[s.i]||(room>=15?'short':'bk');
+          need=s.choice==='bk'?need-stay-s.tv:0;}
+        r.late=Math.max(0,need);}}
     if(r.lock)last=rows.length-1;
     prevL=r.l??r.a??prevL;}
-  /* closed by the time it is reached */
-  rows.forEach(r=>{if(r.clash||r.lock||r.a==null||!['sight','food'].includes(r.kind))return;const h=openHours(t.places[r.place],dayWeekday(d));if(!h)return;
-    const span=h.find(([o,c])=>r.a0!=null&&r.a0>=o&&r.a0<c);if(span&&r.a>=span[1]){r.clash='closed';r.choice=pick[r.i]||'bk';}});
-  /* apply the choices: a shortened stop ends in time, a stop sent back leaves its time to the next one */
-  let carry=null;for(let w=0;w<rows.length;w++){const r=rows[w];
-    if(carry!=null&&!r.lock&&r.a!=null){const tv=r.a0!=null&&rows[w-1]&&rows[w-1].l0!=null?Math.max(0,r.a0-rows[w-1].l0):0;const a=carry+tv;const sh=a-r.a;r.a=a;if(r.l!=null&&!r.lockL)r.l+=sh;}
-    carry=null;
-    if(r.clash==='miss'&&r.choice==='short'){r.l=r.a+Math.max(0,r.room);}
-    if(r.choice==='bk'){carry=rows[w-1]?(rows[w-1].l??rows[w-1].a):now;r.gone=true;}}
+  /* apply the choices: a shortened stop ends in time, a stop sent back leaves its time to the ones after it (never earlier
+     than planned). A sight or restaurant closed by the time it is reached goes back too */
+  let carry=null,kept=null;for(let w=0;w<rows.length;w++){const r=rows[w];
+    if(r.lock)carry=null;
+    else if(carry!=null&&r.a!=null){const a=Math.min(r.a,Math.max(r.a0??0,carry+r.tv)),sh=a-r.a;r.a=a;
+      if(sh&&r.l!=null&&!r.lockL){r.l=Math.max(Math.min(r.l0,r.l),r.l+sh);r.cut=Math.max(0,r.l0-r.a0-(r.l-r.a));}if(r.room!=null)r.room-=sh;}
+    if(!r.clash&&!r.lock&&r.a!=null&&['sight','food'].includes(r.kind)){const h=openHours(t.places[r.place],dayWeekday(d)),
+        span=h&&h.find(([o,c])=>r.a0!=null&&r.a0>=o&&r.a0<c);if(span&&r.a>=span[1]){r.clash='closed';r.choice=pick[r.i]||'bk';}}
+    if(r.clash==='miss'&&r.choice==='short')r.l=r.a+Math.max(0,r.room);
+    if(r.choice==='bk'){r.gone=true;carry=kept??now;}
+    else{kept=r.l??r.a??kept;if(carry!=null&&r.a!=null)carry=kept;}}
   return rows;}
 function liveReflowApply(di,rows){const d=T.days[di];
   commit(()=>{const gone=[];rows.forEach(r=>{const s=d.stops[r.i];if(!s)return;
@@ -13369,14 +13469,15 @@ function liveCardHTML(d,st,now){
   if(st.phase==='at'){const nx=q[st.k+1],nxInfo=nx?legInfo(d,x.i):null,stay=st.stayLeft;
     const nxL=nxInfo?legShown(nxInfo):[],nxIt=nxL.find(y=>y.mode!=='walk')||nxL[0];
     return `${grab}<div class="lv-k">${esc(tr(`${x.s.done} 到`,`Arrived ${x.s.done}`))}</div>${lvNameHTML(x,nm)}
-      ${stay!=null?`<div class="lv-time">${stay>0?`<span>${tr('还能待','Time left')}</span><b>${lvMin(stay)}</b><em class="mute">${liveHM(x.l)}</em>`:`<b class="warn">${tr('该走了','Time to go')}</b>`}${st.short?`<button type="button" class="lv-late" data-lv="reflow">${tr('重排','Rearrange')}</button>`:''}</div>`:''}
+      ${stay!=null?`<div class="lv-time">${stay>0?`<span>${tr('还能待','Time left')}</span><b>${lvMin(stay)}</b><em class="mute">${liveHM(st.leave)}</em>`:`<b class="warn">${tr('该走了','Time to go')}</b>`}${st.short?`<button type="button" class="lv-late" data-lv="reflow">${tr('重排','Rearrange')}</button>`:''}</div>`:''}
       ${nx?`<div class="lv-next">${MODE_ICON[(nxIt||{}).mode]||MODE_ICON.route}<span>${esc([nxL.map(y=>lvLegText(y.text)).filter(Boolean).join(' · '),stopName(nx.s)].filter(Boolean).join(' → '))}</span><button type="button" class="btn" data-lv="leave">${tr('离开','Leave')}</button></div>`:''}${liveActsHTML(d)}`;}
   /* on the way: one thing at a time. Asking "here yet?" comes first; lateness only once that is answered */
   const late=!st.ask&&st.late,eta=st.eta;
-  const when=st.ask?'':late?`<button type="button" class="lv-late" data-lv="reflow">${tr(`晚 ${late} 分钟`,`${late} min late`)}<span>${tr('重排','Rearrange')}</span></button>`:eta!=null&&eta>0?`<em>${lvMin(eta)}</em>`:eta===0?`<em>${tr('现在','Now')}</em>`:eta!=null?`<em class="warn">${tr(`晚 ${-eta} 分钟`,`${-eta} min late`)}</em>`:'';
+  const when=st.ask?'':late?`<button type="button" class="lv-late" data-lv="reflow">${tr(`晚 ${lvMin(late)}`,`${lvMin(late)} late`)}<span>${tr('重排','Rearrange')}</span></button>`:eta!=null&&eta>0?`<em>${lvMin(eta)}</em>`:eta===0?`<em>${tr('现在','Now')}</em>`:eta!=null?`<em class="warn">${tr(`晚 ${-eta} 分钟`,`${-eta} min late`)}</em>`:'';
   return `${grab}${st.ask?liveAskHTML():''}${liveLeg(d,st.k,q)}${lvNameHTML(x,nm)}
-    <div class="lv-time">${x.a!=null?`<b>${liveHM(x.a)}</b>${when}`:`${liveWayHTML(d,st)}${st.ask?'':`<button type="button" class="btn lv-here" data-lv="here">${tr('到了','Here')}</button>`}`}${lvGo(x)}</div>
-    ${st.prog!=null&&!st.ask?`<div class="lv-prog" role="progressbar" aria-label="${tr('路上','On the way')}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(st.prog*100)}"><i style="width:${(st.prog*100).toFixed(0)}%"></i></div>`:''}${liveActsHTML(d)}`;}
+    <div class="lv-time">${x.a!=null?`<b>${liveHM(x.a)}</b>${when}`:`${liveWayHTML(d,st)}${st.ask?'':`<button type="button" class="btn lv-here" data-lv="here">${tr('到了','Here')}</button>`}`}${late?'':lvGo(x)}</div>
+    ${late?`<div class="lv-row">${st.k<q.length-1?`<button type="button" class="btn" data-lv="skip">${tr('跳过','Skip')}</button>`:''}<button type="button" class="btn" data-lv="here">${tr('到了','Here')}</button>${lvGo(x)}</div>`:''}
+    ${st.prog!=null&&!st.ask&&!late?`<div class="lv-prog" role="progressbar" aria-label="${tr('路上','On the way')}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(st.prog*100)}"><i style="width:${(st.prog*100).toFixed(0)}%"></i></div>`:''}${liveActsHTML(d)}`;}
 /* the way to a stop without a planned time: about how long the ride takes, and which stop of how many it is */
 function liveWayHTML(d,st){const q=st.q,pv=q[st.k-1];let m=null;try{const t=pv&&travelMin(d,pv.i);m=t&&t.min>0?Math.round(t.min):null;}catch(e){}
   const n=q.length-1;return `${m!=null?`<span>${tr('路上约','About')}</span><b>${lvMin(m)}</b>`:''}<span class="lv-of">${tr(`第 ${st.k}/${n} 站`,`Stop ${st.k} of ${n}`)}</span>`;}
@@ -13417,6 +13518,7 @@ function liveAct(a,el){
     if(short&&x.i!==st.q[st.q.length-1].i)setTimeout(()=>toast(tr('时间不够了','Running short on time'),()=>liveSheetOpen('reflow'),tr('重排','Rearrange')),1500);
     return;}
   if(a==='notyet'&&x){liveSnoozeAt[liveDi+':'+x.i]=Date.now()+LIVE_SNOOZE;liveRender();return;}
+  if(a==='skip'&&x){liveMark(x.i,s=>{delete s.done;delete s.left;s.skip=1;},tr(`跳过「${stopName(x.s)}」`,`“${stopName(x.s)}” skipped`));return;}
   if(a==='leave'&&x){liveMark(x.i,s=>{s.left=nowHM;},tr(`离开「${stopName(x.s)}」`,`Left “${stopName(x.s)}”`));return;}
   if(a==='go'&&st.phase==='start'){const s0=st.q[0];if(!s0.s.left)liveMark(s0.i,s=>{s.left=nowHM;});return;}
   if(a==='bk'){const i=+el.dataset.i,s=d.stops[i];if(!s)return;liveReflowApply(liveDi,[{i,place:s.place,gone:true}]);return;}
@@ -13560,10 +13662,9 @@ function liveDayHTML(d){const now=liveNowMin(),st=liveState(d,now),unsure=new Se
   return `<ol class="lv-tline">${rows}</ol>${liveSpentHTML(d)}${d.notes?`<p class="lv-note">${esc(d.notes)}</p>`:''}<div class="lv-row"><button type="button" class="btn" data-lv="plan">${LV_I.pen}${tr('改今天的安排','Edit today')}</button></div>`;}
 /* what was written down today, each with its place and a way to take it out again */
 function liveSpentHTML(d){const l=d.spent||[];if(!l.length||hidden('cost'))return '';
-  return `<div class="fl">${tr('记的账','Expenses')}</div>${l.map(e=>{const c=SPEND_CATS.find(x=>x[0]===e.cat),p=e.place&&T.places[e.place],w=e.way?tr('路上','On the way'):p?p.name:'';
-    return `<div class="lv-tli"><span>${esc([e.note||(c?tr(c[1],c[2]):''),w].filter(Boolean).join(' · '))}</span><b>${esc(money({[e.cur]:+e.amt}))}</b><button type="button" class="ibtn sm" data-lv-unspend="${esc(e.id)}" aria-label="${tr('删除这笔','Remove this expense')}">${LV_I.x}</button></div>`;}).join('')}`;}
-function liveUnspend(id){const d=T.days[liveDi],e=d&&(d.spent||[]).find(x=>x.id===id);if(!e)return;
-  commit(()=>{d.spent=d.spent.filter(x=>x.id!==id);if(!d.spent.length)delete d.spent;},tr(`删除了 ${money({[e.cur]:+e.amt})}`,`Removed ${money({[e.cur]:+e.amt})}`));}
+  return `<div class="fl">${tr('记的账','Expenses')}</div>${l.map((e,j)=>{const c=SPEND_CATS.find(x=>x[0]===e.cat),p=e.place&&T.places[e.place],w=e.way?tr('路上','On the way'):p?p.name:'';
+    return `<div class="lv-tli"><button type="button" class="lv-spent" data-lv-spent="${j}" aria-haspopup="dialog"><span>${esc([e.note||(c?tr(c[1],c[2]):''),w].filter(Boolean).join(' · '))}</span><b>${esc(money({[e.cur]:+e.amt}))}</b></button><button type="button" class="ibtn sm" data-lv-unspend="${esc(e.id)}" aria-label="${tr('删除这笔','Remove this expense')}">${LV_I.x}</button></div>`;}).join('')}`;}
+function liveUnspend(id){spentDel(liveDi,((T.days[liveDi]||{}).spent||[]).findIndex(x=>x.id===id));}
 function liveMarkMenu(el,menu){const i=+el.dataset.lvMark,d=T.days[liveDi],s=d&&d.stops[i];if(!s)return;
   const set=m=>liveMark(i,x=>{delete x.done;delete x.left;delete x.skip;if(m==='done')x.done=x.time||liveHM(liveNowMin());if(m==='skip')x.skip=1;},m==='done'?tr(`「${stopName(s)}」去过了`,`“${stopName(s)}” visited`):m==='skip'?tr(`跳过「${stopName(s)}」`,`“${stopName(s)}” skipped`):tr('已清除','Cleared'));
   /* a tap marks the stop visited, a second tap takes it back; skipping is in the menu (hold, or right-click) */
@@ -13626,7 +13727,7 @@ function liveTixThumbs(root){root.querySelectorAll('[data-tix-di]').forEach(el=>
 function liveReflowHTML(d){const now=liveNowMin(),st=liveState(d,now),none=`<p class="lv-note">${tr('后面没有要重排的站','Nothing ahead to rearrange')}</p>`;
   if(st.untimed||st.phase==='start'||st.phase==='end'||st.k==null)return none;
   const k=st.phase==='at'?st.k+1:st.k;if(k>=st.q.length)return none;
-  const t0=st.phase==='at'?Math.max(now,st.q[st.k].l??now):now,rows=liveReflow(d,k,t0,lvRf.pick||{});lvRf.rows=rows;
+  const t0=st.phase==='at'?Math.max(now,st.leave??now):now,rows=liveReflow(d,k,t0,lvRf.pick||{});lvRf.rows=rows;
   const from=st.q[k-1],to=st.q[k],there=st.phase==='way'&&from&&to&&from.s.place===to.s.place;
   const head=st.phase==='at'?tr(`${liveHM(t0)} 从${zr(zl(stopName(from.s)))}出发`,`Leave ${stopName(from.s)} at ${liveHM(t0)}`):there?tr(`现在 ${liveHM(now)}，在${zl(stopName(to.s))}`,`Now ${liveHM(now)}, at ${stopName(to.s)}`):tr(`现在 ${liveHM(now)}，去${zl(stopName(to.s))}`,`Now ${liveHM(now)}, on the way to ${stopName(to.s)}`);
   return `<p class="lv-k">${esc(head)}</p><ol class="lv-rf">${rows.map(r=>{const s=d.stops[r.i],nm=stopName(s);
@@ -13653,6 +13754,7 @@ function liveStartToday(){const n=new Date(),c=liveClock(n).day,d0=T.days[0];if(
     const rf=t.closest('[data-rf]');if(rf){lvRf.pick={...(lvRf.pick||{}),[rf.dataset.rf]:rf.dataset.v};liveSheetOpen('reflow',true);return;}
     const sp=t.closest('[data-sp]');if(sp){const a=$('#lvAmt'),n=$('#lvNote');if(a)lvSp.amt=a.value;if(n)lvSp.note=n.value;lvSp[sp.dataset.sp]=sp.dataset.v;if(sp.dataset.sp==='cat')lvSp.catSet=1;liveSheetOpen('spend',true);return;}
     const mk=t.closest('[data-lv-mark]');if(mk){liveMarkMenu(mk,false);return;}
+    const se=t.closest('[data-lv-spent]');if(se){spentEdit(se,liveDi,+se.dataset.lvSpent);return;}
     const us=t.closest('[data-lv-unspend]');if(us){liveUnspend(us.dataset.lvUnspend);return;}
     const fl=t.closest('[data-lv-fill]');if(fl){const [di,i]=fl.dataset.lvFill.split(':').map(Number);livePlan(di,i);return;}
     const fu=t.closest('[data-tix-full]');if(fu){const [di,i]=fu.dataset.tixFull.split(':').map(Number);tixView(di,i,0);return;}
