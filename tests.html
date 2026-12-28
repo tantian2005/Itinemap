@@ -47,6 +47,8 @@ async function run(W){
   {let r=W.extractJSON('{"a":1, // 注释\n "b":2}');eq(r.o.b,2,'注释');ok(r.notes.includes('comment'),'提示修过注释');}
   {let r=W.extractJSON("{'a':'x'}");eq(r.o.a,'x','单引号');}
   {let r=W.extractJSON('{"a":1\n "b":2}');eq(r.o.b,2,'缺逗号');}
+  {let r=W.extractJSON('{"a":[],"\n"backups":["b"],\n"todo":["买票"]}');eq([r.o.backups,r.o.todo],[['b'],['买票']],'键前面多出的引号（豆包）');}
+  {const d=W.normalize({places:{h:{name:'x',lat:30,lng:104}},days:[{notes:['18:00 前到机场','20:05 起飞'],stops:[{place:'h',note:['甲','乙']}]}]}).t.days[0];ok(/^18:00 前到机场(；|; )20:05 起飞$/.test(d.notes)&&/^甲(；|; )乙$/.test(d.stops[0].note),'提醒写成列表也不丢（ChatGPT）');}
   {let r=W.extractJSON('{"a":[1,2');ok(r.notes.includes('trunc'),'截断的结尾');}
 
   {eq(['9:30 pm','9am','9h30','9点30','930','25:99','早上',' 9:5 '].map(W.clockIn),['21:30','09:00','09:30','09:30','09:30','','早上','09:05'],'导入的时间：12 小时制、9h30、无效时间留空');
@@ -720,7 +722,7 @@ async function run(W){
     const n=W.autoTimes(d2,15),cf=d2.stops.find(s=>s.place==='cafe'),gn=d2.stops.find(s=>s.place==='gare_nord');
     ok(n>0&&cf.time>'12:00'&&gn.time&&gn.time<'14:31',L+'：空着的时间按交通补全，不超过车次的出发时间',JSON.stringify(d2.stops.map(s=>[s.time,s.end])));
     eq(d2.stops.at(-1).time,'15:57',L+'：车次的到达时间不变');
-    eq([t.days[0].stops.at(-1).meal,t.days[0].stops.at(-1).time],['dinner','20:30'],L+'：例子里地点待定的晚饭');
+    eq([t.days[0].stops.at(-2).meal,t.days[0].stops.at(-1).place],['dinner','hotel'],L+'：例子里晚饭没写店名也是一站，最后回住处');
     ok(Object.values(t.places).every(p=>!W.eval('isAddr')(p.nameLocal))&&['cdg','louvre'].every(k=>t.places[k].nameLocal)&&/浅草寺/.test(txt)&&/拿给当地人看|show to people there/.test(txt),L+'：要当地文字的名称，例子里也有');
     for(const m of I.MODE_KEYS)ok(txt.includes(m),L+'：提到交通方式 '+m);
     ok(ex.days.every(d=>{const S=d.stops.filter(s=>s.place);return S.slice(0,-1).every((s,i)=>I.MODE_KEYS.includes(s.mode)&&s.leg&&s.to===S[i+1].place&&s.km>0);}),L+'：例子里每个还有下一站的地点都写了 to、km、mode 和 leg');
@@ -762,6 +764,14 @@ async function run(W){
   group('AI 写的算式和坐标核对');
   {eq(['22*2','54*2+45*2','2.5 × 2','€22*2','146x2 CNY','22*2=44','30-40','1,200','免费'].map(W.amt),[44,198,5,44,292,44,30,1200,0],'每人的价乘人数，由 App 算');
     const O=(name,lat,lng,category='tourism',type='attraction',o={})=>({name,lat:String(lat),lon:String(lng),category,type,osm_type:'node',namedetails:{name},...o}),p=(name,lat,lng,kind='sight',o={})=>({name,lat,lng,kind,...o}),h=(a,...l)=>W.posHit(a,l),at=r=>r&&(r.ok?'ok':[r.lat,r.lng]);
+    /* what 豆包, DeepSeek and ChatGPT left out, Dec 2026 */
+    {const PL={h:{name:'博舍',lat:30.655,lng:104.08,kind:'hotel'},a:{name:'宽窄巷子',lat:30.666,lng:104.05},s:{name:'成都东站',lat:30.63,lng:104.14,kind:'transport'},w:{name:'重庆西站',lat:29.5,lng:106.43,kind:'transport'}},go=(...D)=>W.normalize({places:PL,days:D.map((stops,i)=>({date:'4.'+(10+i),stops}))}),ids=r=>r.t.days.map(d=>d.stops.map(s=>s.place||s.meal).join(''));
+      const r=go([{place:'h',to:'a',mode:'walk'},{place:'a',to:'h',km:5,mode:'subway',leg:'地铁'}],[{place:'h',to:'a',mode:'walk'},{place:'a'},{meal:'dinner'}],[{place:'h',mode:'car',leg:'打车'},{place:'a',to:'s',mode:'car',leg:'打车'}]);
+      eq([ids(r),r.W.length],[['hah','hadinnerh','has'],1],'漏写的最后一站按 to 补上，没写的回到第二天出发的住处');ok(!JSON.stringify(r.t).includes('_to'),'to 不留在行程里');
+      eq(ids(go([{place:'h',mode:'car',leg:'打车'},{place:'s',to:'w',mode:'train',leg:'21:30–06:20 K1 成都东→重庆西'}],[{place:'w'}])),['hs','w'],'夜车到第二天才到，不补');
+      const q=go([{place:'h',mode:'subway',leg:'地铁 18 号线 天府机场→市区'},{place:'s',time:'18:05',end:'19:40',mode:'hsr',leg:'18:05–19:40 G8607 成都东→重庆西'},{place:'w'}]).t.days[0].stops;
+      eq([q[0].leg,q[1].time,q[1].end,q[2].time],['地铁 18 号线','','18:05','19:40'],'「市区」不当车站显示；班次的起止时间不当成在车站的时间');
+      const e=W.normalize({places:PL,days:[{date:'4.10',title:'x'},{date:'4.10',title:'x',stops:['h','a']},{date:'4.11',stops:[]}]}).t;eq(e.days.length,2,'同一天写了两遍、一遍是空的：去掉空的，单独的空白天留着');}
     const st=p('重庆西站',29.536,106.417,'transport');eq(at(h(st,O('重庆西站亚朵酒店',29.5108,106.4327,'tourism','hotel'),O('重庆西',29.5029,106.4322,'railway','station'))),[29.5029,106.4322],'偏了几公里的车站移到同名的车站，不是旁边的酒店');
     eq(at(h(st,O('重庆西站',29.5359,106.4171,'railway','station'))),'ok','本来就对的不动');
     eq(h(p('星巴克',30.65,104.06,'food'),O('星巴克',30.655,104.06,'amenity','cafe'),O('星巴克',30.638,104.06,'amenity','cafe')),null,'附近有两家同名的：不知道是哪家，不动');
