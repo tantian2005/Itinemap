@@ -2847,6 +2847,55 @@ async function run(W){
     await tap(no);eq([box.value,tst.textContent],['{"a":1}',''],'Safari 里点别处取消粘贴：不弹提示');
     delete N.clipboard;delete N.permissions;box.value=was;W.toastHide();}
 
+  group('全面检查后的改动');
+  {/* hours by weekday */
+    const P2=(...facts)=>({facts,desc:''}),z=P2(['开放','周一至周五 9:00–18:00，周六 10:00–16:00；周日闭馆']);
+    eq([0,1,5,6].map(d=>W.openHours(z,d)),[null,[[540,1080]],[[540,1080]],[[600,960]]],'按星期取营业时间');
+    eq([W.closedDays(z),W.openHours(z)],[[0],null],'写在营业时间里的闭馆日；不知道星期几时不判断');
+    eq([1,6,0].map(d=>W.openHours(P2(['Hours','Mon–Fri 9:00-17:00; Sat, Sun 10:00-15:00']),d)),[[[540,1020]],[[600,900]],[[600,900]]],'英文写法');
+    eq([2,4,1].map(d=>W.openHours(P2(['Hours','Tuesday to Thursday 9:00-12:00, 14:00-17:00']),d)),[[[540,720],[840,1020]],[[540,720],[840,1020]],null],'一天两段；没写到的那天不判断');
+    eq(W.closedDays(P2(['开放','周二至周日 9:00–17:00'])),[],'没写到的那天不当成闭馆');
+    eq([3,1].map(d=>W.openHours(P2(['开放','9:00–18:00，周一闭馆']),d)),[[[540,1080]],null],'先写每天，再写例外');
+    eq([1,3,5].map(d=>W.openHours(P2(['开放','周一、三、五 9:00–12:00']),d)),[[[540,720]],[[540,720]],[[540,720]]],'周一、三、五');
+    const l=P2(['冬季工作日开放','10:00–18:30'],['周末开放','10:00–17:00'],['周五开放','至 20:30，最晚 20:15 入场']);
+    eq([1,5,6].map(d=>W.openHours(l,d)),[[[600,1110]],null,[[600,1020]]],'星期写在标签里；只写了关门时间的那天不判断');
+    eq(['9:00–18:00（周一至周五）','4 月至 9 月 周一 9:00–18:00','第一个周日 9:00–18:00'].map(x=>W.openHours(P2(['开放',x]),1)),[null,null,null],'说不清的写法不判断');
+    eq(W.openHours(P2(['开放','周一至周五 9:00–18:00，节假日 10:00–14:00']),1),[[540,1080]],'节假日的时间不算到平日上');
+    eq([W.hoursProblem(z,{time:'17:00',end:''},6)?.kind,W.hoursProblem(z,{time:'17:00',end:''},5)],['late',null],'周六已经关门，周五没有');
+    const bar=P2(['营业','周五、周六 18:00–02:00；周日 12:00–20:00']),at=(d,h)=>W.openNow(bar,new Date(2026,0,d,h));
+    eq([at(3,1)?.open,at(4,1)?.open,at(4,21)?.open],[true,true,false],'过了午夜按前一天的时间算');
+    const t=trip({a:Object.assign(P('馆',48.86,2.33),{facts:z.facts}),h:P('H',48.87,2.34,'hotel')},[{date:'',weekday:'周六',title:'',notes:'',stops:[{place:'h',time:'',leg:''},{place:'a',time:'16:30',end:'17:30',leg:''}]}]);
+    I.T=t;W.derive();W.computeIssues();ok(I.issues.some(x=>/关门|closed/.test(x.msg)&&/10:00–16:00/.test(x.msg)),'提示里写的是那天的时间',I.issues.map(x=>x.msg).join(' | '));}
+  {eq(['07:27–07:45 B603 到达 Schifflände','B12 口到酒店','PC1020','VF 3172','RE 1234','G1234'].map(W.kwMode),['bus',null,'flight','flight','train','hsr'],'公交到站、只写了航班号');
+   eq(['20:54–21:28 IR26 Luzern–Olten','21:33–22:00 IC6 Olten–Basel','IC21 Basel–ArthGoldau','18:49–19:21 IRVAE ArthGoldau–Luzern','S3 Bern–Thun','RE 5 到 Koblenz','08:40–08:58 B50 Airport–Basel SBB'].map(W.kwMode),['train','hsr','hsr','train','train','train','bus'],'瑞士和德国的车次');
+    eq(['S1 号线','坐 S1 地铁','从 B12 出口出来','步行 10 分钟到 S2 出口'].map(W.kwMode).map(x=>x==='train'),[false,false,false,false],'地铁线和出口不当成火车');}
+  {/* calendar reminders */
+    const t=trip({a:P('A站',47,8,'transport'),b:P('B站',47.9,8.9,'transport'),c:P('馆',47.9,8.91),e:P('机场',48.9,2.4,'transport')},[{date:'2027-01-02',weekday:'',title:'',notes:'',stops:[
+      {place:'a',time:'',end:'08:00',leg:'08:05–09:30 IC6 A–B；09:35–09:50 IR26 B–B2'},{place:'b',time:'09:30',end:'09:50',leg:'09:55–10:05 S1'},{place:'c',time:'10:10',end:'12:00',ref:'X1',leg:''},{place:'b',time:'',end:'',leg:'23:30–01:10 AF123 航班'},{place:'e',time:'',leg:''}]}]);
+    I.T=t;const ev=W.buildICS(t).replace(/\r\n /g,'').split('BEGIN:VEVENT').slice(1),of=re=>ev.filter(x=>re.test(x));
+    ok(of(/SUMMARY:IC6/).length===1&&/DTSTART:20270102T080500[\s\S]*TRIGGER:-PT60M/.test(of(/SUMMARY:IC6/)[0]),'长途火车单独一项，提前一小时提醒',ev.join('---'));
+    ok(/DTSTART:20270102T233000\r\nDTEND:20270103T011000[\s\S]*TRIGGER:-PT180M/.test(of(/SUMMARY:AF123/)[0]||''),'航班提前三小时，过了午夜到',ev.join('---'));
+    ok(/TRIGGER:-PT60M/.test(of(/SUMMARY:馆/)[0]||''),'填了预订号的站提前一小时');
+    eq(ev.join('').match(/BEGIN:VALARM/g).length,3,'换乘和市内短途不提醒');}
+  {/* names on the vector map */
+    await W.loadLib('lib/t2s-1.js');
+    const u=n=>{const o=[];do{o.push(n%128+(n>127?128:0));n=Math.floor(n/128);}while(n);return o;},fld=(f,b)=>[f<<3|2,...u(b.length),...b],str=x=>[...new TextEncoder().encode(x)];
+    /* the line geometry holds the bytes of 紹 on purpose */
+    const layer=[...fld(1,str('place')),...fld(2,[...fld(2,[0,0,1,1]),...fld(4,str('紹'))]),...fld(3,str('name')),...fld(3,str('name:zh')),...fld(4,fld(1,str('東京'))),...fld(4,fld(1,str('濱海紹森德')))];
+    const src=new Uint8Array(fld(3,layer)),out=new Uint8Array(W.vecSimp(src.buffer)),txt=new TextDecoder().decode(out);
+    ok(txt.includes('滨海绍森德')&&txt.includes('東京')&&txt.includes('紹')&&out.length===src.length,'只把 name:zh 改成简体，线条和当地写法不动',txt);
+    const junk=new Uint8Array([26,200,1,9,9]);ok(W.vecSimp(junk.buffer)===junk.buffer,'读不懂的图块原样返回');}
+  {/* diagnostics */
+    const old=W.localStorage.getItem('itinmap.errlog');W.localStorage.removeItem('itinmap.errlog');
+    const t=trip({a:P('秘密酒店',48.86123,2.33456)},[{date:'',weekday:'',title:'',notes:'',stops:[{place:'a',time:'',leg:''}]}]);t.title='秘密行程';I.T=t;
+    I.errKeep('Unexpected token in "秘密酒店 Hotel Secret at 48.86123" #trip=zABC','Error\n at f (https://x.y/a/index.html:10:5)');I.errKeep("Cannot read properties of undefined (reading 'name')",'');
+    const x=await W.diagText();
+    ok(!/秘密|Secret|48\.861|zABC/.test(x)&&/reading 'name'/.test(x)&&/index\.html:10:5/.test(x),'诊断信息没有行程内容，看得出错在哪里',x);
+    ok(/Itinemap: \d/.test(x)&&/Safe area/.test(x)&&/Trips: \d/.test(x),'有版本、屏幕和存储');
+    for(let i=0;i<30;i++)I.errKeep('e'+i,'');eq(I.errList().length,20,'只留最近 20 条');
+    if(old==null)W.localStorage.removeItem('itinmap.errlog');else W.localStorage.setItem('itinmap.errlog',old);}
+  {eq([W.noteLong('晚饭在酒店附近'),W.noteLong('早饭；'.repeat(40)),W.noteLong('a\nb\nc\nd')],[false,true,true],'三行以内的备注不收起');}
+
   group('设计规范：机器能查的部分');
   {const keep=I.T,app=doc.querySelector('#app'),hid=app.hidden;
     const sm=I.SAMPLES[0];I.T=W.normalize(JSON.parse(doc.querySelector(sm.zh).textContent)).t;app.hidden=false;W.derive();W.renderAll();

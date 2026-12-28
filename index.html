@@ -837,6 +837,8 @@ li.stop.fresh .st-node i{animation:ring .9s ease-out 2}
   .scroll,#panel{overflow:visible!important;height:auto!important;padding-bottom:0!important}
   .day{break-inside:auto;border:0!important}.day+.day{break-before:page}
   .stop,.st-leg{break-inside:avoid}
+  .nt-b>span{display:block!important;overflow:visible!important}.nt-b .sr-c{display:none}
+  .day{content-visibility:visible!important}
   .leg-chip,.notes{background:#f2f2f2!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .pmap{display:block;position:relative;height:62mm;margin:2mm 0 4mm;border:1px solid #ccc;border-radius:3mm;overflow:hidden;break-inside:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .pmap .mt-tiles{filter:saturate(.55) contrast(.97)}
@@ -1718,6 +1720,14 @@ li.stop.past:hover,li.stop.past:focus-within{opacity:1}
 .day-h .ibtn:hover{background:color-mix(in srgb,var(--accent) 16%,transparent)}
 .day-h .ibtn .ico{width:17px;height:17px}
 .notes{border-radius:var(--r-l);padding:9px 12px}
+.nt-b{all:unset;box-sizing:border-box;display:flex;align-items:flex-start;gap:8px;width:100%;margin:10px 0 2px;padding:9px 12px;border-radius:var(--r-l);background:color-mix(in srgb,var(--c) 7%,transparent);color:var(--ink);font-size:var(--fs-s);line-height:1.5;cursor:pointer;overflow:hidden}
+.nt-b>span{flex:1;min-width:0;white-space:pre-wrap;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.nt-b.on>span{display:block}
+.nt-b .sr-c{flex:none;width:16px;height:16px;margin-top:3px;color:var(--muted);transform:rotate(90deg);transition:transform var(--dur-2) var(--ease-out)}
+.nt-b.on .sr-c{transform:rotate(-90deg)}
+.nt-b:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+/* a long trip: days out of sight are not laid out until they come near (--dh is a guess of their height) */
+#panel.long>.day{content-visibility:auto;contain-intrinsic-size:auto var(--dh,900px)}
 .place{border-radius:var(--r-l)}
 .st-name{font-size:var(--fs-m)}
 .leg-list .leg-chip{border-radius:var(--r-m);background:var(--fill-1)}
@@ -3474,7 +3484,30 @@ if(matchMedia('(hover:hover) and (pointer:fine)').matches){const tip=$('#gtip');
   ['pointerdown','keydown','wheel','blur'].forEach(k=>addEventListener(k,hide,true));}
 /* anything that goes wrong shows a short note with the details to copy, instead of a page that stops answering */
 let lastFail=0;
+/* the last 20 errors stay on the device for 「复制诊断信息」. Text in quotes with Chinese in it or longer than a word, link payloads
+   and long decimals are blanked: a trip's names and coordinates never get in */
+const ERR_KEY='itinmap.errlog';
+const errClean=v=>String(v||'').replace(/#(trip|rx)=\S*/g,'#…').replace(/(["'“‘「`])([^"'”’」`]*)(["'”’」`])/g,(m,a,x,b)=>/^[\w$.()[\] -]{0,40}$/.test(x)?m:a+'…'+b).replace(/[\u2e80-\uffef]+/g,'…').replace(/-?\d+\.\d{3,}/g,'…');
+function errList(){try{const l=JSON.parse(localStorage.getItem(ERR_KEY)||'[]');return Array.isArray(l)?l:[];}catch(e){return [];}}
+function errKeep(msg,stack){try{const l=errList(),m=errClean(msg).slice(0,200),w=errClean(String(stack||'').split('\n').filter(x=>/:\d+:\d+/.test(x)).slice(0,3).map(x=>x.trim().replace(/https?:\/\/[^\s)]*\//g,'')).join(' < ')).slice(0,240);
+  const z=l[l.length-1];if(z&&z.m===m&&z.w===w){z.n=(z.n||1)+1;z.at=Date.now();}else l.push({at:Date.now(),v:VERSION,m,w});localStorage.setItem(ERR_KEY,JSON.stringify(l.slice(-20)));}catch(e){}}
+/* what is needed to work out a problem on someone's phone: versions, screen, storage and errors; nothing about the trips but how many */
+async function diagText(){
+  const L=[],add=(k,v)=>L.push(k+': '+v),yn=v=>v?'yes':'no',mb=b=>(b/1048576).toFixed(1)+' MB',q=x=>matchMedia(x).matches;
+  add('Itinemap',VERSION);add('Time',new Date().toISOString()+' '+(Intl.DateTimeFormat().resolvedOptions().timeZone||''));add('Browser',navigator.userAgent);
+  add('Home Screen app',yn(navigator.standalone===true||q('(display-mode: standalone)')));add('Online',yn(navigator.onLine!==false));
+  const e=document.createElement('div');e.style.cssText='position:fixed;visibility:hidden;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)';document.body.append(e);const c=getComputedStyle(e),sa=['Top','Right','Bottom','Left'].map(k=>parseFloat(c['padding'+k])||0).join(' ');e.remove();
+  add('Window',`${innerWidth}×${innerHeight}, screen ${screen.width}×${screen.height}, ratio ${devicePixelRatio}`);add('Safe area',sa);add('Touch',yn(q('(pointer:coarse)')));
+  add('Language / theme / map',`${lang} / ${theme} / ${baseMode}`);add('Reduced motion',yn(q('(prefers-reduced-motion: reduce)')));add('WebGL',yn(vecOK()));
+  add('Trips',`${store.trips.length}, ${storeMode==='idb'?'IndexedDB':'localStorage'}, ${(JSON.stringify(store).length/1024).toFixed(0)} K characters`);if(saveIssue)add('Saving',saveIssue);
+  try{const n=await navigator.storage.estimate();add('Storage',`${mb(n.usage||0)} of ${mb(n.quota||0)}`);}catch(x){}
+  try{add('Storage kept',yn(await navigator.storage.persisted()));}catch(x){}
+  try{const ks=await caches.keys();add('App cache',ks.filter(k=>/^itinera-v\d+$/.test(k)).join(' ')||'none');for(const [l,k] of [['Map tiles',TILE_CACHE],['Offline map files',VEC_CACHE]])add(l,ks.includes(k)?(await(await caches.open(k)).keys()).length:0);}catch(x){}
+  const bk=+lsGet('itinmap.backupAt')||0;add('Last backup',bk?new Date(bk).toISOString().slice(0,10):'never');
+  const l=errList();add('Errors',l.length);l.slice().reverse().forEach(x=>L.push(`- ${new Date(x.at).toISOString().slice(0,19)} ${x.v}${x.n>1?' ×'+x.n:''} ${x.m}${x.w?' @ '+x.w:''}`));
+  return L.join('\n');}
 function onFail(msg,stack){
+  errKeep(msg,stack);
   if(Date.now()-lastFail<5000)return;lastFail=Date.now();
   const info=`Itinemap ${VERSION}\n${location.href.split('?')[0]}\n${navigator.userAgent}\n${msg}\n${stack||''}`;
   toast(tr('出了点问题，可以复制错误信息','Something went wrong. Copy the details'),
@@ -5009,14 +5042,15 @@ function dayKm(d){let s=0;const S=realStops(d);for(let i=1;i<S.length;i++){const
 const MODES=[
   ['flight',/飞|航班|flight|\bfly|✈/i],
   ['flight',/\b[A-Z]{3}\s*[-–→>]\s*[A-Z]{3}\b/],
+  ['flight',/^\s*(?!RE|EC|NJ|RJ|IC|CC)(?:[A-Z]{2}|\d[A-Z])\s?\d{3,4}\s*$/],
   ['boat',/船|轮渡|渡轮|ferry|boat|cruise|uber boat|thames clipper/i],
   ['subway',/地铁|轻轨|\d+\s*号线|metro|subway|underground|\btube\b|elizabeth line|central line|piccadilly|circle line/i],
   ['cable',/缆车|索道|吊椅|ロープウェ[イー]|ケーブルカー|funicular|cable ?car|cableway|gondola|ropeway|chair ?lift|aerial (?:tram|lift)|lanovka|seilbahn|téléph[ée]rique|telepherique|funivia|funicolare|telef[ée]rico/i],
   ['tram',/有轨电车|路面电车|电车|\btram|streetcar|trolley|light rail|straßenbahn|\bLRT\b/i],
   ['bike',/骑行|骑车|自行车|单车|\bbike|bicycle|cycling|\bcycle\b/i],
-  ['bus',/巴士|公交|大巴|摆渡车|\bbus|coach|^\s*(\d{1,2}[:：]\d{2}\s*[-–—~]\s*\d{1,2}[:：]\d{2}\s*)?\d{1,3}[A-Z]?\s|\d+\s*路(?![口程边])/i],
-  ['hsr',/高铁|动车|城际|新干线|欧洲之星|\bTGV\b|\bICE\b|eurostar|thalys|frecciarossa|shinkansen|high[- ]speed|intercity train|\bIC[E]?\s?\d{2,4}\b|\b[GDC]\d{1,4}\b/i],
-  ['train',/火车|列车|铁路|特急|普速|绿皮|\b[KTZ]\d{1,4}\b|市郊|\bRER\b|s-bahn|\bTER\b|regional|\bJR\b|rail|train|thameslink|express|快线|\bline\b|线/i],
+  ['bus',/巴士|公交|大巴|摆渡车|\bbus|coach|\bB\d{2,3}(?=\s+(?!出口|口)[^–—-]*\S\s*[–—-]|\s*(?:到达?|开?往|前往)\s*\S)|^\s*(\d{1,2}[:：]\d{2}\s*[-–—~]\s*\d{1,2}[:：]\d{2}\s*)?\d{1,3}[A-Z]?\s|\d+\s*路(?![口程边])/i],
+  ['hsr',/高铁|动车|城际|新干线|欧洲之星|\bTGV\b|\bICE\b|eurostar|thalys|frecciarossa|shinkansen|high[- ]speed|intercity train|\bICE?\s?\d{1,4}\b|\b[GDC]\d{1,4}\b/i],
+  ['train',/火车|列车|铁路|特急|普速|绿皮|\b[KTZ]\d{1,4}\b|\b(?:IRE?|RE|RB|REX|EC|NJ|RJX?)\s?\d{1,4}\b|\b(?:IR)?VAE\b|\bS\d{1,2}\b(?!\s*(?:号|线|路|地铁|出口|口))|市郊|\bRER\b|s-bahn|\bTER\b|regional|\bJR\b|rail|train|thameslink|express|快线|\bline\b|线/i],
   ['car',/打车|出租|自驾|开车|包车|滴滴|网约车|taxi|uber|\bdrive|\bcar\b/i],
   ['walk',/步行|走路|徒步|walk|on foot|hike/i],
 ];
@@ -5250,26 +5284,57 @@ function closedDays(p){
   const t=String(p.desc||'');
   for(const m of t.matchAll(/((?:(?:周|星期|礼拜)[一二三四五六日天][、，,和及与/]?\s*)+)(?:闭馆|闭园|休馆|关门|不开放)/g))weekdaysIn(m[1]).forEach(x=>out.add(x));
   for(const m of t.matchAll(/closed\s+(?:on\s+)?((?:(?:sun|mon|tues|wednes|thurs|fri|satur)days?(?:\s*(?:,|and|&)\s*)?)+)/gi))weekdaysIn(m[1]).forEach(x=>out.add(x));
+  /* closed on some weekdays, said among the opening hours (周一闭馆，周二至周日 9:00–17:00) */
+  if(p.facts&&p.facts.length)HOURS_ALL.forEach(x=>{const h=hoursOf(p,x);if(h&&!h.length)out.add(x);});
   return [...out];
 }
 const wdName=i=>tr('周'+WD_ZH[i],WD_EN[i]);
 /* a day's weekday for display: 周五 in a trip reads Fri in English and the other way round */
 function wdShow(d){const w=String(d&&d.weekday||'').trim();if(!w)return '';const i=dayWeekday(d);if(i==null)return w;
   return lang==='en'?(/[\u4e00-\u9fff]/.test(w)?WD_EN[i].slice(0,3):w):(/^[a-z]/i.test(w)?'周'+WD_ZH[i]:w);}
-/* opening hours of a place, from a fact such as 开放: 08:00–18:00 / Hours: 9:00-17:30, 18:00-22:00, in minutes;
-   null when unknown, open all day, or different on different weekdays (too easy to misread) */
-function openHours(p){
+/* hours that differ by weekday: 周一至周五 9:00–18:00，周六 10:00–16:00；周日闭馆 / Mon–Fri 9:00–17:00; Sat closed.
+   Returns null when the text names no days, {} when it cannot be told, else {weekday: [[from,to]…]}: [] = closed, null = unknown.
+   A day the text does not mention is left out (unknown), never taken for closed */
+const HD_ZH='(?:(?:周|星期|礼拜)[一二三四五六日天])',HD_EN='(?:\\b(?:sun|mon|tues?|wed(?:nes)?|thu(?:rs?)?|fri|sat(?:ur)?)(?:day)?s?\\b)',HD_TO='(?:至|到|to|through|[-–—~～])';
+const HD_RE=new RegExp(`(?<t>${RANGE.source})|(?<d>${HD_ZH}(?:\\s*(?:[、，,和及与/]|${HD_TO})\\s*(?:周|星期|礼拜)?[一二三四五六日天](?![\\d一-龥]*月))*|${HD_EN}(?:\\s*(?:,|&|/|and|${HD_TO})\\s*${HD_EN})*|周末|双休日|工作日|每天|每日|\\bweekends?\\b|\\bweekdays?\\b|\\bdaily\\b|\\bevery ?day\\b)|(?<h>(?:法定)?节?假日|\\b(?:public |bank )?holidays?\\b)|(?<c>闭馆|闭园|休馆|休息|不开放|关门|\\bclosed\\b)|(?<o>全天|24\\s*小时|\\b24 hours\\b)`,'gi');
+function hdDays(x){const l=x.toLowerCase();if(/周末|双休|weekend/.test(l))return [6,0];if(/工作日|weekday/.test(l))return [1,2,3,4,5];if(/每|daily|every/.test(l))return [0,1,2,3,4,5,6];
+  const out=[];let to=false,last=null;for(const m of l.matchAll(/周(?![一二三四五六日天])|星期|礼拜|(sun|mon|tue|wed|thu|fri|sat)[a-z]*|([一二三四五六日天])|(至|到|\bto\b|through|[-–—~～])/g)){
+    if(m[3]){to=true;continue;}const d=m[1]?['sun','mon','tue','wed','thu','fri','sat'].indexOf(m[1]):m[2]?WD_ZH.indexOf(m[2]==='天'?'日':m[2]):-1;if(d<0)continue;
+    if(to&&last!=null)for(let k=(last+1)%7;k!==d;k=(k+1)%7)out.push(k);out.push(d);last=d;to=false;}
+  return out;}
+const HOURS_ALL=[0,1,2,3,4,5,6];
+function weekHours(text){
+  const t=String(text||''),tk=[...t.matchAll(HD_RE)];if(!tk.some(m=>m.groups.d||m.groups.h))return null;
+  if(/\d\s*月|[春夏秋冬]季|隔周|单双|第[一二三四]个?(?:周|星期)|\b(?:first|second|third|last)\s+(?:sun|mon|tue|wed|thu|fri|sat)|\b(?:summer|winter|jan|feb|mar|apr|may|june?|july?|aug|sept?|oct|nov|dec)[a-z]*\b/i.test(t))return {};
+  const out={};let cur=null;const put=()=>{if(cur&&cur.done)cur.d.forEach(d=>{out[d]=cur.t;});};
+  for(const m of tk){const g=m.groups;
+    if(g.d||g.h){if(!cur||cur.done){put();cur={d:[],t:[],done:false,from:m.index};}if(g.d)cur.d.push(...hdDays(g.d));continue;}
+    if(!cur)cur={d:HOURS_ALL,t:[],done:false};
+    if(g.c){if(cur.done){if(cur.t.length)return {};}cur.t=[];}
+    else if(g.o)cur.t.push([0,1440]);
+    else{const r=RANGE.exec(m[0]),a=mins(normTime(r[1].replace('：',':'))),b=mins(normTime(r[2].replace('：',':')));if(a==null||b==null)return {};cur.t.push([a,b>a?b:b+1440]);}
+    cur.done=true;}
+  put();
+  /* days at the end with no hours of their own: "周五至 20:30" leaves that day open; "9:00–18:00（周一至周五）" cannot be told */
+  if(cur&&!cur.done){if(!/\d{1,2}[:：]\d{2}/.test(t.slice(cur.from)))return {};cur.d.forEach(d=>{out[d]=null;});}
+  return out;}
+/* opening hours of a place on a weekday (0 = Sunday), from a fact such as 开放: 08:00–18:00 / Hours: 9:00-17:30, 18:00-22:00,
+   in minutes; null when unknown, closed or open all day, and when they differ by weekday and the weekday is not known */
+function hoursOf(p,wd){
+  let any=null;const by={};let diff=false;
   for(const [k,v] of (p.facts||[])){
     if(!/开放|营业|开门|hours|open/i.test(k||'')||/闭馆|闭园|休馆|休息|关闭|closed/i.test(k||''))continue;
-    const t=String(v||'');if(weekdaysIn(t).length||/周末|节假日|weekend|holiday/i.test(t))return null;
-    const out=[];for(const m of t.matchAll(new RegExp(RANGE.source,'g'))){const a=mins(normTime(m[1].replace('：',':'))),b=mins(normTime(m[2].replace('：',':')));if(a==null||b==null)continue;out.push([a,b>a?b:b+1440]);}
-    if(out.length)return out;
-  }
-  return null;
-}
+    /* the season in a label (冬季工作日开放) was chosen for this trip; days in the label belong to the hours after it */
+    const t=String(v||''),kd=[...String(k).matchAll(HD_RE)].filter(m=>m.groups.d||m.groups.h).map(m=>m[0]).join('、'),w=weekHours(kd?kd+' '+t:t);
+    if(w){diff=true;Object.assign(by,w);if(!Object.keys(w).length)return null;continue;}
+    if(any)continue;const out=[];for(const m of t.matchAll(new RegExp(RANGE.source,'g'))){const a=mins(normTime(m[1].replace('：',':'))),b=mins(normTime(m[2].replace('：',':')));if(a==null||b==null)continue;out.push([a,b>a?b:b+1440]);}
+    if(out.length)any=out;}
+  if(!diff)return any;
+  return wd==null?null:by[wd]!==undefined?by[wd]:any;}
+function openHours(p,wd){const h=hoursOf(p,wd);return h&&h.length&&!(h.length===1&&h[0][0]===0&&h[0][1]===1440)?h:null;}
 /* a visit outside the opening hours: arriving before it opens, or after it closes, or staying past closing */
-function hoursProblem(p,s){
-  const h=openHours(p),a=mins(s.time),e=mins(s.end);if(!h||a==null)return null;
+function hoursProblem(p,s,wd){
+  const h=openHours(p,wd),a=mins(s.time),e=mins(s.end);if(!h||a==null)return null;
   const fmt=x=>`${String(Math.floor(x/60)%24).padStart(2,'0')}:${String(x%60).padStart(2,'0')}`,hours=h.map(([o,c])=>fmt(o)+'–'+fmt(c)).join(tr('、',', '));
   let r=null,t=a;for(const [o,c] of h){if(a>=o&&a<c){r=[o,c];break;}if(a+1440>=o&&a+1440<c){r=[o,c];t=a+1440;break;}}
   if(!r)return {kind:a<h[0][0]?'early':'late',at:s.time,hours};
@@ -5280,8 +5345,10 @@ function hoursProblem(p,s){
 function openNow(p,now=new Date()){
   const fmt=x=>`${String(Math.floor(x/60)%24).padStart(2,'0')}:${String(x%60).padStart(2,'0')}`;
   if(closedDays(p).includes(now.getDay()))return {open:false,text:tr('今天闭馆','Closed today')};
-  const h=openHours(p);if(!h)return null;const m=now.getHours()*60+now.getMinutes();
-  for(const [o,c] of h)if((m>=o&&m<c)||(m+1440>=o&&m+1440<c))return {open:true,text:tr(`营业中 · 到 ${fmt(c)}`,`Open now · until ${fmt(c)}`)};
+  const h=openHours(p,now.getDay()),m=now.getHours()*60+now.getMinutes(),late=openHours(p,(now.getDay()+6)%7)||[];
+  /* after midnight it is last night's hours that still run */
+  const run=(h||[]).find(([o,c])=>m>=o&&m<c)||late.find(([o,c])=>m+1440>=o&&m+1440<c);if(!run&&!h)return null;
+  for(const [,c] of run?[run]:[])return {open:true,text:tr(`营业中 · 到 ${fmt(c)}`,`Open now · until ${fmt(c)}`)};
   const next=h.find(([o])=>o>m);return {open:false,text:next?tr(`还没开门 · ${fmt(next[0])} 开`,`Opens at ${fmt(next[0])}`):tr('今天已关门','Closed for today')};
 }
 /* ---------- money: a cost and currency on any stop, summed per day and for the trip ---------- */
@@ -5513,7 +5580,7 @@ function computeIssues(){
         ai:tr(`${dayName(d,di)}（${wdName(w)}）安排了「${p.name}」，但它${wdName(w)}闭馆，请换到别的日子。`,`On ${dayName(d,di)} (${WD_EN[w]}) the plan visits “${p.name}”, which is closed on ${WD_EN[w]}s. Move it to another day.`)});});});
   /* a visit outside the opening hours written in the place's facts */
   T.days.forEach((d,di)=>d.stops.forEach((s,si)=>{const p=T.places[s.place];if(!p||p.kind==='hotel'||p.kind==='transport')return;
-    const x=hoursProblem(p,s);if(!x)return;const dn=dayName(d,di);
+    const x=hoursProblem(p,s,dayWeekday(d));if(!x)return;const dn=dayName(d,di);
     const msg=x.kind==='early'?tr(`${dn} ${x.at} 到「${p.name}」时还没开门（开放 ${x.hours}）。`,`${dn}: “${p.name}” is not open yet at ${x.at} (open ${x.hours}).`)
       :x.kind==='late'?tr(`${dn} ${x.at} 到「${p.name}」时已经关门（开放 ${x.hours}）。`,`${dn}: “${p.name}” is already closed at ${x.at} (open ${x.hours}).`)
       :tr(`${zr(dn)}在「${p.name}」待到 ${x.at}，晚于关门时间（开放 ${x.hours}）。`,`${dn}: the visit to “${p.name}” runs to ${x.at}, after it closes (open ${x.hours}).`);
@@ -5637,9 +5704,18 @@ function mealStopRow(d,di,s,i){
   const ops=grip(nm,i,d.stops.length);
   return `<li class="stop meal" data-drag="stop" data-di="${di}" data-i="${i}"><div class="st-row">${time}<span class="st-node"><i class="meal">${DI.meal}</i></span><button type="button" class="place meal-b" data-mq="${di}:${i}"><span class="st-name"><span>${esc(nm)}</span><span class="tbd">${tr('地点待定','Place TBD')}</span></span>${s.note?`<span class="st-sub has-note"><span>${esc(s.note)}</span></span>`:''}</button>${ops}</div>${stopIss(di,i)}${hereOK(d,i)&&!hereOK(d,i+1)?legView(d,prevReal(d,i),di):''}</li>`;}
 const mealBtn=di=>ibtn(`data-meal-add="${di}" aria-haspopup="menu"`,DI.meal,tr('加一顿饭，地点待定','Add a meal, place to be decided'),'meal-add');
+/* long day notes on a phone: two lines until tapped, or they fill the first screen of the day. Long is counted (a Chinese
+   character is twice as wide as a letter), not measured, so nothing has to be laid out for it */
+const noteOpen=new Set(),noteKey=di=>curId+':'+di;
+function noteLong(v){return String(v||'').split('\n').reduce((a,l)=>a+Math.max(1,Math.ceil([...l].reduce((n,c)=>n+(c>'\u2e7f'?2:1),0)/42)),0)>3;}
+function notesHTML(d,di){if(!d.notes)return '';if(!mob.matches||!noteLong(d.notes))return `<div class="notes">${esc(d.notes)}</div>`;
+  const on=noteOpen.has(noteKey(di));return `<button type="button" class="notes nt-b${on?' on':''}" data-note="${di}" aria-expanded="${on}"><span>${esc(d.notes)}</span>${SR_CHEV}</button>`;}
+function noteToggle(b){const di=+b.dataset.note,d=T.days[di];if(!d)return;const on=!noteOpen.has(noteKey(di)),h=b.getBoundingClientRect().height,part=(panel._parts||[]).find(x=>x.nodes.some(n=>n.contains&&n.contains(b)));
+  noteOpen[on?'add':'delete'](noteKey(di));b.classList.toggle('on',on);b.setAttribute('aria-expanded',on);if(part)part.src=dayView(d,di);
+  if(cdMo())cdGrow(b,h);}
 function dayView(d,di){
-  return `<section class="day" style="--c:${dvar(di)}" data-sec="${di}"><div class="day-h"><button type="button" class="hit${activeDay===di&&!readOnly?' ed':''}" data-day="${di}"${activeDay===di&&!readOnly?' aria-haspopup="dialog"':''}><span class="badge"><b>${esc(dShort(d.date)||'D'+(di+1))}</b>${dShort(d.date)||wdShow(d)?`<small>${esc(wdShow(d)||tr(`第 ${di+1} 天`,`Day ${di+1}`))}</small>`:''}</span><span class="day-t"><h2>${dayTitle(d)}</h2><p>${daySpan(d)}${ignPill(di)}<span class="wxw" data-wx="${di}">${wxHTML(wxFor(di))}</span>${sunHTML(daySun(d,T))}</p></span></button>${ibtn(`data-day-menu="${di}" aria-haspopup="menu"`,DI.more,tr('日程操作','Day options'))}</div>`+passRow(di)
-    +(d.notes?`<div class="notes">${esc(d.notes)}</div>`:'')
+  return `<section class="day" style="--c:${dvar(di)};--dh:${120+d.stops.length*96}px" data-sec="${di}"><div class="day-h"><button type="button" class="hit${activeDay===di&&!readOnly?' ed':''}" data-day="${di}"${activeDay===di&&!readOnly?' aria-haspopup="dialog"':''}><span class="badge"><b>${esc(dShort(d.date)||'D'+(di+1))}</b>${dShort(d.date)||wdShow(d)?`<small>${esc(wdShow(d)||tr(`第 ${di+1} 天`,`Day ${di+1}`))}</small>`:''}</span><span class="day-t"><h2>${dayTitle(d)}</h2><p>${daySpan(d)}${ignPill(di)}<span class="wxw" data-wx="${di}">${wxHTML(wxFor(di))}</span>${sunHTML(daySun(d,T))}</p></span></button>${ibtn(`data-day-menu="${di}" aria-haspopup="menu"`,DI.more,tr('日程操作','Day options'))}</div>`+passRow(di)
+    +notesHTML(d,di)
     +`<ol class="stops" data-list="${di}" data-empty="${tr('把地点拖到这里','Drop places here')}">${d.stops.map((s,i)=>stopRow(d,di,s,i)).join('')}</ol><div class="day-add">${DI.add}${addStopBox(di,true)}${mealBtn(di)}</div></section>`;
 }
 /* ---------- editing right in the list: nothing changes on a plain tap; every edit happens on a card or menu that opens first,
@@ -6107,7 +6183,7 @@ function mealResort(d,i){const s=d.stops[i];if(!isMeal(s)||mins(s.time)==null)re
    Returns {A,E} (arrival and departure per stop, null where unknown), src (what each anchor is) and stuck (the stop
    after which the plan could not go on: an untimed flight or a long way with no means given). */
 function planDay(d,slack,start){
-  const S=d.stops,n=S.length,sl=slack??slackOf(T),INF=1e9;
+  const S=d.stops,n=S.length,sl=slack??slackOf(T),INF=1e9,WD=dayWeekday(d);
   /* travel is judged without the worked-out times: they came from travel, and must not tip a guess of the mode */
   const D0={...d,stops:S.map(s=>{const c={...s};if(c.ta)c.time='';if(c.ea)c.end='';return c;})};
   const legs=S.map((_,i)=>i<n-1?travelMin(D0,i):null);
@@ -6147,7 +6223,7 @@ function planDay(d,slack,start){
       const t0=cur+legs[i-1].min;a=up5(t0+(legs[i-1].min?sl:0));if(a>latA[i]&&latA[i]<INF)a=Math.max(up5(t0),latA[i]);
       /* meals at meal hours, sights not before they open: the stop before takes the time (stay a little longer), the rest is a wait */
       let want=a;if(isMeal(S[i]))want=Math.max(a,(MEAL_WIN[S[i].meal]||[0])[0]);
-      else{const h=openHours(P(i));if(h&&a<h[0][0]&&h[0][0]-a<=240)want=h[0][0];}
+      else{const h=openHours(P(i),WD);if(h&&a<h[0][0]&&h[0][0]-a<=240)want=h[0][0];}
       if(want>a&&E[i-1]!=null&&FD[i-1]==null&&!st[i-1].fixed){const k=i-1===0&&A[0]==null?want-a:Math.min(want-a,60);E[i-1]+=k;}
       a=want;
       /* at a station or airport with time to spare, arrive at most half an hour before the full buffer: the spare time is spent before setting off */
@@ -6157,9 +6233,9 @@ function planDay(d,slack,start){
       const base=S[1]&&isMeal(S[1])&&S[1].meal==='breakfast'?8*60:DAY_START;
       if(kind(0)==='hotel'||kind(0)==='transport'){let e=base;
         if(latD[0]<INF)e=passTo(0)?latDc[0]:Math.max(7*60,Math.min(base,latDc[0]));
-        else if(n>1&&legs[0]&&!passive(1)){const h=openHours(P(1));if(h)e=Math.max(base,h[0][0]-legs[0].min-(legs[0].min?sl:0));}
+        else if(n>1&&legs[0]&&!passive(1)){const h=openHours(P(1),WD);if(h)e=Math.max(base,h[0][0]-legs[0].min-(legs[0].min?sl:0));}
         E[0]=Math.floor(e/5)*5;cur=E[0];continue;}
-      a=base;if(isMeal(S[0]))a=Math.max(a,(MEAL_WIN[S[0].meal]||[0])[0]);else{const h=openHours(P(0));if(h&&h[0][0]>a&&h[0][0]-a<=240)a=h[0][0];}
+      a=base;if(isMeal(S[0]))a=Math.max(a,(MEAL_WIN[S[0].meal]||[0])[0]);else{const h=openHours(P(0),WD);if(h&&h[0][0]>a&&h[0][0]-a<=240)a=h[0][0];}
     }
     seen(FA[i]);if(a!=null&&a>=lim)a=null;
     /* can't be there before the train it leaves on: leave the arrival empty rather than write a contradiction */
@@ -6171,7 +6247,7 @@ function planDay(d,slack,start){
     if(e==null&&a!=null&&(i<n-1||st[i].fixed)){
       const g=stayGuess(D0,i,a);e=a+g.len;
       /* not past closing, when the visit still fits */
-      const h=!isMeal(S[i])&&openHours(P(i));if(h&&!g.fixed){const r=h.find(([o,c])=>a>=o&&a<c);if(r&&e>r[1]&&r[1]-a>=g.min)e=r[1];}
+      const h=!isMeal(S[i])&&openHours(P(i),WD);if(h&&!g.fixed){const r=h.find(([o,c])=>a>=o&&a<c);if(r&&e>r[1]&&r[1]-a>=g.min)e=r[1];}
       if(!g.fixed&&latD[i]<INF){
         /* cut the visit to its shortest, then the buffer on the way; past that, cut further rather than contradict a fixed time */
         if(e>latD[i]){const hard=latD[i]+(legs[i]&&legs[i].min?sl:0);e=Math.max(a+g.min,latD[i]);if(e>hard)e=hard>=a?hard:null;}
@@ -6237,10 +6313,12 @@ function listSection(title,ids,cls){
     return `<div class="bkw" data-drag="place" data-place="${esc(id)}"><button type="button" class="bk" data-id="${esc(id)}"><i class="ring ${cls}">${cls==='backup'?BKM:'·'}</i><b>${esc(p.name)}</b><span>${esc(p.desc||kindName(p.kind))}</span></button>${T.days.length?grip(p.name):''}</div>`;}).join('')}</section>`;
 }
 const panel=$('#panel');
+panel.addEventListener('click',e=>{const b=e.target.closest('[data-note]');if(b)noteToggle(b);});
+mob.addEventListener('change',()=>{if(T&&!selected&&!$('#app').hidden)renderList();});
 /* the handle names the stop and where it is, so a screen reader knows what the arrow keys will move */
 const grip=(name,i,n)=>`<button type="button" class="grip" aria-label="${esc(i==null?tr(`${name}：拖到某一天加入行程`,`${name}: drag onto a day to add it`):tr(`${name}，第 ${i+1} 站，共 ${n} 站。拖动或用上下方向键调整顺序`,`${name}, stop ${i+1} of ${n}. Drag, or use the up and down arrow keys, to reorder`))}" title="${tr('拖动调整顺序','Drag to reorder')}"><svg viewBox="0 0 10 16"><circle cx="2.5" cy="3" r="1.4"/><circle cx="7.5" cy="3" r="1.4"/><circle cx="2.5" cy="8" r="1.4"/><circle cx="7.5" cy="8" r="1.4"/><circle cx="2.5" cy="13" r="1.4"/><circle cx="7.5" cy="13" r="1.4"/></svg></button>`;
 function renderList(){
-  const h=[];
+  const h=[];panel.classList.toggle('long',activeDay==null&&T.days.length>=LONG_DAYS);
   if(activeDay==='b')h.push(listSection(tr('备选地点','Backup places'),backupIds(),'backup'));
   else{
     h.push(onbHTML());
@@ -6277,6 +6355,7 @@ function patchPanel(parts){
 /* weather, to-do and costs above the days: a row of three, at most one of them open under it.
    Each gives {k, tab, label, cls, body}; the layout jumps to its final state at once and the movement is played on top,
    always from what is on screen, so a tap in the middle of it just turns it around */
+const LONG_DAYS=6;
 let cardOpen=null;
 function cardsHTML(){
   const cs=[hidden('wx')?null:wxCard(),hidden('todo')?null:todoBox(),hidden('cost')?null:costBox()].filter(Boolean);if(!cs.length)return '';
@@ -6676,6 +6755,23 @@ async function vecTile(z,x,y){if(!vecTpl){const j=await vecJSON(OFM+'/planet',86
 function vecFile(u){const m=/^ofm:\/\/vt\/(\d+)\/(\d+)\/(\d+)/.exec(u);return m?vecView(`${OFM}/vt/${m[1]}/${m[2]}/${m[3]}.pbf`,()=>vecTile(m[1],m[2],m[3])):vecView(OFM+'/'+u.replace(/^ofm:\/\/p\//,''));}
 /* labels in the app language: Chinese names in Chinese, English names in English, the local name otherwise */
 const vecName=()=>lang==='en'?['coalesce',['get','name:en'],['get','name_en'],['get','name:latin'],['get','name']]:['coalesce',['get','name:zh-Hans'],['get','name:zh'],['get','name']];
+/* the map data often has a Chinese name only in traditional characters (name:zh = 濱海紹森德): each is changed to its simplified
+   form right in the tile. Both take three bytes in UTF-8, so nothing moves. Only values used as name:zh are touched: names in
+   Japanese, or in Taiwan and Hong Kong under name:zh-Hant, stay as they are */
+let t2sMap=null;
+function t2s(){if(!t2sMap&&window.T2S){const [a,b]=window.T2S;t2sMap=new Map([...a].map((c,i)=>[c.charCodeAt(0),b.charCodeAt(i)]));}return t2sMap;}
+function vecSimp(buf){const M=t2s();if(!M)return buf;let B=new Uint8Array(buf),own=false;
+  const vi=r=>{let v=0,k=1,c;do{c=B[r.p++];v+=(c&127)*k;k*=128;}while(c>127);return v;};
+  const each=(s,e,f)=>{const r={p:s};while(r.p<e){const t=vi(r),w=t&7;if(w===2){const n=vi(r),a=r.p;r.p=a+n;f(t>>3,a,r.p);}else if(w===0)vi(r);else if(w===5)r.p+=4;else if(w===1)r.p+=8;else throw new Error('pbf');}};
+  try{each(0,B.length,(k,ls,le)=>{if(k!==3)return;const keys=[],vals=[],feats=[];
+      each(ls,le,(f,a,b)=>{if(f===3)keys.push([a,b]);else if(f===4)vals.push([a,b]);else if(f===2)feats.push([a,b]);});
+      const dec=new TextDecoder(),zh=keys.findIndex(([a,b])=>b-a===7&&dec.decode(B.subarray(a,b))==='name:zh');if(zh<0)return;const use=new Set();
+      feats.forEach(([a,b])=>each(a,b,(f,x,y)=>{if(f!==2)return;const r={p:x};while(r.p<y){const key=vi(r),val=vi(r);if(key===zh)use.add(val);}}));
+      use.forEach(i=>vals[i]&&each(...vals[i],(f,a,b)=>{if(f!==1)return;
+        for(let q=a;q<b;){const c=B[q];if(c<0x80)q++;else if(c<0xe0)q+=2;else if(c<0xf0){const to=M.get((c&15)<<12|(B[q+1]&63)<<6|B[q+2]&63);
+            if(to){if(!own){B=B.slice();own=true;}B[q]=0xe0|to>>12;B[q+1]=0x80|to>>6&63;B[q+2]=0x80|to&63;}q+=3;}else q+=4;}}));});
+  }catch(e){return buf;}
+  return own?B.buffer:buf;}
 function vecStyle(st){const s=JSON.parse(JSON.stringify(st)),own=u=>typeof u==='string'&&u.startsWith(OFM)?'ofm://p/'+u.slice(OFM.length+1):u;
   for(const [k,src] of Object.entries(s.sources||{})){
     if(src.type==='vector'){s.sources[k]={type:'vector',tiles:['ofm://vt/{z}/{x}/{y}'],minzoom:0,maxzoom:14,attribution:VEC_A};}
@@ -6686,7 +6782,8 @@ function vecStyle(st){const s=JSON.parse(JSON.stringify(st)),own=u=>typeof u==='
 let vecLib=null;
 function vecLoad(){return vecLib||(vecLib=(async()=>{
   await loadLib('lib/maplibre-gl-5.24.2.js');await loadLib('lib/leaflet-maplibre-gl-0.1.4.js');
-  if(!vecLoad.proto){vecLoad.proto=1;maplibregl.addProtocol('ofm',async p=>{const b=await vecFile(p.url);return {data:p.type==='json'?JSON.parse(new TextDecoder().decode(b)):b};});}
+  await loadLib('lib/t2s-1.js').catch(()=>{}); /* without it the names stay as they come */
+  if(!vecLoad.proto){vecLoad.proto=1;maplibregl.addProtocol('ofm',async p=>{const b=await vecFile(p.url);return {data:p.type==='json'?JSON.parse(new TextDecoder().decode(b)):p.url.startsWith('ofm://vt/')?vecSimp(b):b};});}
   return vecStyle(JSON.parse(new TextDecoder().decode(await vecView(OFM+'/styles/liberty'))));})().catch(e=>{vecLib=null;throw e;}));}
 /* the vector map as a Leaflet layer; in mainland China Amap's raster map is laid over it (CnOver) */
 async function vecMake(){const st=await vecLoad();const lay=L.maplibreGL({style:st,interactive:false,padding:.1,updateInterval:16,attribution:VEC_A,fadeDuration:0});
@@ -7438,7 +7535,7 @@ function followList(){
   const ids=[...new Set([...panel.querySelectorAll('li.stop:not(.meal) .place[data-id],.bk[data-id]')].filter(b=>{const r=b.getBoundingClientRect();return r.bottom>top&&r.top<bot;}).map(b=>b.dataset.id))].filter(id=>T.places[id]);
   if(!ids.length)return;
   const pts=ids.map(id=>T.places[id]),near=pts.filter(p=>p.kind!=='transport'),use=near.length?near:pts;
-  const b=L.latLngBounds(use.map(p=>[p.lat,p.lng])),pad=fitPad(),sz=map.getSize();
+  const b=L.latLngBounds(use.map(p=>[p.lat,p.lng])),pad=fitPadFor(use,map.getZoom()),sz=map.getSize();
   /* already on screen: leave the map alone */
   const a=map.containerPointToLatLng(pad.paddingTopLeft),z=map.containerPointToLatLng([sz.x-pad.paddingBottomRight[0],sz.y-pad.paddingBottomRight[1]]);
   if(L.latLngBounds(a,z).contains(b))return;
@@ -8500,6 +8597,15 @@ function sheetOffset(){return mob.matches&&!(typeof playMode!=='undefined'&&play
 /* below the search box, wherever the status bar pushes it (home-screen app on iPhone and iPad) */
 function fitTop(){const m=map&&map.getContainer().getBoundingClientRect(),b=$('.ms-box');if(!m||!b)return 0;const r=b.getBoundingClientRect();return r.height?r.bottom-m.top+20:0;}
 function fitPad(){return mob.matches?{paddingTopLeft:[28,Math.max(64,fitTop())],paddingBottomRight:[28,sheetOffset()+24]}:{paddingTopLeft:[56,Math.max(80,fitTop())],paddingBottomRight:[70,96]};}
+/* fitPad for these places. The buttons fill only the top right corner of a phone's map, so room is kept for them only
+   when a place would end up under them */
+function fitPadFor(pts,maxZoom=16){const P=fitPad();if(!mob.matches||!map||pts.length<2)return P;
+  const b=L.latLngBounds(pts.map(p=>[p.lat,p.lng])),btns=mapBtns({x0:0,y0:0}).filter(r=>r.x0>map.getSize().x/2);if(!btns.length)return P;
+  const under=pad=>{const tl=L.point(pad.paddingTopLeft),br=L.point(pad.paddingBottomRight),z=Math.min(maxZoom,map.getBoundsZoom(b,false,tl.add(br))),
+      sw=map.project(b.getSouthWest(),z),ne=map.project(b.getNorthEast(),z),o=sw.add(ne).divideBy(2).add(br.subtract(tl).divideBy(2)).subtract(map.getSize().divideBy(2));
+    return pts.some(p=>{const q=map.project([p.lat,p.lng],z).subtract(o);return btns.some(r=>q.x>r.x0-16&&q.x<r.x1+16&&q.y>r.y0-16&&q.y<r.y1+16);});};
+  if(!under(P))return P;
+  const w=map.getSize().x-Math.min(...btns.map(r=>r.x0))+18;return {...P,paddingBottomRight:[w,P.paddingBottomRight[1]]};}
 function corePoints(ids){
   const pts=ids.map(id=>T.places[id]).filter(Boolean);
   if(pts.length<3)return pts;
@@ -8517,7 +8623,7 @@ function fitView(anim=true){
   const pts=ids?ids.map(id=>T.places[id]).filter(Boolean):see.length>=2?see.map(id=>T.places[id]):corePoints(sched.length?sched:Object.keys(T.places));
   if(!pts.length){map.setView([30,10],2);return;}
   if(pts.length===1){centerLL([pts[0].lat,pts[0].lng],15,anim);return;}
-  map.fitBounds(L.latLngBounds(pts.map(p=>[p.lat,p.lng])),{...fitPad(),maxZoom:16,animate:anim,duration:.6});
+  map.fitBounds(L.latLngBounds(pts.map(p=>[p.lat,p.lng])),{...fitPadFor(pts),maxZoom:16,animate:anim,duration:.6});
 }
 function centerLL(ll,z,anim=true){
   const zoom=z??map.getZoom(),pt=map.project(ll,zoom).add([0,sheetOffset()/2]);
@@ -8931,17 +9037,30 @@ function buildICS(t){
   const esc_=v=>String(v||'').replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/g,'').replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\r?\n/g,'\\n');
   const enc=new TextEncoder(),fold=line=>{let out='',cur='',n=0;for(const ch of line){const b=enc.encode(ch).length;if(n+b>73){out+=cur+'\r\n ';cur='';n=1;}cur+=ch;n+=b;}return out+cur;};
   const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Itinemap//Itinemap//EN','CALSCALE:GREGORIAN','X-WR-CALNAME:'+esc_(t.title)],stamp=new Date().toISOString().replace(/[-:]|\.\d+/g,'');
-  t.days.forEach((d,di)=>{const x=days[di];if(!x)return;const nx=new Date(x);nx.setDate(nx.getDate()+1);
+  const alarm=(what,min)=>['BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+esc_(what),`TRIGGER:-PT${min}M`,'END:VALARM'];
+  t.days.forEach((d,di)=>{const x=days[di],x_=x;if(!x)return;const nx=new Date(x);nx.setDate(nx.getDate()+1);
     L.push('BEGIN:VEVENT',`UID:itinera-${ymd(x)}-${di}@itinera`,'DTSTAMP:'+stamp,'DTSTART;VALUE=DATE:'+ymd(x),'DTEND;VALUE=DATE:'+ymd(nx),'SUMMARY:'+esc_([dayName(d,di),d.title].filter(Boolean).join(' ')),...(d.notes?['DESCRIPTION:'+esc_(d.notes)]:[]),'TRANSP:TRANSPARENT','END:VEVENT');
     let last=null;
     /* before five in the morning, after a stop from noon on, midnight has passed: the bar at 00:30 comes after dinner, not before breakfast */
-    d.stops.forEach((s,i)=>{let a=mins(s.time)??mins(s.end);if(a==null)return;if((a<300&&last>=720)||last>=1440)a+=1440;last=a;const p=isMeal(s)?{name:mealName(s.meal)+tr('（地点待定）',' (place TBD)'),meal:1}:t.places[s.place];if(!p)return;
+    const p2at=m=>{const y=new Date(x);y.setDate(y.getDate()+Math.floor(m/1440));return `${ymd(y)}T${p2(Math.floor(m%1440/60))}${p2(m%60)}00`;};
+    d.stops.forEach((s,i)=>{stopEv(s,i);rideEv(s,i);});
+    /* a flight, a train or a boat with a timetable is an event of its own, with a reminder: three hours before a flight, one hour before
+       the others. Short local rides have none, or a day in Switzerland would ring all day */
+    function rideEv(s,i){if(isMeal(s))return;const j=nextReal(d,i),p=t.places[s.place],q=j>=0&&d.stops[j]&&t.places[d.stops[j].place];if(!p||!q)return;
+      const dk=km(p,q),ps=legParts(s.leg);let first=true;
+      ps.forEach((x,k)=>{const r=RANGE.exec(x);if(!r)return;let a=mins(normTime(r[1])),b=mins(normTime(r[2]));if(a==null||b==null)return;
+        const mode=chooseMode(x,{forced:s.mode,single:ps.length<=1,dk,min:dur(normTime(r[1]),normTime(r[2]))}),fly=mode==='flight';
+        if(!fly&&!(first&&dk>=50&&['train','hsr','boat'].includes(mode)))return;first=false;
+        if(last!=null)while(a<last-360)a+=1440;while(b<=a)b+=1440;last=a;const name=x.replace(RANGE,'').replace(/^[\s,，:：]+/,'').trim()||`${modeName(mode)} ${p.name} → ${q.name}`;
+        L.push('BEGIN:VEVENT',`UID:itinera-${ymd(x_)}-${di}-${i}-ride${k}@itinera`,'DTSTAMP:'+stamp,'DTSTART:'+p2at(a),'DTEND:'+p2at(b),'SUMMARY:'+esc_(name),'LOCATION:'+esc_([p.name,p.nameLocal].filter(Boolean).join(', ')),`GEO:${p.lat};${p.lng}`,...alarm(name,fly?180:60),'END:VEVENT');});}
+    function stopEv(s,i){let a=mins(s.time)??mins(s.end);if(a==null)return;if((a<300&&last>=720)||last>=1440)a+=1440;last=a;const p=isMeal(s)?{name:mealName(s.meal)+tr('（地点待定）',' (place TBD)'),meal:1}:t.places[s.place];if(!p)return;
       let b=mins(s.time)!=null&&mins(s.end)!=null?mins(s.end)+Math.floor(a/1440)*1440:a+60;if(b<=a)b+=1440;if(b<=a||b-a>1080)b=a+60;
       /* clock time, not minutes since midnight: in Cairo or Santiago the clock goes forward at midnight */
-      const at=m=>{const y=new Date(x);y.setDate(y.getDate()+Math.floor(m/1440));return `${ymd(y)}T${p2(Math.floor(m%1440/60))}${p2(m%60)}00`;};
-      L.push('BEGIN:VEVENT',`UID:itinera-${ymd(x)}-${di}-${i}@itinera`,'DTSTAMP:'+stamp,'DTSTART:'+at(a),'DTEND:'+at(b),'SUMMARY:'+esc_(p.name),
+      L.push('BEGIN:VEVENT',`UID:itinera-${ymd(x)}-${di}-${i}@itinera`,'DTSTAMP:'+stamp,'DTSTART:'+p2at(a),'DTEND:'+p2at(b),'SUMMARY:'+esc_(p.name),
         ...(p.meal?[]:['LOCATION:'+esc_([p.name,p.nameLocal].filter(Boolean).join(', ')),`GEO:${p.lat};${p.lng}`]),
-        ...([s.note,s.ref&&tr('预订号 ','Booking ')+s.ref,s.leg].filter(Boolean).length?['DESCRIPTION:'+esc_([s.note,s.ref&&tr('预订号 ','Booking ')+s.ref,s.leg].filter(Boolean).join('\n'))]:[]),'END:VEVENT');});
+        ...([s.note,s.ref&&tr('预订号 ','Booking ')+s.ref,s.leg].filter(Boolean).length?['DESCRIPTION:'+esc_([s.note,s.ref&&tr('预订号 ','Booking ')+s.ref,s.leg].filter(Boolean).join('\n'))]:[]),
+        /* a booked visit rings an hour before */
+        ...((s.ref||s.booked)&&s.time&&!p.meal&&p.kind!=='hotel'&&p.kind!=='transport'?alarm(p.name,60):[]),'END:VEVENT');}
 });
   L.push('END:VCALENDAR');return L.map(fold).join('\r\n')+'\r\n';
 }
@@ -11735,6 +11854,7 @@ const SET_ICON={follow:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
   x:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>',
   dock:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="14.5" width="17" height="6" rx="3"/><path d="M7.5 17.5h.01M12 17.5h.01M16.5 17.5h.01M5 4.5h14M5 9h9"/></svg>',
   clock:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
+  diag:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="8.5" y="8.5" width="11" height="12" rx="2.5"/><path d="M15.5 8.5V6A2.5 2.5 0 0 0 13 3.5H7A2.5 2.5 0 0 0 4.5 6v8A2.5 2.5 0 0 0 7 16.5h1.5"/></svg>',
   cloud:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18.5a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 10a4 4 0 0 1-.5 8.5z"/><path d="M12 11v5M9.8 13.8 12 16l2.2-2.2"/></svg>'};
 /* the open trip's main currency, from its title menu */
 function tripCurMenu(anchor){const c=T.cur||defCur();
@@ -11837,6 +11957,7 @@ function settingsHTML(){
   <div class="set-card set-dockc">
   <div class="set-dock" role="group" aria-label="${tr('工具栏显示的按钮','Buttons shown in the toolbar')}">${DOCK_ALL.map(k=>{const b=$('#'+k),i=b&&b.querySelector('.ico');return `<button type="button" data-dock="${k}" aria-pressed="${dockOn(k)}">${i?i.outerHTML:''}<span>${esc(tr(...DOCK_LBL[k]))}</span></button>`;}).join('')}</div>
   </div>
+  <div class="set-card set-list"><button type="button" class="set-row" data-diag>${SET_ICON.diag}<span class="sr-l">${tr('复制诊断信息','Copy diagnostics')}</span></button></div>
   <div class="set-card pt-covc">${ptCov()}</div>
 `;
 }
@@ -11862,6 +11983,10 @@ async function tilesInfo(){const card=$('#tilesCard');if(!card||!window.caches)r
   try{let n=0,b=0;for(const k of [TILE_CACHE,VEC_CACHE])if(await caches.has(k))for(const r of await(await caches.open(k)).matchAll()){n++;b+=+r.headers.get('x-n')||(await r.blob()).size;}
     if(!n){tilesTxt='';card.hidden=true;return;}const mb=b/1048576;
     tilesTxt=tr(`约 ${mb<10?mb.toFixed(1):Math.round(mb)} MB`,`About ${mb<10?mb.toFixed(1):Math.round(mb)} MB`);$('#tilesN').textContent=tilesTxt;card.hidden=false;}catch(e){}}
+/* Safari lets a page write to the clipboard only within the tap, so the text goes in as a promise; elsewhere it is copied once ready */
+async function diagCopy(){let ok=false;const t=diagText();
+  try{await navigator.clipboard.write([new ClipboardItem({'text/plain':t.then(x=>new Blob([x],{type:'text/plain'}))})]);ok=true;}catch(e){ok=await copyText(await t);}
+  toast(ok?tr('诊断信息已复制','Diagnostics copied'):tr('无法复制','Could not copy'),null,null,ok?'ok':'err');}
 function openSettings(){showHome('settings');}
 $('#paneSettings').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
@@ -11876,6 +12001,7 @@ $('#paneSettings').addEventListener('click',e=>{
   if(b.dataset.show){setShow(b.dataset.show,hidden(b.dataset.show));renderSettings();return;}
   if(b.dataset.dock){const k=b.dataset.dock,o=dockBtns();lsSet(DOCK_KEY,JSON.stringify(DOCK_ALL.filter(x=>x===k?!o.includes(k):o.includes(x))));applyDock();renderSettings();return;}
   if(b.hasAttribute('data-dock-reset')){try{localStorage.removeItem(DOCK_KEY);}catch(_){}applyDock();renderSettings();return;}
+  if(b.hasAttribute('data-diag')){diagCopy();return;}
   if(b.dataset.curPick){curPicker(b.dataset.curPick);return;}
   if(b.dataset.allbk){allBackup(b.dataset.allbk);return;}
   if(b.dataset.abk){const a=b.dataset.abk;if(a==='pick')abkPick();else if(a==='resume')abkResume();else abkStop();return;}
@@ -12125,7 +12251,7 @@ function liveReflow(d,k,now,pick={},t=T){
     if(r.lock)last=rows.length-1;
     prevL=r.l??r.a??prevL;}
   /* closed by the time it is reached */
-  rows.forEach(r=>{if(r.clash||r.lock||r.a==null||!['sight','food'].includes(r.kind))return;const h=openHours(t.places[r.place]);if(!h)return;
+  rows.forEach(r=>{if(r.clash||r.lock||r.a==null||!['sight','food'].includes(r.kind))return;const h=openHours(t.places[r.place],dayWeekday(d));if(!h)return;
     const span=h.find(([o,c])=>r.a0!=null&&r.a0>=o&&r.a0<c);if(span&&r.a>=span[1]){r.clash='closed';r.choice=pick[r.i]||'bk';}});
   /* apply the choices: a shortened stop ends in time, a stop sent back leaves its time to the next one */
   let carry=null;for(let w=0;w<rows.length;w++){const r=rows[w];
@@ -12964,7 +13090,7 @@ function liveLeaveTo(t){if(swCan()){liveSwap(()=>{leaveLive();leaveTrip(t);});re
 
 /* ================= start ================= */
 /* for tests.html: the state that lives in let/const */
-window.__itinera={vecMiss,get idbDown(){return idbDown;},set idbDown(v){idbDown=v;},liveRoll,get liveDay(){return liveDay;},set liveDay(v){liveDay=v;},setVecWait:(a,b)=>{VEC_WAIT=a;VEC_WAIT_SLOW=b;vecSlow=0;},dateBad,get cardOpen(){return cardOpen;},set cardOpen(v){cardOpen=v;},cdToggle,get liveFull(){return liveFull;},set liveFull(v){liveFull=v;},get liveMin(){return liveMin;},set liveMin(v){liveMin=v;},ABK_OK,get abkDir(){return abkDir;},set abkDir(v){abkDir=v;},get abkPerm(){return abkPerm;},set abkPerm(v){abkPerm=v;},get walkFail(){return walkFail;},set walkFail(v){walkFail=v;},updSame,updSim,updDay,get isoOn(){return isoOn;},set isoOn(v){isoOn=v;},isoNow,ringIn,ringMinOf,inPoly,get isoMem(){return isoMem;},set isoMem(v){isoMem=v;},updDiff,updApply,updTarget,aiEditText,get updEl(){return updEl;},storeIdle:()=>idbQ,get storeReady(){return storeReady;},get storeMode(){return storeMode;},get LS_MAX(){return LS_MAX;},set LS_MAX(v){LS_MAX=v;},TKEY,mins,tzOff,sunUTC,daySun,sunHTML,setShow,hidden,TZN,tznSet,get pv(){return pv;},PT_KEY,ptPick,ptxOf,ptxPf,ptxPick,ptxOne,ptxSame,ptxRun,walkPut,walkK,ptDec,ptWhen,ptPf,ptHints,isPt,legRoute,vecOK,vecKey,IDB,WALK_IDB,walkLoad,walkSave,isMeal,cnTileOn,shareName,realStops,catOf,get undoStack(){return undoStack;},get redoStack(){return redoStack;},get issOpen(){return issOpen;},get saveIssue(){return saveIssue;},get map(){initMap();return map;},get T(){return T;},set T(v){T=v;},get store(){return store;},set store(v){store=v;},get issues(){return issues;},get flags(){return flags;},get SAMPLES(){return SAMPLES;},MODE_KEYS,MODE_ICON,MODE_EMOJI,modeName,KINDS,get activeDay(){return activeDay;},isBackup:x=>isBackup(x),untouchedBlank:t=>untouchedBlank(t),defaultAddDay:(...a)=>defaultAddDay(...a),timeProblems:d=>timeProblems(d),shiftDay:(d,m)=>shiftDay(d,m),swapDays:(...a)=>swapDays(...a),insertDayAfter:(...a)=>insertDayAfter(...a),sortByTime:a=>sortByTime(a),removeDay:(...a)=>removeDay(...a),nextDay:d=>nextDay(d),fillDates:(a,b)=>fillDates(a,b),autoRange:d=>autoRange(d),tripPlaceName:t=>tripPlaceName(t),grip:(...a)=>grip(...a),optimizeOrder:(a,b)=>optimizeOrder(a,b),routeKm:(a,b)=>routeKm(a,b),packTrip:t=>packTrip(t),unpackTrip:c=>unpackTrip(c),ownMatches:q=>ownMatches(q),exportObj:t=>exportObj(t)};
+window.__itinera={noteOpen,errList,errKeep,vecMiss,get idbDown(){return idbDown;},set idbDown(v){idbDown=v;},liveRoll,get liveDay(){return liveDay;},set liveDay(v){liveDay=v;},setVecWait:(a,b)=>{VEC_WAIT=a;VEC_WAIT_SLOW=b;vecSlow=0;},dateBad,get cardOpen(){return cardOpen;},set cardOpen(v){cardOpen=v;},cdToggle,get liveFull(){return liveFull;},set liveFull(v){liveFull=v;},get liveMin(){return liveMin;},set liveMin(v){liveMin=v;},ABK_OK,get abkDir(){return abkDir;},set abkDir(v){abkDir=v;},get abkPerm(){return abkPerm;},set abkPerm(v){abkPerm=v;},get walkFail(){return walkFail;},set walkFail(v){walkFail=v;},updSame,updSim,updDay,get isoOn(){return isoOn;},set isoOn(v){isoOn=v;},isoNow,ringIn,ringMinOf,inPoly,get isoMem(){return isoMem;},set isoMem(v){isoMem=v;},updDiff,updApply,updTarget,aiEditText,get updEl(){return updEl;},storeIdle:()=>idbQ,get storeReady(){return storeReady;},get storeMode(){return storeMode;},get LS_MAX(){return LS_MAX;},set LS_MAX(v){LS_MAX=v;},TKEY,mins,tzOff,sunUTC,daySun,sunHTML,setShow,hidden,TZN,tznSet,get pv(){return pv;},PT_KEY,ptPick,ptxOf,ptxPf,ptxPick,ptxOne,ptxSame,ptxRun,walkPut,walkK,ptDec,ptWhen,ptPf,ptHints,isPt,legRoute,vecOK,vecKey,IDB,WALK_IDB,walkLoad,walkSave,isMeal,cnTileOn,shareName,realStops,catOf,get undoStack(){return undoStack;},get redoStack(){return redoStack;},get issOpen(){return issOpen;},get saveIssue(){return saveIssue;},get map(){initMap();return map;},get T(){return T;},set T(v){T=v;},get store(){return store;},set store(v){store=v;},get issues(){return issues;},get flags(){return flags;},get SAMPLES(){return SAMPLES;},MODE_KEYS,MODE_ICON,MODE_EMOJI,modeName,KINDS,get activeDay(){return activeDay;},isBackup:x=>isBackup(x),untouchedBlank:t=>untouchedBlank(t),defaultAddDay:(...a)=>defaultAddDay(...a),timeProblems:d=>timeProblems(d),shiftDay:(d,m)=>shiftDay(d,m),swapDays:(...a)=>swapDays(...a),insertDayAfter:(...a)=>insertDayAfter(...a),sortByTime:a=>sortByTime(a),removeDay:(...a)=>removeDay(...a),nextDay:d=>nextDay(d),fillDates:(a,b)=>fillDates(a,b),autoRange:d=>autoRange(d),tripPlaceName:t=>tripPlaceName(t),grip:(...a)=>grip(...a),optimizeOrder:(a,b)=>optimizeOrder(a,b),routeKm:(a,b)=>routeKm(a,b),packTrip:t=>packTrip(t),unpackTrip:c=>unpackTrip(c),ownMatches:q=>ownMatches(q),exportObj:t=>exportObj(t)};
 loadStore();keepStorage();walkLoad();abkInit();applyI18n();renderTrips();$('#ver').textContent=VERSION;setHomeTab(store.trips.length?'gallery':'import');applyTheme();moveHome().then(go=>go||openSharedLink());storeReady.then(()=>{liveBoot();vecCheck();setTimeout(tixGC,8000);});
 /* phones: typing in the sheet opens it fully so the keyboard does not cover the field */
 $('#side').addEventListener('focusin',e=>{
