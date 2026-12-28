@@ -3269,7 +3269,7 @@ body.live.lvwide .toast{max-width:min(560px,calc(100vw - clamp(340px,32vw,420px)
 9. time 是到达这一站的时间，end 是离开的时间，都用 24 小时制 "HH:MM"，写当地时间。攻略没写就留空，不要估算：App 会按交通方式和距离补全空着的时间，每段路另留缓冲时间（默认 15 分钟）。攻略写了每段路想留多少缓冲，就把分钟数写进最外层的 slack。
    攻略只写了在某处待多久（"玩 2 小时""停留 45 分钟"），就把分钟数写进这一站的 stay（如 "stay":120），不要自己算 end；App 会按到达时间加停留算出离开时间，并接着推后面的站。
    过午夜或跨时区的夜车、航班，时间都按当地时间写：出发那站写当地出发时间，到达那天的第一站写当地到达时间。
-10. mode 和 leg 写在出发的那一站，说明怎么去下一站。只要后面还有下一个地点，mode 就必须写，不能留空，也不要写"自动""公共交通""待定"：App 靠它在地图上画出真实路线、估算路上的时间。
+10. mode 和 leg 写在出发的那一站，说明怎么去下一站，不是怎么来到这一站；吃饭那一站（meal）不写。只要后面还有下一个地点，mode 就必须写，不能留空，也不要写"自动""公共交通""待定"：App 靠它在地图上画出真实路线、估算路上的时间。
    mode 是主要的交通方式，要和 leg 里最长的那段一致，只能是 walk、bike、subway、bus、tram、cable、train、hsr、car、boat、flight 之一。cable 是缆车、索道和登山缆车（空中缆车、地面缆车都算）。train 是市郊和普通火车（RER、S-Bahn、地区火车），hsr 是高铁、动车和城际快车（TGV、ICE、欧洲之星、新干线等）。car 是自驾、包车和打车。
    攻略写了怎么走就照攻略写；地点本身就是缆车、游船时，坐着它去下一站的那段写 cable、boat，不写 walk。没写就先看两地的距离：直线 1 公里以内写 walk，不要写 subway。再远就按当地最常用的走法选一种：市内看当地有什么，地铁方便写 subway，否则写 tram 或 bus；城市之间写 train、hsr 或长途 bus，很远才写 flight；上岛、过河写 boat；自驾或包车的行程，以及公共交通到不了的地方写 car。
 11. leg 写具体怎么坐，每段写成"种类 线路 上车站→下车站"，例如"地铁 7 号线 Le Peletier→Palais Royal"；要换乘就分段写，用"；"分开，例如"地铁 丸ノ内線 新宿→赤坂見附；地铁 銀座線 赤坂見附→浅草"。每段都以种类开头（步行、地铁、公交、电车、火车、高铁、打车、船等；RER B、TGV 6611 这样看得出种类的可以直接写）。
@@ -3344,7 +3344,7 @@ Requirements:
 9. time is when you arrive at the stop and end is when you leave, in 24-hour "HH:MM" local time. Leave them empty if the guide does not give them, and do not estimate: the app fills empty times from the transport and the distance, with a buffer on each journey (15 minutes by default). If the guide says how much buffer to leave, put the minutes in slack at the top level.
    If the guide only says how long to spend somewhere ("2 hours here", "45 minutes"), put the minutes in that stop's stay (such as "stay":120) and do not work out end yourself: the app adds the stay to the arrival time and moves the following stops along.
    For night trains and flights that pass midnight or change time zone, use local times: the local departure on the stop you leave from, and the local arrival on the first stop of the day you arrive.
-10. mode and leg belong to the stop you leave from and say how to get to the next stop. Whenever another place follows, mode is required: never leave it empty, and never write "auto", "public transport" or "TBD". The app needs it to draw the real route on the map and to estimate the time on the way.
+10. mode and leg belong to the stop you leave from and say how to get to the next stop, not how you came; a meal without a place has neither. Whenever another place follows, mode is required: never leave it empty, and never write "auto", "public transport" or "TBD". The app needs it to draw the real route on the map and to estimate the time on the way.
    mode is the main means of transport, the same as the longest part of leg: one of walk, bike, subway, bus, tram, cable, train, hsr, car, boat, flight. cable is a cable car, gondola, chairlift or funicular. train is a suburban or regional train (RER, S-Bahn, regional services); hsr is a high-speed or intercity train (TGV, ICE, Eurostar, Shinkansen and the like). car is driving yourself, a hired driver or a taxi.
    When the guide says how to go, follow it; when a place is itself a cable car or a boat trip that takes you onwards, the way on is cable or boat, not walk. When it does not, look at the distance first: within 1 km in a straight line write walk, not subway. Farther, choose what people there normally take: in a city, whatever the place has: subway where it is convenient, otherwise tram or bus; between cities train, hsr or a long-distance bus, and flight only for long distances; boat to islands or across water; car on a road trip and where public transport does not go.
 11. leg gives the details. Write each ride as "kind line from→to", such as "Metro line 7 Le Peletier→Palais Royal". With a change, write one part per ride, separated by ";", such as "Metro 丸ノ内線 新宿→赤坂見附; Metro 銀座線 赤坂見附→浅草". Start each part with its kind (walk, metro, bus, tram, train, high-speed train, taxi, boat and so on; names that already show it, such as RER B or TGV 6611, can stand alone).
@@ -3821,7 +3821,9 @@ function normalize(raw,own=false){
     /* meals listed apart from the stops go in by their time */
     {const ms=pick(d,['meals','用餐']);(Array.isArray(ms)?ms:ms&&typeof ms==='object'?[ms]:[]).forEach(x=>{const m=mealFrom(x);if(m)stops.splice(mealSlot(stops,m.meal,m.time,t.places),0,m);});}
     /* the way on from a meal belongs on the stop before it */
-    stops.forEach((x,k)=>{if(!isMeal(x)||!x.leg)return;let j=k-1;while(j>=0&&isMeal(stops[j]))j--;const pv=stops[j];if(pv&&!pv.leg){pv.leg=x.leg;}x.leg='';});
+    stops.forEach((x,k)=>{if(!isMeal(x)||!x.leg)return;let j=k-1;while(j>=0&&isMeal(stops[j]))j--;const pv=stops[j];
+      /* "walk" on the stop, then the metro on the lunch after it: one way in two parts, and its main means is read from the text */
+      if(pv&&!pv.leg)pv.leg=x.leg;else if(pv&&!own&&!legParts(pv.leg).includes(x.leg)&&legParts(pv.leg).every(y=>kwMode(y)==='walk')&&(kwMode(x.leg)||'walk')!=='walk'){pv.leg+='；'+x.leg;delete pv.mode;}x.leg='';});
     const nt=own?0:inferTimes(stops.filter(x=>!isMeal(x)));if(nt)inferred+=nt;
     {const dd={stops};stops.forEach((x,k)=>{if(x._auto){delete x._auto;autoHere(dd,k);}});}
     t.days.push({date,weekday:typeof wd==='string'?wd.trim():'',title:str(pick(d,A.dtitle)),notes:str(pick(d,A.notes)),stops});
@@ -3841,6 +3843,10 @@ function normalize(raw,own=false){
   {const td=pick(o,['todo','todos','checklist','待办','清单']);if(Array.isArray(td)){const l=td.map(x=>typeof x==='string'?{text:x.trim(),done:false}:x&&typeof x==='object'?{text:str(x.text??x.title??x.item),done:!!(x.done??x.checked)}:null).filter(x=>x&&x.text);if(l.length)t.todo=l;}}
   /* transit passes: on the day they start, in the same order as the days that were read */
   days.filter(d=>Array.isArray(d)||d&&typeof d==='object').forEach((d,i)=>{const ps=Array.isArray(d)?[]:normPasses(pick(d,['passes','pass','tickets','交通票']));if(ps.length&&t.days[i])t.days[i].passes=ps;});
+  /* AIs write a bare "walk" for ways across the city: nothing said is better, then the app looks for the way. A walk with a length, a route or 徒步 stays */
+  if(!own)t.days.forEach((d,di)=>d.stops.forEach((s,i)=>{if(isMeal(s)||s.mode!=='walk'||!/^(?:步行|走路|walk(?:ing)?|on foot)$/i.test(s.leg||''))return;
+    const nx=d.stops[nextReal(d,i)],p=t.places[s.place],q=nx&&t.places[nx.place];if(!p||!q||p.lat==null||q.lat==null)return;const dk=km(p,q);if(dk<=WALK_FAR)return;
+    delete s.mode;s.leg='';W.push(tr(`第 ${di+1} 天「${p.name}」到「${q.name}」相距 ${dk.toFixed(1)} 公里，没有按「步行」导入，改为自动查线路。`,`Day ${di+1}: “${p.name}” to “${q.name}” is ${dk.toFixed(1)} km, so it was not imported as a walk; the app looks up the way instead.`));}));
   if(inferred)W.push(tr(`根据交通里的时间，补全了 ${inferred} 处到达和离开时间。`,`Filled in ${inferred} arrival and departure times from the times in the transport notes.`));
   return {t,E,W};
 }
@@ -5054,6 +5060,7 @@ function kwMode(text){
   return best;
 }
 /* an AI's way of saying it did not choose: not a way to go */
+const WALK_FAR=3;/* km in a straight line, about an hour on foot */
 const LEG_NIL=/^\s*(?:自动(?:识别|选择)?|待定|公共交通|auto(?:matic)?|tbd|n\/a|public trans(?:port|it))\s*[。.]?\s*$/i;
 function normMode(v){
   const s=str(v).toLowerCase().replace(/_/g,' ');if(!s)return '';

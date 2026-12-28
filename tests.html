@@ -746,6 +746,13 @@ async function run(W){
     const of=t=>I.ptxOf({dk:3,long:false,items:[{text:t,mode:'subway'}]});eq([of('地铁 市区→人民公园'),of('地铁 酒店→犀浦站'),!!of('地铁 天府广场→人民公园')],[null,null,true],'「市区」「酒店」不当车站');
     eq(W.ptxStop('上野',[{name:'上野 Ueno',lat:35.7118,lon:139.7775}],{lat:35.659,lng:139.7},{lat:35.7108,lng:139.7812}).sure,true,'上野 = 上野 Ueno');eq(W.lineOf({routeShortName:'9977621'})[0],'','内部编号不当线路号显示');}
 
+  {const PL={a:{name:'文殊院',lat:30.676,lng:104.073},b:{name:'武侯祠',lat:30.646,lng:104.048},c:{name:'锦里',lat:30.645,lng:104.049}},go=(st,own)=>W.normalize({places:PL,days:[{stops:st}]},own),
+      far=go([{place:'a',mode:'walk',leg:'步行'},{meal:'lunch'},{place:'b',mode:'walk',leg:'步行'},{place:'c'}]),S=far.t.days[0].stops;
+    eq([S[0].mode,S[0].leg,S[2].mode,far.W.length],[undefined,'','walk',1],'4 公里的「步行」改为自动查线路并说明，近的照旧');
+    eq(go([{place:'a',mode:'walk',leg:'徒步 约 1.5 小时'},{place:'b'}]).t.days[0].stops[0].mode,'walk','写了时长的徒步不动');eq(go([{place:'a',mode:'walk',leg:'步行'},{place:'b'}],true).t.days[0].stops[0].mode,'walk','别人分享的行程不动');
+    const M=go([{place:'a',mode:'walk',leg:'步行'},{meal:'lunch',mode:'subway',leg:'地铁 1 号线 文殊院→省体育馆；地铁 3 号线 省体育馆→高升桥'},{place:'b'}]).t.days[0].stops;
+    eq([M[0].leg,M[0].mode,M[1].leg],['步行；地铁 1 号线 文殊院→省体育馆；地铁 3 号线 省体育馆→高升桥',undefined,''],'写在吃饭那站的地铁接到前一站，不丢掉');}
+
   group('AI 写的高德坐标');
   {const G=W.wgs2gcj(30.6586,104.0647),mk=(top,pl={})=>W.normalize({...top,places:{cd:{name:'天府广场',lat:G[0],lng:G[1],...pl},hk:{name:'中环',lat:22.2819,lng:114.1582},pa:{name:'卢浮宫',lat:48.8606,lng:2.3376}},days:[{stops:['cd','hk','pa']}]}).t,at=p=>[p.lat.toFixed(4),p.lng.toFixed(4)];
     const a=mk({cnCoords:'gcj02'});eq(at(a.places.cd),['30.6586','104.0647'],'写了 cnCoords：大陆的地点从高德坐标换算');
