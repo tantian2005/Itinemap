@@ -66,6 +66,73 @@ CITY.update({
     'dgm': ((22.75, 113.55, 23.20, 114.15), CN),  # 东莞
     'tzo': ((28.30, 121.10, 28.80, 121.65), CN),  # 台州
 })
+CITY.update({  # three left out before for gaps in their lines' track: tried again with all rails in the box (MORE)
+    'khn': ((28.35, 115.55, 28.95, 116.25), CN),  # 南昌
+    'sjw': ((37.85, 114.20, 38.30, 114.80), CN),  # 石家庄
+    'jha': ((28.80, 119.40, 29.45, 120.50), CN),  # 金华、义乌、东阳
+    'syx': ((18.10, 109.10, 18.45, 109.80), CN),  # 三亚
+    'ljg': ((26.70, 100.05, 27.35, 100.40), CN),  # 丽江
+})
+# cities elsewhere whose metro or trams Transitous was seen to lack, or to have only as straight pieces (Dec 2026)
+URBAN = ('subway', 'light_rail', 'monorail', 'tram', 'funicular')
+RAIL = URBAN + ('train',)
+CITY.update({
+    'tpe': ((24.80, 121.10, 25.25, 121.70), URBAN),  # Taipei, New Taipei, Taoyuan
+    'txg': ((24.05, 120.50, 24.35, 120.85), URBAN),  # Taichung
+    'khh': ((22.45, 120.15, 22.90, 120.50), URBAN),  # Kaohsiung
+    'mfm': ((22.10, 113.52, 22.22, 113.61), URBAN),  # Macau
+    'sin': ((1.20, 103.60, 1.48, 104.05), URBAN),  # Singapore
+    'bkk': ((13.45, 100.25, 14.15, 100.95), RAIL),  # Bangkok
+    'kul': ((2.70, 101.35, 3.40, 101.95), RAIL),  # Kuala Lumpur
+    'han': ((20.90, 105.65, 21.15, 105.95), URBAN),  # Hanoi
+    'sgn': ((10.65, 106.55, 10.95, 106.90), URBAN),  # Ho Chi Minh City
+    'jkt': ((-6.45, 106.60, -6.05, 107.05), RAIL),  # Jakarta
+    'mnl': ((14.40, 120.90, 14.75, 121.20), URBAN),  # Manila
+    'del': ((28.30, 76.85, 28.85, 77.55), URBAN),  # Delhi
+    'bom': ((18.85, 72.75, 19.35, 73.15), URBAN),  # Mumbai
+    'dxb': ((24.80, 54.90, 25.40, 55.50), URBAN),  # Dubai
+    'doh': ((25.10, 51.35, 25.50, 51.65), URBAN),  # Doha
+    'ruh': ((24.45, 46.45, 25.00, 46.95), URBAN),  # Riyadh
+    'tbs': ((41.63, 44.68, 41.82, 44.95), URBAN),  # Tbilisi
+    'evn': ((40.10, 44.42, 40.25, 44.60), URBAN),  # Yerevan
+    'bak': ((40.30, 49.70, 40.50, 50.05), URBAN),  # Baku
+    'tas': ((41.18, 69.10, 41.42, 69.45), URBAN),  # Tashkent
+    'ala': ((43.15, 76.75, 43.35, 77.05), URBAN),  # Almaty
+    'kyo': ((34.88, 135.62, 35.10, 135.88), URBAN),  # Kyoto
+    'ukb': ((34.60, 134.95, 34.85, 135.32), URBAN),  # Kobe
+    'ngo': ((35.00, 136.75, 35.30, 137.10), URBAN),  # Nagoya
+    'yok': ((35.30, 139.40, 35.62, 139.72), URBAN),  # Yokohama
+    'fuk': ((33.48, 130.25, 33.72, 130.52), URBAN),  # Fukuoka
+    'spk': ((42.95, 141.22, 43.18, 141.52), URBAN),  # Sapporo
+    'sdj': ((38.15, 140.75, 38.36, 141.02), URBAN),  # Sendai
+    'oka': ((26.15, 127.60, 26.30, 127.78), URBAN),  # Naha
+    'hij': ((34.25, 132.28, 34.50, 132.55), URBAN),  # Hiroshima
+    'ngs': ((32.68, 129.82, 32.82, 129.92), URBAN),  # Nagasaki
+    'hkd': ((41.73, 140.68, 41.84, 140.82), URBAN),  # Hakodate
+    'rtm': ((51.80, 4.00, 52.12, 4.65), ('subway',)),  # Rotterdam
+    'zaz': ((41.58, -1.00, 41.72, -0.80), URBAN),  # Zaragoza
+    'pmi': ((39.52, 2.55, 39.75, 2.85), URBAN),  # Palma
+    'tci': ((28.40, -16.42, 28.52, -16.20), URBAN),  # Santa Cruz de Tenerife
+    'vce': ((45.38, 12.15, 45.55, 12.42), URBAN),  # Venice
+    'pmo': ((38.03, 13.25, 38.20, 13.50), URBAN),  # Palermo
+    'yto': ((43.55, -79.70, 43.90, -79.15), URBAN),  # Toronto
+    'mex': ((19.15, -99.35, 19.70, -98.90), RAIL),  # Mexico City
+    'gdl': ((20.55, -103.55, 20.78, -103.20), RAIL),  # Guadalajara
+    'mty': ((25.60, -100.50, 25.82, -100.10), URBAN),  # Monterrey
+    'bue': ((-34.75, -58.62, -34.45, -58.30), URBAN),  # Buenos Aires
+    'rio': ((-23.05, -43.45, -22.80, -43.10), URBAN),  # Rio de Janeiro
+    'lim': ((-12.30, -77.15, -11.90, -76.85), URBAN),  # Lima
+    'mde': ((6.10, -75.70, 6.40, -75.48), URBAN),  # Medellín
+    'uio': ((-0.40, -78.60, -0.05, -78.40), URBAN),  # Quito
+    'pty': ((8.90, -79.65, 9.15, -79.30), URBAN),  # Panama City
+    'sdq': ((18.40, -70.05, 18.60, -69.80), URBAN),  # Santo Domingo
+    'las': ((36.05, -115.22, 36.20, -115.10), URBAN),  # Las Vegas
+    'msy': ((29.90, -90.15, 30.02, -90.02), URBAN),  # New Orleans
+    'cas': ((33.48, -7.75, 33.66, -7.45), URBAN),  # Casablanca
+    'rba': ((33.93, -6.92, 34.08, -6.72), URBAN),  # Rabat
+    'alg': ((36.65, 2.95, 36.82, 3.25), URBAN),  # Algiers
+    'tun': ((36.70, 10.05, 36.90, 10.30), URBAN),  # Tunis
+})
 # lines of a neighbouring city that reach into the box
 SKIP = {k: re.compile(v) for k, v in {
     'sha': '苏州|昆山|嘉兴|Suzhou|Jiaxing', 'szv': '无锡|上海|嘉兴', 'wux': '苏州|常州', 'czx': '无锡', 'can': '东莞|深圳|惠州|华为',
@@ -95,12 +162,13 @@ NAME = {
 # and of the joint between the two. Pieces between two stations of line 2 are dropped, the part with this station is line 8, the rest line 2
 SHARED = {'szx': (('subway', '8'), ('subway', '2'), '大梅沙')}
 # the lines' relations lack a few pieces of track here (Dalian tram 201): all rails in the box are asked for as well, to fill the gaps
-MORE = {'dlc'}
+MORE = {'dlc', 'khn', 'sjw', 'jha'}
 QUERY = '''[out:json][timeout:180];
 (rel[type=route][route~"^(subway|light_rail|tram|monorail|funicular)$"]({b});
 rel[type=route][route=train][service~"commuter|suburban|urban"]({b});
 rel[type=route][route=train][name~"Marmaray|Kazlıçeşme|Maglev|磁浮"]({b});
-rel[type=route][route=train][ref~"^(T6|U3)$"]({b});)->.r;
+rel[type=route][route=train][ref~"^(T6|U3)$"]({b});
+rel[type=route][route=train][name~"Airport Rail Link|ARL|KLIA|KTM Komuter|SRT .*Red|สายสีแดง|KRL|Commuter Line|LRT Jabodebek|Tren Suburbano|El Insurgente"]({b});)->.r;
 .r out body geom;
 node(r.r);out body;'''
 RAILS = '\nway[railway~"^(subway|light_rail|tram)$"]({b});out geom;'
