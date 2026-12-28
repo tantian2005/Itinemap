@@ -990,6 +990,7 @@ button.wx-b:focus-visible{outline:2px solid var(--accent);outline-offset:0;borde
 .wx-lo{text-align:right;font-weight:400;color:var(--muted)}
 .wx-t{position:relative;height:6px;border-radius:3px;background:var(--fill-1)}
 .wx-t i{position:absolute;top:0;bottom:0;min-width:6px;border-radius:3px}
+.wx-r.done>.wx-b>*,.wx-d.done{opacity:.6}
 .wx-r.past .wx-t i{opacity:.5}.wx-r.past .wx-hi{font-weight:400}
 .wx-c{width:12px;height:12px;color:var(--muted);transition:transform var(--dur-2) var(--ease-out)}
 .wx-r.on .wx-c{transform:rotate(180deg)}
@@ -11032,24 +11033,39 @@ function wxKind(code){
   return ['',''];
 }
 function wxInfo(code){const [k,n]=wxKind(code);return [wxIcon(k),n];}
-/* where a day is spent: the middle of its sights and food, else of all its places. A day that goes from one town to
-   another counts for the one with most of its places (as many in both: the later one), never for a point in between */
+/* where a day is spent: the middle of the sights and food of the town with most of the day's hours (as many in two: the
+   later one), never a point in between. The hours in a town run from the first time known there to the last, so walks and
+   cable cars count; with no times it is the usual length of the visits. The night does not count */
 function dayCenter(d,places){
-  let ps=d.stops.map(s=>places[s.place]).filter(p=>p&&p.lat!=null);const core=ps.filter(p=>p.kind!=='transport');if(core.length)ps=core;
-  if(!ps.length)return null;const mid=a=>({lat:a.reduce((x,p)=>x+p.lat,0)/a.length,lng:a.reduce((x,p)=>x+p.lng,0)/a.length});
-  const gs=[];ps.forEach((p,i)=>{let g=gs.find(g=>km(mid(g.ps),p)<=40);if(!g)gs.push(g={ps:[]});g.ps.push(p);g.last=i;});
-  return mid(gs.sort((a,b)=>b.ps.length-a.ps.length||b.last-a.last)[0].ps);
+  const L=d.stops.map(s=>({s,p:places[s.place]})).filter(x=>x.p&&x.p.lat!=null),core=L.filter(x=>x.p.kind!=='transport'),ps=core.length?core:L;
+  if(!ps.length)return null;const mid=a=>({lat:a.reduce((n,x)=>n+x.p.lat,0)/a.length,lng:a.reduce((n,x)=>n+x.p.lng,0)/a.length});
+  const gs=[],near=p=>gs.find(g=>km(mid(g.ps),p)<=40);ps.forEach((x,i)=>{let g=near(x.p);if(!g)gs.push(g={ps:[],min:0});g.ps.push(x);g.last=i;});
+  if(gs.length>1){
+    let run=null,t0=-1;const shut=()=>{if(run&&run.g)run.g.min+=Math.max(run.b-run.a||0,run.sum);},at=v=>{if(!v)return null;let m=mins(v);if(m==null||isNaN(m))return null;if(t0-m>720)m+=1440;return t0=Math.max(t0,m);};
+    L.forEach(({s,p},i)=>{const g=near(p),bed=p.kind==='hotel';if(!run||run.g!==g){shut();run={g,sum:0};}
+      [bed&&!i?null:at(s.time),bed&&i===L.length-1?null:at(s.end)].forEach(m=>{if(m!=null){if(run.a==null)run.a=m;run.b=m;}});
+      if(!bed&&p.kind!=='transport')run.sum+=stayOf(s)||visitGuess(p);});
+    shut();
+  }
+  const g=gs.sort((a,b)=>b.min-a.min||b.last-a.last)[0],own=g.ps.filter(x=>!/^(hotel|transport|food)$/.test(x.p.kind)).sort((a,b)=>(stayOf(b.s)||visitGuess(b.p))-(stayOf(a.s)||visitGuess(a.p)))[0];
+  return {...mid(g.ps),own:own?own.p.name:''};
 }
-/* days that can have a forecast: dated from yesterday to 15 days ahead */
+/* a village with no Chinese name (Morschach) says little to a reader of Chinese: then the trip's own place there does (Fronalpstock) */
+const cityBare=n=>lang!=='en'&&!!n&&!/[\u4e00-\u9fff]/.test(n);
+function cityNamed(c,own){const n=cityOf(c);return cityBare(n)&&own?own:n;}
+/* the days with weather of their own: every dated day that is over (gone; old = the forecast service no longer has it, it
+   comes from the archive) and the next 15 days */
 function wxDays(t,now=new Date()){
   const t0=new Date(now.getFullYear(),now.getMonth(),now.getDate()),out=[];
   /* a trip with no dates at all (an official guide, a plan not yet booked) is shown as if it started today */
   const undated=!t.days.some(d=>dayDate(d,t));
-  t.days.forEach((d,di)=>{const x=undated?new Date(t0.getFullYear(),t0.getMonth(),t0.getDate()+di):dayDate(d,t);if(!x)return;const k=Math.round((x-t0)/864e5);if(k<-1||k>15)return;const c=dayCenter(d,t.places);if(c)out.push({di,date:ymd(x),key:`${c.lat.toFixed(1)},${c.lng.toFixed(1)}`,c,assumed:undated});});
+  t.days.forEach((d,di)=>{const x=undated?new Date(t0.getFullYear(),t0.getMonth(),t0.getDate()+di):dayDate(d,t);if(!x)return;const k=Math.round((x-t0)/864e5);if(k>15)return;const c=dayCenter(d,t.places);if(c)out.push({di,date:ymd(x),key:`${c.lat.toFixed(1)},${c.lng.toFixed(1)}`,c,assumed:undated,gone:k<0,old:k<-7});});
   return out;
 }
 /* the name of the town at a point: from our own metro cities, else asked once from OpenStreetMap and kept */
-const CITY=(()=>{try{return JSON.parse(lsGet('itinmap.city')||'{}')||{};}catch(e){return {};}})(),cityNo=new Set();
+const CITY=(()=>{try{return JSON.parse(lsGet('itinmap.city2')||'{}')||{};}catch(e){return {};}})(),cityNo=new Set();
+/* names kept before 1.3.2 could be a district of the city: asked again */
+try{localStorage.removeItem('itinmap.city');}catch(e){}
 const cityKey=c=>`${lang}:${c.lat.toFixed(1)},${c.lng.toFixed(1)}`;
 /* places OpenStreetMap answers with a district or a county (Westminster, Shinjuku, Clark County): name, middle, km around */
 const CITY_AT=[['伦敦','London',51.507,-.128,22],['东京','Tokyo',35.69,139.73,20],['维也纳','Vienna',48.208,16.372,14],['首尔','Seoul',37.56,126.99,17],['曼谷','Bangkok',13.75,100.52,20],['新加坡','Singapore',1.33,103.83,25],['台北','Taipei',25.05,121.54,12],['香港','Hong Kong',22.32,114.17,14],['澳门','Macau',22.17,113.55,6],['吉隆坡','Kuala Lumpur',3.14,101.69,14],['悉尼','Sydney',-33.87,151.2,20],['墨尔本','Melbourne',-37.81,144.96,18],['拉斯维加斯','Las Vegas',36.13,-115.17,22],['大峡谷','Grand Canyon',36.06,-112.12,30],['圣托里尼','Santorini',36.41,25.43,14],['雅典','Athens',37.98,23.73,12],['布鲁塞尔','Brussels',50.847,4.355,9]];
@@ -11062,26 +11078,32 @@ function cityOf(c){
 function cityFrom(j){
   const a=j&&j.address||{},cn=/^(cn|tw)$/.test(a.country_code||'');
   /* in China the city proper stands under region, and city holds the district */
+  if(a.country_code==='tr'&&a.city&&/省$/.test(a.province||'')){const v=cityProv(a);if(v.length===a.city.length&&[...v].some(x=>a.city.includes(x)))return v;}/* 開塞利 → 开塞利 */
   const n=cn&&/市$/.test(a.region||'')?a.region:/ Unit$/.test(a.city||'')&&a.municipality||a.city||a.town||a.municipality||a.village||cn&&a.county||a.state||a.province||j&&j.name||'';
-  return n.length>2?n.replace(/^City of |[市镇町]$/g,''):n;
+  /* 美因河畔法兰克福, Frankfurt am Main: the river only tells two towns apart, and does not fit the row */
+  return n.length>2?n.replace(/^City of |[市镇町]$/g,'').replace(/^.{1,5}河畔(?=.{2})/,'').replace(/ (am|an der) [A-Z]\S+$/,''):n;
 }
+/* in Turkey a big city is split into towns, and some answers name only the town (Kocasinan for Kayseri). The city bears the
+   name of its province: cityUp gives that name if the town may be part of it, cityIn says whether it is, from what the
+   search knows about the city's own middle */
+const cityProv=a=>(a.province||a.state||'').replace(/省$| Province$/,'');
+function cityUp(a){return a&&a.country_code==='tr'&&!a.city&&a.town&&cityProv(a)!==a.town?cityProv(a):'';}
+function cityIn(a,c,x){const b=x&&x.address;return !!b&&!!b.town&&!!b.city&&b.town!==b.city&&(b.town===a.town||km(c,{lat:+x.lat,lng:+x.lon})<=15);}
 async function fetchCity(c){
   const k=cityKey(c);if(cityOf(c)||cityNo.has(k))return false;
   /* the same one-a-second queue as the searches */
-  const run=async()=>{const w=Math.max(0,1100-(Date.now()-lastNom));if(w)await new Promise(r=>setTimeout(r,w));lastNom=Date.now();
-    return cachedJson(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=10&accept-language=${NOM_LANG()}&lat=${c.lat.toFixed(3)}&lon=${c.lng.toFixed(3)}`,8000);};
-  try{const pr=nomQ.then(run,run);nomQ=pr.catch(()=>{});const n=cityFrom(await pr);
-    if(!n){cityNo.add(k);return false;}CITY[k]=n;const ks=Object.keys(CITY);if(ks.length>200)delete CITY[ks[0]];lsSet('itinmap.city',JSON.stringify(CITY));return true;}catch(e){cityNo.add(k);return false;}
+  const ask=u=>{const run=async()=>{const w=Math.max(0,1100-(Date.now()-lastNom));if(w)await new Promise(r=>setTimeout(r,w));lastNom=Date.now();
+    return cachedJson(`https://nominatim.openstreetmap.org/${u}&format=jsonv2&accept-language=${NOM_LANG()}`,8000);};const pr=nomQ.then(run,run);nomQ=pr.catch(()=>{});return pr;};
+  try{const j=await ask(`reverse?zoom=10&lat=${c.lat.toFixed(3)}&lon=${c.lng.toFixed(3)}`),a=j&&j.address,up=cityUp(a);let n=cityFrom(j);
+    if(up){const x=(await ask(`search?limit=1&addressdetails=1&featureType=city&countrycodes=tr&q=${encodeURIComponent(up)}`)||[])[0];if(cityIn(a,c,x))n=up;}
+    if(!n){cityNo.add(k);return false;}CITY[k]=n;const ks=Object.keys(CITY);if(ks.length>200)delete CITY[ks[0]];lsSet('itinmap.city2',JSON.stringify(CITY));return true;}catch(e){cityNo.add(k);return false;}
 }
-/* the places stayed in, in order: days next to each other within 30 km are one, and so is a one-day outing from a town
-   and back. While travelling the days behind are left out. With no dates the order says nothing: each place once */
-function wxStays(t,now=new Date()){
-  const t0=new Date(now.getFullYear(),now.getMonth(),now.getDate()),dated=t.days.some(d=>dayDate(d,t));
-  let ds=t.days.map((d,di)=>({di,x:dated?dayDate(d,t):null,c:dayCenter(d,t.places)})).filter(d=>d.c&&(!dated||d.x));
-  if(ds.some(d=>d.x>=t0))ds=ds.filter(d=>d.x>=t0);
-  const same=(g,c)=>{const k=km(g.c,c);return k<=30||k<=60&&!!cityOf(c)&&cityOf(c)===cityOf(g.c);};
+/* the places stayed in, in order: days next to each other within 30 km are one. With no dates the order says nothing: each place once */
+function wxStays(t){
+  const dated=t.days.some(d=>dayDate(d,t));
+  const ds=t.days.map((d,di)=>({di,x:dated?dayDate(d,t):null,c:dayCenter(d,t.places)})).filter(d=>d.c&&(!dated||d.x));
+  const same=(g,c)=>{const k=km(g.c,c);if(k>12&&g.c.own&&c.own&&g.c.own!==c.own&&cityBare(cityOf(g.c))&&cityBare(cityOf(c)))return false;return k<=30||k<=60&&!!cityOf(c)&&cityOf(c)===cityOf(g.c);};
   let gs=[];ds.forEach(d=>{const g=gs[gs.length-1];if(g&&same(g,d.c))g.days.push(d);else gs.push({c:d.c,days:[d]});});
-  for(let i=1;i<gs.length-1;i++){const a=gs[i-1],b=gs[i],e=gs[i+1];if(b.days.length===1&&same(a,e.c)&&km(a.c,b.c)<=150){a.days.push(...b.days,...e.days);gs.splice(i,2);i--;}}
   if(!dated){const one=[];gs.forEach(g=>{const o=one.find(o=>same(o,g.c));if(o)o.days.push(...g.days);else one.push(g);});gs=one;}
   gs.forEach(g=>{g.key=`${g.c.lat.toFixed(1)},${g.c.lng.toFixed(1)}`;});
   return {dated,gs};
@@ -11110,27 +11132,29 @@ function wxTone(t){
   const i=WXT.findIndex(x=>t<=x[0]);if(i===0)return WXT[0][1];if(i<0)return WXT[3][1];
   const [a,ca]=WXT[i-1],[b,cb]=WXT[i];return `color-mix(in srgb,${cb} ${Math.round((t-a)/(b-a)*100)}%,${ca})`;
 }
-/* a day at its place: the forecast, else what the last three years were like in that month */
+/* a day at its place: what it was like if it is over, the forecast, else what the last three years were like in that month */
 function wxDayAt(g,d,now){
-  const w=wxFor(d.di);if(w&&!w.assumed)return w;
+  const w=wxFor(d.di);if(w&&!w.assumed)return w;if(ymd(d.x)<ymd(now))return null;
   const m=(climateOf(g.key)||[])[d.x.getMonth()];return m?{max:m.hi,min:m.lo,pp:Math.min(100,Math.round(m.rain/30*100)),past:true}:null;
 }
 let wxOpen='',wxAll='';
 const WX_CHEV='<svg class="ico wx-c" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>',WX_CLOUD='<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.2 10.6 3.8 3.8 0 0 0 7 18z"/></svg>';
 const wxPP=w=>w.pp!=null&&w.pp>=20?`<small class="pp">${w.pp}%</small>`:'';
 function wxCard(now=new Date()){
-  const {dated,gs}=wxStays(T,now);if(!gs.length)return null;
-  const id=g=>`${curId}|${g.days[0].di}|${g.key}`,one=gs.length===1,all=gs.length<=6||wxAll===curId,vis=all?gs:gs.slice(0,5);
+  const {dated,gs}=wxStays(T);if(!gs.length)return null;
+  const id=g=>`${curId}|${g.days[0].di}|${g.key}`,one=gs.length===1,all=gs.length<=6||wxAll===curId,t0=ymd(now),
+    /* the place where the trip is now; -1 = the trip is over. The short list starts there */
+    cur=dated?gs.findIndex(g=>g.days.some(d=>ymd(d.x)>=t0)):0,vis=all?gs:gs.slice(Math.min(Math.max(cur,0),gs.length-5)).slice(0,5);
   const nm=(a,b)=>a===b?a:`${a}–${b}`,when=g=>{const a=g.days[0].di,b=g.days[g.days.length-1].di;return dated?nm(dShort(T.days[a].date),dShort(T.days[b].date)):a===b?tr(`第 ${a+1} 天`,`Day ${a+1}`):tr(`第 ${a+1}–${b+1} 天`,`Days ${a+1}–${b+1}`);};
   /* a row that opens, or the only place, which always is open */
   const row=(g,cls,label,head,more)=>{const on=one||wxOpen===id(g);
     return `<li class="wx-r${cls}${on&&more?' on':''}">${one||!more?`<div class="wx-b${dated?'':' wx-h'}" role="group" aria-label="${esc(label)}">${head}</div>`:`<button type="button" class="wx-b${dated?'':' wx-h'}" data-wxr="${esc(id(g))}" aria-expanded="${on}" aria-label="${esc(label)}">${head}</button>`}${more?`<div class="wx-x"${on?'':' inert'}><div>${more}</div></div>`:''}</li>`;};
   let rows='',tail='',tab='',ico='',fat=0;
   if(dated){
-    const D=gs.map(g=>({g,ws:g.days.map(d=>({d,w:wxDayAt(g,d,now)})).filter(x=>x.w)})).filter(x=>x.ws.length),t0=ymd(now);
+    const D=gs.map(g=>({g,ws:g.days.map(d=>({d,w:wxDayAt(g,d,now)})).filter(x=>x.w)})).filter(x=>x.ws.length);
     let a=Math.min(...D.map(x=>Math.min(...x.ws.map(y=>y.w.min)))),b=Math.max(...D.map(x=>Math.max(...x.ws.map(y=>y.w.max))));if(b-a<10){const c=(a+b)/2;a=c-5;b=c+5;}
     const pc=v=>((v-a)/(b-a)*100).toFixed(1);
-    if(D.length)rows=vis.map(g=>{const ws=(D.find(x=>x.g===g)||{ws:[]}).ws,name=cityOf(g.c),dt=when(g),top=name||dt,sub=name?dt:'';
+    if(D.length)rows=vis.map(g=>{const ws=(D.find(x=>x.g===g)||{ws:[]}).ws,name=cityNamed(g.c,g.c.own),dt=when(g),top=name||dt,sub=name?dt:'';
       const N=`<span class="wx-n"><b>${esc(top)}</b>${sub?`<small>${esc(sub)}</small>`:''}</span>`;if(!ws.length)return row(g,'',top,N,'');
       const lo=Math.min(...ws.map(x=>x.w.min)),hi=Math.max(...ws.map(x=>x.w.max)),fc=ws.filter(x=>!x.w.past),past=!fc.length;
       /* the sky of each day, in order; a longer stay has one icon for clear, grey, rainy and snowy
@@ -11143,20 +11167,20 @@ function wxCard(now=new Date()){
       const stops=[lo,...WXT.map(x=>x[0]).filter(t=>t>lo&&t<hi),hi],grad=stops.map(t=>`${wxTone(t)} ${hi>lo?Math.round((t-lo)/(hi-lo)*100):0}%`).join(',');
       const label=`${top}${sub?tr('，',', ')+sub:''}${past?tr('，往年平均',', usual weather'):tr('，',', ')+said}${tr(`，最低 ${lo}°，最高 ${hi}°`,`, low ${lo}°, high ${hi}°`)}${solo&&pw.pp>=20?tr(`，降水概率 ${pw.pp}%`,`, ${pw.pp}% chance of rain`):''}`;
       const head=`${N}<span class="wx-k">${icons}${solo?wxPP(pw):''}</span><span class="wx-lo">${lo}°</span><span class="wx-t"><i style="left:min(${pc(lo)}%,100% - 6px);width:${(pc(hi)-pc(lo)).toFixed(1)}%;background:linear-gradient(90deg,${grad})"></i></span><span class="wx-hi">${hi}°</span>${one||past||ws.length<2?'':WX_CHEV}`;
-      const strip=past||ws.length<2?'':`<div class="wx-days">${ws.map(({d,w})=>`<div class="wx-d${w.past?' past':''}" title="${esc(w.past?tr('往年平均','Usual weather'):wxInfo(w.code)[1])}"><small>${ymd(d.x)===t0?tr('今天','Today'):esc(dShort(T.days[d.di].date))}</small><span class="ic">${w.past?`<small>${tr('往年','Usual')}</small>`:wxInfo(w.code)[0]}</span><b>${w.max}°</b><small>${w.min}°</small>${wxPP(w)}</div>`).join('')}</div>`;
+      const strip=past||ws.length<2?'':`<div class="wx-days">${ws.map(({d,w})=>`<div class="wx-d${w.past?' past':cur>=0&&ymd(d.x)<t0?' done':''}" title="${esc(w.past?tr('往年平均','Usual weather'):wxInfo(w.code)[1])}"><small>${ymd(d.x)===t0?tr('今天','Today'):esc(dShort(T.days[d.di].date))}</small><span class="ic">${w.past?`<small>${tr('往年','Usual')}</small>`:wxInfo(w.code)[0]}</span><b>${w.max}°</b><small>${w.min}°</small>${wxPP(w)}</div>`).join('')}</div>`;
       /* the only place: its days say it all, so just the name above them */
-      return row(g,past?' past':'',label,one&&strip?`<b class="wx-one">${esc(top)}${sub?`<small>${esc(sub)}</small>`:''}</b>`:head,strip);}).join('');
-    const f=D[0]&&D[0].ws[0].w;if(f){tab=`${f.past?'≈ ':''}${f.max}°/${f.min}°`;if(!f.past)ico=wxInfo(f.code)[0];}
+      return row(g,past?' past':gs.indexOf(g)<cur?' done':'',label,one&&strip?`<b class="wx-one">${esc(top)}${sub?`<small>${esc(sub)}</small>`:''}</b>`:head,strip);}).join('');
+    const W=D.flatMap(x=>x.ws),f=(W.find(x=>ymd(x.d.x)>=t0)||W[0]||{}).w;if(f){tab=`${f.past?'≈ ':''}${f.max}°/${f.min}°`;if(!f.past)ico=wxInfo(f.code)[0];}
   }else{
     const C=vis.map(g=>[g,climateOf(g.key)]),got=C.filter(x=>x[1]),every=gs.map(g=>climateOf(g.key)),best=every.every(Boolean)?bestMonths(...every):[];
     if(got.length)rows=(one?'':`<li class="wx-h wx-hd" aria-hidden="true"><b></b>${[...Array(12)].map((_,i)=>`<i${best.includes(i)?' class="best"':''}>${i+1}</i>`).join('')}</li>`)
-      +C.map(([g,cl])=>{const name=cityOf(g.c)||when(g);if(one)return row(g,'',name,`<b style="grid-column:1/-1">${esc(name)}</b>`,wxMonths(cl,best,now));
+      +C.map(([g,cl])=>{const name=cityNamed(g.c,g.c.own)||when(g);if(one)return row(g,'',name,`<b style="grid-column:1/-1">${esc(name)}</b>`,wxMonths(cl,best,now));
         return row(g,'',cl?tr(`${name}，各月气候`,`${name}, climate by month`):name,`<b>${esc(name)}</b>${cl?cl.map(x=>x?`<i${x.rain>=12?' class="wet"':''} style="background:color-mix(in srgb,${wxTone(x.hi)} 24%,transparent)">${x.hi}</i>`:'<i></i>').join(''):''}`,cl?wxMonths(cl,best,now):'');}).join('');
     const wetM=!one&&got.some(([,cl])=>cl.some(x=>x&&x.rain>=12));
     if(best.length||wetM)tail=`<div class="wx-foot">${best.length?`<div class="wx-best">${tr(`最适合出行：${monthRanges(best)}`,`Best time to go: ${monthRanges(best)}`)}</div>`:''}${wetM?`<span class="wx-wet" title="${tr('一个月约有 12 天以上下雨','Rain on about 12 days or more')}">${tr('雨多','Often rainy')}</span>`:''}</div>`;
     const w=wxFor(gs[0].days[0].di);if(w){tab=`${w.max}°/${w.min}°`;ico=wxInfo(w.code)[0];tail+=`<div class="td-h">${tr('这个行程没有日期，每天的天气按今天出发显示','No dates in this trip, so each day shows the weather as if it started today')}</div>`;}
   }
-  (wxNow||[]).forEach(x=>{const e=WX[x.key];if(e)fat=fat?Math.min(fat,e.at):e.at;});
+  (wxNow||[]).forEach(x=>{const e=!x.gone&&WX[x.key];if(e)fat=fat?Math.min(fat,e.at):e.at;});
   const stale=rows&&fat&&(isOff()||wxState==='err')?offNote(fat):'',name=tr('天气','Weather');
   const more=rows&&!all?`<button type="button" class="wx-more" data-wxall>${tr(`另外 ${gs.length-5} 个地方`,`${gs.length-5} more places`)}</button>`:'';
   return {k:'wx',cls:'wxcard',name,tab:tab||name,label:tab?`${name} ${tab}`:name,ico:ico||WX_CLOUD,
@@ -11179,10 +11203,19 @@ function saveWx(){try{const ks=Object.keys(WX).sort((a,b)=>WX[b].at-WX[a].at);ks
 let wxState='';
 async function fetchForecast(c){
   const k=`${c.lat.toFixed(1)},${c.lng.toFixed(1)}`;if(WX[k]&&Date.now()-WX[k].at<WX_TTL)return true;
-  try{const j=await (await tfetch(`https://api.open-meteo.com/v1/forecast?latitude=${c.lat.toFixed(3)}&longitude=${c.lng.toFixed(3)}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&past_days=1&forecast_days=16`)).json();
+  try{const j=await (await tfetch(`https://api.open-meteo.com/v1/forecast?latitude=${c.lat.toFixed(3)}&longitude=${c.lng.toFixed(3)}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&past_days=7&forecast_days=16`)).json();
     if(j)tznSet(c,j.timezone);const D=j&&j.daily;if(!D||!D.time)return false;const data={};
     D.time.forEach((t,i)=>{if(D.temperature_2m_max[i]==null)return;data[t]={code:D.weather_code[i],max:Math.round(D.temperature_2m_max[i]),min:Math.round(D.temperature_2m_min[i]),pp:D.precipitation_probability_max?D.precipitation_probability_max[i]:null};});
     WX[k]={at:Date.now(),data};saveWx();return true;}catch(e){return false;}
+}
+/* the days that are over, as they were: place|date -> [code, high, low]. They never change, so they are kept */
+const WXP=(()=>{try{return JSON.parse(lsGet('itinmap.wxp')||'{}')||{};}catch(e){return {};}})(),wxpNo=new Set();
+async function fetchPast(c,key,dates){
+  dates=dates.filter(d=>!WXP[key+'|'+d]&&!wxpNo.has(key+'|'+d)).sort();if(!dates.length)return true;
+  try{const j=await (await tfetch(`https://archive-api.open-meteo.com/v1/archive?latitude=${c.lat.toFixed(3)}&longitude=${c.lng.toFixed(3)}&start_date=${dates[0]}&end_date=${dates[dates.length-1]}&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto`,15000)).json();
+    const D=j&&j.daily;if(!D||!D.time)return false;tznSet(c,j.timezone);
+    dates.forEach(d=>{const i=D.time.indexOf(d),hi=D.temperature_2m_max[i],lo=D.temperature_2m_min[i];if(hi==null||lo==null)wxpNo.add(key+'|'+d);else WXP[key+'|'+d]=[D.weather_code[i],Math.round(hi),Math.round(lo)];});
+    Object.keys(WXP).slice(0,-600).forEach(k=>delete WXP[k]);lsSet('itinmap.wxp',JSON.stringify(WXP));return true;}catch(e){return false;}
 }
 async function fetchClimate(c){
   if(climateOf(c.key))return true;const y=new Date().getFullYear();
@@ -11195,16 +11228,19 @@ function wxHTML(w){
   return `<span class="wx${w.assumed?' assumed':''}" title="${esc((w.assumed?tr(`按今天出发：${w.date.slice(5).replace('-','.')}，`,`If you set off today: ${w.date.slice(5)}, `):'')+nm+tr('，最高 ',', high ')+w.max+'°'+tr('，最低 ',', low ')+w.min+'°'+(w.pp!=null?tr(`，降水概率 ${w.pp}%`,`, ${w.pp}% chance of rain`):''))}">${ic}${w.max}°/${w.min}°${pp}</span>`;
 }
 let wxNow=null;
-const wxFor=di=>{const it=(wxNow||[]).find(x=>x.di===di);if(!it)return null;const e=WX[it.key],w=e&&e.data[it.date];return w?{...w,assumed:it.assumed,date:it.date}:null;};
+const wxFor=di=>{const it=(wxNow||[]).find(x=>x.di===di);if(!it)return null;const e=WX[it.key],p=it.gone&&WXP[it.key+'|'+it.date],w=p?{code:p[0],max:p[1],min:p[2]}:e&&e.data[it.date];
+  /* a chance of rain says nothing about a day that is over */
+  return w?{...w,...(it.gone?{pp:null}:{}),assumed:it.assumed,date:it.date}:null;};
 async function loadWeather(){
   if(!T||TESTMODE||hidden('wx'))return;
   const list=wxDays(T),id=curId,here=()=>id===curId&&!$('#app').hidden,{dated,gs}=wxStays(T);wxNow=list;
   if(isOff()){wxState='';drawWeather();return;}
-  const cs=new Map(list.map(x=>[x.key,x.c]));
-  wxState='load';loadCities(gs.map(g=>g.c),here);
+  const cs=new Map(list.filter(x=>!x.old).map(x=>[x.key,x.c])),old=new Map();list.filter(x=>x.old).forEach(x=>{const o=old.get(x.key);if(o)o.ds.push(x.date);else old.set(x.key,{c:x.c,ds:[x.date]});});
+  wxState='load';loadCities(gs.flatMap(g=>g.days.map(d=>d.c)).filter((c,i,a)=>a.findIndex(x=>cityKey(x)===cityKey(c))===i),here);
   const r=await Promise.all([...cs.values()].map(fetchForecast));
-  if(!here())return;
-  wxState=r.some(x=>x===false)?'err':cs.size?'ok':'load';
+  if(!here())return;drawWeather();
+  for(const [k,o] of old){r.push(await fetchPast(o.c,k,o.ds));if(!here())return;drawWeather();if(!r[r.length-1])break;}
+  wxState=r.some(x=>x===false)?'err':cs.size||old.size?'ok':'load';
   drawWeather();if(liveOn())liveRender();
   /* usual weather only where the forecast does not reach. Three years of days count as many requests there, so at most
      six places a minute */
@@ -11212,7 +11248,7 @@ async function loadWeather(){
   for(let i=0;i<need.length;i++){
     if(i&&i%6===0)await new Promise(r=>setTimeout(r,61e3));if(!here())return;
     const ok=await fetchClimate({...need[i].c,key:need[i].key});if(!here())return;
-    if(!ok&&!cs.size)wxState='err';drawWeather();if(!ok)return;}
+    if(!ok&&!cs.size&&!old.size)wxState='err';drawWeather();if(!ok)return;}
 }
 async function loadCities(cs,here){for(const c of cs){if(!here())return;if(await fetchCity(c)&&here())drawWeather();}}
 function drawWeather(){
@@ -12661,13 +12697,13 @@ function liveSpotOf(it,p){if(!p||p.lat==null||km(p,it.c)<=12)return {c:it.c,key:
 function liveSpot(it){if(lvWxPin&&liveSheet==='wx')return lvWxPin;
   const st=liveState(T.days[liveDi],liveNowMin()),x=st.q&&st.q[st.phase==='start'?0:st.k];return liveSpotOf(it,x&&T.places[x.s.place]);}
 /* the town's name, else the stop's own */
-const liveSpotName=sp=>sp?cityOf(sp.c)||(sp.p?sp.p.name:''):'';
+const liveSpotName=sp=>sp?cityNamed(sp.c,sp.p&&!/^(hotel|transport)$/.test(sp.p.kind)?sp.p.name:'')||(sp.p?sp.p.name:''):'';
 const liveWxIt=()=>(wxNow||[]).find(x=>x.di===liveDi);
 function liveWxDay(now=liveNowMin(),sp){const it0=liveWxIt();if(!it0)return null;sp=sp||liveSpot(it0);const it={...it0,c:sp.c,key:sp.key};if(now<1440)return it;
   const x=new Date(it.date+'T12:00');x.setDate(x.getDate()+1);return {...it,date:ymd(x),late:true};}
 /* the day's forecast there with the name of the place it is for; until it has arrived, the one of the day's middle */
 function liveWxAt(){const it=liveWxIt();if(!it||!T.days[liveDi])return null;const sp=liveSpot(it),g=k=>WX[k]&&WX[k].data[it.date],w=g(sp.key);
-  if(w)return {w,name:liveSpotName(sp),own:true};const v=g(it.key);return v?{w:v,name:cityOf(it.c)}:null;}
+  if(w)return {w,name:liveSpotName(sp),own:true};const v=g(it.key);return v?{w:v,name:cityNamed(it.c,it.c.own)}:null;}
 /* the temperature and sky there at this minute, once the hours are known */
 function wxNowOf(e,m){const h=Math.floor(m/60),x=e.h[h],nx=h<23?e.h[h+1].t:e.end;return {t:x.t+((nx==null?x.t:nx)-x.t)*(m/60-h),code:x.code};}
 /* every place of today is fetched ahead, so that the next town's weather is there without a network */
