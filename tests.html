@@ -916,7 +916,18 @@ async function run(W){
     const pl=doc.querySelectorAll('#panel .pass');ok(pl.length===2,'第一、二天的标题下都有票',pl.length);
     ok(pl[1]&&/2\/2/.test(pl[1].textContent),'后面的日子写 2/2',pl[1]&&pl[1].textContent);
     ok(doc.querySelector('#panel li.stop .leg-fee.in-pass s'),'票内的车费划掉');
-    W.togglePass(0,0);eq(I.T.days[0].stops[0].pass,0,'点车票图标改成单独买票');W.togglePass(0,0);ok(!('pass' in I.T.days[0].stops[0]),'再点一次回到自动');
+    W.togglePass(0,0);eq(I.T.days[0].stops[0].pass,0,'关掉开关改成单独买票');W.togglePass(0,0);ok(!('pass' in I.T.days[0].stops[0]),'再点一次回到自动');
+    /* the transport card says in words whether the ride is on the pass, and which one */
+    {const S=I.T.days[0].stops[0],card=()=>doc.querySelector('.menu.lc-menu'),sw=()=>card().querySelector('.lc-ps'),fn=()=>card().querySelector('.lc-fn').textContent;
+      W.legCard(doc.body,0,0);ok(!sw().hidden&&sw().getAttribute('aria-checked')==='true'&&/Navigo/.test(sw().textContent),'交通卡片写明含在哪张票里',sw().textContent);
+      const f1=fn(),wait=()=>new Promise(r=>setTimeout(r,80));sw().click();eq([S.pass,sw().getAttribute('aria-checked')],[undefined,'false'],'一点开关马上动，不等后面算完');await wait();eq([S.pass,sw().getAttribute('aria-checked')],[0,'false'],'关掉开关后单独买票');ok(fn()!==f1&&S.legCost==='2.5','票内的价钱叫单买价，金额保留',fn());
+      sw().click();await wait();ok(!('pass' in S)&&fn()===f1,'再打开回到自动');
+      card().querySelector('[data-lm-k="walk"]').click();ok(sw().hidden,'改成步行后没有这个开关');card().querySelector('[data-lm-k="subway"]').click();ok(!sw().hidden,'改回地铁后开关回来');W.closeMenu();
+      {const m0=S.mode,l0=S.leg;S.mode='car';S.leg='出租车';S.pass=1;W.renderList();eq([W.legPass(I.T,0,0),W.costSums([I.T.days[0]]).EUR],[null,31.6+2.5],'打车不算进交通票：以前标过的也照常计费');
+        ok(!doc.querySelector('#panel li.stop .leg-fee').matches('.in-pass'),'打车的车费不划掉');W.legCard(doc.body,0,0);ok(sw().hidden,'打车没有这个开关');W.closeMenu();
+        S.mode='flight';S.leg='';eq(W.legPass(I.T,0,0),null,'飞机也不算进交通票');S.mode=m0;S.leg=l0;delete S.pass;}
+      W.legCard(doc.body,2,0);ok(sw().hidden,'没有票的那天没有这个开关');W.closeMenu();
+      I.T.days[0].passes.unshift({name:'Bus',modes:['bus']});S.pass=1;eq(W.legPass(I.T,0,0).p.name,'Navigo','同一天有两张票时，手动算进能坐这种车的那张');delete S.pass;I.T.days[0].passes.shift();W.renderList();}
     const e=I.exportObj(I.T);eq(e.days[0].passes,[{name:'Navigo',cost:'31.6',cur:'EUR',days:2}],'导出带上交通票');ok(!('passes' in e.days[1]),'没有票的那天导出里没有');
     const r=W.normalize(JSON.parse(JSON.stringify(e)));eq(r.t.days[0].passes,I.T.days[0].passes,'导入保留交通票');
     eq(W.normPasses([{name:'72h',price:'€30',currency:'eur',hours:72,modes:'metro,bus,ferry'}]),[{name:'72h',cost:'30',cur:'EUR',hours:72,modes:['subway','bus','boat']}],'导入认得 hours、price 和别名');
@@ -2788,7 +2799,6 @@ async function run(W){
   group('换屏幕大小查出的问题');
   {eq(W.eval("[dayName({date:'2026-12-24'},0),dayName({date:'12.24'},0),dayName({date:'待定'},0),dayRangeOf([{date:'2026-12-31'},{date:'2027-01-02'}]),dShort('2026年12月24日 · 4 天')]"),['12.24','12.24','待定','12.31–1.2','12.24 · 4 天'],'导入的完整日期显示成 12.24，徽章和日期条放得下');
     const css=[...doc.querySelectorAll('style')].map(x=>x.textContent).join('\n');
-    ok(/\.lc-fl \.pass-tg\{all:unset;position:relative/.test(css),'交通卡片：票的开关只占自己那一块，点别的按钮不会切换它');
     const a=doc.createElement('button');a.textContent='x';doc.body.append(a);
     W.openMenu(a,'<div style="min-height:5000px">x</div><button type="button" data-m="done">完成</button>',()=>{},true);const M=doc.querySelector('.menu');M.style.maxHeight='';M.style.overflowY='';W.refit(M);const r=M.getBoundingClientRect();
     ok(r.top>=0&&r.bottom<=W.innerHeight&&M.scrollHeight>M.clientHeight,'比屏幕高的卡片在屏幕里滚动，最下面的按钮够得着');
