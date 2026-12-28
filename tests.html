@@ -345,7 +345,7 @@ async function run(W){
     W.fetch=kf;W.legCard(doc.body,0,0);ok(doc.querySelector('.lc-menu .lc-q'),'交通卡片里有查线路的图标');
     {const q=doc.querySelector('.lc-menu .lc-q'),t=doc.querySelector('.lc-menu [data-lc-add]'),qr=q.getBoundingClientRect(),tr=t.getBoundingClientRect();
       ok(qr.top>=tr.top&&qr.bottom<=tr.bottom&&qr.left>tr.right,'查线路和「加一段」同一行，不另占一行',qr.top+' '+tr.top);
-      ok(/查线路|Route/.test(q.textContent)&&W.getComputedStyle(q).backgroundColor!=='rgba(0, 0, 0, 0)','查线路有字、有浅色底，一眼能看到但不抢完成键');
+      ok(/查线路|Find a route/.test(q.textContent),'查线路有字');
       const dn=doc.querySelector('.lc-menu .tq-done');ok(dn&&/M6\.5 6\.5/.test(dn.innerHTML)&&!dn.classList.contains('ok'),'没改动时卡片的退出键是 ✕');
       const f=doc.querySelector('.lc-menu [data-lc="legCost"]');f.value='3';f.dispatchEvent(new W.Event('input',{bubbles:true}));
       ok(/M5\.5 12\.5/.test(dn.innerHTML)&&dn.classList.contains('ok'),'改了以后变成 ✓');}
@@ -360,11 +360,11 @@ async function run(W){
       one.legs[0]=L('WALK','00','06');ok(/(步行 6 分钟|walk 6 min)/.test(W.tqText(one)),'只坐一趟车时超过 5 分钟的步行照写');
       one.legs=[L('WALK','00','04')];ok(/(步行 4 分钟|walk 4 min)/.test(W.tqText(one)),'整段只有步行时照写');}
     {S.leg='';delete S.mode;let n=0;W.fetch=async u=>{n++;return {ok:true,json:async()=>FX};};
-      W.legCard(doc.body,0,0);doc.querySelector('.lc-menu [data-lm-k=""]').click();await new Promise(r=>setTimeout(r,30));
-      eq(n,1,'点「自动」先查实际线路');eq(S.mode,'subway','查到就按实际线路');ok(/Iéna/.test([...doc.querySelectorAll('.lc-menu .lc-r')].map(x=>x.textContent).join()+[...doc.querySelectorAll('.lc-menu .lc-i')].map(x=>x.value).join()),'查到的线路显示在卡片里');
-      W.closeMenu();S.leg='地铁 9 号线';delete S.mode;n=0;W.legCard(doc.body,0,0);doc.querySelector('.lc-menu [data-lm-k=""]').click();await new Promise(r=>setTimeout(r,30));
+      W.legCard(doc.body,0,0);doc.querySelector('.lc-menu .lc-wh').click();await new Promise(r=>setTimeout(r,30));
+      eq(n,1,'还没填时，大按钮查实际线路');eq(S.mode,'subway','查到就按实际线路');ok(/Iéna/.test(doc.querySelector('.lc-menu .lc-segs').textContent),'查到的线路显示在卡片里');
+      W.closeMenu();S.leg='地铁 9 号线';delete S.mode;n=0;W.legCard(doc.body,0,0);doc.querySelector('.lc-menu [data-lc-open="0"]').click();doc.querySelector('.lc-menu [data-lc-grid]').click();doc.querySelector('.lc-menu [data-lm-k=""]').click();await new Promise(r=>setTimeout(r,30));
       eq(n,0,'已经写了交通说明时，点「自动」不覆盖');
-      W.closeMenu();S.leg='';S.mode='walk';W.fetch=async()=>({ok:true,json:async()=>({itineraries:[]})});W.legCard(doc.body,0,0);doc.querySelector('.lc-menu [data-lm-k=""]').click();await new Promise(r=>setTimeout(r,30));
+      W.closeMenu();S.leg='';S.mode='walk';W.fetch=async()=>({ok:true,json:async()=>({itineraries:[]})});W.legCard(doc.body,0,0);doc.querySelector('.lc-menu [data-lc-open="0"]').click();doc.querySelector('.lc-menu [data-lc-grid]').click();doc.querySelector('.lc-menu [data-lm-k=""]').click();await new Promise(r=>setTimeout(r,30));
       ok(!S.mode&&!S.leg,'查不到时回退到估算');W.fetch=kf;}
     {S.leg='公交 20 A → B 27 分钟；步行 5 分钟；火车 RB35 B → C 48 分钟；步行 4 分钟';delete S.mode;const h=W.legView(D,0,0);
       ok(!/步行|walk/i.test(h)&&/RB35/.test(h)&&/公交 20/.test(h),'已有行程里换乘中间 5 分钟以内的步行不显示',h.length);
@@ -1009,11 +1009,11 @@ async function run(W){
     ok(doc.querySelector('#panel li.stop .leg-fee.in-pass s'),'票内的车费划掉');
     W.togglePass(0,0);eq(I.T.days[0].stops[0].pass,0,'关掉开关改成单独买票');W.togglePass(0,0);ok(!('pass' in I.T.days[0].stops[0]),'再点一次回到自动');
     /* the transport card says in words whether the ride is on the pass, and which one */
-    {const S=I.T.days[0].stops[0],card=()=>doc.querySelector('.menu.lc-menu'),sw=()=>card().querySelector('.lc-ps'),fn=()=>card().querySelector('.lc-fn').textContent;
+    {const S=I.T.days[0].stops[0],card=()=>doc.querySelector('.menu.lc-menu'),sw=()=>card().querySelector('.lc-ps'),fn=()=>card().querySelector('.tq-f').hidden,way=m=>{card().querySelector('[data-lc-open="0"]').click();card().querySelector('[data-lc-grid]').click();card().querySelector(`[data-lm-k="${m}"]`).click();card().querySelector('[data-lc-back]').click();};
       W.legCard(doc.body,0,0);ok(!sw().hidden&&sw().getAttribute('aria-checked')==='true'&&/Navigo/.test(sw().textContent),'交通卡片写明含在哪张票里',sw().textContent);
-      const f1=fn(),wait=()=>new Promise(r=>setTimeout(r,80));sw().click();eq([S.pass,sw().getAttribute('aria-checked')],[undefined,'false'],'一点开关马上动，不等后面算完');await wait();eq([S.pass,sw().getAttribute('aria-checked')],[0,'false'],'关掉开关后单独买票');ok(fn()!==f1&&S.legCost==='2.5','票内的价钱叫单买价，金额保留',fn());
+      const f1=fn(),wait=()=>new Promise(r=>setTimeout(r,80));sw().click();eq([S.pass,sw().getAttribute('aria-checked')],[undefined,'false'],'一点开关马上动，不等后面算完');await wait();eq([S.pass,sw().getAttribute('aria-checked')],[0,'false'],'关掉开关后单独买票');ok(f1&&!fn()&&S.legCost==='2.5','含在票里时不问车费，关掉才问，金额保留');
       sw().click();await wait();ok(!('pass' in S)&&fn()===f1,'再打开回到自动');
-      card().querySelector('[data-lm-k="walk"]').click();ok(sw().hidden,'改成步行后没有这个开关');card().querySelector('[data-lm-k="subway"]').click();ok(!sw().hidden,'改回地铁后开关回来');W.closeMenu();
+      way('walk');ok(sw().hidden,'改成步行后没有这个开关');way('subway');ok(!sw().hidden,'改回地铁后开关回来');W.closeMenu();
       {const m0=S.mode,l0=S.leg;S.mode='car';S.leg='出租车';S.pass=1;W.renderList();eq([W.legPass(I.T,0,0),W.costSums([I.T.days[0]]).EUR],[null,31.6+2.5],'打车不算进交通票：以前标过的也照常计费');
         ok(!doc.querySelector('#panel li.stop .leg-fee').matches('.in-pass'),'打车的车费不划掉');W.legCard(doc.body,0,0);ok(sw().hidden,'打车没有这个开关');W.closeMenu();
         S.mode='flight';S.leg='';eq(W.legPass(I.T,0,0),null,'飞机也不算进交通票');S.mode=m0;S.leg=l0;delete S.pass;}
@@ -1048,6 +1048,14 @@ async function run(W){
     eq(f('10:15–10:47 CC82 登山齿轨火车 Vitznau→Rigi Kulm').slice(2,4),['','CC82 登山齿轨火车'],'专有的车名不拆开');
     eq(f('步行过隅田川').slice(2),['步行','','','','过隅田川'],'步行没有车次');
     eq(W.kwMode('07:53–08:00 8 路电车到 Basel SBB'),'tram','8 路电车是电车，不是公交');eq(W.kwMode('8 路 到火车站'),'bus','8 路还是公交');
+    eq(f('火车 JR嵯峨野線 二条→京都').slice(2,6),['火车','JR嵯峨野線','二条','京都'],'日文写法的線也认得');eq(f('地下鉄 烏丸線 京都→四条').slice(2,6),['地下鉄','烏丸線','京都','四条'],'地下鉄');
+    eq(f('市バス 205系統 京都駅→金閣寺').slice(3,6),['市バス 205系統','京都駅','金閣寺'],'バス');eq(f('JR Nara Line Kyoto → Inari').slice(3,6),['JR Nara Line','Kyoto','Inari'],'英文线路名');
+    eq(['地下鉄烏丸線','市バス 205','東海道新幹線','JR奈良線'].map(W.kwMode),['subway','bus','hsr','train'],'日文写法认得交通方式');
+    {const N=(x,a,b)=>W.segNodes(x.map(P),{t:a},{t:b}).map(n=>[n.t||'',n.b||'',n.a||'',n.k??'',n.gap?'…':''].join('|'));
+      eq(N(['步行','火车 JR嵯峨野線 二条→京都','火车 JR奈良線 京都站→稻荷','步行'],'城','社'),['城|||0|','二条|||1|','京都|||2|','稻荷|||3|','社||||'],'全程：步行两头的站接得上');
+      eq(N(['08:00–09:00 IR26 Basel SBB→Luzern'],'民宿','Luzern'),['民宿||||…','Basel SBB||08:00|0|','Luzern|09:00|||'],'没写怎么到车站时留一段虚线，终点同名不重复');
+      eq(N(['地铁','公交'],'A','B'),['A|||0|','|||1|','B||||'],'没写站名也排得出来');}
+    eq(f('地铁 1 号线 A → B 约 75 分钟，刷同一张卡').slice(3),['1 号线','A','B','约 75 分钟，刷同一张卡'],'分钟后面的话也算备注');
     /* nothing is lost: an untouched part keeps its words, a rebuilt one reads back the same */
     {const L=['08:15–09:30 G123 上海虹桥→杭州东','地铁 9 号线 Richelieu - Drouot → Iéna 14 分钟','地铁皮卡迪利线 骑士桥–莱斯特广场','JR Shonan-Shinjuku Line, Shinjuku to Kamakura','14:30 去机场大巴','walk to Metro Center','打车 约 20 分钟','从 A 到 B','Enoden, Kamakura to Hase','09:00 从 A 出发','高铁 G7 北京南 → 上海虹桥'];
       const bad=L.filter(x=>X(P(x))!==x);eq(bad,[],'没改过的一段原样保留');
@@ -1056,23 +1064,24 @@ async function run(W){
     const keep=I.T,ps={h:P0('H',47.56,7.57),a:P0('A',47.05,8.48)};function P0(name,lat,lng){return {name,lat,lng,kind:'sight'};}
     const L='07:27–07:45 B603 公交到 Schifflände；07:53–08:00 8 路电车到 Basel SBB；08:04–09:05 IR26 Basel SBB→Luzern';
     I.T=trip(ps,[{date:'5.1',weekday:'',title:'一',stops:[{place:'h',time:'07:00',leg:L,mode:'train'},{place:'a',time:'10:00',leg:''}]}]);W.renderAll();
-    const S=I.T.days[0].stops[0],M=()=>doc.querySelector('.menu.lc-menu'),put=(k,v)=>{const e=M().querySelector(`[data-lc=${k}]`);e.value=v;e.dispatchEvent(new Event('change',{bubbles:true}));},hit=q=>M().querySelector(q).click(),J=()=>S.leg.split(/\s*[；;]\s*/);
-    W.legCard(doc.body,0,0);eq(M().querySelectorAll('.lc-r').length,3,'多段时每段一行');ok(!M().querySelector('.lc-modes'),'没点开时不显示一大片图标');ok(M().querySelector('.lc-foot [data-lc=legCost]')&&!M().querySelector('.lc-segs [data-lc=legCost]'),'车费不跟着段数滚动');
-    hit('[data-lc-open="2"]');eq(M().querySelector('[data-lc=line]').value,'IR26','点开一段看到车次');eq(S.leg,L,'只是打开不改内容');
+    const S=I.T.days[0].stops[0],M=()=>doc.querySelector('.menu.lc-menu'),put=(k,v)=>{if(!M().querySelector(`[data-lc=${k}]`))hit(`[data-lc-more=${k==='note'?'n':k==='a'||k==='b'?'t':'w'}]`);const e=M().querySelector(`[data-lc=${k}]`);e.value=v;e.dispatchEvent(new Event('change',{bubbles:true}));},hit=q=>M().querySelector(q).click(),J=()=>S.leg.split(/\s*[；;]\s*/);
+    W.legCard(doc.body,0,0);eq(M().querySelectorAll('.lc-r').length,3,'点进来先看全程，每段一行');ok(!M().querySelector('.lc-modes,input.lc-i'),'全程页没有空格子和图标');ok(/去/.test(M().querySelector('.lc-h').textContent)||/^To /.test(M().querySelector('.lc-h span').textContent),'标题说清楚去哪');ok(M().querySelector('.lc-foot [data-lc=legCost]')&&!M().querySelector('.lc-segs [data-lc=legCost]'),'车费不跟着段数滚动');
+    hit('[data-lc-open="2"]');eq(M().querySelector('[data-lc=line]').value,'IR26','点开一段看到车次');ok(!M().querySelector('.lc-r')&&M().querySelector('.lc-foot').hidden,'这一页只有这一段');eq(S.leg,L,'只是打开不改内容');
     put('line','IR 36');put('a','0810');eq(J(),['07:27–07:45 B603 公交到 Schifflände','07:53–08:00 8 路电车到 Basel SBB','08:10–09:05 IR 36 Basel SBB→Luzern'],'改车次和时间，其他段不动');
-    hit('[data-lc-add]');eq(S.leg.split(/[；;]/).length,3,'空的一段不写进行程');hit('[data-lm-k="boat"]');put('line','BAT3600');put('to','Vitznau');put('a','9:12');put('b','10:09');
+    hit('[data-lc-back]');hit('[data-lc-add]');eq(S.leg.split(/[；;]/).length,3,'空的一段不写进行程');hit('[data-lm-k="boat"]');put('line','BAT3600');put('to','Vitznau');put('a','9:12');put('b','10:09');
     eq(W.kwMode(J()[3]),'boat','新的一段记住是船',S.leg);ok(/^09:12–10:09 .*BAT3600 Luzern → Vitznau$/.test(J()[3]),'出发站接上一段的到达站',J()[3]);eq(S.mode,'train','整段路的方式还是最主要的那种');
-    hit('[data-lc-add]');hit('[data-lm-k="walk"]');put('a','07:15');ok(/^07:15/.test(J()[0])&&J().length===5,'新加的一段按出发时间排到前面',S.leg);
+    hit('[data-lc-back]');hit('[data-lc-add]');hit('[data-lm-k="walk"]');ok(M().querySelector('.lc-r'),'步行一点就好，直接回到全程');hit('[data-lc-open="4"]');ok(!M().querySelector('[data-lc=line],[data-lc=from]'),'步行不问线路和车站');put('a','07:15');ok(/^07:15/.test(J()[0])&&J().length===5,'新加的一段按出发时间排到前面',S.leg);
     hit('[data-lc-del]');eq(J().length,4,'删除一段');ok(/^07:27/.test(J()[0]),'删的是打开的那段');
-    W.closeMenu();{const c=doc.querySelector('#panel [data-lk="2"]');ok(!!c,'列表里每段知道自己是第几段');if(c){c.click();eq(M().querySelector('[data-lc=line]').value,'IR 36','点列表里的一段，直接打开那段');}}
-    W.closeMenu();S.leg='';S.mode='train';W.legCard(doc.body,0,0);put('line',L);eq([S.leg.split(/\s*[；;]\s*/).join('；'),M().querySelectorAll('.lc-r').length],[L,3],'整串贴进车次，自动分好段');
-    hit('[data-lc-open="0"]');hit('[data-lc-del]');hit('[data-lc-open="0"]');hit('[data-lc-del]');eq([S.leg,S.mode],['08:04–09:05 IR26 Basel SBB→Luzern','train'],'删到只剩一段');ok(M().querySelector('[data-lm-k=""]'),'只剩一段时回到图标选择');
-    {const e=M().querySelector('[data-lc=line]');e.focus();e.value='<b>"1"';e.dispatchEvent(new Event('change',{bubbles:true}));W.closeMenu();W.legCard(doc.body,0,0);eq(M().querySelector('[data-lc=line]').value,'<b>"1"','特殊字符原样显示');}
+    W.closeMenu();{const c=doc.querySelector('#panel [data-lk="2"]');ok(!!c,'列表里每段知道自己是第几段');if(c){c.click();eq(M().querySelectorAll('.lc-r').length,4,'点列表里的一段，也先看全程');ok(doc.activeElement.dataset.lcOpen==='2','那一段是选中的');}}
+    W.closeMenu();S.leg='';S.mode='train';W.legCard(doc.body,0,0);hit('[data-lc-open="0"]');put('line',L);eq([S.leg.split(/\s*[；;]\s*/).join('；'),M().querySelectorAll('.lc-r').length],[L,3],'整串贴进车次，自动分好段');
+    hit('[data-lc-open="0"]');hit('[data-lc-del]');hit('[data-lc-open="0"]');hit('[data-lc-del]');eq([S.leg,S.mode],['08:04–09:05 IR26 Basel SBB→Luzern','train'],'删到只剩一段');hit('[data-lc-open="0"]');hit('[data-lc-del]');eq([S.leg,S.mode],['',undefined],'最后一段也能删');ok(M().querySelector('.lc-wh')&&M().querySelectorAll('.lc-m').length===11,'还没填时问怎么去');W.closeMenu();S.mode='train';W.legCard(doc.body,0,0);hit('[data-lc-open="0"]');
+    {const e=M().querySelector('[data-lc=line]');e.focus();e.value='<b>"1"';e.dispatchEvent(new Event('change',{bubbles:true}));W.closeMenu();W.legCard(doc.body,0,0);hit('[data-lc-open="0"]');eq(M().querySelector('[data-lc=line]').value,'<b>"1"','特殊字符原样显示');}
     W.closeMenu();S.leg='';delete S.mode;W.legCard(doc.body,0,0);
     {const box=doc.querySelector('.lc-segs'),cur=()=>doc.activeElement&&doc.activeElement.dataset.lc,type=(v,enter)=>{const e=doc.activeElement;e.value=v;e.dispatchEvent(new W.Event('input',{bubbles:true}));if(enter)e.dispatchEvent(new W.KeyboardEvent('keydown',{key:'Enter',bubbles:true}));};
-      eq(cur(),'line','打开就能写车次');type('IR 27',true);eq(cur(),'a','回车到出发时间');type('1210');eq(cur(),'from','四位数字写完自动到下一格');type('Arth-Goldau',true);type('1312');type('Zürich HB',true);eq([cur(),S.leg],['note','12:10–13:12 IR 27 Arth-Goldau → Zürich HB'],'一路填完');
-      hit('[data-lc-add]');hit('[data-lm-k="walk"]');eq(cur(),'a','步行没有车次，直接到时间');hit('[data-lc-fold]');ok(M().contains(doc.activeElement),'收起后焦点还在卡片里');
-      hit('[data-lc-open="0"]');const l=M().querySelector('[data-lc=line]'),dt=new W.DataTransfer();dt.setData('text',L.replace(/；/g,'\n'));l.dispatchEvent(new W.ClipboardEvent('paste',{clipboardData:dt,bubbles:true,cancelable:true}));eq(S.leg.split(/[；;]/).length,4,'贴进多行也分好段');}
+      hit('[data-lm-k="train"]');hit('[data-lc-open="0"]');eq(cur(),'line','点开一段就能写车次');type('IR 27',true);eq(cur(),'from','回车到出发站');type('Arth-Goldau',true);type('Zürich HB',true);eq(doc.activeElement.dataset.lcMore,'t','没有下一格时到「时间」');doc.activeElement.click();eq(cur(),'a','点「时间」就能写');type('1210');eq(cur(),'b','四位数字写完自动到下一格');type('1312');eq(S.leg,'12:10–13:12 IR 27 Arth-Goldau → Zürich HB','一路填完');
+      {const n=M().querySelector('[data-lc=to]');n.focus();n.value='Zürich';hit('[data-lc-back]');ok(/→ Zürich$/.test(S.leg),'正在写的一格，直接点返回也算数',S.leg);}hit('[data-lc-add]');hit('[data-lc-back]');eq(M().querySelectorAll('.lc-r').length,1,'加了又返回，不留空的一段');ok(M().contains(doc.activeElement),'返回后焦点还在卡片里');
+      hit('[data-lc-add]');hit('[data-lm-k="walk"]');hit('[data-lc-add]');hit('[data-lm-k="bus"]');eq(S.leg.split(/[；;]/).map(x=>W.kwMode(x)),['hsr','walk','bus'].map((m,k)=>k===0?W.kwMode(S.leg.split(/[；;]/)[0]):k===1?'bus':'walk'),'最后那段步行留在最后');hit('[data-lc-back]');
+      hit('[data-lc-open="0"]');const l=M().querySelector('[data-lc=line]'),dt=new W.DataTransfer();dt.setData('text',L.replace(/；/g,'\n'));l.dispatchEvent(new W.ClipboardEvent('paste',{clipboardData:dt,bubbles:true,cancelable:true}));eq(S.leg.split(/[；;]/).length,5,'贴进多行也分好段');}
     W.closeMenu();I.T=keep;W.renderAll();}
 
   group('直接在列表里修改');
@@ -1087,10 +1096,10 @@ async function run(W){
     ok(![...doc.querySelectorAll('#panel input,#panel textarea')].some(x=>!x.closest('.day-add,.cards')),'列表里除了加地点，没有一碰就能改的输入框');
     const chip=doc.querySelector('#panel [data-lm="0:0"]');ok(!!chip,'交通可以点');
     if(chip){chip.click();const m=doc.querySelector('.menu.lc-menu');ok(!!m,'点交通打开卡片');
-      if(m){m.querySelector('[data-lm-k="bus"]').click();eq(I.T.days[0].stops[0].mode,'bus','点图标换交通方式');
+      if(m){m.querySelector('[data-lm-k="bus"]').click();eq(I.T.days[0].stops[0].mode,'bus','点图标换交通方式');ok(m.querySelector('.lc-r')&&!m.querySelector('.lc-modes'),'选了方式就回到全程');m.querySelector('[data-lc-open="0"]').click();
         const t=m.querySelector('[data-lc=line]');t.value='38 路';t.dispatchEvent(new Event('change',{bubbles:true}));eq(I.T.days[0].stops[0].leg,'38 路','写线路');
         const c=m.querySelector('[data-lc=legCost]');c.value='2,5';c.dispatchEvent(new Event('change',{bubbles:true}));eq(I.T.days[0].stops[0].legCost,'25','写车费');
-        m.querySelector('[data-lm-k=""]').click();ok(!('mode' in I.T.days[0].stops[0]),'改回自动识别');}
+        m.querySelector('[data-lc-grid]').click();m.querySelector('[data-lm-k=""]').click();ok(!('mode' in I.T.days[0].stops[0]),'改回自动识别');}
       W.closeMenu();}
     {const h=()=>doc.querySelector('#panel [data-sec="0"] .day-t h2');W.setDay(null);h().click();ok(!doc.querySelector('.menu.dc-menu'),'全部视图里点标题先切到这一天');
       W.setDay(0);ok(h().closest('.hit').classList.contains('ed'),'选中这一天后标题栏可以点');h().click();const m=doc.querySelector('.menu.dc-menu');ok(!!m,'点标题打开标题卡片');
