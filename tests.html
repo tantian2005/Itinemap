@@ -577,7 +577,7 @@ async function run(W){
       W.eval("localStorage.setItem('itinmap.curTo','EUR');cardOpen='cost';renderAll()");
       const q=x=>[...doc.querySelectorAll('#cd-cost '+x)],grow=x=>+x.style.flexGrow;
       eq(q('.cs-c').length,9,'费用：每个有花费的一天一根柱');
-      const c5=q('.cs-c')[4].querySelector('.cs-col');ok(c5.classList.contains('thin')&&grow(c5.children[1])>grow(c5.children[0]),'费用：小金额的柱子里大的一笔仍然更高');
+      const c5=q('.cs-c')[4].querySelector('.cs-col');ok(grow(c5.children[1])>grow(c5.children[0])&&c5.children[1].getBoundingClientRect().height>c5.children[0].getBoundingClientRect().height,'费用：小金额的柱子里大的一笔仍然更高');
       q('[data-costk=sight]')[0].click();
       ok(q('.cs-c').every((x,i)=>x.querySelectorAll('.cs-col i').length===(i%2?0:1)),'费用：点一类后柱子只剩这一类');
       ok(/52/.test(q('.cs-c')[4].querySelector('b').textContent)&&q('.cs-c')[1].querySelector('b').textContent==='–','费用：点一类后数字也是这一类的');
