@@ -2534,9 +2534,7 @@ body.live{pointer-events:auto}
 .lv-day span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lv-day b{font:600 var(--fs-l)/1 var(--font-sign);color:var(--muted)}
 .lv-wx{appearance:none;color:var(--ink);cursor:pointer;height:44px;min-width:44px;box-sizing:border-box;border-radius:var(--r-pill);padding:0 var(--sp-3);display:flex;align-items:center;justify-content:center;gap:var(--sp-1);font:600 var(--fs-l)/1 var(--font-sign)}
-.lv-wx:not(.off){flex-direction:column;gap:1px;padding:0 14px}
-.lv-wx .r{display:flex;align-items:center;gap:var(--sp-1)}.lv-wx .wi{display:block;width:20px;height:20px;margin:0}
-.lv-wx small{max-width:6.5em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 var(--fs-xs)/1.3 var(--font-ui);color:var(--muted)}
+.lv-wx .wi{display:block;width:20px;height:20px;margin:0}
 .lv-wx:disabled{cursor:default}
 .lv-wx.off{font:600 var(--fs-s)/1 var(--font-ui);color:var(--muted)}
 .lv-bot{position:absolute;left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:var(--sp-3);pointer-events:none}
@@ -12444,7 +12442,7 @@ function liveRender(){
   /* top: the day and the clock, the weather or "offline" */
   const wa=hidden('wx')?null:liveWxAt(),w=wa&&wa.w,off=isOff(),we=wa&&wa.own&&liveWxData(),wn=we?wxNowOf(we,liveWxNow()):null,wc=wn?wn.code:w&&w.code,wt=wn?Math.round(wn.t):w&&w.max;
   $('#lvDay').innerHTML=`<span>${esc(lvDayName(d,liveDi))}</span>${wide&&d.title?`<small>${esc(d.title)}</small>`:''}<b>${lvP2(nowD.getHours())}:${lvP2(nowD.getMinutes())}</b>`;
-  const wx=$('#lvWx');wx.hidden=!off&&!w;wx.classList.toggle('off',off);wx.innerHTML=off?tr('离线','Offline'):w?`<span class="r"><span aria-hidden="true">${wxInfo(wc)[0]}</span><b>${wt}°</b></span>${wa.name?`<small>${esc(wa.name)}</small>`:''}`:'';
+  const wx=$('#lvWx');wx.hidden=!off&&!w;wx.classList.toggle('off',off);wx.innerHTML=off?tr('离线','Offline'):w?`<span aria-hidden="true">${wxInfo(wc)[0]}</span><b>${wt}°</b>`:'';
   wx.disabled=!w||off&&!liveWxData();if(!off&&w)wx.setAttribute('aria-label',tr(`今日天气：${wa.name?wa.name+'，':''}${wxInfo(wc)[1]}，${wn?'现在':'最高'} ${wt}°`,`Today’s weather: ${wa.name?wa.name+', ':''}${wxInfo(wc)[1]}, ${wn?'now':'high'} ${wt}°`));else wx.removeAttribute('aria-label');
   if(off)wx.title=tr('离线：行程和下载过的地图照常能用','Offline: the trip and downloaded maps still work');else wx.removeAttribute('title');
   const lb=$('#lvLoc');lb.innerHTML=liveDenied?LV_I.locOff:LV_I.loc;const la=$('#lvAll');if(!la.firstChild)la.innerHTML=LV_I.all;lb.classList.toggle('denied',liveDenied);

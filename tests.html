@@ -2640,7 +2640,7 @@ async function run(W){
       const kT=I.T,m=mk();I.T=m;W.__v=v;W.eval("wxNow=[{di:1,date:'2001-01-01',key:'t',c:dayCenter(T.days[1],T.places)}];liveDi=1;WXH['t|2001-01-01']={at:Date.now(),...window.__v}");
       const h=W.liveWxHTML();eq((h.match(/<i[^>]*style="height:/g)||[]).length,24,'天气面板：24 小时的降水条');ok(/role="slider"/.test(h),'曲线能用方向键逐小时看');
       eq([W.liveWxDay(1440+67).date,W.liveWxDay(600).date],['2001-01-02','2001-01-01'],'过了半夜：天气是新一天的');
-      ok(doc.querySelector('#lvWx').tagName==='BUTTON','右上角的天气能点');W.eval("delete WXH['t|2001-01-01'];wxNow=null");delete W.__v;I.T=kT;}
+      ok(doc.querySelector('#lvWx').tagName==='BUTTON','右上角的天气能点');ok(!doc.querySelector('#lvWx small'),'右上角不写地名，打开后才写');W.eval("delete WXH['t|2001-01-01'];wxNow=null");delete W.__v;I.T=kT;}
     {const kT=I.T,D=(...st)=>({date:'2026-12-31',weekday:'',title:'',notes:'',stops:st}),m=trip({p:P('老城酒店',50.08,14.43,'hotel'),i:P('海边酒店',41.01,28.97,'hotel'),s:P('蓝色清真寺',41.005,28.977)},[D({place:'p',end:'09:00'},{place:'i',time:'16:00',end:'17:00'},{place:'s',time:'17:20'})]);
       I.T=m;W.eval("window.__k=[wxNow,liveDi,lvWxPin];lvWxPin=null;liveDi=0;wxNow=[{di:0,date:'2026-12-31',key:'41.0,29.0',c:dayCenter(T.days[0],T.places)}];WX['41.0,29.0']={at:Date.now(),data:{'2026-12-31':{code:61,max:9,min:5,pp:70}}};WX['50.1,14.4']={at:Date.now(),data:{'2026-12-31':{code:0,max:-1,min:-6,pp:0}}}");
       const nm=W.liveClock,at=h=>{W.liveClock=()=>({...nm(),min:h*60});const x=W.liveWxAt();return [x.w.max,x.name];};
