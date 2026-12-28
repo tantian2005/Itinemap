@@ -8047,7 +8047,7 @@ const AIR_AT=`
   SDJ 38.1371,140.9290;SEA 47.4451,-122.2967;SFO 37.6162,-122.3919;SHA 31.1965,121.3209 31.1933,121.3433;SIN 1.3574,103.9886;SOF 42.6881,23.4161;STL 38.7412,-90.3646;STN 51.8886,0.2609;STR 48.6907,9.1934;
   SYD -33.9349,151.1659 -33.9336,151.1808;SZX 22.6264,113.8090;TAO 36.3592,120.0893;TFU 30.3154,104.4426;TLV 32.0004,34.8705;TPE 25.0805,121.2384 25.0772,121.2322;TRN 45.1919,7.6416;TSA 25.0632,121.5517;
   TSN 39.1309,117.3558;TYN 37.7557,112.6280;UKB 34.6372,135.2291;URC 43.8993,87.4721;VIE 48.1201,16.5643;VLC 39.4924,-0.4749;VNO 54.6426,25.2765;WAW 52.1696,20.9752;WNZ 27.9092,120.8427;WUH 30.7725,114.2117;
-  WUX 31.5039,120.4266;XIY 34.4403,108.7572 34.4557,108.7800;YVR 49.1942,-123.1781;YYZ 43.6827,-79.6130;ZRH 47.4504,8.5624;TNA 36.8557,117.2046;LHW 36.5045,103.6138 36.5201,103.6348;CGK -6.1279,106.6510;JFK 40.6433,-73.7892 40.6440,-73.7823 40.6469,-73.7800 40.6467,-73.7889;BLQ 44.5287,11.2944;PSA 43.6987,10.3976;JNB -26.1321,28.2309;GRU -23.4327,-46.4937;CGH -23.6270,-46.6619;SVO 55.9823,37.4141 55.9641,37.4175;VKO 55.6073,37.2873;SLC 40.7843,-111.9827`,AIR_KM=5;let airL=null;
+  WUX 31.5039,120.4266;XIY 34.4403,108.7572 34.4557,108.7800;YVR 49.1942,-123.1781;YYZ 43.6827,-79.6130;ZRH 47.4504,8.5624;TNA 36.8557,117.2046;LHW 36.5045,103.6138 36.5201,103.6348;CGK -6.1279,106.6510;JFK 40.6433,-73.7892 40.6440,-73.7823 40.6469,-73.7800 40.6467,-73.7889;BLQ 44.5287,11.2944;PSA 43.6987,10.3976;JNB -26.1321,28.2309;GRU -23.4327,-46.4937;CGH -23.6270,-46.6619;SVO 55.9823,37.4141 55.9641,37.4175;VKO 55.6073,37.2873;SLC 40.7843,-111.9827;AGP 36.6778,-4.4902`,AIR_KM=5;let airL=null;
 const AIRPORT_AT=/航站楼|航廈|bandara|bandar udara|flugvöllur|lidosta|lennujaam|lotniczy|letiště|letisko|letališče|repülőtér|zračna luka|aerodrom|аеродром|aeroparque|lufthavn|flygplats|lentoasema|lotnisko|αεροδρόμιο|аэропорт|مطار|heathrow|gatwick|stansted|charles de gaulle|roissy|\borly\b|schiphol|arlanda|gardermoen|malpensa|linate|fiumicino|barajas|narita|haneda|changi|suvarnabhumi|\bklia\b|sabiha|希思罗|盖特威克|戴高乐|奥利|史基浦|成田|羽田|素万那普/i;
 function airAt(p){const n=String(p&&p.name||'');if(!n||p.kind&&p.kind!=='transport')return p;
   airL=airL||AIR_AT.split(';').flatMap(e=>{const [k,...x]=e.trim().split(' ');return x.map(y=>{const [lat,lng]=y.split(',').map(Number);return {k,lat,lng};});});
@@ -8300,7 +8300,7 @@ async function ptxRun1(p,q,S,j,u){let c=ptxPick(j,S);
    tools/metro.py and loaded (as a script, so it works from file:// too) only when a leg there needs it; sw.js keeps it for offline.
    There is no timetable in it. The way is worked out from the stations near both ends, usual speeds and a fixed time per change, so it is
    drawn but never written into the leg or its minutes. Unsure (a long walk to a station, a detour, a named line or station that does
-   not fit): no line, the curve stays. metroAsk: ways being worked out; metroNo: legs already tried since the page opened. own: the kinds of transport this file answers before Transitous is asked; part:2: it answers first only for the way from or to an airport.
+   not fit): no line, the curve stays. metroAsk: ways being worked out; metroNo: legs already tried since the page opened. own: the kinds of transport this file answers before Transitous is asked; part:2: it answers first only for the way from or to an airport; air: kinds of which only the airport's lines are here.
    with: the city's buses, a file of their own beside the metro's.
    part: Transitous knows the city's other rail lines, so it goes first where a leg says nothing about the way. */
 const METRO=[
@@ -8345,8 +8345,8 @@ const METRO=[
   {id:'dgm',date:'2026-12-24',name:['东莞','Dongguan'],box:[22.75,113.55,23.2,114.15],own:['subway'],lines:{subway:'1 2'}},
   {id:'tzo',date:'2026-12-24',name:['台州','Taizhou'],box:[28.3,121.1,28.8,121.65],own:['subway'],lines:{subway:'S1'}},
   {id:'ist',date:'2026-12-24',name:['伊斯坦布尔','Istanbul'],box:[40.75,28.45,41.35,29.5],own:['subway','tram','train','cable'],lines:{subway:'M1A M1B M2 M3 M4 M5 M6 M7 M8 M9 M11 M12',train:'Marmaray',tram:'T1 T2 T3 T4 T5 T6',cable:'F1 F2 F3 F4'}},
-  {id:'mad',date:'2026-12-24',name:['马德里','Madrid'],box:[40.2,-4,40.65,-3.4],own:['subway'],lines:{subway:'L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 L11 L12 R ML1 ML2 ML3'}},
-  {id:'bcn',date:'2026-12-24',name:['巴塞罗那','Barcelona'],box:[41.25,1.9,41.6,2.35],own:['subway','cable'],lines:{subway:'L1 L2 L3 L4 L5 L6 L7 L8 L9N L9S L10N L10S L11 L12',cable:'FM FT FV'}},
+  {id:'mad',date:'2026-12-28',name:['马德里','Madrid'],box:[40.2,-4,40.65,-3.4],own:['subway'],air:['train'],lines:{subway:'L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 L11 L12 ML1 ML2 ML3 R',train:'C-1 C-10'}},
+  {id:'bcn',date:'2026-12-28',name:['巴塞罗那','Barcelona'],box:[41.25,1.9,41.6,2.35],own:['subway','cable'],air:['train'],lines:{subway:'L1 L2 L3 L4 L5 L6 L7 L8 L9N L9S L10N L10S L11 L12',train:'R2 R2N',cable:'FM FT FV'}},
   {id:'rom',date:'2026-12-24',name:['罗马','Rome'],box:[41.65,12.2,42.1,12.85],own:['subway','tram'],lines:{subway:'A B C Metromare Viterbo',tram:'2 3 5 8 14 19'}},
   {id:'mil',date:'2026-12-24',name:['米兰','Milan'],box:[45.3,8.95,45.65,9.5],own:['subway','tram'],lines:{subway:'M1 M2 M3 M4 M5',tram:'1 2 3 4 5 7 9 10 12 14 15 16 19 24 27 31 33 31/'}},
   {id:'lis',date:'2026-12-24',name:['里斯本','Lisbon'],box:[38.55,-9.5,38.95,-8.9],own:['subway','tram','cable'],lines:{subway:'Amarela Azul Verde Vermelha',tram:'12E 15E 18E 24E 25E 28E MST1 MST2 MST3 Sintra',cable:'51E 52E 53E 55E'}},
@@ -8432,7 +8432,8 @@ const METRO=[
   {id:'xcd',date:'2026-12-28',name:['戴高乐机场','Charles de Gaulle Airport'],box:[48.997,2.530,49.021,2.584],own:['train'],part:2,lines:{train:'CDGVAL'}},
   {id:'xyy',date:'2026-12-28',name:['多伦多皮尔逊机场','Toronto Pearson Airport'],box:[43.675,-79.632,43.698,-79.601],own:['train'],part:2,lines:{train:'Terminal Link'}},
   {id:'xat',date:'2026-12-28',name:['亚特兰大机场','Atlanta Airport'],box:[33.632,-84.476,33.652,-84.435],own:['train'],part:2,lines:{train:'SkyTrain'}},
-  {id:'xlt',date:'2026-12-28',name:['卢顿机场','Luton Airport'],box:[51.865,-0.407,51.887,-0.362],own:['train'],part:2,lines:{train:'DART'}}];
+  {id:'xlt',date:'2026-12-28',name:['卢顿机场','Luton Airport'],box:[51.865,-0.407,51.887,-0.362],own:['train'],part:2,lines:{train:'DART'}},
+  {id:'agp',date:'2026-12-28',name:['马拉加','Málaga'],box:[36.5,-4.7,36.85,-4.3],own:['subway','train'],part:2,lines:{subway:'L1 L2',train:'C-1'}}];
 const METRO_EN={机场联络线:'Airport Link',东环城际:'East Ring Intercity',穗深城际:'Guangzhou–Shenzhen Intercity',中川城际:'Zhongchuan Intercity',МЦК:'MCC',Аэроэкспресс:'Aeroexpress','4А':'4A','8А':'8A','D4А':'D4A','Aeromóvel GRU':'Aeromovel GRU',浦江:'Pujiang',磁浮:'Maglev',昌平:'Changping',亦庄:'Yizhuang',房山:'Fangshan',燕房:'Yanfang',西郊:'Xijiao',首都机场:'Capital Airport',大兴机场:'Daxing Airport',环:'Loop',广佛:'Guangfo',佛山2:'Foshan 2',佛山3:'Foshan 3',南海1:'Nanhai 1',高明1:'Gaoming 1',黄埔1:'Huangpu 1',黄埔2:'Huangpu 2',海珠1:'Haizhu 1',
   云巴:'SkyShuttle',璧铜:'Bitong',江跳:'Jiangtiao',杭海:'Hanghai',绍兴1:'Shaoxing 1',绍兴2:'Shaoxing 2',宁滁:'Ningchu',津静:'Jinjing',郑许:'Zhengxu',蓝谷快线:'Blue Valley',西海岸快线:'West Coast',滨海快线:'Binhai Express',
   新北投:'Xinbeitou',綠線:'Green',叡山ケーブル:'Eizan Cable',坂本ケーブル:'Sakamoto Cable',六甲ケーブル:'Rokko Cable',摩耶ケーブル:'Maya Cable',
@@ -8447,7 +8448,7 @@ function metroMode(pf){if(!/^pt-x/.test(pf))return pf.slice(3).split('-')[0];con
 function metroFor(p,q,pf,all){const far=({box:b})=>km(p,{lat:(b[0]+b[2])/2,lng:(b[1]+b[3])/2}),c=METRO.filter(c=>!c.with&&[p,q].every(x=>x.lat>=c.box[0]&&x.lng>=c.box[1]&&x.lat<=c.box[2]&&x.lng<=c.box[3])).sort((a,b)=>far(a)-far(b))[0];if(!c)return null;const m=metroMode(pf),b=m==='bus'&&METRO.find(x=>x.with===c.id);if(b)return b;
   const air=/^(subway|train|tram)$/.test(m)&&(airAt(p)!==p||airAt(q)!==q),own=c.own.includes(m);if(m!=='any'&&!own&&!air)return null;
   /* Transitous first, this file when it has nothing: see part. An airport's trains are called a metro by one guide and a train by the next */
-  return all||(c.part===2?airAt(p)!==p||airAt(q)!==q:m==='any'?!c.part:own)?c:null;}
+  return all||(c.part===2?airAt(p)!==p||airAt(q)!==q:m==='any'?!c.part:own||!!c.air&&c.air.includes(m))?c:null;}
 async function metroLoad(c){if(!metroGot[c.id])await loadLib(`lib/metro/${c.id}-${c.date}.js`);const D=metroGot[c.id];if(!D)throw new Error('metro '+c.id);return D.at?D:metroIndex(D);}
 /* S: [lat, lng, name, other names…]; L: {n: line, m: kind, c: colour, e: [[station, station, track]…]} → who is next to whom, and where one can change */
 function metroIndex(D){D.at=D.S.map(()=>[]);D.L.forEach((l,li)=>l.e.forEach(([a,b,g])=>{const c=ptDec(g,5);let n=0;for(let i=1;i<c.length;i++)n+=km({lat:c[i-1][0],lng:c[i-1][1]},{lat:c[i][0],lng:c[i][1]});

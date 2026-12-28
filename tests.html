@@ -2530,7 +2530,7 @@ async function run(W){
     for(const c of METRO){const d=D[c.id],nm=c.name[0],by={};d.L.forEach(l=>(by[l.m]=by[l.m]||[]).push(l.n));
       const flat=o=>Object.keys(o).sort().map(m=>m+':'+[].concat(o[m]).flatMap(x=>x.split(' ')).map(x=>x.replace(/\u00a0/g,' ')).sort().join(' ')).join(' | ');
       eq([d.id,d.date,flat(Object.fromEntries(Object.entries(by).map(([m,L])=>[m,L.map(n=>n.replace(/ /g,'\u00a0'))])))],[c.id,c.date,flat(c.lines)],nm+'：设置里列出的线路和数据文件一致');
-      ok(Object.keys(by).every(m=>c.own.includes(m)),nm+'：文件里的每种交通方式都会用到');
+      ok(Object.keys(by).every(m=>[...c.own,...(c.air||[])].includes(m)),nm+'：文件里的每种交通方式都会用到');
       ok(d.L.every(l=>/^([0-9a-f]{6})?$/.test(l.c)&&l.n.length<=18),nm+'：线路颜色是六位十六进制，没有就留空');
       ok(d.L.every(l=>/^[\x20-\x7e]+$/.test(l.n)||MEN[l.n]),nm+'：中文线路名都有英文');
       ok(d.S.every(x=>x[2]&&x[0]>=c.box[0]&&x[0]<=c.box[2]&&x[1]>=c.box[1]&&x[1]<=c.box[3]),nm+'：车站都有名字，都在城市范围内');
@@ -2579,6 +2579,9 @@ async function run(W){
       ['blq',A('Aeroporto di Bologna',44.5354,11.2887),P(44.506,11.343),'pt-train','Marconi Express Aeroporto→Bologna Centrale','博洛尼亚：Marconi Express'],
       ['jnb',A('O. R. Tambo International Airport',-26.1367,28.2411),P(-26.107,28.057),'pt-train','Gautrain O.R. Tambo International Airport→Sandton','约翰内斯堡：Gautrain'],
       ['sao',A('Aeroporto de Guarulhos',-23.4356,-46.4731),P(-23.534,-46.635),'pt-train','Expresso Aeroporto Aeroporto-Guarulhos→Luz','圣保罗：机场快线'],
+      ['bcn',A('Aeropuerto Barcelona-El Prat',41.297,2.079),P(41.379,2.14),'pt-train','R2N Aeroport→Barcelona - Sants','巴塞罗那：R2 进城'],
+      ['mad',A('Aeropuerto Madrid-Barajas',40.4983,-3.5676),P(40.4068,-3.69),'pt-train','C-1 Aeropuerto T4→Madrid-Chamartín-Clara Campoamor；C-10 Madrid-Chamartín-Clara Campoamor→Atocha - Vía 1','马德里：近郊火车进城'],
+      ['agp',A('Aeropuerto de Málaga',36.6785,-4.4999),P(36.7118,-4.4318),'pt-train','C-1 Aeropuerto→Málaga María Zambrano','马拉加：C1 进城'],
       ['slc',A('Salt Lake City International Airport',40.7884,-111.9778),P(40.769,-111.895),'pt-tram','Green Airport→Temple Square','盐湖城：绿线'],
       ['vlc',A('Aeropuerto de Valencia',39.4893,-.4816),P(39.47,-.377),'pt-subway','5 Aeroport→Xàtiva','瓦伦西亚：机场坐 5 号线']]){
         eq(way(c,a,b,pf),want,say);eq(W.metroFor(a,b,pf,true).id,c,say+'：用对文件');}
@@ -2588,7 +2591,7 @@ async function run(W){
         ['xcd',A('Paris CDG Airport',49.0133,2.542),P(49.004,2.5711),'CDGVAL Terminal 1→Terminal 2','戴高乐机场：CDGVAL'],
         ['xsi',A('Changi Airport T2',1.3535,103.9886),P(1.3539,103.985),'Skytrain Terminal 2 (F)→Terminal 3 (A)','樟宜机场：Skytrain'],
         ['tpe',A('桃園國際機場第一航廈',25.0805,121.2384),A('桃園國際機場第二航廈',25.0772,121.2322),'A 機場第一航廈→機場第二航廈','桃园机场：两个航站楼之间坐机场捷运']]){eq(way(c,a,b,'pt-train'),want,say);eq(W.metroFor(a,b,'pt-train',true).id,c,say+'：用对文件');}
-      const P1=P(40.758,-73.9855),P2=P(40.7061,-74.0119);eq([W.metroFor(P1,P2,'pt-subway'),W.metroFor(P1,P2,'pt-subway',true).id,W.metroFor(A('JFK',40.6413,-73.7781),P1,'pt-subway').id],[null,'nyc','nyc'],'纽约市内先问 Transitous，机场先用自带线路');}
+      const P1=P(40.758,-73.9855),P2=P(40.7061,-74.0119);eq(W.metroFor(P(41.379,2.14),P(41.392,2.165),'pt-train',true),null,'巴塞罗那市内的火车仍问 Transitous');eq([W.metroFor(P1,P2,'pt-subway'),W.metroFor(P1,P2,'pt-subway',true).id,W.metroFor(A('JFK',40.6413,-73.7781),P1,'pt-subway').id],[null,'nyc','nyc'],'纽约市内先问 Transitous，机场先用自带线路');}
     {const a=P(34.9858,135.7588),b=P(35.0037,135.7595);eq([W.metroFor(a,b,'pt-any'),W.metroFor(a,b,'pt-any',true).id],[null,'kyo'],'京都没写方式的一段：先问 Transitous，再用自带地铁');}
     eq(way('mad',P(40.4169,-3.7035),P(40.453,-3.6883),'pt-subway'),'L1 Sol→Tribunal；L10 Tribunal→Santiago Bernabéu','马德里：太阳门到伯纳乌');
     {const st=[{place:'a',leg:'地铁 M2 Taksim → Levent 站 15 分钟'}],x={dk:4,items:[{text:st[0].leg,mode:'subway'}],long:false},pf=I.ptxPf(x);ok(/^pt-x/.test(pf),'写明起终站的一段按写的站找');
