@@ -8073,6 +8073,7 @@ async function ptxRun1(p,q,S,j,u){let c=ptxPick(j,S);
    There is no timetable in it. The way is worked out from the stations near both ends, usual speeds and a fixed time per change, so it is
    drawn but never written into the leg or its minutes. Unsure (a long walk to a station, a detour, a named line or station that does
    not fit): no line, the curve stays. metroAsk: ways being worked out; metroNo: legs already tried since the page opened. own: the kinds of transport this file answers before Transitous is asked.
+   with: the city's buses, a file of their own beside the metro's.
    part: Transitous knows the city's other rail lines, so it goes first where a leg says nothing about the way. */
 const METRO=[
   {id:'bjs',date:'2026-12-24',name:['北京','Beijing'],box:[39.4,115.9,40.45,116.95],own:['subway','tram'],lines:{subway:'1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 S1 昌平 亦庄 房山 燕房 西郊 首都机场 大兴机场',tram:'T1'}},
@@ -8145,7 +8146,8 @@ const METRO=[
   {id:'bak',date:'2026-12-28',name:['巴库','Baku'],box:[40.3,49.7,40.5,50.05],own:['subway'],lines:{subway:'1 2 2B 3'}},
   {id:'tas',date:'2026-12-28',name:['塔什干','Tashkent'],box:[41.18,69.1,41.42,69.45],own:['subway'],lines:{subway:'1 2 3 4'}},
   {id:'ala',date:'2026-12-28',name:['阿拉木图','Almaty'],box:[43.15,76.75,43.35,77.05],own:['subway'],lines:{subway:'1'}},
-  {id:'kyo',date:'2026-12-28',name:['京都','Kyoto'],box:[34.88,135.62,35.1,135.88],own:['subway','tram','cable'],part:1,lines:{subway:'K T',tram:'A B',cable:'叡山ケーブル 坂本ケーブル'}},
+  {id:'kyo',date:'2026-12-28',name:['京都','Kyoto'],box:[34.88,135.62,35.28,135.88],own:['subway','tram','cable'],part:1,lines:{subway:'K T',tram:'A B',cable:'叡山ケーブル 坂本ケーブル'}},
+  {id:'kyb',date:'2026-12-28',name:['京都公交','Kyoto buses'],box:[34.88,135.62,35.28,135.88],own:['bus'],with:'kyo',lines:{bus:'1 3 4 5 6 7 8 9 10 11 12 13 15 16 18 19 20 22 23 25 26 27 28 29 31 32 33 37 42 43 46 50 51 52 53 55 58 59 65 67 69 70 71 75 78 80 81 82 84 85 86 91 93 102 105 106 201 202 203 204 205 206 207 208 M1 北1 北3 北8 南1 南2 南3 南5 南6 南8 特8 特13 特18 特27 特33 特37 特71 特80 特南1 特西3 特西4 特西5 西1 西2 西3 西4 西5 西6 西8 西9 京都バス16 京都バス17 京都バス18 京都バス19 京都バス21 京都バス22 京都バス23 京都バス24 京都バス26 京都バス29 京都バス30 京都バス32 京都バス35 京都バス36 京都バス40 京都バス41 京都バス43 京都バス46 京都バス48 京都バス50 京都バス51 京都バス52 京都バス55 京都バス62 京都バス63 京都バス65 京都バス66 京都バス72 京都バス73 京都バス75 京都バス76 京都バス83 京都バス86 京都バス92 京都バス94 京都バス特16 京都バス特40'}},
   {id:'ukb',date:'2026-12-28',name:['神户','Kobe'],box:[34.6,134.95,34.85,135.32],own:['subway','cable'],part:1,lines:{subway:'K P R S',cable:'六甲ケーブル 摩耶ケーブル'}},
   {id:'ngo',date:'2026-12-28',name:['名古屋','Nagoya'],box:[35,136.75,35.3,137.13],own:['subway'],part:1,lines:{subway:'E H K L M S T'}},
   {id:'yok',date:'2026-12-28',name:['横滨和镰仓','Yokohama, Kamakura'],box:[35.28,139.4,35.62,139.72],own:['subway','tram'],part:1,lines:{subway:'B G MM SL SMR',tram:'EN'}},
@@ -8182,15 +8184,16 @@ const METRO=[
   {id:'tun',date:'2026-12-28',name:['突尼斯','Tunis'],box:[36.7,10.04,36.9,10.36],own:['subway'],lines:{subway:'1 2 3 4 5 6 TGM'}}];
 const METRO_EN={浦江:'Pujiang',磁浮:'Maglev',昌平:'Changping',亦庄:'Yizhuang',房山:'Fangshan',燕房:'Yanfang',西郊:'Xijiao',首都机场:'Capital Airport',大兴机场:'Daxing Airport',环:'Loop',广佛:'Guangfo',佛山2:'Foshan 2',佛山3:'Foshan 3',南海1:'Nanhai 1',高明1:'Gaoming 1',黄埔1:'Huangpu 1',黄埔2:'Huangpu 2',海珠1:'Haizhu 1',
   云巴:'SkyShuttle',璧铜:'Bitong',江跳:'Jiangtiao',杭海:'Hanghai',绍兴1:'Shaoxing 1',绍兴2:'Shaoxing 2',宁滁:'Ningchu',津静:'Jinjing',郑许:'Zhengxu',蓝谷快线:'Blue Valley',西海岸快线:'West Coast',滨海快线:'Binhai Express',
-  新北投:'Xinbeitou',綠線:'Green',叡山ケーブル:'Eizan Cable',坂本ケーブル:'Sakamoto Cable',六甲ケーブル:'Rokko Cable',摩耶ケーブル:'Maya Cable'};
-const METRO_REL={subway:{subway:1,train:.6,tram:.6,cable:.6},train:{train:1,subway:.4,tram:.4,cable:.4},tram:{tram:1,subway:.4,train:.4,cable:.4},cable:{cable:1,subway:.4,train:.4,tram:.4},any:{subway:1,train:1,tram:1,cable:1}};
-const METRO_KMH={subway:36,train:48,tram:19,cable:18},METRO_WALK=1.5,metroNo=new Set(),metroAsk=new Map(),metroGot={};
-const METRO_SRC=()=>`${tr('地铁线路','Metro lines')} © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>`;
+  新北投:'Xinbeitou',綠線:'Green',叡山ケーブル:'Eizan Cable',坂本ケーブル:'Sakamoto Cable',六甲ケーブル:'Rokko Cable',摩耶ケーブル:'Maya Cable',
+  北1:'North 1',北3:'North 3',北8:'North 8',南1:'South 1',南2:'South 2',南3:'South 3',南5:'South 5',南6:'South 6',南8:'South 8',特8:'Special 8',特13:'Special 13',特18:'Special 18',特27:'Special 27',特33:'Special 33',特37:'Special 37',特71:'Special 71',特80:'Special 80',特南1:'Special South 1',特西3:'Special West 3',特西4:'Special West 4',特西5:'Special West 5',西1:'West 1',西2:'West 2',西3:'West 3',西4:'West 4',西5:'West 5',西6:'West 6',西8:'West 8',西9:'West 9',京都バス16:'Kyoto Bus 16',京都バス17:'Kyoto Bus 17',京都バス18:'Kyoto Bus 18',京都バス19:'Kyoto Bus 19',京都バス21:'Kyoto Bus 21',京都バス22:'Kyoto Bus 22',京都バス23:'Kyoto Bus 23',京都バス24:'Kyoto Bus 24',京都バス26:'Kyoto Bus 26',京都バス29:'Kyoto Bus 29',京都バス30:'Kyoto Bus 30',京都バス32:'Kyoto Bus 32',京都バス35:'Kyoto Bus 35',京都バス36:'Kyoto Bus 36',京都バス40:'Kyoto Bus 40',京都バス41:'Kyoto Bus 41',京都バス43:'Kyoto Bus 43',京都バス46:'Kyoto Bus 46',京都バス48:'Kyoto Bus 48',京都バス50:'Kyoto Bus 50',京都バス51:'Kyoto Bus 51',京都バス52:'Kyoto Bus 52',京都バス55:'Kyoto Bus 55',京都バス62:'Kyoto Bus 62',京都バス63:'Kyoto Bus 63',京都バス65:'Kyoto Bus 65',京都バス66:'Kyoto Bus 66',京都バス72:'Kyoto Bus 72',京都バス73:'Kyoto Bus 73',京都バス75:'Kyoto Bus 75',京都バス76:'Kyoto Bus 76',京都バス83:'Kyoto Bus 83',京都バス86:'Kyoto Bus 86',京都バス92:'Kyoto Bus 92',京都バス94:'Kyoto Bus 94',京都バス特16:'Kyoto Bus Special 16',京都バス特40:'Kyoto Bus Special 40'};
+const METRO_REL={subway:{subway:1,train:.6,tram:.6,cable:.6},train:{train:1,subway:.4,tram:.4,cable:.4},tram:{tram:1,subway:.4,train:.4,cable:.4},cable:{cable:1,subway:.4,train:.4,tram:.4},bus:{bus:1},any:{subway:1,train:1,tram:1,cable:1}};
+const METRO_KMH={bus:14,subway:36,train:48,tram:19,cable:18},METRO_WALK=1.5,metroNo=new Set(),metroAsk=new Map(),metroGot={};
+const METRO_SRC=()=>`${tr('公共交通线路','Transit lines')} © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>`;
 window.metroData=D=>{metroGot[D.id]=D;};
 /* the kind of transport a cache name asks for; a leg written as several rides counts when all of them run on rails in town */
-function metroMode(pf){if(!/^pt-x/.test(pf))return pf.slice(3).split('-')[0];const S=ptxSpec.get(pf);if(!S||!S.R.every(r=>METRO_REL[r.mode]))return '';return ['train','subway','tram','cable'].find(m=>S.R.some(r=>r.mode===m));}
+function metroMode(pf){if(!/^pt-x/.test(pf))return pf.slice(3).split('-')[0];const S=ptxSpec.get(pf);if(!S||!S.R.every(r=>METRO_REL[r.mode]))return '';if(S.R.some(r=>r.mode==='bus'))return S.R.every(r=>r.mode==='bus')?'bus':'';return ['train','subway','tram','cable'].find(m=>S.R.some(r=>r.mode===m));}
 /* neighbouring cities' boxes overlap: the one whose middle is nearest answers */
-function metroFor(p,q,pf,all){const far=({box:b})=>km(p,{lat:(b[0]+b[2])/2,lng:(b[1]+b[3])/2}),c=METRO.filter(c=>[p,q].every(x=>x.lat>=c.box[0]&&x.lng>=c.box[1]&&x.lat<=c.box[2]&&x.lng<=c.box[3])).sort((a,b)=>far(a)-far(b))[0];if(!c)return null;const m=metroMode(pf);return m==='any'?(c.part&&!all?null:c):c.own.includes(m)?c:null;}
+function metroFor(p,q,pf,all){const far=({box:b})=>km(p,{lat:(b[0]+b[2])/2,lng:(b[1]+b[3])/2}),c=METRO.filter(c=>!c.with&&[p,q].every(x=>x.lat>=c.box[0]&&x.lng>=c.box[1]&&x.lat<=c.box[2]&&x.lng<=c.box[3])).sort((a,b)=>far(a)-far(b))[0];if(!c)return null;const m=metroMode(pf),b=m==='bus'&&METRO.find(x=>x.with===c.id);if(b)return b;return m==='any'?(c.part&&!all?null:c):c.own.includes(m)?c:null;}
 async function metroLoad(c){if(!metroGot[c.id])await loadLib(`lib/metro/${c.id}-${c.date}.js`);const D=metroGot[c.id];if(!D)throw new Error('metro '+c.id);return D.at?D:metroIndex(D);}
 /* S: [lat, lng, name, other names…]; L: {n: line, m: kind, c: colour, e: [[station, station, track]…]} → who is next to whom, and where one can change */
 function metroIndex(D){D.at=D.S.map(()=>[]);D.L.forEach((l,li)=>l.e.forEach(([a,b,g])=>{const c=ptDec(g,5);let n=0;for(let i=1;i<c.length;i++)n+=km({lat:c[i-1][0],lng:c[i-1][1]},{lat:c[i][0],lng:c[i][1]});
@@ -8212,7 +8215,7 @@ function metroPath(D,p,q,pf,ban=new Set()){
     const o=best.get(k);if(o.t<t)continue;if(t>=te)break;
     if(o.l>=0){if(B.has(o.s)&&t+foot(B.get(o.s))<te){te=t+foot(B.get(o.s));end=k;}/* a change: getting out, the way over, and a little on top, since nobody likes one */put(o.s,-1,t+4,k,null);D.near[o.s].forEach(([j,d])=>put(j,-1,t+4+foot(d),k,{foot:d}));}
     for(const e of D.at[o.s]){const m2=D.L[e.l].m;if(!rel[m2]||o.l>=0&&o.l!==e.l)continue;
-      put(e.to,e.l,t+(o.l<0?4:.6)+e.n/METRO_KMH[m2]*60*(lines.size?lines.has(e.l)?.5:1.4:rel[m2]===1?1:1.25),k,e);}}
+      put(e.to,e.l,t+(o.l<0?4+(/^(京都バス|特)/.test(D.L[e.l].n)?6:0):.6)+/* buses that come seldom wait longer */e.n/METRO_KMH[m2]*60*(lines.size?lines.has(e.l)?.5:1.4:rel[m2]===1?1:1.25),k,e);}}
   if(end==null)return null;
   const way=[];for(let k=end;k!=null;){const o=best.get(k);way.unshift(o);k=o.from;}
   const rides=[];way.forEach((o,i)=>{if(!o.by||!o.by.c)return;const r=rides[rides.length-1];if(r&&way[i-1].l===o.l)r.push(o);else rides.push(Object.assign([o],{s0:way[i-1].s}));});
@@ -12805,10 +12808,10 @@ const PT_CITIES=[[['欧洲','Europe'],[['巴黎','Paris','subway train bus'],['�
 let ptCovOpen=false;
 /* line names in short: 1 2 3 4 S1 → 1–4, S1 */
 function lineRuns(t){const o=[];t.split(' ').forEach(n=>{const m=/^(\D*)(\d+)$/.exec(n),p=o[o.length-1];if(m&&p&&p.pre===m[1]&&+m[2]===p.to+1){p.to++;p.last=n;p.n++;}else o.push({pre:m?m[1]:null,to:m?+m[2]:0,first:n,last:n,n:1});});
-  const w=n=>lang==='en'?METRO_EN[n]||n:n;return o.flatMap(r=>r.n>2?[r.first+'–'+r.last]:r.n>1?[w(r.first),w(r.last)]:[w(r.first)]).join(tr('、',', '));}
+  const w=n=>lang==='en'?METRO_EN[n]||n:n;return o.flatMap(r=>r.n>2?[w(r.first)+'–'+w(r.last)]:r.n>1?[w(r.first),w(r.last)]:[w(r.first)]).join(tr('、',', '));}
 function ptCov(){const row=(n,v)=>`<div${v.length>20?' class="pt-long"':''}><dt>${esc(n)}</dt><dd>${esc(v)}</dd></div>`,kinds=t=>t.split(' ').map(modeName).join(tr('、',', '));
   return `<details class="pt-cov"${ptCovOpen?' open':''}><summary>${MODE_ICON.subway}<span>${tr('能画实际线路的城市','Cities with real transit routes')}</span><svg class="ico pt-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
-  ${METRO.length?`<h4>${tr('用过一次，没网也能看','Works offline after the first use')}</h4>${[[['中国大陆','Mainland China'],true],[['其他地区','Elsewhere'],false]].map(([g,cn])=>`<h5>${tr(...g)}</h5><dl class="pt-own">${METRO.filter(c=>inMainland((c.box[0]+c.box[2])/2,(c.box[1]+c.box[3])/2)===cn).map(c=>row(tr(...c.name),Object.entries(c.lines).map(([m,t])=>/[ \d]/.test(t)?`${modeName(m)} ${lineRuns(t).replace(/([一-鿿])(?=\d)/g,'$1 ')}`:lineRuns(t)).join(tr('；','; ')))).join('')}</dl>`).join('')}<p>${tr('时间是估算的，换乘以当地为准。数据','Times are estimates. Check transfers locally. Data')} © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></p>`:''}
+  ${METRO.length?`<h4>${tr('用过一次，没网也能看','Works offline after the first use')}</h4>${[[['中国大陆','Mainland China'],true],[['其他地区','Elsewhere'],false]].map(([g,cn])=>`<h5>${tr(...g)}</h5><dl class="pt-own">${METRO.filter(c=>inMainland((c.box[0]+c.box[2])/2,(c.box[1]+c.box[3])/2)===cn).map(c=>row(tr(...c.name),c.with?tr('市巴士和京都巴士的大多数线路','Most City Bus and Kyoto Bus routes'):Object.entries(c.lines).map(([m,t])=>/[ \d]/.test(t)?`${modeName(m)} ${lineRuns(t).replace(/([一-鿿])(?=\d)/g,'$1 ')}`:lineRuns(t)).join(tr('；','; ')))).join('')}</dl>`).join('')}<p>${tr('时间是估算的，换乘以当地为准。数据','Times are estimates. Check transfers locally. Data')} © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></p>`:''}
   <h4>${tr('需要联网','Needs internet')}</h4>${PT_CITIES.map(([g,L])=>`<h5>${tr(...g)}</h5><dl>${L.map(c=>row(tr(c[0],c[1]),kinds(c[2]))).join('')}</dl>`).join('')}
   <p>${tr('没列出的城市也可能有，查不到就画大概的线。数据来自','Other cities may work too. If not, you get a rough line. Data from')} <a href="https://transitous.org/sources/" target="_blank" rel="noopener">Transitous</a></p></details>`;}
 const setItem=(icon,label,ctl)=>`<div class="set-item"><div class="set-l">${icon}<span>${label}</span></div>${ctl}</div>`;

@@ -95,7 +95,7 @@ CITY.update({
     'bak': ((40.30, 49.70, 40.50, 50.05), URBAN),  # Baku
     'tas': ((41.18, 69.10, 41.42, 69.45), URBAN),  # Tashkent
     'ala': ((43.15, 76.75, 43.35, 77.05), URBAN),  # Almaty
-    'kyo': ((34.88, 135.62, 35.10, 135.88), URBAN),  # Kyoto
+    'kyo': ((34.88, 135.62, 35.28, 135.88), URBAN),  # Kyoto
     'ukb': ((34.60, 134.95, 34.85, 135.32), URBAN),  # Kobe
     'ngo': ((35.00, 136.75, 35.30, 137.13), URBAN),  # Nagoya
     'yok': ((35.28, 139.40, 35.62, 139.72), URBAN),  # Yokohama
@@ -131,6 +131,9 @@ CITY.update({
     'alg': ((36.65, 2.95, 36.82, 3.28), URBAN),  # Algiers
     'tun': ((36.70, 10.04, 36.90, 10.36), URBAN),  # Tunis
 })
+# city buses, a file of their own beside the metro's: the operators to keep
+BUS = {'kyb': re.compile('京都市交通局|京都バス')}
+CITY['kyb'] = (CITY['kyo'][0], ('bus',))
 # lines of a neighbouring city that reach into the box
 SKIP = {k: re.compile(v) for k, v in {
     'sha': '苏州|昆山|嘉兴|Suzhou|Jiaxing', 'szv': '无锡|上海|嘉兴', 'wux': '苏州|常州', 'czx': '无锡', 'can': '东莞|深圳|惠州|华为',
@@ -171,6 +174,7 @@ NAME = {
     'rio': {'ESFECO': 'Corcovado', 'Dois Irmãos': 'Santa Teresa', 'Paula Mattos': 'Santa Teresa'}, 'pty': {'Ramal línea 2': 'L2'},
     'las': {'': None, 'Blue': None, 'Green': None, 'Red': None, 'Aria Express': None}, 'alg': {'T1 A': 'T1', 'T1 R': 'T1'},
     'tun': {'تونس': 'TGM', 'خط تونس-حلق الوادي-المرسى': 'TGM'},
+    'kyb': {'京都バス67': None, '京都バス77': None, '京都バス81': None, '京都バス特17': None},  # gaps in their way
     'foc': {'二': '2', 'F1': '滨海快线'}, 'tna': {'济阳': None}, 'cgq': {'氢春号': None},
 }
 # Shenzhen: the trains of lines 2 and 8 run through and are recorded as "2;8", the only record of the west end of line 2
@@ -186,6 +190,7 @@ rel[type=route][route=train][ref~"^(T6|U3)$"]({b});
 rel[type=route][route=train][name~"Airport Rail Link|ARL|KLIA|KTM Komuter|SRT .*Red|สายสีแดง|KRL|Commuter Line|LRT Jabodebek|Tren Suburbano|El Insurgente"]({b});)->.r;
 .r out body geom;
 node(r.r);out body;'''
+BUSES = '[out:json][timeout:180];rel[type=route][route=bus]({b});out body geom;node(r);out body;'
 RAILS = '\nway[railway~"^(subway|light_rail|tram)$"]({b});out geom;'
 
 
@@ -194,7 +199,7 @@ def fetch(d, cities):
     for c in cities:
         f = os.path.join(d, c + '.json.gz')
         if os.path.exists(f): continue  # delete the file to ask again
-        q = (QUERY + (RAILS if c in MORE else '')).replace('{b}', ','.join(map(str, CITY[c][0])))
+        q = (BUSES if c in BUS else QUERY + (RAILS if c in MORE else '')).replace('{b}', ','.join(map(str, CITY[c][0])))
         r = urllib.request.Request('https://overpass-api.de/api/interpreter', data=urllib.parse.urlencode({'data': q}).encode(),
                                    headers={'User-Agent': 'metro-extract/1.0'})
         for wait in (60, 180, 300, None):  # the server is busy at times
@@ -301,7 +306,7 @@ def kind(t, ref, c=''):
     if r == 'light_rail' and re.match(r'F\d', ref): return 'cable'
     if r == 'light_rail': return 'tram' if re.match(r'T\d', ref) else 'subway'
     if ref == 'T6': return 'tram'
-    return {'subway': 'subway', 'monorail': 'subway', 'funicular': 'cable', 'tram': 'tram', 'train': 'train'}[r]
+    return {'subway': 'subway', 'monorail': 'subway', 'funicular': 'cable', 'tram': 'tram', 'train': 'train', 'bus': 'bus'}[r]
 
 
 def colour(c):
@@ -347,11 +352,13 @@ def build(d, c):
     for r in sorted((e for e in j['elements'] if e['type'] == 'relation'), key=bare_last):
         t = r['tags']; ref = line_name(t); label = f"{t['route']} {ref} [{t.get('name', '')}] r{r['id']}"
         if t['route'] not in CITY[c][1]: continue
+        if c in BUS and (not BUS[c].search(t.get('operator', '')) or re.match('快速|EX|立命館', ref) or not t.get('ref') or r['id'] in (3720263, 3946069)): continue  # rapid ones run on a few days or hours only; the two: a piece of 京都バス 17, and an old number of bus 7
         if t.get('state') in ('proposed', 'construction', 'planned') or re.search('在建|规划|未开通|inşaat', t.get('name', '')):
             notes.append('not open: ' + label); continue
         if c in SKIP and SKIP[c].search(' '.join(t.get(k, '') for k in ('name', 'network', 'operator'))):
             notes.append('other city: ' + label); continue
         stops = [m for m in r['members'] if m['type'] == 'node' and m['role'].startswith('stop')]
+        if c in BUS and not stops: stops = [m for m in r['members'] if m['type'] == 'node' and m['role'].startswith('platform')]
         ways = [[(g['lat'], g['lon']) for g in m['geometry'] if g] for m in r['members']
                 if m['type'] == 'way' and m.get('geometry') and not m['role'].startswith(('platform', 'station', 'entrance'))]
         raw = ref; ref = NAME.get(c, {}).get(ref, ref)
@@ -361,6 +368,8 @@ def build(d, c):
             x = c in ALSO and ALSO[c].search(' '.join(t.get(k, '') for k in ('network', 'operator', 'name')))
             if x and not ref.startswith(x[0]): ref = x[0] + ref
             ref = NAME.get(c, {}).get(ref, ref)
+        if c in BUS and '京都バス' in t.get('operator', '') and '京都バス' not in ref: ref = '京都バス' + ref  # both companies have a 17
+        if c in BUS: ref = NAME.get(c, {}).get(ref, ref)
         if ref is None: notes.append('left out: ' + label); continue
         if not stops and ways: stops = ends(t, ways)
         if len(stops) < 2 or not ways:

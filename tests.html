@@ -2485,7 +2485,7 @@ async function run(W){
       const bad=d.L.flatMap(l=>l.e.filter(([a,b,g])=>{const t=I.ptDec(g,5),n=t.reduce((x,y,i)=>i?x+W.km(P(...t[i-1]),P(...y)):0,0),far=(i,q)=>W.km(P(d.S[i][0],d.S[i][1]),P(...q));
         return t.length<2||far(a,t[0])>.6||far(b,t[t.length-1])>.6||n>W.km(P(...t[0]),P(...t[t.length-1]))*3+1.5;}).map(e=>l.n+' '+d.S[e[0]][2]+'–'+d.S[e[1]][2]));eq(bad,[],nm+'：每段轨道都接在两头的车站上，没有绕远');
       /* every line hangs together, but for three whose middle is not open yet, two loops that meet at one station (Sengkang) and a gap of 200 m in New Orleans */
-      const TWO={can:'12',tsn:'4',del:'8',sin:'SKLRT',msy:'47'};
+      const TWO={kyb:'22',can:'12',tsn:'4',del:'8',sin:'SKLRT',msy:'47'};
       const loose=d.L.filter(l=>{const at={};l.e.forEach(([a,b])=>{(at[a]=at[a]||[]).push(b);(at[b]=at[b]||[]).push(a);});const all=Object.keys(at),seen=new Set(),q=[all[0]];while(q.length){const x=String(q.pop());if(seen.has(x))continue;seen.add(x);q.push(...at[x]);}return seen.size!==all.length;}).map(l=>l.n).filter(n=>!(TWO[c.id]===n));eq(loose,[],nm+'：每条线从头到尾连着');}
     const way=(c,p,q,pf)=>{const r=W.metroPath(D[c],p,q,pf);return r&&r.lines.map((l,i)=>`${l} ${r.stops[i].join('→')}`).join('；');};
     const TAK=P(41.037,28.985),LEV=P(41.079,29.011),KAB=P(41.0335,28.9925),SUL=P(41.0054,28.9768);
@@ -2503,6 +2503,19 @@ async function run(W){
     eq(way('szx',P(22.532,114.119),P(22.595,114.306),'pt-subway'),'1 罗湖→大剧院；2 大剧院→仙湖路；8 仙湖路→大梅沙','深圳：2 号线和 8 号线接得上');
     eq(way('can',P(23.1066,113.3245),P(23.031,113.112),'pt-subway'),'3 广州塔→客村；8 客村→沙园；广佛 沙园→普君北路','广州：坐到佛山');
     eq(W.metroFor(P(31.39,120.95),P(31.32,120.61),'pt-subway').id,'szv','昆山到苏州用苏州的文件，不用上海的');
+    for(const [c,a,b,pf,want,say] of [
+      ['tpe',[25.077,121.2325],[25.0478,121.517],'pt-subway','A 機場第二航廈→台北車站','台北：机场捷运'],
+      ['sin',[1.3574,103.988],[1.2816,103.859],'pt-subway','EWL Changi Airport→Paya Lebar；CCL Paya Lebar→Bayfront','新加坡：樟宜机场到滨海湾'],
+      ['bkk',[13.7456,100.5341],[13.8,100.55],'pt-subway','Sukhumvit สยาม→หมอชิต','曼谷：暹罗到恰图恰'],
+      ['kul',[3.1579,101.712],[3.134,101.6864],'pt-subway','KJ KLCC→KL Sentral (KJ)','吉隆坡：双子塔到中央车站'],
+      ['yto',[43.6453,-79.3807],[43.6677,-79.3948],'pt-subway','1 Union→Museum','多伦多：联合车站到博物馆'],
+      ['mex',[19.4326,-99.1332],[19.4205,-99.1765],'pt-subway','2 Zócalo/Tenochtitlan→Pino Suárez；1 Pino Suárez→Chapultepec','墨西哥城：宪法广场到查普特佩克'],
+      ['yok',[35.338,139.487],[35.319,139.55],'pt-tram','EN 藤沢→鎌倉','江之电：藤泽到镰仓'],
+      ['kyo',[34.9858,135.7588],[35.0096,135.772],'pt-subway','K 京都→烏丸御池；T 烏丸御池→三条京阪','京都：地铁换一次车'],
+      ['kyb',[34.9858,135.7588],[34.9949,135.785],'pt-bus-206','206 京都駅前→五条坂','京都：206 路到清水寺'],
+      ['kyb',[34.9858,135.7588],[35.0394,135.7292],'pt-bus','205 京都駅前→金閣寺道','京都：坐公交到金阁寺'],
+      ['kyb',[34.9858,135.7588],[35.1205,135.829],'pt-bus-17','京都バス17 京都駅前→大原','京都：京都巴士 17 路到大原']]){eq(way(c,P(...a),P(...b),pf),want,say);eq(W.metroFor(P(...a),P(...b),pf).id,c,say+'：用对文件');}
+    {const a=P(34.9858,135.7588),b=P(35.0037,135.7595);eq([W.metroFor(a,b,'pt-any'),W.metroFor(a,b,'pt-any',true).id],[null,'kyo'],'京都没写方式的一段：先问 Transitous，再用自带地铁');}
     eq(way('mad',P(40.4169,-3.7035),P(40.453,-3.6883),'pt-subway'),'L1 Sol→Tribunal；L10 Tribunal→Santiago Bernabéu','马德里：太阳门到伯纳乌');
     {const st=[{place:'a',leg:'地铁 M2 Taksim → Levent 站 15 分钟'}],x={dk:4,items:[{text:st[0].leg,mode:'subway'}],long:false},pf=I.ptxPf(x);ok(/^pt-x/.test(pf),'写明起终站的一段按写的站找');
       eq(way('ist',TAK,LEV,pf),'M2 Taksim→Levent','写了车站名就从那些站上下车');
