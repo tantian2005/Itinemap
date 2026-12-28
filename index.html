@@ -3612,6 +3612,16 @@ function legTimes(leg){
   if(all.length)return {start:RANGE.test(legParts(leg)[0]||'')?normTime(all[0][1]):'',end:normTime(all[all.length-1][2])};
   const m=String(leg||'').match(/^\s*(\d{1,2}[:：]\d{2})/);return m?{start:normTime(m[1]),end:''}:null;
 }
+/* Some AIs write how a stop was reached instead of the way on, often from some point of the day only, while the modes sit right. The sign: the
+   last stop has a way on but no mode. From the stop where it starts, the texts then move back by one, if that makes more
+   of them agree with their modes and nearly all from there on; only a bare word ("taxi") is ever dropped for it */
+function legsBack(stops){const S=stops.filter(s=>!isMeal(s)),n=S.length-1,z=S[n];if(n<2||!z.leg||z.mode)return false;
+  const near={hsr:'train',tram:'subway'},same=m=>near[m]||m,fits=(leg,m)=>!!m&&legParts(leg).some(x=>{const k=kwMode(x);return k&&same(k)===same(m);}),L=S.map(s=>s.leg||''),sum=(a,b,d)=>{let c=0;for(let i=a;i<b;i++)if(fits(L[i+d],S[i].mode))c++;return c;};
+  let k=-1,gain=0;for(let i=0;i<n-1;i++){if(/\d|→|->/.test(L[i]))continue;const now=sum(i,n,0),then=sum(i,n,1);
+    /* one more is enough when all then agree and the odd one names its stations */
+    const least=then===n-i&&n-i>=3&&S.slice(i,n).some((s,j)=>/→|->/.test(s.leg)&&!fits(s.leg,s.mode))?1:2;
+    if(then-now>gain&&then-now>=least&&then>=(n-i)*.75){gain=then-now;k=i;}}
+  if(k<0)return false;for(let i=k;i<n;i++)S[i].leg=L[i+1];z.leg='';return true;}
 /* AIs often write the departure time as "time", and put the arrival time only in the previous leg
    ("17:14-18:41 train"). Work out when each stop starts and ends from the legs around it. */
 function inferTimes(stops){
@@ -3812,7 +3822,7 @@ function normalize(raw,own=false){
       const pid=resolve(ref,label,j);
       if(!pid){if(ref==null||ref==='')E.push(tr(`${label}第 ${j+1} 站没有写地点。`,`${label}, stop ${j+1} has no place.`));return null;}
       const [t0,t1]=splitTime(pick(s,A.time));
-      const leg0=str(pick(s,A.leg)),md=legParts(leg0).length===1&&kwMode(leg0)==='cable'?'cable':normMode(pick(s,A.mode));/* "长江索道 渝中→南岸" marked as a boat */
+      const md=normMode(pick(s,A.mode));
       const lcv=pick(s,['legCost','fare','legPrice','交通费用','车费']),lc=amt(lcv),lcur=(str(pick(s,['legCur','fareCur','legCurrency']))||amtCur(lcv)).toUpperCase();
       const note=str(pick(s,A.snote)),cost=amt(pick(s,A.scost)),cur=(str(pick(s,A.scur))||amtCur(pick(s,A.scost))).toUpperCase(),bref=str(pick(s,A.sref));
       return {place:pid,time:t0,end:clockIn(pick(s,A.end))||t1,leg:str(pick(s,A.leg)).replace(LEG_NIL,''),...(md?{mode:md}:{}),...(note?{note}:{}),...(cost>0?{cost:String(cost)}:cost===0&&String(pick(s,A.scost)).trim()!==''?{cost:'0'}:{}),...(cost>0&&/^[A-Z]{3}$/.test(cur)?{cur}:{}),...(bref?{ref:bref}:{}),...(s.booked===true||s.booked===1||s.booked==='true'?{booked:1}:{}),...(lc>0?{legCost:String(lc)}:{}),...(lc>0&&/^[A-Z]{3}$/.test(lcur)?{legCur:lcur}:{}),...(+s.stay>0&&+s.stay<=1440?{stay:Math.round(+s.stay)}:{}),...(s.ta?{ta:1}:{}),...(s.ea?{ea:1}:{}),...(s.pass===true||s.pass===1?{pass:1}:s.pass===false||s.pass===0?{pass:0}:{}),...(tixMeta(s.tix))};
@@ -3824,6 +3834,7 @@ function normalize(raw,own=false){
     stops.forEach((x,k)=>{if(!isMeal(x)||!x.leg)return;let j=k-1;while(j>=0&&isMeal(stops[j]))j--;const pv=stops[j];
       /* "walk" on the stop, then the metro on the lunch after it: one way in two parts, and its main means is read from the text */
       if(pv&&!pv.leg)pv.leg=x.leg;else if(pv&&!own&&!legParts(pv.leg).includes(x.leg)&&legParts(pv.leg).every(y=>kwMode(y)==='walk')&&(kwMode(x.leg)||'walk')!=='walk'){pv.leg+='；'+x.leg;delete pv.mode;}x.leg='';});
+    if(!own){legsBack(stops);/* "长江索道 渝中→南岸" marked as a boat */stops.forEach(x=>{if(!isMeal(x)&&x.mode&&legParts(x.leg).length===1&&kwMode(x.leg)==='cable')x.mode='cable';});}
     const nt=own?0:inferTimes(stops.filter(x=>!isMeal(x)));if(nt)inferred+=nt;
     {const dd={stops};stops.forEach((x,k)=>{if(x._auto){delete x._auto;autoHere(dd,k);}});}
     t.days.push({date,weekday:typeof wd==='string'?wd.trim():'',title:str(pick(d,A.dtitle)),notes:str(pick(d,A.notes)),stops});

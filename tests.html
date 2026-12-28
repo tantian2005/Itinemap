@@ -753,6 +753,12 @@ async function run(W){
     const M=go([{place:'a',mode:'walk',leg:'步行'},{meal:'lunch',mode:'subway',leg:'地铁 1 号线 文殊院→省体育馆；地铁 3 号线 省体育馆→高升桥'},{place:'b'}]).t.days[0].stops;
     eq([M[0].leg,M[0].mode,M[1].leg],['步行；地铁 1 号线 文殊院→省体育馆；地铁 3 号线 省体育馆→高升桥',undefined,''],'写在吃饭那站的地铁接到前一站，不丢掉');}
 
+  {/* ChatGPT, Dec 2026: from lunch on, each way is written on the stop it leads to */
+    const PL=Object.fromEntries('abcdef'.split('').map((k,i)=>[k,{name:k.toUpperCase(),lat:30.6+i*.01,lng:104}])),go=(...A)=>W.normalize({places:PL,days:[{stops:A.map(([place,mode,leg])=>place?{place,...(mode?{mode}:{}),leg}:{meal:'lunch'})}]}).t.days[0].stops.filter(s=>s.place).map(s=>s.leg);
+    eq(go(['a','car','打车'],['b','hsr','城际高铁 犀浦→都江堰'],['c','car','打车'],[],['d','hsr','城际列车 都江堰→犀浦；打车 犀浦→成都东站'],['e','car','18:05–19:40 G8607 成都东→重庆西'],['f','','打车']),
+      ['打车','城际高铁 犀浦→都江堰','城际列车 都江堰→犀浦；打车 犀浦→成都东站','18:05–19:40 G8607 成都东→重庆西','打车',''],'整体晚了一站的交通移回出发那一站');
+    const okd=[['a','walk','步行'],['b','subway','地铁 2 号线'],['c','car','打车'],['d','','18:40 航班回国']];eq(go(...okd),okd.map(x=>x[2]),'本来就对的不动，哪怕最后一站写了航班');}
+
   group('AI 写的高德坐标');
   {const G=W.wgs2gcj(30.6586,104.0647),mk=(top,pl={})=>W.normalize({...top,places:{cd:{name:'天府广场',lat:G[0],lng:G[1],...pl},hk:{name:'中环',lat:22.2819,lng:114.1582},pa:{name:'卢浮宫',lat:48.8606,lng:2.3376}},days:[{stops:['cd','hk','pa']}]}).t,at=p=>[p.lat.toFixed(4),p.lng.toFixed(4)];
     const a=mk({cnCoords:'gcj02'});eq(at(a.places.cd),['30.6586','104.0647'],'写了 cnCoords：大陆的地点从高德坐标换算');
