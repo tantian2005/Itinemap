@@ -2424,6 +2424,12 @@ async function run(W){
     eq(I.ptHints({items:[{text:'地铁 2 号线'}]}),['2'],'中文的几号线也认');
     {const w=I.ptWhen({lat:48.86,lng:2.34},new Date('2026-12-17T08:00:00Z'));eq(w,'2027-01-05T09:00:00Z','查一周后的周二上午十点（避开年底节假日），巴黎冬天是 UTC+1');
       eq(I.ptWhen({lat:35.68,lng:139.7},new Date('2027-02-03T08:00:00Z')),'2027-02-09T01:00:00Z','按经度换成当地上午十点');
+      /* a city that publishes only to the end of the year: the far day is empty, the next weekday answers */
+      const kf=W.fetch,now=new Date('2026-12-28T20:00:00Z'),BK={lat:13.7456,lng:100.5341},seen=[],serve=f=>{seen.length=0;W.fetch=async u=>{const t=new URL(u).searchParams.get('time');seen.push(t);return {ok:true,status:200,json:async()=>({itineraries:f(t)})};};},rides=[{legs:[{mode:'SUBWAY'}]}],pick=async j=>j.itineraries.length?j.itineraries:null;
+      try{serve(t=>t<'2027'?rides:[]);eq([!!await W.ptTwice(BK,BK,600,5,pick,now),seen],[true,['2027-01-05T03:00:00Z','2026-12-29T03:00:00Z']],'一周后查不到，再查下一个工作日');
+        serve(()=>rides);await W.ptTwice(BK,BK,600,5,pick,now);eq(seen.length,1,'第一次就查到，不多查');
+        serve(()=>rides);await W.ptTwice(BK,BK,600,5,async()=>null,new Date('2027-02-03T08:00:00Z'));eq(seen.length,1,'平时有车但不合适，不再查第二次');
+        eq(W.ptSoon(BK,new Date('2027-02-05T08:00:00Z')),'2027-02-08T03:00:00Z','周五往后找，跳过周末');}finally{W.fetch=kf;}
       eq([[48.86,2.34,'2027-01-05'],[48.86,2.34,'2027-07-05'],[51.5,-0.12,'2027-07-05'],[35.68,139.7,'2027-01-05'],[40.71,-74,'2027-01-05'],[40.71,-74,'2027-07-05'],[30.66,104.06,'2027-01-05'],[41.01,28.98,'2027-01-05'],[-33.9,151.2,'2027-01-05']].map(([lat,lng,d])=>I.tzOff({lat,lng},new Date(d+'T12:00:00Z'))),
         [60,120,60,540,-300,-240,480,180,660],'各地时差：巴黎冬夏、伦敦夏令时、东京、纽约冬夏、成都、伊斯坦布尔、悉尼夏令时');}
     const o=W.localStorage.getItem(I.PT_KEY),info={dk:2,items:[{text:'',mode:'subway'}],long:false};
@@ -2441,10 +2447,10 @@ async function run(W){
         ok(w&&w.length>=4&&w.some(x=>Math.abs(x.lat-48.868)<1e-4),'地铁一段换成真实线路',JSON.stringify(w));
         await W.walkFetch(p,q,'pt-subway');eq(calls.length,1,'存下来，下次不再请求');
         ans={itineraries:[]};const q2={lat:48.88,lng:2.37};eq(await W.walkFetch(p,q2,'pt-subway'),null,'查不到就留着弧线');
-        await W.walkFetch(p,q2,'pt-subway');eq(calls.length,2,'查不到也记下，几天内不再问');
-        {ans={itineraries:[A]};const q3={lat:48.8702,lng:2.3606};await W.walkFetch(p,q3,A.legs.some(l=>l.mode==='SUBWAY')?'pt-tram':'pt-subway');ok(calls.length===4&&/&transitModes=(TRAM|SUBWAY)$/.test(calls[3])&&!/transitModes/.test(calls[2]),'有别的交通方式、没有这一种时，再单独问一次这一种',calls.slice(2).join(' '));}
+        await W.walkFetch(p,q2,'pt-subway');eq(calls.length,3,'查不到就再查一个近的工作日，然后记下，几天内不再问');calls.length=0;
+        {ans={itineraries:[A]};const q3={lat:48.8702,lng:2.3606};await W.walkFetch(p,q3,A.legs.some(l=>l.mode==='SUBWAY')?'pt-tram':'pt-subway');ok(/&transitModes=(TRAM|SUBWAY)$/.test(calls[1])&&!/transitModes/.test(calls[0]),'有别的交通方式、没有这一种时，再单独问一次这一种',calls.join(' '));}
         /* Dec 2026: one Kyoto trip used 156 of the 200 lookups a day, because every redraw queued its open legs again */
-        {calls.length=0;ans={itineraries:[]};const q4={lat:48.89,lng:2.38};await Promise.all([1,2,3].map(()=>W.walkFetch(p,q4,'pt-train')));eq(calls.length,1,'同一段路排队时只问一次');}
+        {calls.length=0;ans={itineraries:[]};const q4={lat:48.89,lng:2.38};await Promise.all([1,2,3].map(()=>W.walkFetch(p,q4,'pt-train')));eq(new Set(calls).size,calls.length,'同一段路排队时只问一次');}
         ok(I.legRoute(p,q,info).real,'地图上直接用存下的线路');
         /* the ways a guide leaves open, looked up after the import and written into the leg */
         const PL={a:{name:'A',lat:48.86,lng:2.34},b:{name:'B',lat:48.8702,lng:2.3605},c:{name:'C',lat:48.8862,lng:2.3431},x:{name:'X',lat:48.8605,lng:2.341}},t=W.normalize({places:PL,days:[{stops:[{place:'a',mode:'subway',leg:'地铁',guess:true},{place:'b',mode:'subway',leg:'地铁 4 号线 Cité→Château Rouge'},{place:'c',mode:'car',leg:'打车',guess:true},{place:'b',leg:'自动'},{place:'a',mode:'bus',leg:'公交',time:'09:00'},{place:'c',mode:'subway',leg:'10:00–10:20 地铁',guess:true},{place:'a',mode:'subway',leg:'地铁',guess:true},{place:'x'}]}]}).t;
@@ -2527,7 +2533,7 @@ async function run(W){
       ok(!W.legRoute(p,q,info).old,'分好段的线路不再查');
       put({c:v.c});l=W.legLine(p,q,info,.16);eq([l.parts.length,l.stops.length,l.old],[1,0,true],'以前存的线路没有分段：照旧画，再查一次');
       const kf=W.fetch;let n=0;W.fetch=async()=>{n++;return {ok:true,status:200,json:async()=>({itineraries:[]})};};
-      try{const w=await W.walkFetch(p,q,'pt-subway');ok(n===1&&w&&w.length>4,'再查没有结果，以前的线路还在');ok(!W.legRoute(p,q,info).old,'只再查一次');}finally{W.fetch=kf;}
+      try{const w=await W.walkFetch(p,q,'pt-subway');ok(n&&w&&w.length>4,'再查没有结果，以前的线路还在');n=0;await W.walkFetch(p,q,'pt-subway');eq(n,0,'不再重复查');ok(!W.legRoute(p,q,info).old,'只再查一次');}finally{W.fetch=kf;}
       put(v);eq(W.legLine(p,q,info,.16).parts.map(x=>x.ln&&[x.ln.n,x.ln.c]||null),[null,['M2','f8b322'],['','7a0603'],null],'每一段车带着自己的线路号和颜色，走路没有');
       {const v3={c:v.c,s:v.s.map(x=>x.slice(0,3))};put(v3);l=W.legLine(p,q,info,.16);ok(l.old&&l.parts.length===4,'存过分段、没有线路号的：照旧画，再查一次');
         W.fetch=async()=>({ok:true,status:200,json:async()=>({itineraries:[]})});try{await W.walkFetch(p,q,'pt-subway');l=W.legLine(p,q,info,.16);ok(!l.old&&l.parts.length===4&&l.stops.length===3,'没查到新的：分段留着，不再查');}finally{W.fetch=kf;}}

@@ -7843,6 +7843,12 @@ function ptPf(m,info){if((m==='motor'||m==='route')&&info.dk<=PT_ANY)m='any';if(
 function ptWhen(p,now=new Date(),hm=600){let k=6;while((now.getUTCDay()+k)%7!==2)k++;const x=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate()+k,0,hm));
   while(x.getUTCMonth()===11&&x.getUTCDate()>=22||x.getUTCMonth()===0&&x.getUTCDate()<=2)x.setUTCDate(x.getUTCDate()+7);
   x.setUTCMinutes(x.getUTCMinutes()-tzOff(p,x));return x.toISOString().replace(/\.\d+Z$/,'Z');}
+/* Some cities publish only the weeks ahead, or up to the end of the year: the far day then comes back without their lines. So a question
+   with no answer is put once more for the next weekday. dry: nothing fits, though there were rides; worth a second question only across a new year */
+function ptSoon(p,now=new Date(),hm=600){const x=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate()+1,0,hm));while(x.getUTCDay()%6===0)x.setUTCDate(x.getUTCDate()+1);
+  x.setUTCMinutes(x.getUTCMinutes()-tzOff(p,x));return x.toISOString().replace(/\.\d+Z$/,'Z');}
+async function ptTwice(p,q,hm,n,pick,now=new Date()){const far=ptWhen(p,now,hm),near=ptSoon(p,now,hm),go=async w=>{const u=ptxQ(p,q,w,n),j=await ptxGet(u);return {j,c:await pick(j,u)};};
+  const a=await go(far);if(a.c||far===near||ptDay()>=PT_DAY||(a.j.itineraries||[]).some(x=>(x.legs||[]).some(l=>l.mode!=='WALK'))&&far.slice(0,4)===near.slice(0,4))return a.c;return (await go(near)).c;}
 /* Google's encoded polyline, 6 decimals in Transitous */
 function ptDec(s,pr=6){const f=10**pr,out=[];let i=0,la=0,lo=0;
   while(i<s.length){for(let k=0;k<2;k++){let sh=0,r=0,b;do{b=s.charCodeAt(i++)-63;r|=(b&31)<<sh;sh+=5;}while(b>=32&&i<s.length);const d=r&1?~(r>>1):r>>1;if(k)lo+=d;else la+=d;}
@@ -7873,13 +7879,13 @@ function ptFetch1(p,q,pf){
   const k=walkK(p,q,pf),v=walkStore()[k];if(v&&v.c&&ptFull(v)&&!v.d)return Promise.resolve(walkGet(p,q,pf));
   /* a city with a file of its own answers first, also without a network; a "none found" kept from before does not stand in its way */
   if(metroAsk.has(k))return metroAsk.get(k);
-  const M=!metroNo.has(k)&&metroFor(p,q,pf);
+  const M=!metroNo.has(k)&&metroFor(p,q,pf),/* only its metro is here, the trains are with Transitous: when no way is written, that answers first */P=!M&&!metroNo.has(k)&&metroFor(p,q,pf,true);
   /* drawn at once with straight walks (d: a draft), then with the walks along the streets, which are asked for one a second */
-  if(M){const keep=(c,d)=>walkPut(k,{...ptThin(c,Math.max(4,km(p,q)*.5)),o:1,...(d?{d:1}:{})});
-    const r=metroLoad(M).then(async D=>{let c=metroPath(D,p,q,pf);
+  if(M||P){const own=M||P,keep=(c,d)=>walkPut(k,{...ptThin(c,Math.max(4,km(p,q)*.5)),o:1,...(d?{d:1}:{})});
+    const r=(P?ptFetch2(p,q,pf):Promise.resolve(null)).then(w=>w?null:metroLoad(own)).then(async D=>{if(!D)return;let c=metroPath(D,p,q,pf);
       if(c&&!v?.c){keep(c,1);if(map&&SKEY!=='itinmap.test'){clearTimeout(walkNeed.t);walkNeed.t=setTimeout(()=>{if(T)renderMap();},150);}}
       if(c)c=await metroWay(D,p,q,pf);metroNo.add(k);if(c)keep(c,c.rough);else if(walkStore()[k]?.d){delete walkStore()[k];walkVer++;walkSave();}},()=>{})
-    .then(()=>{metroAsk.delete(k);return walkGet(p,q,pf)||ptFetch2(p,q,pf);});metroAsk.set(k,r);return r;}
+    .then(()=>{metroAsk.delete(k);return walkGet(p,q,pf)||(P?null:ptFetch2(p,q,pf));});metroAsk.set(k,r);return r;}
   return ptFetch2(p,q,pf);}
 function ptFetch2(p,q,pf){
   const k=walkK(p,q,pf),v=walkStore()[k];if(v&&(v.c?ptFull(v):Date.now()-v.t<PT_RETRY)||cnBoth(p,q))return Promise.resolve(walkGet(p,q,pf));
@@ -7888,7 +7894,7 @@ function ptFetch2(p,q,pf){
   if(ptAsk.has(k))return ptAsk.get(k);
   const run=async()=>{ptAsk.delete(k);const v=walkStore()[k];if(v&&(v.c?ptFull(v):Date.now()-v.t<PT_RETRY))return walkGet(p,q,pf);if(walkWant&&!walkWant.has(k)||ptDay()>=PT_DAY)return null;
     let c;if(/^pt-x/.test(pf)){const S=ptxSpec.get(pf);if(!S)return null;c=await ptxRun(p,q,S);}
-    else{const u=ptxQ(p,q,ptWhen(p),5);c=await ptBest(await ptxGet(u),pf,p,q,u);}ptFail=0;
+    else c=await ptTwice(p,q,600,5,(j,u)=>ptBest(j,pf,p,q,u));ptFail=0;
     /* a line kept before 1.0.1 without its parts stays when nothing better comes back */
     walkPut(k,c?{...ptThin(c,Math.max(4,km(p,q)*.5)),k:2}:v&&v.c?{...(v.o?{o:1}:{}),c:v.c,s:(v.s||[]).map(x=>ptFull({s:[x]})?x:[...x.slice(0,3),'',''])}:{n:1});return walkGet(p,q,pf);};
   const pr=ptQ.then(run,run),out=pr.catch(()=>null);ptAsk.set(k,out);
@@ -8019,7 +8025,8 @@ async function ptxNear(j,S,p,q,u){const ms=[...new Set(S.R.map(r=>r.mode))].filt
   const its=((j&&j.itineraries)||[]).filter(it=>{const rd=ptxRides(it);return ms.every(m=>rd.some(l=>PT_REL[m][TQ_MODE[l.mode]]));}),main=ms.reduce((a,m)=>MODE_RANK[m]>MODE_RANK[a]?m:a);
   const pf='pt-'+main,c=ms.length>1?ptPick({itineraries:its},pf,p,q):await ptBest(j,pf,p,q,u);if(!c||!S.R.some(ptxWants))return c;
   c.parts=c.parts.map(x=>x[0]==='walk'||S.R.some(r=>ptxFit(r,{routeShortName:x[3]}))?x:[...x.slice(0,3),'','']);return c;}
-async function ptxRun(p,q,S){const u=ptxQ(p,q,ptWhen(p,undefined,S.at??600)),j=await ptxGet(u);let c=ptxPick(j,S);
+const ptxRun=(p,q,S)=>ptTwice(p,q,S.at??600,6,(j,u)=>ptxRun1(p,q,S,j,u));
+async function ptxRun1(p,q,S,j,u){let c=ptxPick(j,S);
   /* an answer that misses a line named, or adds a ride, gives way to the rides asked one by one if they do better */
   if((!c||!c.ok)&&(S.names.length||S.R.length>1)){const d=await ptxChain(p,q,S,j).catch(e=>{if(c)return null;throw e;});if(d&&(!c||d.hit>c.hit||!d.gap&&d.hit===c.hit&&d.n<c.n))c=d;}if(!c)c=await ptxNear(j,S,p,q,u);if(!c)return null;
   let len=0;for(let i=1;i<c.length;i++)len+=km({lat:c[i-1][0],lng:c[i-1][1]},{lat:c[i][0],lng:c[i][1]});return len>km(p,q)*4+3?null:c;}
@@ -8027,7 +8034,8 @@ async function ptxRun(p,q,S){const u=ptxQ(p,q,ptWhen(p,undefined,S.at??600)),j=a
    tools/metro.py and loaded (as a script, so it works from file:// too) only when a leg there needs it; sw.js keeps it for offline.
    There is no timetable in it. The way is worked out from the stations near both ends, usual speeds and a fixed time per change, so it is
    drawn but never written into the leg or its minutes. Unsure (a long walk to a station, a detour, a named line or station that does
-   not fit): no line, the curve stays. metroAsk: ways being worked out; metroNo: legs already tried since the page opened. own: the kinds of transport this file answers before Transitous is asked. */
+   not fit): no line, the curve stays. metroAsk: ways being worked out; metroNo: legs already tried since the page opened. own: the kinds of transport this file answers before Transitous is asked.
+   part: Transitous knows the city's other rail lines, so it goes first where a leg says nothing about the way. */
 const METRO=[
   {id:'bjs',date:'2026-12-24',name:['北京','Beijing'],box:[39.4,115.9,40.45,116.95],own:['subway','tram'],lines:{subway:'1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 S1 昌平 亦庄 房山 燕房 西郊 首都机场 大兴机场',tram:'T1'}},
   {id:'sha',date:'2026-12-24',name:['上海','Shanghai'],box:[30.65,120.8,31.6,122],own:['subway','train'],lines:{subway:'1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 浦江',train:'磁浮'}},
@@ -8085,7 +8093,7 @@ window.metroData=D=>{metroGot[D.id]=D;};
 /* the kind of transport a cache name asks for; a leg written as several rides counts when all of them run on rails in town */
 function metroMode(pf){if(!/^pt-x/.test(pf))return pf.slice(3).split('-')[0];const S=ptxSpec.get(pf);if(!S||!S.R.every(r=>METRO_REL[r.mode]))return '';return ['train','subway','tram','cable'].find(m=>S.R.some(r=>r.mode===m));}
 /* neighbouring cities' boxes overlap: the one whose middle is nearest answers */
-function metroFor(p,q,pf){const far=({box:b})=>km(p,{lat:(b[0]+b[2])/2,lng:(b[1]+b[3])/2}),c=METRO.filter(c=>[p,q].every(x=>x.lat>=c.box[0]&&x.lng>=c.box[1]&&x.lat<=c.box[2]&&x.lng<=c.box[3])).sort((a,b)=>far(a)-far(b))[0];if(!c)return null;const m=metroMode(pf);return m==='any'||c.own.includes(m)?c:null;}
+function metroFor(p,q,pf,all){const far=({box:b})=>km(p,{lat:(b[0]+b[2])/2,lng:(b[1]+b[3])/2}),c=METRO.filter(c=>[p,q].every(x=>x.lat>=c.box[0]&&x.lng>=c.box[1]&&x.lat<=c.box[2]&&x.lng<=c.box[3])).sort((a,b)=>far(a)-far(b))[0];if(!c)return null;const m=metroMode(pf);return m==='any'?(c.part&&!all?null:c):c.own.includes(m)?c:null;}
 async function metroLoad(c){if(!metroGot[c.id])await loadLib(`lib/metro/${c.id}-${c.date}.js`);const D=metroGot[c.id];if(!D)throw new Error('metro '+c.id);return D.at?D:metroIndex(D);}
 /* S: [lat, lng, name, other names…]; L: {n: line, m: kind, c: colour, e: [[station, station, track]…]} → who is next to whom, and where one can change */
 function metroIndex(D){D.at=D.S.map(()=>[]);D.L.forEach((l,li)=>l.e.forEach(([a,b,g])=>{const c=ptDec(g,5);let n=0;for(let i=1;i<c.length;i++)n+=km({lat:c[i-1][0],lng:c[i-1][1]},{lat:c[i][0],lng:c[i][1]});
