@@ -3354,14 +3354,14 @@ body.live.lvwide .toast{max-width:min(560px,calc(100vw - clamp(340px,32vw,420px)
 - 每天第一站是住处，最后一站也是住处：像例子的 5.1 那样，晚上再写一站住处，攻略没写"回酒店"也要写。只有三种例外：第一天从出发或到达的车站、机场开始；最后一天到离开的车站、机场结束；坐夜车、夜航的那天到出发站为止，第二天从到达站开始。
 - 攻略写了时刻的火车、航班、轮船，出发站和到达站都单独成站：去出发站的路写在前一站，班次写在出发站的 leg 里。攻略点了名的中转地（换缆车的山腰站、换船的小镇）也各成一站；只有攻略没提到的换乘站才写进 leg。
 - 徒步的起点、途经点、终点各是一站。
-- 没写店名的饭也单独成一站（"午饭在旁边吃""随便吃点"都算），不要只写进别的站的 note。它没有 place，不放进 places，也不写 to、mode、leg，例如 {"meal":"lunch","time":"12:00","end":"13:00","note":"卢浮宫附近"}。meal 只能是 breakfast、lunch、dinner；在哪附近、吃什么写进 note。在某个景点或机场里吃，就写在那一站后面。写了店名的餐厅是普通地点。
+- 没写店名的饭也单独成一站（"午饭在旁边吃""随便吃点"都算），不要只写进别的站的 note。它没有 place，不要编出"午饭""某某旁午饭"这样的地点放进 places，也不写 to、mode、leg，例如 {"meal":"lunch","time":"12:00","end":"13:00","note":"卢浮宫附近"}。meal 只能是 breakfast、lunch、dinner；在哪附近、吃什么写进 note。在某个景点或机场里吃，就写在那一站后面。写了店名的餐厅是普通地点。
 - time 是到达，end 是离开，24 小时制 "HH:MM"，都用当地时间。攻略没写就省略，不要估算，App 会算；"上午""傍晚"写进 note。只写了待多久（"玩 2 小时"）就写 stay（分钟数），不写 end。预约、入场时间写 time。有班次的出发站，end 写开车、起飞的时间，不是到达的时间。
 - 在这一站做什么、注意什么写进 note。
 
 四、怎么去下一站（to、km、mode、leg）
 - 这四个写在出发的那一站，说的是从这里去 to，不是怎么来的。后面还有地点就必须写全；当天最后一个地点不写。中间隔着没店名的饭也一样：写在饭前面那个地点，to 是饭后面的地点。
 - mode 只能是 walk、bike、subway、bus、tram、cable、train、hsr、car、boat、flight，和 leg 里最长的一段一致，不能写"自动""公共交通""待定"。subway 含轻轨和城市轨道；cable 是缆车、索道、登山缆车；train 是市郊和普通火车；hsr 是高铁、动车、城际快车、新干线；car 是自驾、包车、打车。
-- 攻略写了怎么走就照写。没写就看 km：1 以内写 walk；1 到 3 看顺不顺路，市内一般坐车；3 以上不写 walk（徒步路线除外）。市内坐当地最方便的（subway、tram、bus），城市之间写 train 或 hsr，上岛过河写 boat，公共交通不方便或自驾的写 car。
+- 攻略写了怎么走就照写。没写就看 km：1 以内写 walk；1 到 3 看顺不顺路，市内一般坐车；3 以上不写 walk（徒步路线除外）。市内坐当地最方便的（subway、tram、bus），城市之间写 train 或 hsr，上岛过河写 boat，公共交通不方便或自驾的写 car。这一站本身就是缆车、索道、游船的，坐过去的那段写 cable、boat，不写步行。
 - leg 每段写成"种类 线路 上车站→下车站"，换乘用"；"分开，例如"地铁 丸ノ内線 新宿→赤坂見附；地铁 銀座線 赤坂見附→浅草"。每段以种类开头：步行、骑车、地铁、公交、电车、缆车、火车、高铁、打车、船、飞机；RER B、TGV 6611 这样看得出种类的可以直接写。
 - 线路和车站，攻略没写时只写你确定的：不确定车站就写"地铁 7 号线"，不确定线路就写"地铁"。写之前核对一遍：这条线真的经过这两站吗？站名用当地文字的正式站名（"浅草"、"명동"），不要译成中文；"市区""酒店""景区"不是车站，不写在箭头两边。
 - 只有攻略给了时间的那段才以时间段开头。有车次、航班号的写上车次和时刻，例如"07:50–10:55 MU5101 上海虹桥→北京首都"；下一站的 time 就是到达时间。
@@ -3456,14 +3456,14 @@ C. stops, in time order
 - The first stop of each day is where you sleep and so is the last: as on 5.1 in the example, write the hotel once more in the evening, even when the guide does not say "back to the hotel". Only three exceptions: the first day starts at the station or airport you leave from or arrive at; the last day ends at the one you leave from; a day with a night train or flight ends where it departs, and the next day starts where it arrives.
 - For a train, flight or ship whose times the guide gives, both the departure and the arrival station are stops: the way to the station goes on the stop before, the ride in the leg of the departure station. Places the guide names where you change (a mid-mountain cable car station, a village where the boat leaves) are stops too; only changes the guide does not mention go into leg.
 - For a hike, the start, the points on the way and the end are separate stops.
-- A meal without a named restaurant is a stop of its own too ("lunch nearby", "grab something"), not just a note on another stop. It has no place, is not in places and has no to, mode or leg, for example {"meal":"lunch","time":"12:00","end":"13:00","note":"Near the Louvre"}. meal is breakfast, lunch or dinner; where and what goes into note. A meal eaten inside a sight or airport comes right after that stop. A named restaurant is an ordinary place.
+- A meal without a named restaurant is a stop of its own too ("lunch nearby", "grab something"), not just a note on another stop. It has no place (do not make up places like "Lunch near the Louvre"), is not in places and has no to, mode or leg, for example {"meal":"lunch","time":"12:00","end":"13:00","note":"Near the Louvre"}. meal is breakfast, lunch or dinner; where and what goes into note. A meal eaten inside a sight or airport comes right after that stop. A named restaurant is an ordinary place.
 - time is when you arrive and end is when you leave, in 24-hour "HH:MM" local time. Leave them out if the guide does not give them, and do not estimate, the app works them out; "morning" or "at dusk" goes into note. When the guide only says how long ("2 hours here"), write stay in minutes and no end. A booked slot or entry time goes into time. At a station with a timetabled departure, end is when the train or flight leaves, not when it arrives.
 - What to do or remember at a stop goes into its note.
 
 D. The way to the next stop (to, km, mode, leg)
 - These four go on the stop you leave from and say how to get from here to "to", never how you came. They are required whenever another place follows that day; the last place of the day has none. With a meal without a restaurant in between, put them on the place before the meal; to is the place after it.
 - mode is one of walk, bike, subway, bus, tram, cable, train, hsr, car, boat, flight, the same as the longest part of leg, and never "auto", "public transport" or "TBD". subway includes light rail; cable is a cable car, gondola, chairlift or funicular; train is a suburban or ordinary train; hsr is a high-speed or intercity train; car is driving yourself, a hired driver or a taxi.
-- When the guide says how to go, follow it. When it does not, look at km: up to 1 write walk; 1 to 3 usually a ride in a city; over 3 never walk (except on a hike). In a city take what is handiest there (subway, tram, bus); between cities train or hsr; to an island or across water boat; car where public transport is poor or on a road trip.
+- When the guide says how to go, follow it. When it does not, look at km: up to 1 write walk; 1 to 3 usually a ride in a city; over 3 never walk (except on a hike). In a city take what is handiest there (subway, tram, bus); between cities train or hsr; to an island or across water boat; car where public transport is poor or on a road trip. When the stop is itself a cable car or a boat trip, the ride across is cable or boat, not walk.
 - leg gives each ride as "kind line from→to", with ";" between rides, such as "Metro 丸ノ内線 新宿→赤坂見附; Metro 銀座線 赤坂見附→浅草". Start each part with its kind: walk, bike, metro, bus, tram, cable car, train, high-speed train, taxi, boat, flight; names that already show it, such as RER B or TGV 6611, can stand alone.
 - When the guide does not name the line or stations, write only what you are sure of: just "Metro line 7" without the stations, just "Metro" without the line. Check before you write: does this line really stop at both stations? Write stations by their official name in the local script ("浅草", "명동") and do not translate them. "City centre", "hotel" and the like are not stations and never stand beside the arrow.
 - Start a part with its times only when the guide gives them. With a train or flight number, write the number and its times, such as "07:50–10:55 BA 304 London Heathrow→Paris Charles de Gaulle"; the time of the next stop is the arrival.
@@ -3763,6 +3763,7 @@ function legTimes(leg){
   if(all.length)return {start:RANGE.test(legParts(leg)[0]||'')?normTime(all[0][1]):'',end:normTime(all[all.length-1][2])};
   const m=String(leg||'').match(/^\s*(\d{1,2}[:：]\d{2})/);return m?{start:normTime(m[1]),end:''}:null;
 }
+const MEAL_PLACE=/^(?:.{0,12}(?:旁边?|附近|周边|一带|边上))?(?:吃)?(?:早|午|中|晚)[饭餐]$|^(?:breakfast|lunch|dinner)(?:\s+(?:near|nearby|by|around|next to)\b.{0,30})?$/i;
 const LEG_VAGUE=/((?:^|[；;])\s*(?!步行|打车|包车|自驾|walk|taxi|car|drive)[^；;→]*\s)(?:[^\s；;→]+\s*→\s*(?:市区|市中心|城区|酒店|住处|景区|旅馆)|(?:市区|市中心|城区|酒店|住处|景区|旅馆)\s*→\s*[^\s；;→]+)\s*(?=$|[；;])/gi;
 /* Some AIs write how a stop was reached instead of the way on, often from some point of the day only, while the modes sit right. The sign: the
    last stop has a way on but no mode. From the stop where it starts, the texts then move back by one, if that makes more
@@ -3855,7 +3856,7 @@ function kindOf(v){
   if(/backup|alternat|option|备/.test(s))return {k:'backup'};
   if(/hotel|hostel|stay|lodg|accom|inn\b|airbnb|酒店|住|民宿|旅馆|宾馆/.test(s))return {k:'hotel'};
   if(/food|restaurant|cafe|café|\bbar\b|pub|meal|eat|dining|lunch|dinner|breakfast|餐|食|吃|饭|咖啡|酒吧/.test(s))return {k:'food'};
-  if(/transport|transit|station|airport|pier|port|bus|train|rail|metro|subway|ferry|车站|站|机场|码头|交通|地铁|巴士|港/.test(s))return {k:'transport'};
+  if(/transport|transit|station|airport|pier|port|bus|train|rail|metro|subway|ferry|cable|gondola|funicular|boat|索道|缆车|车站|站|机场|码头|交通|地铁|巴士|港/.test(s))return {k:'transport'};
   if(/sight|attraction|poi|museum|park|landmark|view|shop|market|church|gallery|景|馆|园|寺|宫|桥|购物|市场|教堂|广场/.test(s))return {k:'sight'};
   return {k:'sight',unknown:true};
 }
@@ -3948,7 +3949,7 @@ function normalize(raw,own=false){
     if(hit){W.push(tr(`${label}第 ${j+1} 站的「${r}」按名称对应到地点「${t.places[hit].name}」。`,`${label}, stop ${j+1}: “${r}” was matched to “${t.places[hit].name}” by name.`));return hit;}
     E.push(tr(`${label}第 ${j+1} 站引用的地点「${r}」在 places 里不存在。`,`${label}, stop ${j+1}: place “${r}” is not in places.`));return null;
   };
-  let inferred=0;const ends=[];
+  let inferred=0;const ends=[],noPlace=new Set();
   /* the same day twice, once without anything in it */
   if(!own)days=days.filter((d,i)=>{const e=x=>{const v=x&&!Array.isArray(x)&&typeof x==='object'?pick(x,A.stops):x;return v==null||typeof v==='object'&&!Object.keys(v).length;},dt=x=>x&&typeof x==='object'?str(pick(x,A.date)):'';
     return !(e(d)&&dt(d)&&[days[i-1],days[i+1]].some(q=>dt(q)===dt(d)&&!e(q)));});
@@ -3972,6 +3973,9 @@ function normalize(raw,own=false){
       /* "lunch nearby" written where a place should be, and no such place: a meal */
       if(typeof ref==='string'&&!t.places[ref]&&!byName[ref.trim().toLowerCase()]&&!byName[nk(ref)]&&MEAL_WORD.test(ref)&&ref.length<=24){const m=mealFrom({...s,meal:ref});
         if(m){const w=ref.replace(MEAL_WORD,'').replace(/^[\s（(,，·:-]+|[\s）),，·:-]+$/g,'');if(w&&!m.note&&!/^(待定|tbd|tba|吃|饭)$/i.test(w))m.note=ref.trim();return m;}}
+      /* "lunch by the temple" made up as a place of its own: a meal too */
+      const gp=!own&&typeof ref==='string'&&t.places[ref];
+      if(gp&&gp.kind!=='hotel'&&MEAL_PLACE.test(gp.name)){const m=mealFrom({...s,meal:gp.name});if(m){if(!m.note&&!/^.{0,2}[饭餐]$|^\w+$/.test(gp.name))m.note=gp.name;noPlace.add(ref);return m;}}
       if(ref&&typeof ref==='object'&&!Array.isArray(ref)&&!pick(ref,A.pname)&&pick(s,A.pname)!==undefined)ref={name:pick(s,A.pname),...ref};
       if(ref===undefined)ref=coordsFrom(s)?s:pick(s,A.pname);
       const pid=resolve(ref,label,j);
@@ -4000,6 +4004,7 @@ function normalize(raw,own=false){
     {const dd={stops};stops.forEach((x,k)=>{if(x._auto){delete x._auto;autoHere(dd,k);}});}
     t.days.push({date,weekday:typeof wd==='string'?wd.trim():'',title:str(pick(d,A.dtitle)),notes:strs(pick(d,A.notes)),stops});
   });
+  noPlace.forEach(k=>{if(!t.days.some(d=>d.stops.some(x=>x.place===k)))delete t.places[k];});
   /* each stop says where it leads: when the last one of a day leads on, the stop there was forgotten (unless it is a night train, and
      the next day starts there). And back to where the next day starts from, which AIs often leave out */
   if(!own)t.days.forEach((d,i)=>{const nx=t.days[i+1],R=d.stops.filter(x=>!isMeal(x)),z=R[R.length-1],f=nx&&nx.stops.find(x=>!isMeal(x));if(!z)return;

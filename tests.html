@@ -48,6 +48,9 @@ async function run(W){
   {let r=W.extractJSON("{'a':'x'}");eq(r.o.a,'x','单引号');}
   {let r=W.extractJSON('{"a":1\n "b":2}');eq(r.o.b,2,'缺逗号');}
   {let r=W.extractJSON('{"a":[],"\n"backups":["b"],\n"todo":["买票"]}');eq([r.o.backups,r.o.todo],[['b'],['买票']],'键前面多出的引号（豆包）');}
+  {const r=W.normalize({places:{a:{name:'文殊院',lat:30.67,lng:104.07},l:{name:'文殊院旁午饭',lat:30.67,lng:104.07},b:{name:'武侯祠',lat:30.64,lng:104.04},c:{name:'深夜晚餐厅',lat:30.64,lng:104.05,kind:'food'},g:{name:'长江索道',lat:29.56,lng:106.58,kind:'cable'}},
+      days:[{stops:[{place:'a',to:'l',mode:'walk',leg:'步行'},{place:'l',meal:'lunch',to:'b',mode:'subway',leg:'地铁'},{place:'b',to:'c',mode:'walk'},{place:'c'},{place:'g'}]}]}),S=r.t.days[0].stops;
+    eq([S.map(x=>x.place||x.meal),S[0].leg,!!r.t.places.l,S[1].note,r.t.places.g.kind],[['a','lunch','b','c','g'],'步行；地铁',false,'文殊院旁午饭','transport'],'「文殊院旁午饭」不是地点，是一顿饭；真餐厅留着；索道类型认得');}
   {const d=W.normalize({places:{h:{name:'x',lat:30,lng:104}},days:[{notes:['18:00 前到机场','20:05 起飞'],stops:[{place:'h',note:['甲','乙']}]}]}).t.days[0];ok(/^18:00 前到机场(；|; )20:05 起飞$/.test(d.notes)&&/^甲(；|; )乙$/.test(d.stops[0].note),'提醒写成列表也不丢（ChatGPT）');}
   {let r=W.extractJSON('{"a":[1,2');ok(r.notes.includes('trunc'),'截断的结尾');}
 
