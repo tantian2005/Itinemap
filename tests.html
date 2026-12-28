@@ -1023,6 +1023,14 @@ async function run(W){
       eq(tr2([['n','RE 9'],['d','RE11'],['p']],[{name:'Interrail'}]),['Interrail','Interrail'],'欧铁通票各国都算');
       eq(tr2([['m','RE 5'],['z']],[{name:'Bayern-Ticket'}]),['Bayern-Ticket'],'巴伐利亚票坐到萨尔茨堡仍然算');
       eq(tr2([['g','S 5'],['n','RE'],['d','RE11'],['p']],[{name:'SNCB'},{name:'Deutschland-Ticket'}]),['SNCB',null,'Deutschland-Ticket'],'同一天两国的票各算各的');
+      /* InterCity: an ordinary train on some national passes, not on others */
+      const one=(a,b,leg,name,mode)=>tr2([[a,leg,'',mode],[b]],[{name}])[0];
+      eq(['IC 510','08:12–09:20 IC 1510','InterCity 510'].map(x=>one('g','n',x,'SNCB 一日票')),['SNCB 一日票','SNCB 一日票','SNCB 一日票'],'比利时国内的 IC 含在 SNCB 票里');
+      eq([one('g','n','IC 510','SNCB','hsr'),one('g','n','步行；IC 510；地铁 6 号线','SNCB')],['SNCB','SNCB'],'方式选了高铁、有换乘时也认得 IC');
+      eq([one('d','p','IC 2047','Deutschlandticket'),one('m','z','IC 2083','Bayern-Ticket')],[null,null],'德国的 IC 不在 Deutschlandticket 和州票里');
+      eq([one('d','p','IC 2047','Interrail'),one('g','n','IC 510','')],['Interrail',null],'欧铁通票含 IC；没写票名的不猜');
+      eq(['ICE 19','Eurostar 9410','TGV 9826','Intercity direct'].map(x=>one('g','n',x,'SNCB','hsr')),[null,null,null,null],'高铁和要补票的车仍然不算');
+      eq(one('n','d','IC 100','SNCB'),null,'开出国的 IC 不算');
       I.T=k0;W.derive();}
     /* the transport card says in words whether the ride is on the pass, and which one */
     {const S=I.T.days[0].stops[0],card=()=>doc.querySelector('.menu.lc-menu'),sw=()=>card().querySelector('.lc-ps'),fn=()=>card().querySelector('.lc-fn').textContent;

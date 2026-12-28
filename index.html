@@ -5716,7 +5716,7 @@ function legView(d,i,di=T.days.indexOf(d)){
     const lp=legPass(T,di,i),fv=parseFloat(s.legCost)>0?esc(money({[s.legCur||defCur()]:parseFloat(s.legCost)})):'';
     const fee=lp?` <em class="leg-fee in-pass" title="${esc(tr(`含在${zr(zl(passName(lp.p)))}里`,`On the ${passName(lp.p)}`))}">${DI.ticket}${tr('已含','Included')}${fv?`<s>${fv}</s>`:''}</em>`:fv?` <em class="leg-fee">${fv}</em>`:'';
     /* the fare sits on the last chip; a ride on a pass shows its ticket on the last vehicle of the pass, not on the walk after it */
-    let at=info.items.length-1;if(lp){const ok=passModes(lp.p);for(let k=info.items.length-1;k>=0;k--)if(ok.includes(info.items[k].mode)){at=k;break;}}
+    let at=info.items.length-1;if(lp){const ok=passModes(lp.p);for(let k=info.items.length-1;k>=0;k--)if(ok.includes(info.items[k].mode)||info.items[k].mode==='hsr'){at=k;break;}}
     const shown=legShown(info),near=shown.findIndex(x=>x.from===at);at=near<0?shown.length-1:near;
     /* the distance is the whole leg's: with one ride it sits on that ride, with several it is a line of its own under them */
     const many=shown.filter(x=>x.mode!=='walk').length>1,dAt=many?-1:Math.max(0,shown.findIndex(x=>x.mode!=='walk'));
@@ -6036,8 +6036,13 @@ function passLand(t,a,p){let v=landMemo.get(p);if(v!==undefined)return v;
     v=null;for(const c in n)if(v==null||n[c]>n[v])v=c;}
   /* kept only while the page works through one redraw: the trip can change after that */
   landMemo.set(p,v);queueMicrotask(()=>landMemo.delete(p));return v;}
+/* InterCity trains (drawn as high-speed) are ordinary trains on these passes: Belgium, the Netherlands (Intercity direct costs extra),
+   Switzerland, the Austrian KlimaTicket, Interrail and Eurail. Not on German regional tickets, Einfach-Raus or a pass without a known name. */
+const PASS_IC=/\b(sncb|nmbs)\b|belgi|比利时|holland|nederland|dutch|荷兰|swiss|\bsbb\b|schweiz|suisse|瑞士|klimaticket|eurail|interrail|欧铁/i;
+const isIC=x=>/\bIC\s*\d|\bIC\b|\binter-?city\b/i.test(x||'')&&!/direct|\bICE|eurostar|thalys|\bTGV/i.test(x);
 /* the pass takes the ride from stop i of day d: every vehicle is one of its own, and the ride does not leave its country */
-function passTakes(t,a,p,d,i,m=rideModes(t,d,i)){const ok=passModes(p);if(!m.length||!m.every(y=>ok.includes(y)))return false;
+function passTakes(t,a,p,d,i,m=rideModes(t,d,i)){const ok=passModes(p);if(m.includes('hsr')&&PASS_IC.test(p.name||''))m=rideModes(t,d,i,true);
+  if(!m.length||!m.every(y=>ok.includes(y)))return false;
   const L=rideLands(t,d,i);if(!L)return true;const c=passLand(t,a,p);return !c||L.includes(c);}
 /* when a ride leaves: the stop's leave time, else its arrival */
 const rideAt=s=>mins(s.end)??mins(s.time);
@@ -6057,15 +6062,16 @@ const passCur=p=>p.cur||(T&&T.cur)||defCur();
 /* the passes in force on day di of trip t: {p, a (the day it starts), j (its place there), k (which of its days)} */
 function passesOn(t,di){const out=[];if(!t||!(di>=0))return out;
   for(let a=Math.max(0,di-30);a<=di;a++){const d=t.days[a];(d&&Array.isArray(d.passes)?d.passes:[]).forEach((p,j)=>{if(di-a<passDaysAt(t,a,p))out.push({p,a,j,k:di-a,n:passDaysAt(t,a,p)});});}return out;}
-/* the modes a ride uses: walking or cycling between them changes nothing */
-function rideModes(t,d,i){const s=d.stops[i],info=t===T?legInfo(d,i):null;
-  const m=info?info.items.map(x=>x.mode):legParts(s.leg).map(x=>chooseMode(x,{forced:s.mode,single:false,dk:0,min:null})).concat(s.leg?[]:[s.mode||'']);
+/* the modes a ride uses: walking or cycling between them changes nothing; ic = an InterCity counts as an ordinary train */
+function rideModes(t,d,i,ic){const s=d.stops[i],info=t===T?legInfo(d,i):null;
+  const as=(m,x)=>ic&&m==='hsr'&&isIC(x)?'train':m;
+  const m=info?info.items.map(x=>as(x.mode,x.text)):legParts(s.leg).map(x=>as(chooseMode(x,{forced:s.mode,single:false,dk:0,min:null}),x)).concat(s.leg?[]:[s.mode||'']);
   return m.filter(x=>x&&x!=='walk'&&x!=='bike');}
 /* a taxi, a car or a flight is never on a transit pass, not even when marked by hand */
 const passable=m=>m.length>0&&!m.includes('car')&&!m.includes('flight');
 /* the pass that covers the ride from stop i of day di, or null.
    Automatically: every vehicle of the ride is one the pass takes, and the ride stays in the pass's country. Trains (RER, S-Bahn, regional) can be on a pass;
-   high-speed and intercity trains (hsr) never are. A ride marked by hand (s.pass 1 or 0) wins. */
+   high-speed trains (hsr) never are, InterCity only on the passes in PASS_IC. A ride marked by hand (s.pass 1 or 0) wins. */
 function legPassAuto(t,di,i){const d=t.days[di],ps=passesOn(t,di);if(!ps.length)return null;
   const m=rideModes(t,d,i);if(!passable(m))return null;return ps.find(x=>passTakes(t,x.a,x.p,d,i,m)&&passLive(t,x,di,i))||null;}
 /* the pass a ride would go on by hand: one that takes its vehicles first, then any still valid at that time */
