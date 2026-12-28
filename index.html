@@ -3124,13 +3124,14 @@ body.live.lvwide .toast{max-width:min(560px,calc(100vw - clamp(340px,32vw,420px)
 .legend,.play-hint{background:var(--panel);-webkit-backdrop-filter:none;backdrop-filter:none}
 /* phones: every surface keeps its text 18 px from the edge */
 @media (max-width:820px){.live:not(.wide,body) .lv-sheet{padding-left:18px;padding-right:18px}}
-/* phones: the bars lie over a list of text, so they let less of it through; over a map alone the thinner glass is enough */
+/* phones: the bars are clear glass (Tian, Dec 28: a 70 % fill had made them plain white). A small blur keeps the shapes
+   and colours under them alive and still melts the text of a list; the fill keeps icons at 3:1 over the darkest day colour */
 @media (max-width:820px){
-  :root{--lg-bar:rgba(255,255,255,.7)}
-  :root[data-theme="dark"]{--lg-bar:rgba(20,26,34,.72)}
-  #app .tbar,.htabs,.dockx,.live:not(.wide,body) .lv-tabs{-webkit-backdrop-filter:blur(20px) saturate(1.2);backdrop-filter:blur(20px) saturate(1.2)}
+  :root{--lg-bar:rgba(255,255,255,.38);--lg-barmat:blur(10px) saturate(1.8) brightness(var(--lg-tbr))}
+  :root[data-theme="dark"]{--lg-bar:rgba(20,26,34,.6)}
+  #app .tbar,.htabs,.dockx,.live:not(.wide,body) .lv-tabs{-webkit-backdrop-filter:var(--lg-barmat);backdrop-filter:var(--lg-barmat)}
 }
-@media (max-width:820px) and (prefers-color-scheme:dark){:root:not([data-theme="light"]){--lg-bar:rgba(20,26,34,.72)}}
+@media (max-width:820px) and (prefers-color-scheme:dark){:root:not([data-theme="light"]){--lg-bar:rgba(20,26,34,.6)}}
 /* on or off in settings: one row, label and switch */
 .set-item.set-sw{all:unset;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%;min-height:52px;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .set-item+.set-item.set-sw{border-top:1px solid var(--lg-hair)}
