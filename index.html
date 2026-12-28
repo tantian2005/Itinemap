@@ -2280,6 +2280,8 @@ body.ro #panel input,body.ro #panel textarea,body.ro #panel select,body.ro #pane
 .set-bk .bk-auto.on{color:var(--ink)}
 .set-bk button.bk-auto:hover>span{text-decoration:underline}
 .set-bk button.bk-auto:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:var(--r-xs)}
+/* phones: the tab's own title is the top line; the app's name stays for screen readers */
+@media (max-width:699.98px){.brandrow{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}}
 @media (max-width:600px){.set-title{font-size:var(--fs-xl);margin-top:0}.set-card{padding:0 14px}.set-dockc{padding:12px}.set-bk{padding:16px}}
 /* meals with the place still to be decided */
 .st-node i.meal{width:20px;height:20px;background:var(--panel);border:1.5px dashed color-mix(in srgb,var(--c) 75%,transparent);color:var(--c)}

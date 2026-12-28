@@ -102,6 +102,7 @@ touchBad.push(...await small());
     if (to) { const [u, v] = await to(); for (let i = 1; i <= 6; i++) { await send('touchMove', [[1, x + (u - x) * i / 6, y + (v - y) * i / 6]]); await pp.waitForTimeout(16); } }
     await send('touchEnd', []); await pp.waitForTimeout(500); return cards(); };
   const item = () => mid('.menu [data-m=del]'), tap = async ([x, y]) => { await pp.touchscreen.tap(x, y); await pp.waitForTimeout(600); return cards(); };
+  v = await pp.evaluate(() => [document.querySelector('.brandrow').offsetHeight, Math.round(document.querySelector('#paneGallery').getBoundingClientRect().top + scrollY)]); check(v[0] <= 1 && v[1] < 40, 'phone: no app name line above the tabs’ own titles', v);
   v = await hold(); check(v.menu && v.home && v.lift === 1 && v.n === 6, 'held card: its menu stays open after the finger leaves', v);
   v = await pp.evaluate(() => { const c = document.querySelector('.lift-c').getBoundingClientRect(), m = menuEl.getBoundingClientRect(); return { ok: c.top >= 0 && c.bottom <= innerHeight && m.top >= 0 && m.bottom <= innerHeight && (m.top >= c.bottom || m.bottom <= c.top), c, m }; });
   check(v.ok, 'held card: card and menu on the screen, side by side', v);
