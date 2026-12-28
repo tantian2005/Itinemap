@@ -110,6 +110,7 @@ CITY.update({
     'ngs': ((32.68, 129.82, 32.82, 129.92), URBAN),  # Nagasaki
     'hkd': ((41.73, 140.68, 41.84, 140.82), URBAN),  # Hakodate
     'rtm': ((51.80, 4.00, 52.12, 4.65), ('subway',)),  # Rotterdam
+    'opo': ((41.05, -8.80, 41.42, -8.45), URBAN),  # Porto
     'zaz': ((41.58, -1.00, 41.72, -0.80), URBAN),  # Zaragoza
     'pmi': ((39.52, 2.55, 39.75, 2.85), URBAN),  # Palma
     'tci': ((28.40, -16.42, 28.52, -16.20), URBAN),  # Santa Cruz de Tenerife

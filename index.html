@@ -12683,14 +12683,28 @@ function setShow(k,on){let h=[];try{h=JSON.parse(lsGet(SHOW_KEY)||'[]')||[];}cat
   if(h.length)lsSet(SHOW_KEY,JSON.stringify(h));else try{localStorage.removeItem(SHOW_KEY);}catch(e){}
   applyShow();if(T&&!$('#app').hidden){renderAll();if(k==='wx'&&on)loadWeather();}}
 /* Where the real lines come from, city by city: our own files (METRO), and cities whose lines Transitous was seen to answer with
-   their real shape (checked 24 Dec 2026, one trip per kind of transport). Only what was checked is listed. */
-const PT_CITIES=[[['欧洲','Europe'],[['巴黎','Paris','subway train bus'],['伦敦','London','subway bus'],['柏林','Berlin','subway train tram bus'],['慕尼黑','Munich','subway tram bus'],
-    ['维也纳','Vienna','subway tram bus'],['布拉格','Prague','subway tram bus'],['布达佩斯','Budapest','subway tram bus'],['布鲁塞尔','Brussels','subway tram bus'],['阿姆斯特丹','Amsterdam','subway tram bus'],
-    ['哥本哈根','Copenhagen','subway train bus'],['斯德哥尔摩','Stockholm','tram bus'],['奥斯陆','Oslo','subway'],['赫尔辛基','Helsinki','subway tram'],['雅典','Athens','subway tram'],['苏黎世','Zurich','tram'],
-    ['巴塞罗那','Barcelona','train tram bus'],['马德里','Madrid','train'],['里斯本','Lisbon','train bus'],['罗马','Rome','bus']]],
-  [['亚洲和非洲','Asia and Africa'],[['东京','Tokyo','subway train'],['大阪','Osaka','train'],['京都','Kyoto','train'],['首尔','Seoul','subway bus'],['釜山','Busan','subway bus'],['香港','Hong Kong','subway bus'],['开罗','Cairo','subway']]],
-  [['美洲','Americas'],[['纽约','New York','subway bus'],['波士顿','Boston','subway tram bus'],['华盛顿','Washington','subway bus'],['芝加哥','Chicago','subway bus'],['旧金山','San Francisco','subway tram cable bus'],['洛杉矶','Los Angeles','subway train bus'],['蒙特利尔','Montreal','subway bus'],['温哥华','Vancouver','subway']]],
-  [['大洋洲','Oceania'],[['悉尼','Sydney','subway train bus'],['墨尔本','Melbourne','train tram bus']]]];
+   their real shape (checked 24 and 28 Dec 2026, one trip per kind of transport). Only what was checked is listed. */
+const PT_CITIES=[[['欧洲','Europe'],[['巴黎','Paris','subway train bus'],['伦敦','London','subway bus'],['曼彻斯特','Manchester','tram bus'],['利物浦','Liverpool','train bus'],['爱丁堡','Edinburgh','tram bus'],['格拉斯哥','Glasgow','subway bus'],
+    ['都柏林','Dublin','tram bus'],['里昂','Lyon','subway bus'],['马赛','Marseille','subway bus'],['尼斯','Nice','tram bus'],['波尔多','Bordeaux','tram bus'],['图卢兹','Toulouse','subway bus'],
+    ['斯特拉斯堡','Strasbourg','tram bus'],['蒙彼利埃','Montpellier','tram bus'],['布鲁塞尔','Brussels','subway tram bus'],['安特卫普','Antwerp','tram bus'],['卢森堡','Luxembourg','tram bus'],['阿姆斯特丹','Amsterdam','subway tram bus'],
+    ['柏林','Berlin','subway train tram bus'],['慕尼黑','Munich','subway tram bus'],['法兰克福','Frankfurt','subway train tram bus'],['汉堡','Hamburg','subway train bus'],['科隆','Cologne','tram bus'],['杜塞尔多夫','Düsseldorf','subway tram bus'],
+    ['纽伦堡','Nuremberg','subway'],['德累斯顿','Dresden','tram bus'],['莱比锡','Leipzig','train tram bus'],['维也纳','Vienna','subway tram bus'],['萨尔茨堡','Salzburg','bus'],['因斯布鲁克','Innsbruck','train tram bus'],
+    ['格拉茨','Graz','tram bus'],['苏黎世','Zurich','tram'],['日内瓦','Geneva','tram bus'],['巴塞尔','Basel','tram bus'],['伯尔尼','Bern','tram bus'],['布拉格','Prague','subway tram bus'],
+    ['布达佩斯','Budapest','subway tram bus'],['华沙','Warsaw','subway tram bus'],['克拉科夫','Kraków','train tram bus'],['格但斯克','Gdańsk','tram bus'],['弗罗茨瓦夫','Wrocław','tram bus'],['萨格勒布','Zagreb','tram'],
+    ['贝尔格莱德','Belgrade','tram bus'],['索非亚','Sofia','subway tram bus'],['布加勒斯特','Bucharest','subway tram bus'],['雅典','Athens','subway tram'],['塞萨洛尼基','Thessaloniki','subway bus'],['哥本哈根','Copenhagen','subway train bus'],
+    ['斯德哥尔摩','Stockholm','subway tram bus'],['哥德堡','Gothenburg','tram bus'],['奥斯陆','Oslo','subway'],['卑尔根','Bergen','tram bus'],['赫尔辛基','Helsinki','subway tram'],['塔林','Tallinn','tram bus'],
+    ['里加','Riga','tram bus'],['莫斯科','Moscow','subway bus'],['巴塞罗那','Barcelona','train tram bus'],['马德里','Madrid','train'],['瓦伦西亚','Valencia','subway tram bus'],['塞维利亚','Seville','subway tram bus'],
+    ['马拉加','Málaga','subway bus'],['格拉纳达','Granada','tram bus'],['毕尔巴鄂','Bilbao','subway train bus'],['里斯本','Lisbon','train bus'],['罗马','Rome','bus'],['佛罗伦萨','Florence','tram bus'],
+    ['那不勒斯','Naples','subway bus'],['都灵','Turin','subway bus'],['热那亚','Genoa','subway bus'],['卡塔尼亚','Catania','subway bus']]],
+  [['亚洲和非洲','Asia and Africa'],[['东京','Tokyo','subway train'],['横滨','Yokohama','train'],['名古屋','Nagoya','train'],['大阪','Osaka','train'],['京都','Kyoto','train'],['神户','Kobe','train'],
+    ['福冈','Fukuoka','train'],['熊本','Kumamoto','tram bus'],['鹿儿岛','Kagoshima','train tram'],['首尔','Seoul','subway bus'],['釜山','Busan','subway bus'],['大邱','Daegu','subway'],
+    ['香港','Hong Kong','subway bus'],['雅加达','Jakarta','bus'],['伊兹密尔','İzmir','subway'],['安卡拉','Ankara','subway bus'],['特拉维夫','Tel Aviv','tram bus'],['开罗','Cairo','subway']]],
+  [['美洲','Americas'],[['纽约','New York','subway bus'],['波士顿','Boston','subway tram bus'],['费城','Philadelphia','subway bus'],['华盛顿','Washington','subway bus'],['迈阿密','Miami','train bus'],['亚特兰大','Atlanta','subway'],
+    ['芝加哥','Chicago','subway bus'],['西雅图','Seattle','tram bus'],['波特兰','Portland','tram bus'],['旧金山','San Francisco','subway tram cable bus'],['洛杉矶','Los Angeles','subway train bus'],['圣迭戈','San Diego','tram bus'],
+    ['檀香山','Honolulu','subway bus'],['多伦多','Toronto','bus'],['蒙特利尔','Montreal','subway bus'],['温哥华','Vancouver','subway'],['卡尔加里','Calgary','tram bus'],['圣地亚哥','Santiago','subway bus'],
+    ['圣保罗','São Paulo','subway bus'],['里约热内卢','Rio de Janeiro','bus']]],
+  [['大洋洲','Oceania'],[['悉尼','Sydney','subway train bus'],['墨尔本','Melbourne','train tram bus'],['布里斯班','Brisbane','train bus'],['黄金海岸','Gold Coast','tram bus'],['堪培拉','Canberra','tram bus'],['阿德莱德','Adelaide','tram bus'],
+    ['珀斯','Perth','train bus'],['奥克兰','Auckland','train bus']]]];
 let ptCovOpen=false;
 /* line names in short: 1 2 3 4 S1 → 1–4, S1 */
 function lineRuns(t){const o=[];t.split(' ').forEach(n=>{const m=/^(\D*)(\d+)$/.exec(n),p=o[o.length-1];if(m&&p&&p.pre===m[1]&&+m[2]===p.to+1){p.to++;p.last=n;p.n++;}else o.push({pre:m?m[1]:null,to:m?+m[2]:0,first:n,last:n,n:1});});
