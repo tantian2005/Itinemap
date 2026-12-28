@@ -6635,7 +6635,7 @@ async function transitLookup(di,i,btn,quiet){
   const D=T.days[di],S=D&&D.stops[i],j=D?nextReal(D,i):-1,p=S&&T.places[S.place],q=j>=0&&T.places[D.stops[j].place];if(!p||!q)return false;
   if(!navigator.onLine){if(!quiet)toast(tr('离线时无法查询线路','Offline: no route lookup'),null,null,'off');return false;}
   btn&&btn.setAttribute('aria-busy','true');let j0=null;
-  try{const u=`${TQ_API}?fromPlace=${p.lat},${p.lng}&toPlace=${q.lat},${q.lng}&time=${encodeURIComponent(tqWhen(D,S,p))}&numItineraries=5`;
+  try{const u=ptxQ(p,q,tqWhen(D,S,p),5);
     const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),12000);j0=await fetch(u,{signal:ctl.signal}).then(r=>r.ok?r.json():null).finally(()=>clearTimeout(tm));}
   catch(_){j0=null;}finally{btn&&btn.removeAttribute('aria-busy');}
   /* the trip or the stop changed while waiting: the answer has nowhere to go */
@@ -8024,7 +8024,32 @@ const PT_SRC=()=>`${tr('公共交通线路','Transit lines')} ${TQ_SRC}`;
    between its stations (Transitous' stop search, near the one before); a ride without a fitting line is a straight piece. A station
    that cannot be found keeps the curve. The line found by 查实际线路 is kept for its text at once, setting on or off. */
 const TQ_GEO='https://api.transitous.org/api/v1/geocode',PTX_NO=new Set(['walk','route','car','bike','flight','motor']),ptxSpec=new Map();
-const f6=x=>(+x).toFixed(6),ptxQ=(a,b,when,n=6)=>`${TQ_API}?fromPlace=${f6(a.lat)},${f6(a.lng)}&toPlace=${f6(b.lat)},${f6(b.lng)}&time=${encodeURIComponent(when)}&numItineraries=${n}`;
+/* An airport is found, or given by an AI, in the middle of its runways or at a terminal's door, up to a few kilometres from its trains: a lookup from
+   there comes back empty or starts with a bus nobody takes. So a way to or from an airport is sought from its station, the nearest one where it has
+   several: code, then the stations' positions (checked Dec 2026 against Transitous and lib/metro). Only for places called an airport, by name or code */
+const AIR_AT=`
+  AMS 52.3092,4.7619;ARN 59.6495,17.9286;ATH 37.9369,23.9448;ATL 33.6408,-84.4462;BCN 41.3038,2.0731 41.2883,2.0710;BER 52.3648,13.5119;BHX 52.4509,-1.7257;BKK 13.6941,100.7513;BNE -27.4029,153.1086 -27.3852,153.1189;
+  BOM 19.1022,72.8737 19.0936,72.8531;BRE 53.0529,8.7863;BRU 50.8964,4.4842;BWI 39.1831,-76.6701;CAN 23.3980,113.2996 23.3671,113.3147;CDG 49.0042,2.5710 49.0098,2.5614;CGN 50.8789,7.1193;CGO 34.5271,113.8474;
+  CKG 29.7196,106.6327 29.7105,106.6508;CLE 41.4109,-81.8370;CMN 33.3739,-7.5796;CPH 55.6296,12.6477;CSX 28.1949,113.2131;CTS 42.7878,141.6808;CTU 30.5813,103.9573 30.5723,103.9541;DCA 38.8535,-77.0440;
+  DEL 28.5565,77.0867 28.5649,77.1226;DEN 39.8466,-104.6740;DFW 32.9074,-97.0395;DLC 38.9609,121.5348;DME 55.4150,37.8969;DMK 13.9147,100.5978;DOH 25.2572,51.6152;DRS 51.1248,13.7663;DUS 51.2782,6.7669;
+  DXB 25.2485,55.3524 25.2452,55.3591;EDI 55.9477,-3.3604;EWR 40.7044,-74.1907;FCO 41.7936,12.2517;FOC 25.9311,119.6703;FRA 50.0512,8.5713;FUK 33.5973,130.4482;GMP 37.5618,126.8018;GVA 46.2325,6.1123;HAJ 52.4586,9.6987;
+  HAM 53.6324,10.0066;HEL 60.3158,24.9684;HFE 31.9822,116.9674;HGH 30.2381,120.4295;HKG 22.3160,113.9366;HND 35.5498,139.7860 35.5452,139.7681;HNL 21.3338,-157.9210;IAD 38.9558,-77.4482;
+  ICN 37.4472,126.4527 37.4688,126.4336;IST 41.2559,28.7426;ITM 34.7913,135.4420;KHH 22.5702,120.3412;KIX 34.4358,135.2435;KMG 25.0986,102.9263;KMI 31.8724,131.4402;KRK 50.0709,19.8014;KUL 2.7546,101.7045 2.7445,101.6852;
+  KWE 26.5474,106.7948;LCY 51.5034,0.0487;LEJ 51.4234,12.2234;LGW 51.1565,-0.1611;LHR 51.4717,-0.4540 51.4721,-0.4905 51.4585,-0.4457;LIN 45.4629,9.2782;LIS 38.7684,-9.1283;LUX 49.6354,6.2174;LYS 45.7211,5.0754;
+  MAA 12.9802,80.1657;MAD 40.4924,-3.5932 40.4679,-3.5718;MAN 53.3650,-2.2727;MDW 41.7866,-87.7379;MEX 19.4336,-99.0886;MFM 22.1593,113.5747;MIA 25.7980,-80.2586;MSP 44.8808,-93.2049;MUC 48.3538,11.7860;
+  MXP 45.6503,8.7213 45.6273,8.7114;NCE 43.6653,7.2109 43.6606,7.2052;NCL 55.0358,-1.7111;NGB 29.8201,121.4566;NGO 34.8599,136.8162;NKG 31.7325,118.8687;NRT 35.7734,140.3873 35.7653,140.3861;NUE 49.4939,11.0791;
+  OAK 37.7133,-122.2122;OKA 26.2065,127.6522;OPO 41.2372,-8.6696;ORD 41.9777,-87.9042;ORY 48.7283,2.3626;OSL 60.1931,11.0964;OTP 44.5690,26.0753;PDX 45.5876,-122.5931;PEK 40.0518,116.6097 40.0780,116.5871;
+  PER -31.9442,115.9748 -31.9336,115.9501;PHL 39.8772,-75.2414;PKX 39.5125,116.4107;PMO 38.1886,13.1101;PUS 35.1719,128.9486;PVG 31.1524,121.8017;RUH 24.9611,46.6990 24.9558,46.7024 24.9405,46.7105;SAW 40.9065,29.3115;
+  SDJ 38.1371,140.9290;SEA 47.4451,-122.2967;SFO 37.6162,-122.3919;SHA 31.1965,121.3209 31.1933,121.3433;SIN 1.3574,103.9886;SOF 42.6881,23.4161;STL 38.7412,-90.3646;STN 51.8886,0.2609;STR 48.6907,9.1934;
+  SYD -33.9349,151.1659 -33.9336,151.1808;SZX 22.6264,113.8090;TAO 36.3592,120.0893;TFU 30.3154,104.4426;TLV 32.0004,34.8705;TPE 25.0805,121.2384 25.0772,121.2322;TRN 45.1919,7.6416;TSA 25.0632,121.5517;
+  TSN 39.1309,117.3558;TYN 37.7557,112.6280;UKB 34.6372,135.2291;URC 43.8993,87.4721;VIE 48.1201,16.5643;VLC 39.4924,-0.4749;VNO 54.6426,25.2765;WAW 52.1696,20.9752;WNZ 27.9092,120.8427;WUH 30.7725,114.2117;
+  WUX 31.5039,120.4266;XIY 34.4403,108.7572 34.4557,108.7800;YVR 49.1942,-123.1781;YYZ 43.6827,-79.6130;ZRH 47.4504,8.5624;TNA 36.8557,117.2046;LHW 36.5045,103.6138 36.5201,103.6348;CGK -6.1279,106.6510;JFK 40.6433,-73.7892 40.6440,-73.7823 40.6469,-73.7800 40.6467,-73.7889;BLQ 44.5287,11.2944;PSA 43.6987,10.3976;JNB -26.1321,28.2309;GRU -23.4327,-46.4937;CGH -23.6270,-46.6619;SVO 55.9823,37.4141 55.9641,37.4175;VKO 55.6073,37.2873;SLC 40.7843,-111.9827`,AIR_KM=5;let airL=null;
+const AIRPORT_AT=/航站楼|航廈|lufthavn|flygplats|lentoasema|lotnisko|αεροδρόμιο|аэропорт|مطار|heathrow|gatwick|stansted|charles de gaulle|roissy|\borly\b|schiphol|arlanda|gardermoen|malpensa|linate|fiumicino|barajas|narita|haneda|changi|suvarnabhumi|\bklia\b|sabiha|希思罗|盖特威克|戴高乐|奥利|史基浦|成田|羽田|素万那普/i;
+function airAt(p){const n=String(p&&p.name||'');if(!n||p.kind&&p.kind!=='transport')return p;
+  airL=airL||AIR_AT.split(';').flatMap(e=>{const [k,...x]=e.trim().split(' ');return x.map(y=>{const [lat,lng]=y.split(',').map(Number);return {k,lat,lng};});});
+  let b=null,bd=AIR_KM;for(const x of airL){if(Math.abs(x.lat-p.lat)>.06)continue;const d=km(p,x);if(d<bd&&(AIRPORT.test(n)||AIRPORT_AT.test(n)||n.toUpperCase().split(/[^A-Z]+/).includes(x.k))){b=x;bd=d;}}
+  return b?{...p,lat:b.lat,lng:b.lng}:p;}
+const f6=x=>(+x).toFixed(6),ptxQ=(a,b,when,n=6)=>{a=airAt(a);b=airAt(b);return `${TQ_API}?fromPlace=${f6(a.lat)},${f6(a.lng)}&toPlace=${f6(b.lat)},${f6(b.lng)}&time=${encodeURIComponent(when)}&numItineraries=${n}`;};
 const ptxWords=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/ß/g,'ss').normalize('NFC').split(/[^\p{L}\p{M}\p{N}]+/u).filter(Boolean)
   /* German stations come shortened: Friedrichstr. Bhf */
   .map(w=>w==='bhf'?'bahnhof':w==='hbf'?'hauptbahnhof':w.replace(/([a-z])strasse$/,'$1str'));
@@ -8156,13 +8181,13 @@ async function ptxRun1(p,q,S,j,u){let c=ptxPick(j,S);
    tools/metro.py and loaded (as a script, so it works from file:// too) only when a leg there needs it; sw.js keeps it for offline.
    There is no timetable in it. The way is worked out from the stations near both ends, usual speeds and a fixed time per change, so it is
    drawn but never written into the leg or its minutes. Unsure (a long walk to a station, a detour, a named line or station that does
-   not fit): no line, the curve stays. metroAsk: ways being worked out; metroNo: legs already tried since the page opened. own: the kinds of transport this file answers before Transitous is asked.
+   not fit): no line, the curve stays. metroAsk: ways being worked out; metroNo: legs already tried since the page opened. own: the kinds of transport this file answers before Transitous is asked; part:2: it answers first only for the way from or to an airport.
    with: the city's buses, a file of their own beside the metro's.
    part: Transitous knows the city's other rail lines, so it goes first where a leg says nothing about the way. */
 const METRO=[
   {id:'bjs',date:'2026-12-24',name:['北京','Beijing'],box:[39.4,115.9,40.45,116.95],own:['subway','tram'],lines:{subway:'1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 S1 昌平 亦庄 房山 燕房 西郊 首都机场 大兴机场',tram:'T1'}},
-  {id:'sha',date:'2026-12-24',name:['上海','Shanghai'],box:[30.65,120.8,31.6,122],own:['subway','train'],lines:{subway:'1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 浦江',train:'磁浮'}},
-  {id:'can',date:'2026-12-24',name:['广州和佛山','Guangzhou, Foshan'],box:[22.65,112.82,23.65,114.05],own:['subway','tram'],lines:{subway:'1 2 3 4 5 6 7 8 9 10 11 12 13 14 18 21 22 APM 佛山2 佛山3 广佛',tram:'南海1 海珠1 高明1 黄埔1 黄埔2'}},
+  {id:'sha',date:'2026-12-28',name:['上海','Shanghai'],box:[30.65,120.8,31.6,122],own:['subway','train'],lines:{subway:'1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 浦江',train:'机场联络线 磁浮'}},
+  {id:'can',date:'2026-12-28',name:['广州和佛山','Guangzhou, Foshan'],box:[22.65,112.82,23.65,114.05],own:['subway','train','tram'],lines:{subway:'1 2 3 4 5 6 7 8 9 10 11 12 13 14 18 21 22 APM 佛山2 佛山3 广佛',train:'东环城际 穗深城际',tram:'南海1 海珠1 高明1 黄埔1 黄埔2'}},
   {id:'szx',date:'2026-12-24',name:['深圳','Shenzhen'],box:[22.45,113.7,22.9,114.65],own:['subway','tram'],lines:{subway:'1 2 3 4 5 6 7 8 9 10 11 12 13 14 16 20 6B 云巴',tram:'1 2'}},
   {id:'ctu',date:'2026-12-24',name:['成都','Chengdu'],box:[30.05,103.4,31.05,104.7],own:['subway','tram'],lines:{subway:'1 2 3 4 5 6 7 8 9 10 13 17 18 19 27 30 S3',tram:'T2 T2B'}},
   {id:'ckg',date:'2026-12-24',name:['重庆','Chongqing'],box:[29.2,105.95,30.1,106.95],own:['subway'],lines:{subway:'1 2 3 4 5 6 9 10 15 18 云巴 江跳 环 璧铜'}},
@@ -8188,11 +8213,11 @@ const METRO=[
   {id:'kwe',date:'2026-12-24',name:['贵阳','Guiyang'],box:[26.35,106.35,26.85,106.95],own:['subway'],lines:{subway:'1 2 3 S1'}},
   {id:'nng',date:'2026-12-24',name:['南宁','Nanning'],box:[22.6,108.1,22.95,108.65],own:['subway'],lines:{subway:'1 2 3 4 5'}},
   {id:'tyn',date:'2026-12-24',name:['太原','Taiyuan'],box:[37.65,112.35,38,112.75],own:['subway'],lines:{subway:'1 2'}},
-  {id:'tna',date:'2026-12-24',name:['济南','Jinan'],box:[36.45,116.65,36.9,117.52],own:['subway'],lines:{subway:'1 2 3 4 6 8 云巴'}},
+  {id:'tna',date:'2026-12-28',name:['济南','Jinan'],box:[36.45,116.65,36.9,117.52],own:['subway'],lines:{subway:'1 2 3 4 6 8 云巴'}},
   {id:'hrb',date:'2026-12-24',name:['哈尔滨','Harbin'],box:[45.55,126.35,45.95,126.95],own:['subway'],lines:{subway:'1 2 3'}},
   {id:'cgq',date:'2026-12-24',name:['长春','Changchun'],box:[43.65,125.05,44.1,125.65],own:['subway'],lines:{subway:'1 2 3 4 5 6 7 8'}},
   {id:'het',date:'2026-12-24',name:['呼和浩特','Hohhot'],box:[40.7,111.45,40.95,111.95],own:['subway'],lines:{subway:'1 2'}},
-  {id:'lhw',date:'2026-12-24',name:['兰州','Lanzhou'],box:[35.95,103.5,36.65,104.25],own:['subway'],lines:{subway:'1 2'}},
+  {id:'lhw',date:'2026-12-28',name:['兰州','Lanzhou'],box:[35.95,103.5,36.65,104.25],own:['subway','train'],lines:{subway:'1 2',train:'中川城际'}},
   {id:'urc',date:'2026-12-24',name:['乌鲁木齐','Urumqi'],box:[43.65,87.35,44.05,87.8],own:['subway'],lines:{subway:'1 2'}},
   {id:'lya',date:'2026-12-24',name:['洛阳','Luoyang'],box:[34.5,112.25,34.8,112.65],own:['subway'],lines:{subway:'1 2'}},
   {id:'wnz',date:'2026-12-24',name:['温州','Wenzhou'],box:[27.7,120.4,28.15,121.1],own:['subway'],lines:{subway:'S1 S2'}},
@@ -8218,7 +8243,7 @@ const METRO=[
   {id:'kul',date:'2026-12-28',name:['吉隆坡','Kuala Lumpur'],box:[2.7,101.35,3.4,101.95],own:['subway','train'],lines:{subway:'9 11 12 AG KJ MR SP',train:'6 7'}},
   {id:'han',date:'2026-12-28',name:['河内','Hanoi'],box:[20.9,105.65,21.15,105.95],own:['subway'],lines:{subway:'T2A T3'}},
   {id:'sgn',date:'2026-12-28',name:['胡志明市','Ho Chi Minh City'],box:[10.65,106.55,10.95,106.9],own:['subway'],lines:{subway:'L1'}},
-  {id:'jkt',date:'2026-12-28',name:['雅加达','Jakarta'],box:[-6.45,106.6,-6.05,107.05],own:['subway'],lines:{subway:'BK CB M S'}},
+  {id:'jkt',date:'2026-12-28',name:['雅加达','Jakarta'],box:[-6.45,106.6,-6.05,107.05],own:['subway','train'],lines:{subway:'BK CB M S',train:'Soekarno-Hatta'}},
   {id:'mnl',date:'2026-12-28',name:['马尼拉','Manila'],box:[14.4,120.9,14.75,121.2],own:['subway'],lines:{subway:'1 2 3'}},
   {id:'del',date:'2026-12-28',name:['德里','Delhi'],box:[28.3,76.85,29.09,77.73],own:['subway','train'],lines:{subway:'1 2 3 4 5 6 7 8 9 Airport Aqua Rapid Metro',train:'RRTS'}},
   {id:'bom',date:'2026-12-28',name:['孟买','Mumbai'],box:[18.85,72.75,19.35,73.15],own:['subway'],lines:{subway:'1 2 2B 3 7 9 N1'}},
@@ -8265,19 +8290,30 @@ const METRO=[
   {id:'cas',date:'2026-12-28',name:['卡萨布兰卡','Casablanca'],box:[33.48,-7.75,33.66,-7.45],own:['tram'],lines:{tram:'T1 T2 T3 T4'}},
   {id:'rba',date:'2026-12-28',name:['拉巴特','Rabat'],box:[33.93,-6.92,34.08,-6.72],own:['tram'],lines:{tram:'1 2'}},
   {id:'alg',date:'2026-12-28',name:['阿尔及尔','Algiers'],box:[36.65,2.95,36.82,3.28],own:['subway','tram'],lines:{subway:'L1',tram:'T1'}},
-  {id:'tun',date:'2026-12-28',name:['突尼斯','Tunis'],box:[36.7,10.04,36.9,10.36],own:['subway'],lines:{subway:'1 2 3 4 5 6 TGM'}}];
-const METRO_EN={浦江:'Pujiang',磁浮:'Maglev',昌平:'Changping',亦庄:'Yizhuang',房山:'Fangshan',燕房:'Yanfang',西郊:'Xijiao',首都机场:'Capital Airport',大兴机场:'Daxing Airport',环:'Loop',广佛:'Guangfo',佛山2:'Foshan 2',佛山3:'Foshan 3',南海1:'Nanhai 1',高明1:'Gaoming 1',黄埔1:'Huangpu 1',黄埔2:'Huangpu 2',海珠1:'Haizhu 1',
+  {id:'tun',date:'2026-12-28',name:['突尼斯','Tunis'],box:[36.7,10.04,36.9,10.36],own:['subway'],lines:{subway:'1 2 3 4 5 6 TGM'}},
+  {id:'nyc',date:'2026-12-28',name:['纽约','New York'],box:[40.55,-74.06,40.82,-73.7],own:['subway','train'],part:2,lines:{subway:'1 2 3 4 5 6 7 A AirTrain B C D E F G J L M N Q R S W Z',train:'LIRR'}},
+  {id:'vlc',date:'2026-12-28',name:['瓦伦西亚','Valencia'],box:[39.05,-0.6,39.7,-0.28],own:['subway','tram'],lines:{subway:'1 2 3 5 7 9',tram:'4 6 8 10'}},
+  {id:'psa',date:'2026-12-28',name:['比萨','Pisa'],box:[43.68,10.36,43.73,10.43],own:['cable'],part:1,lines:{cable:'Pisa Mover'}},
+  {id:'blq',date:'2026-12-28',name:['博洛尼亚','Bologna'],box:[44.47,11.26,44.55,11.38],own:['subway'],part:1,lines:{subway:'Marconi Express'}},
+  {id:'jnb',date:'2026-12-28',name:['约翰内斯堡和比勒陀利亚','Johannesburg, Pretoria'],box:[-26.3,27.95,-25.68,28.4],own:['train'],lines:{train:'Gautrain'}},
+  {id:'sao',date:'2026-12-28',name:['圣保罗','São Paulo'],box:[-23.75,-46.95,-23.35,-46.3],own:['subway','train'],part:2,lines:{subway:'1 2 3 4 5 6 15 17 Aeromóvel GRU',train:'7 10 11 12 13 Expresso Aeroporto'}},
+  {id:'mow',date:'2026-12-28',name:['莫斯科','Moscow'],box:[55.38,37.1,56.02,37.98],own:['subway','train'],part:2,lines:{subway:'1 2 3 4 4А 5 6 7 8 8А 9 10 11 12 15 16 17',train:'D1 D2 D3 D4 D4А Аэроэкспресс МЦК'}},
+  {id:'slc',date:'2026-12-28',name:['盐湖城','Salt Lake City'],box:[40.48,-112.1,40.82,-111.8],own:['tram'],lines:{tram:'Blue Green Red S-Line'}}];
+const METRO_EN={机场联络线:'Airport Link',东环城际:'East Ring Intercity',穗深城际:'Guangzhou–Shenzhen Intercity',中川城际:'Zhongchuan Intercity',МЦК:'MCC',Аэроэкспресс:'Aeroexpress','4А':'4A','8А':'8A','D4А':'D4A','Aeromóvel GRU':'Aeromovel GRU',浦江:'Pujiang',磁浮:'Maglev',昌平:'Changping',亦庄:'Yizhuang',房山:'Fangshan',燕房:'Yanfang',西郊:'Xijiao',首都机场:'Capital Airport',大兴机场:'Daxing Airport',环:'Loop',广佛:'Guangfo',佛山2:'Foshan 2',佛山3:'Foshan 3',南海1:'Nanhai 1',高明1:'Gaoming 1',黄埔1:'Huangpu 1',黄埔2:'Huangpu 2',海珠1:'Haizhu 1',
   云巴:'SkyShuttle',璧铜:'Bitong',江跳:'Jiangtiao',杭海:'Hanghai',绍兴1:'Shaoxing 1',绍兴2:'Shaoxing 2',宁滁:'Ningchu',津静:'Jinjing',郑许:'Zhengxu',蓝谷快线:'Blue Valley',西海岸快线:'West Coast',滨海快线:'Binhai Express',
   新北投:'Xinbeitou',綠線:'Green',叡山ケーブル:'Eizan Cable',坂本ケーブル:'Sakamoto Cable',六甲ケーブル:'Rokko Cable',摩耶ケーブル:'Maya Cable',
   北1:'North 1',北3:'North 3',北8:'North 8',南1:'South 1',南2:'South 2',南3:'South 3',南5:'South 5',南6:'South 6',南8:'South 8',特8:'Special 8',特13:'Special 13',特18:'Special 18',特27:'Special 27',特33:'Special 33',特37:'Special 37',特71:'Special 71',特80:'Special 80',特南1:'Special South 1',特西3:'Special West 3',特西4:'Special West 4',特西5:'Special West 5',西1:'West 1',西2:'West 2',西3:'West 3',西4:'West 4',西5:'West 5',西6:'West 6',西8:'West 8',西9:'West 9',京都バス16:'Kyoto Bus 16',京都バス17:'Kyoto Bus 17',京都バス18:'Kyoto Bus 18',京都バス19:'Kyoto Bus 19',京都バス21:'Kyoto Bus 21',京都バス22:'Kyoto Bus 22',京都バス23:'Kyoto Bus 23',京都バス24:'Kyoto Bus 24',京都バス26:'Kyoto Bus 26',京都バス29:'Kyoto Bus 29',京都バス30:'Kyoto Bus 30',京都バス32:'Kyoto Bus 32',京都バス35:'Kyoto Bus 35',京都バス36:'Kyoto Bus 36',京都バス40:'Kyoto Bus 40',京都バス41:'Kyoto Bus 41',京都バス43:'Kyoto Bus 43',京都バス46:'Kyoto Bus 46',京都バス48:'Kyoto Bus 48',京都バス50:'Kyoto Bus 50',京都バス51:'Kyoto Bus 51',京都バス52:'Kyoto Bus 52',京都バス55:'Kyoto Bus 55',京都バス62:'Kyoto Bus 62',京都バス63:'Kyoto Bus 63',京都バス65:'Kyoto Bus 65',京都バス66:'Kyoto Bus 66',京都バス72:'Kyoto Bus 72',京都バス73:'Kyoto Bus 73',京都バス75:'Kyoto Bus 75',京都バス76:'Kyoto Bus 76',京都バス83:'Kyoto Bus 83',京都バス86:'Kyoto Bus 86',京都バス92:'Kyoto Bus 92',京都バス94:'Kyoto Bus 94',京都バス特16:'Kyoto Bus Special 16',京都バス特40:'Kyoto Bus Special 40'};
-const METRO_REL={subway:{subway:1,train:.6,tram:.6,cable:.6},train:{train:1,subway:.4,tram:.4,cable:.4},tram:{tram:1,subway:.4,train:.4,cable:.4},cable:{cable:1,subway:.4,train:.4,tram:.4},bus:{bus:1},any:{subway:1,train:1,tram:1,cable:1}};
+const METRO_AIR={subway:.8,train:.8,tram:.8,cable:.8},METRO_REL={subway:{subway:1,train:.6,tram:.6,cable:.6},train:{train:1,subway:.4,tram:.4,cable:.4},tram:{tram:1,subway:.4,train:.4,cable:.4},cable:{cable:1,subway:.4,train:.4,tram:.4},bus:{bus:1},any:{subway:1,train:1,tram:1,cable:1}};
 const METRO_KMH={bus:14,subway:36,train:48,tram:19,cable:18},METRO_WALK=1.5,metroNo=new Set(),metroAsk=new Map(),metroGot={};
 const METRO_SRC=()=>`${tr('公共交通线路','Transit lines')} © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>`;
 window.metroData=D=>{metroGot[D.id]=D;};
 /* the kind of transport a cache name asks for; a leg written as several rides counts when all of them run on rails in town */
 function metroMode(pf){if(!/^pt-x/.test(pf))return pf.slice(3).split('-')[0];const S=ptxSpec.get(pf);if(!S||!S.R.every(r=>METRO_REL[r.mode]))return '';if(S.R.some(r=>r.mode==='bus'))return S.R.every(r=>r.mode==='bus')?'bus':'';return ['train','subway','tram','cable'].find(m=>S.R.some(r=>r.mode===m));}
 /* neighbouring cities' boxes overlap: the one whose middle is nearest answers */
-function metroFor(p,q,pf,all){const far=({box:b})=>km(p,{lat:(b[0]+b[2])/2,lng:(b[1]+b[3])/2}),c=METRO.filter(c=>!c.with&&[p,q].every(x=>x.lat>=c.box[0]&&x.lng>=c.box[1]&&x.lat<=c.box[2]&&x.lng<=c.box[3])).sort((a,b)=>far(a)-far(b))[0];if(!c)return null;const m=metroMode(pf),b=m==='bus'&&METRO.find(x=>x.with===c.id);if(b)return b;return m==='any'?(c.part&&!all?null:c):c.own.includes(m)?c:null;}
+function metroFor(p,q,pf,all){const far=({box:b})=>km(p,{lat:(b[0]+b[2])/2,lng:(b[1]+b[3])/2}),c=METRO.filter(c=>!c.with&&[p,q].every(x=>x.lat>=c.box[0]&&x.lng>=c.box[1]&&x.lat<=c.box[2]&&x.lng<=c.box[3])).sort((a,b)=>far(a)-far(b))[0];if(!c)return null;const m=metroMode(pf),b=m==='bus'&&METRO.find(x=>x.with===c.id);if(b)return b;
+  const air=/^(subway|train|tram)$/.test(m)&&(airAt(p)!==p||airAt(q)!==q),own=c.own.includes(m);if(m!=='any'&&!own&&!air)return null;
+  /* Transitous first, this file when it has nothing: see part. An airport's trains are called a metro by one guide and a train by the next */
+  return all||(c.part===2?airAt(p)!==p||airAt(q)!==q:m==='any'?!c.part:own)?c:null;}
 async function metroLoad(c){if(!metroGot[c.id])await loadLib(`lib/metro/${c.id}-${c.date}.js`);const D=metroGot[c.id];if(!D)throw new Error('metro '+c.id);return D.at?D:metroIndex(D);}
 /* S: [lat, lng, name, other names…]; L: {n: line, m: kind, c: colour, e: [[station, station, track]…]} → who is next to whom, and where one can change */
 function metroIndex(D){D.at=D.S.map(()=>[]);D.L.forEach((l,li)=>l.e.forEach(([a,b,g])=>{const c=ptDec(g,5);let n=0;for(let i=1;i<c.length;i++)n+=km({lat:c[i-1][0],lng:c[i-1][1]},{lat:c[i][0],lng:c[i][1]});
@@ -8287,7 +8323,7 @@ const metroName=t=>String(t||'').replace(/ı/g,'i').replace(/(?:地铁)?站$|\s+
 const metroIs=(s,n)=>s.slice(2).some(x=>x&&ptxSame(metroName(x),metroName(n)));
 /* the quickest way by rail from p to q as points with .parts, like ptxPath; null when none fits */
 function metroPath(D,p,q,pf,ban=new Set()){
-  const X=/^pt-x/.test(pf)?ptxSpec.get(pf):null,mode=metroMode(pf),rel=METRO_REL[mode];if(!rel)return null;
+  const p0=p,q0=q;p=airAt(p);q=airAt(q);const X=/^pt-x/.test(pf)?ptxSpec.get(pf):null,mode=metroMode(pf),rel=METRO_REL[mode]&&(p!==p0||q!==q0)&&mode!=='bus'&&mode!=='any'?{...METRO_AIR,[mode]:1}:METRO_REL[mode];if(!rel)return null;
   const hs=X?X.hs:(pf.slice(3).split('-')[1]||'').split('.').filter(Boolean),names=X&&X.names.some(n=>D.S.some(s=>metroIs(s,n)))?X.names:[],/* none of the stations is known here: translated names, no help */lines=new Set(D.L.map((l,i)=>hs.some(h=>ptxLine(h,l.n))?i:-1).filter(i=>i>=0));
   /* minutes on foot; past half a kilometre people rather take one more ride */
   const foot=dk=>dk*1.3/4.4*60+Math.max(0,dk-.5)*12,ends=(x,name)=>{const all=D.pt.map((s,i)=>[i,km(x,s)]).filter(([i])=>!ban.has(i)),by=name?all.filter(([i,d])=>d<=3&&metroIs(D.S[i],name)):[];return by.length?by:all.filter(([,d])=>d<=METRO_WALK);};
@@ -12895,7 +12931,7 @@ function lineRuns(t){const o=[];t.split(' ').forEach(n=>{const m=/^(\D*)(\d+)$/.
   const w=n=>lang==='en'?METRO_EN[n]||n:n;return o.flatMap(r=>r.n>2?[w(r.first)+'–'+w(r.last)]:r.n>1?[w(r.first),w(r.last)]:[w(r.first)]).join(tr('、',', '));}
 function ptCov(){const row=(n,v)=>`<div${v.length>20?' class="pt-long"':''}><dt>${esc(n)}</dt><dd>${esc(v)}</dd></div>`,kinds=t=>t.split(' ').map(modeName).join(tr('、',', '));
   return `<details class="pt-cov"${ptCovOpen?' open':''}><summary>${MODE_ICON.subway}<span>${tr('能画实际线路的城市','Cities with real transit routes')}</span><svg class="ico pt-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
-  ${METRO.length?`<h4>${tr('用过一次，没网也能看','Works offline after the first use')}</h4>${[[['中国大陆','Mainland China'],true],[['其他地区','Elsewhere'],false]].map(([g,cn])=>`<h5>${tr(...g)}</h5><dl class="pt-own">${METRO.filter(c=>inMainland((c.box[0]+c.box[2])/2,(c.box[1]+c.box[3])/2)===cn).map(c=>row(tr(...c.name),c.with?tr('市巴士和京都巴士的大多数线路','Most City Bus and Kyoto Bus routes'):Object.entries(c.lines).map(([m,t])=>/[ \d]/.test(t)?`${modeName(m)} ${lineRuns(t).replace(/([一-鿿])(?=\d)/g,'$1 ')}`:lineRuns(t)).join(tr('；','; ')))).join('')}</dl>`).join('')}<p>${tr('时间是估算的，换乘以当地为准。数据','Times are estimates. Check transfers locally. Data')} © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></p>`:''}
+  ${METRO.length?`<h4>${tr('用过一次，没网也能看','Works offline after the first use')}</h4>${[[['中国大陆','Mainland China'],true],[['其他地区','Elsewhere'],false]].map(([g,cn])=>`<h5>${tr(...g)}</h5><dl class="pt-own">${METRO.filter(c=>c.part!==2&&inMainland((c.box[0]+c.box[2])/2,(c.box[1]+c.box[3])/2)===cn).map(c=>row(tr(...c.name),c.with?tr('市巴士和京都巴士的大多数线路','Most City Bus and Kyoto Bus routes'):Object.entries(c.lines).map(([m,t])=>/[ \d]/.test(t)?`${modeName(m)} ${lineRuns(t).replace(/([一-鿿])(?=\d)/g,'$1 ')}`:lineRuns(t)).join(tr('；','; ')))).join('')}</dl>`).join('')}<p>${tr('时间是估算的，换乘以当地为准。数据','Times are estimates. Check transfers locally. Data')} © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></p>`:''}
   <h4>${tr('需要联网','Needs internet')}</h4>${PT_CITIES.map(([g,L])=>`<h5>${tr(...g)}</h5><dl>${L.map(c=>row(tr(c[0],c[1]),kinds(c[2]))).join('')}</dl>`).join('')}
   <p>${tr('没列出的城市也可能有，查不到就画大概的线。数据来自','Other cities may work too. If not, you get a rough line. Data from')} <a href="https://transitous.org/sources/" target="_blank" rel="noopener">Transitous</a></p></details>`;}
 const setItem=(icon,label,ctl)=>`<div class="set-item"><div class="set-l">${icon}<span>${label}</span></div>${ctl}</div>`;

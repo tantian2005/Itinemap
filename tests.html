@@ -336,7 +336,7 @@ async function run(W){
   {const keep=I.T,kf=W.fetch;const FX={"itineraries":[{"duration":1740,"startTime":"2026-12-15T08:00:00Z","endTime":"2026-12-15T08:29:00Z","transfers":0,"legs":[{"mode":"WALK","startTime":"2026-12-15T08:00:00Z","endTime":"2026-12-15T08:03:00Z","duration":180,"from":{"name":"START"},"to":{"name":"Richelieu - Drouot"}},{"mode":"SUBWAY","startTime":"2026-12-15T08:03:00Z","endTime":"2026-12-15T08:14:00Z","duration":660,"routeShortName":"9","from":{"name":"Richelieu - Drouot"},"to":{"name":"Iéna"}},{"mode":"WALK","startTime":"2026-12-15T08:14:00Z","endTime":"2026-12-15T08:29:00Z","duration":900,"from":{"name":"Iéna"},"to":{"name":"END"}}]}]};let asked='';
     I.T=trip({o:P('Opéra',48.8722,2.3366,'hotel'),e:P('Eiffel',48.8584,2.2945)},[{date:'',weekday:'周二',title:'',stops:[{place:'o',time:'',end:'09:00',leg:''},{place:'e',time:'',leg:''}]}]);const D=I.T.days[0],S=D.stops[0];
     W.fetch=async u=>{asked=String(u);return {ok:true,json:async()=>FX};};
-    ok(await W.transitLookup(0,0,null),'查到线路');ok(/api\.transitous\.org\/api\/v5\/plan\?fromPlace=48\.8722,2\.3366&toPlace=48\.8584,2\.2945&time=/.test(asked),'按两站坐标查',asked);
+    ok(await W.transitLookup(0,0,null),'查到线路');ok(/api\.transitous\.org\/api\/v5\/plan\?fromPlace=48\.87220*,2\.33660*&toPlace=48\.85840*,2\.29450*&time=/.test(asked),'按两站坐标查',asked);
     ok(/T08:00:00Z/.test(decodeURIComponent(asked)),'按出发时间和经度换成 UTC 去查',asked);
     eq(S.mode,'subway','交通方式改成地铁');ok(/(地铁 9 号线|Metro 9) Richelieu - Drouot → Iéna 14 (分钟|min)/.test(S.leg)&&/(步行 15 分钟|walk 15 min)/.test(S.leg),'线路和每段分钟写进交通，短步行并进乘车',S.leg);
     eq(W.travelMin(D,0).min,29,'推算用查到的 29 分钟（含步行）');
@@ -2463,6 +2463,14 @@ async function run(W){
     eq(I.ptHints({items:[{text:'地铁 2 号线'}]}),['2'],'中文的几号线也认');
     {const w=I.ptWhen({lat:48.86,lng:2.34},new Date('2026-12-17T08:00:00Z'));eq(w,'2027-01-05T09:00:00Z','查一周后的周二上午十点（避开年底节假日），巴黎冬天是 UTC+1');
       eq(I.ptWhen({lat:35.68,lng:139.7},new Date('2027-02-03T08:00:00Z')),'2027-02-09T01:00:00Z','按经度换成当地上午十点');
+      /* an airport lies in the middle of its runways: its ways are sought from its station */
+      {const at=(name,lat,lng,kind='transport')=>{const r=W.airAt({name,lat,lng,kind});return [r.lat,r.lng];},KIX=[34.4358,135.2435],mid=[34.4342,135.2225];
+        eq([at('关西国际机场',...mid),at('KIX',...mid),at('Kansai Airport',...mid)],[KIX,KIX,KIX],'机场按它的车站查，写名字或代码都认');
+        eq([at('关西机场酒店',...mid,'hotel'),at('临空城站',34.411,135.300),at('某机场',10,10)],[mid,[34.411,135.3],[10,10]],'酒店、附近的车站、不认识的机场不动');
+        eq(at('大兴国际机场',39.5098,116.4105),[39.5125,116.4107],'国内的机场也一样');eq([at('首都机场 T2',40.079,116.593),at('首都机场 T3',40.0549,116.6141)],[[40.078,116.5871],[40.0518,116.6097]],'有几个车站的用最近的');
+        eq(at('外港客运码头 Ferry Terminal',22.163,113.575),[22.163,113.575],'机场旁边的码头不当成机场');
+        ok(W.eval('ptxQ')({name:'关西国际机场',kind:'transport',lat:mid[0],lng:mid[1]},{lat:34.66,lng:135.5},'x').includes('fromPlace=34.435800,135.243500'),'查线路时用车站的位置');
+        ok(W.eval('AIR_AT').split(';').every(e=>/^\s*[A-Z]{3}( -?\d+\.\d{4},-?\d+\.\d{4})+$/.test(e)),'机场车站表格式正确');}
       /* a city that publishes only to the end of the year: the far day is empty, the next weekday answers */
       const kf=W.fetch,now=new Date('2026-12-28T20:00:00Z'),BK={lat:13.7456,lng:100.5341},seen=[],serve=f=>{seen.length=0;W.eval('ptxGot').clear();W.fetch=async u=>{const t=new URL(u).searchParams.get('time');seen.push(t);return {ok:true,status:200,json:async()=>({itineraries:f(t)})};};},rides=[{legs:[{mode:'SUBWAY'}]}],pick=async j=>j.itineraries.length?j.itineraries:null;
       try{serve(t=>t<'2027'?rides:[]);eq([!!await W.ptTwice(BK,BK,600,5,pick,now),seen],[true,['2027-01-05T03:00:00Z','2026-12-29T03:00:00Z']],'一周后查不到，再查下一个工作日');
@@ -2512,13 +2520,13 @@ async function run(W){
       const flat=o=>Object.keys(o).sort().map(m=>m+':'+[].concat(o[m]).flatMap(x=>x.split(' ')).map(x=>x.replace(/\u00a0/g,' ')).sort().join(' ')).join(' | ');
       eq([d.id,d.date,flat(Object.fromEntries(Object.entries(by).map(([m,L])=>[m,L.map(n=>n.replace(/ /g,'\u00a0'))])))],[c.id,c.date,flat(c.lines)],nm+'：设置里列出的线路和数据文件一致');
       ok(Object.keys(by).every(m=>c.own.includes(m)),nm+'：文件里的每种交通方式都会用到');
-      ok(d.L.every(l=>/^([0-9a-f]{6})?$/.test(l.c)&&l.n.length<=14),nm+'：线路颜色是六位十六进制，没有就留空');
+      ok(d.L.every(l=>/^([0-9a-f]{6})?$/.test(l.c)&&l.n.length<=18),nm+'：线路颜色是六位十六进制，没有就留空');
       ok(d.L.every(l=>/^[\x20-\x7e]+$/.test(l.n)||MEN[l.n]),nm+'：中文线路名都有英文');
       ok(d.S.every(x=>x[2]&&x[0]>=c.box[0]&&x[0]<=c.box[2]&&x[1]>=c.box[1]&&x[1]<=c.box[3]),nm+'：车站都有名字，都在城市范围内');
       const bad=d.L.flatMap(l=>l.e.filter(([a,b,g])=>{const t=I.ptDec(g,5),n=t.reduce((x,y,i)=>i?x+W.km(P(...t[i-1]),P(...y)):0,0),far=(i,q)=>W.km(P(d.S[i][0],d.S[i][1]),P(...q));
         return t.length<2||far(a,t[0])>.6||far(b,t[t.length-1])>.6||n>W.km(P(...t[0]),P(...t[t.length-1]))*3+1.5;}).map(e=>l.n+' '+d.S[e[0]][2]+'–'+d.S[e[1]][2]));eq(bad,[],nm+'：每段轨道都接在两头的车站上，没有绕远');
-      /* every line hangs together, but for three whose middle is not open yet, two loops that meet at one station (Sengkang) and a gap of 200 m in New Orleans */
-      const TWO={kyb:'22',can:'12',tsn:'4',del:'8',sin:'SKLRT',msy:'47'};
+      /* every line hangs together, but for four whose middle is not open yet, three separate shuttles of New York and Aeroexpress trains to different airports, two loops that meet at one station (Sengkang) and a gap of 200 m in New Orleans */
+      const TWO={kyb:'22',can:'12',tsn:'4',del:'8',sin:'SKLRT',msy:'47',tna:'6',nyc:'S',mow:'Аэроэкспресс'};
       const loose=d.L.filter(l=>{const at={};l.e.forEach(([a,b])=>{(at[a]=at[a]||[]).push(b);(at[b]=at[b]||[]).push(a);});const all=Object.keys(at),seen=new Set(),q=[all[0]];while(q.length){const x=String(q.pop());if(seen.has(x))continue;seen.add(x);q.push(...at[x]);}return seen.size!==all.length;}).map(l=>l.n).filter(n=>!(TWO[c.id]===n));eq(loose,[],nm+'：每条线从头到尾连着');}
     const way=(c,p,q,pf)=>{const r=W.metroPath(D[c],p,q,pf);return r&&r.lines.map((l,i)=>`${l} ${r.stops[i].join('→')}`).join('；');};
     const TAK=P(41.037,28.985),LEV=P(41.079,29.011),KAB=P(41.0335,28.9925),SUL=P(41.0054,28.9768);
@@ -2548,6 +2556,22 @@ async function run(W){
       ['kyb',[34.9858,135.7588],[34.9949,135.785],'pt-bus-206','206 京都駅前→五条坂','京都：206 路到清水寺'],
       ['kyb',[34.9858,135.7588],[35.0394,135.7292],'pt-bus','205 京都駅前→金閣寺道','京都：坐公交到金阁寺'],
       ['kyb',[34.9858,135.7588],[35.1205,135.829],'pt-bus-17','京都バス17 京都駅前→大原','京都：京都巴士 17 路到大原']]){eq(way(c,P(...a),P(...b),pf),want,say);eq(W.metroFor(P(...a),P(...b),pf).id,c,say+'：用对文件');}
+    /* airports: searched at the middle of the airport, the way starts at its station, whichever kind of train the guide writes */
+    {const A=(name,lat,lng)=>({name,lat,lng,kind:'transport'});for(const [c,a,b,pf,want,say] of [
+      ['sha',A('上海浦东国际机场',31.1434,121.8052),A('虹桥2号航站楼',31.1965,121.3209),'pt-train','机场联络线 浦东1号2号航站楼→虹桥2号航站楼','上海：机场联络线'],
+      ['can',A('广州白云国际机场',23.3924,113.2988),P(23.099,113.37),'pt-train','东环城际 白云机场北→琶洲','广州：机场到琶洲坐城际'],
+      ['lhw',A('兰州中川国际机场',36.515,103.621),P(36.0676,103.7493),'pt-train','中川城际 中川机场→兰州西','兰州：中川机场城际'],
+      ['tna',A('济南遥墙国际机场',36.857,117.206),P(36.67,117),'pt-subway','3 遥墙机场→八涧堡；2 八涧堡→老屯；6 老屯→北坦','济南：遥墙机场坐 3 号线'],
+      ['bjs',A('北京首都国际机场',40.0801,116.5846),P(39.9417,116.4352),'pt-train','首都机场 首都机场2号航站楼→东直门','北京：机场线写成火车也认'],
+      ['jkt',A('Soekarno-Hatta International Airport',-6.1257,106.6559),P(-6.201,106.821),'pt-train','Soekarno-Hatta Bandara Soekarno Hatta→BNI City','雅加达：机场火车'],
+      ['nyc',A('JFK',40.6413,-73.7781),P(40.7506,-73.9935),'pt-train','AirTrain Terminal 4→Jamaica；LIRR Jamaica→Penn Station','纽约：AirTrain 换 LIRR'],
+      ['blq',A('Aeroporto di Bologna',44.5354,11.2887),P(44.506,11.343),'pt-train','Marconi Express Aeroporto→Bologna Centrale','博洛尼亚：Marconi Express'],
+      ['jnb',A('O. R. Tambo International Airport',-26.1367,28.2411),P(-26.107,28.057),'pt-train','Gautrain O.R. Tambo International Airport→Sandton','约翰内斯堡：Gautrain'],
+      ['sao',A('Aeroporto de Guarulhos',-23.4356,-46.4731),P(-23.534,-46.635),'pt-train','Expresso Aeroporto Aeroporto-Guarulhos→Luz','圣保罗：机场快线'],
+      ['slc',A('Salt Lake City International Airport',40.7884,-111.9778),P(40.769,-111.895),'pt-tram','Green Airport→Temple Square','盐湖城：绿线'],
+      ['vlc',A('Aeropuerto de Valencia',39.4893,-.4816),P(39.47,-.377),'pt-subway','5 Aeroport→Xàtiva','瓦伦西亚：机场坐 5 号线']]){
+        eq(way(c,a,b,pf),want,say);eq(W.metroFor(a,b,pf,true).id,c,say+'：用对文件');}
+      const P1=P(40.758,-73.9855),P2=P(40.7061,-74.0119);eq([W.metroFor(P1,P2,'pt-subway'),W.metroFor(P1,P2,'pt-subway',true).id,W.metroFor(A('JFK',40.6413,-73.7781),P1,'pt-subway').id],[null,'nyc','nyc'],'纽约市内先问 Transitous，机场先用自带线路');}
     {const a=P(34.9858,135.7588),b=P(35.0037,135.7595);eq([W.metroFor(a,b,'pt-any'),W.metroFor(a,b,'pt-any',true).id],[null,'kyo'],'京都没写方式的一段：先问 Transitous，再用自带地铁');}
     eq(way('mad',P(40.4169,-3.7035),P(40.453,-3.6883),'pt-subway'),'L1 Sol→Tribunal；L10 Tribunal→Santiago Bernabéu','马德里：太阳门到伯纳乌');
     {const st=[{place:'a',leg:'地铁 M2 Taksim → Levent 站 15 分钟'}],x={dk:4,items:[{text:st[0].leg,mode:'subway'}],long:false},pf=I.ptxPf(x);ok(/^pt-x/.test(pf),'写明起终站的一段按写的站找');
@@ -2568,7 +2592,7 @@ async function run(W){
     }finally{W.fetch=kf;I.walkFail=0;const s0=W.walkStore();Object.keys(s0).forEach(x=>{if(!k0.includes(x))delete s0[x];});if(o==null)W.localStorage.removeItem(I.PT_KEY);else W.localStorage.setItem(I.PT_KEY,o);}
     W.showHome('settings');const c=doc.querySelector('#paneSettings .pt-cov');ok(c&&!c.open,'设置里的支持城市列表默认收起');
     ok(c.parentNode===doc.querySelector('#paneSettings').lastElementChild,'支持的城市放在设置页最后');
-    ok(METRO.every(m=>c.textContent.includes(m.name[W.eval('lang')==='en'?1:0]))&&/Transitous/.test(c.textContent),'列出自带线路的城市，也说明 Transitous 覆盖更多地方');
+    ok(METRO.every(m=>m.part===2||c.textContent.includes(m.name[W.eval('lang')==='en'?1:0]))&&/Transitous/.test(c.textContent),'列出自带线路的城市，也说明 Transitous 覆盖更多地方');
     c.open=true;await new Promise(r=>setTimeout(r,50));W.renderSettings();ok(doc.querySelector('#paneSettings .pt-cov').open,'改别的设置时列表保持打开');c.open=false;await new Promise(r=>setTimeout(r,50));}
   group('地图：远看每段一条干净的线，细看才有步行和上下车站');
   {const p={lat:48.86,lng:2.34},q={lat:48.8702,lng:2.3605},info={dk:2,items:[{text:'',mode:'subway'}],long:false},o=W.localStorage.getItem(I.PT_KEY),k0=Object.keys(W.walkStore());
