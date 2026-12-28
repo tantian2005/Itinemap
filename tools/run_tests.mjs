@@ -60,10 +60,40 @@ const small = async () => pp.evaluate(min => {
   }
   return out;
 }, MIN_HIT);
-const touchBad = [...await small()];
+const touchBad = [...await small()], twoBad = [];
 await pp.evaluate(() => importText(sampleText(SAMPLES[0]), 'demo'));
 await pp.waitForTimeout(1200);
 touchBad.push(...await small());
+// two real fingers on the planning sheet: only the first one moves anything
+{
+  const cdp = await phone.newCDPSession(pp);
+  const send = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([id, x, y]) => ({ id, x, y })) });
+  const at = () => pp.evaluate(() => ({ h: Math.round(side.getBoundingClientRect().height), list: Math.round(panel.scrollTop), map: map.getCenter().lng.toFixed(3) + map.getZoom() }));
+  const spots = await pp.evaluate(() => { const y = e => { const r = e.getBoundingClientRect(); return r.top + r.height / 2; }, r = panel.getBoundingClientRect();
+    return { head: [120, y(document.querySelector('#headInfo'))], list: [200, r.top + r.height * .3], map: [150, 230] }; });
+  // finger 1 moves by d1 and stays down, then finger 2 moves by d2; returns the state before, between and after
+  const two = async (a, d1, b, d2) => {
+    await pp.evaluate(() => { setSheet('half'); panel.scrollTop = 0; }); await pp.waitForTimeout(500);
+    const out = [await at()], [ax, ay] = spots[a], [bx, by] = spots[b];
+    await send('touchStart', [[1, ax, ay]]);
+    for (let i = 1; i <= 8; i++) { await send('touchMove', [[1, ax, ay + d1 * i / 8]]); await pp.waitForTimeout(16); }
+    await pp.waitForTimeout(200); out.push(await at());
+    await send('touchStart', [[1, ax, ay + d1], [2, bx, by]]);
+    for (let i = 1; i <= 8; i++) { await send('touchMove', [[1, ax, ay + d1], [2, bx, by + d2 * i / 8]]); await pp.waitForTimeout(16); }
+    await pp.waitForTimeout(200); out.push(await at());
+    await send('touchEnd', []); await pp.waitForTimeout(1100); return out;
+  };
+  const check = (ok, what, v) => { if (!ok) twoBad.push(`${what}: ${JSON.stringify(v)}`); };
+  let v = await two('list', -80, 'head', -90); check(v[1].list > 20 && v[2].h === v[0].h, 'list held, sheet pulled: the sheet must stay', v);
+  v = await two('map', 60, 'head', -90); check(v[2].h === v[0].h, 'map held, sheet pulled: the sheet must stay', v);
+  v = await two('head', -90, 'list', -80); check(v[1].h > v[0].h + 40 && v[2].h === v[1].h && v[2].list === v[1].list, 'sheet held, list pulled: the list must stay', v);
+  v = await two('head', -90, 'map', 60); check(v[1].h > v[0].h + 40 && v[2].map === v[1].map, 'sheet held, map pulled: the map must stay', v);
+  // and one finger still works afterwards
+  v = await two('list', -80, 'list', 0); check(v[1].list > 20, 'one finger scrolls the list again', v);
+  v = await two('head', -90, 'head', 0); check(v[1].h > v[0].h + 40, 'one finger pulls the sheet again', v);
+  await pp.evaluate(() => { setSheet('half'); panel.scrollTop = 0; });
+}
+for (const x of twoBad) console.log('FAIL two fingers, ' + x);
 // rendered text uses only the five sizes (12/14/16/20/24px): catches what lint cannot see, like <small> or em sizes
 const FS_OK = [12, 14, 16, 20, 24];
 const fontBad = async pg => pg.evaluate(ok => {
@@ -99,5 +129,5 @@ if (gone.length) console.log('note: no longer small, remove from TOUCH_KNOWN:', 
 await browser.close(); server.close();
 if (!res) process.exit(2);
 for (const f of failed) console.log('FAIL', f);
-console.log(`${res.fail || newBad.length ? 'FAIL' : 'PASS'} ${res.pass} passed, ${res.fail} failed, ${newBad.length} touch targets too small or off-scale font sizes (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
-process.exit(res.fail || newBad.length ? 1 : 0);
+console.log(`${res.fail || newBad.length || twoBad.length ? 'FAIL' : 'PASS'} ${res.pass} passed, ${res.fail} failed, ${newBad.length} touch targets too small or off-scale font sizes, ${twoBad.length} two-finger faults (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
+process.exit(res.fail || newBad.length || twoBad.length ? 1 : 0);
