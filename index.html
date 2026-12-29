@@ -475,6 +475,7 @@ textarea.qi,textarea.fi{resize:none;overflow:hidden;line-height:1.5}
 .leaflet-container{font-family:var(--font-ui);background:var(--bg)}
 .leaflet-tile-pane{filter:var(--tiles)}
 .leaflet-gl-layer{position:absolute;left:0;top:0}.leaflet-gl-layer .maplibregl-canvas{position:absolute;left:0;top:0}.leaflet-gl-layer.maplibregl-map{overflow:hidden}
+.zoom-live .leaflet-zoom-animated{transition:none!important}
 .leaflet-control-attribution{background:color-mix(in srgb,var(--panel) 85%,transparent)!important;color:var(--muted)!important}
 .leaflet-control-attribution a{color:var(--accent)!important}
 .leaflet-tooltip{background:var(--ink);color:var(--panel);border:0;border-radius:4px;padding:3px 8px;font-size:var(--fs-xs);box-shadow:none}
@@ -7602,8 +7603,35 @@ function vecLoad(){return vecLib||(vecLib=(async()=>{
   await loadLib('lib/t2s-1.js').catch(()=>{}); /* without it the names stay as they come */
   if(!vecLoad.proto){vecLoad.proto=1;maplibregl.addProtocol('ofm',async p=>{const b=await vecFile(p.url);return {data:p.type==='json'?JSON.parse(new TextDecoder().decode(b)):p.url.startsWith('ofm://vt/')?vecSimp(b):b};});}
   return vecStyle(JSON.parse(new TextDecoder().decode(await vecView(OFM+'/styles/liberty'))));})().catch(e=>{vecLib=null;throw e;}));}
+/* The plugin draws a new view one frame after Leaflet has moved the lines and pins, so they slipped against the map while it zoomed.
+   Here the vector map is drawn in the same step, for the exact view the lines are drawn for (Leaflet rounds its origin to whole pixels). */
+function vecLayer(){return vecLayer.C||(vecLayer.C=L.MaplibreGL.extend({
+  onAdd(m){L.MaplibreGL.prototype.onAdd.call(this,m);m.liveZoom=(m.liveZoom||0)+1;this._resize();},
+  onRemove(m){m.liveZoom--;cancelAnimationFrame(this._raf);this._raf=0;L.MaplibreGL.prototype.onRemove.call(this,m);},
+  getEvents(){return {move:this._follow,resize:this._resize};},
+  _pad(){return this._map.getSize().multiplyBy(this.options.padding).round();},
+  getSize(){return this._map.getSize().add(this._pad().multiplyBy(2));},
+  _transitionEnd(){},
+  _resize(){this._resizeContainer();this._glMap.resize();this._draw();},
+  /* a drag carries the drawn map along with the lines, so one drawing a frame is enough; a zoom is drawn at once */
+  _follow(){if(this._map.getPixelOrigin()!==this._org)this._draw();else if(!this._raf)this._raf=requestAnimationFrame(()=>{this._raf=0;this._draw();});},
+  _draw(){const m=this._map,gl=this._glMap;if(!m||!gl)return;this._org=m.getPixelOrigin();
+    L.DomUtil.setPosition(this._container,m.containerPointToLayerPoint([0,0]).subtract(this._pad()));
+    gl.jumpTo({center:m.containerPointToLatLng(m.getSize().divideBy(2)),zoom:m.getZoom()-1});
+    try{gl.redraw();}catch(e){gl.triggerRepaint();}}
+}));}
+/* Leaflet's zoom animation is a CSS transition, which the browser may run apart from the drawing of the lines.
+   With the vector map on (map.liveZoom) every frame is a real view instead: same path, same 250 ms, all layers in one step. */
+function liveZoomOn(m){const css=m._animateZoom;m._animateZoom=function(c1,z1,start,noUpdate){
+  if(!m.liveZoom||!m._mapPane)return css.call(m,c1,z1,start,noUpdate);
+  const z0=m.getZoom(),a=m.project(m.getCenter(),z0),b=m.project(c1,z0),S=m.getZoomScale(z1,z0),cl=m._mapPane.classList,t0=performance.now();
+  m._animatingZoom=true;m._animateToCenter=c1;m._animateToZoom=z1;cl.add('leaflet-zoom-anim','zoom-live');
+  const step=()=>{if(!m._mapPane)return;const t=(performance.now()-t0)/250;
+    if(t<1){requestAnimationFrame(step);const k=lfEase(t),s=1+(S-1)*k;m._move(m.unproject(a.multiplyBy((1-k)/s).add(b.multiplyBy(S*k/s)),z0),z0+Math.log2(s),{pinch:true});return;}
+    m._animatingZoom=false;cl.remove('leaflet-zoom-anim','zoom-live');m._move(c1,z1,undefined,true);m.fire('zoom').fire('move')._moveEnd(true);};
+  requestAnimationFrame(step);};}
 /* the vector map as a Leaflet layer; in mainland China Amap's raster map is laid over it (CnOver) */
-async function vecMake(){const st=await vecLoad();const lay=L.maplibreGL({style:st,interactive:false,padding:.1,updateInterval:16,attribution:VEC_A,fadeDuration:0});
+async function vecMake(){const st=await vecLoad();const lay=new (vecLayer())({style:st,interactive:false,padding:.1,attribution:VEC_A,fadeDuration:0});
   lay.getAttribution=function(){const m=this._map,c=m&&m.getCenter();return c&&!cnOff&&m.getZoom()>=5&&inMainland(c.lat,c.lng)?AMAP_A:VEC_A;};return lay;}
 /* the vector map cannot start yet (its style is not kept and the network is weak): the 清晰 map is shown (vecWait) and this tries again */
 let vecWait=false;
@@ -7750,17 +7778,25 @@ function setTiles(){
 const LineSvg=window.L&&L.SVG.extend({
   onAdd(){L.SVG.prototype.onAdd.call(this);const c=this._container,g=this._rootGroup;
     if(c.classList.contains('leaflet-zoom-animated')){c.classList.remove('leaflet-zoom-animated');g.classList.add('leaflet-zoom-animated');}},
-  _update(){if(this._map._animatingZoom&&this._bounds)return;L.SVG.prototype._update.call(this);if(this._rootGroup)this._rootGroup.style.transform='';},
+  _update(){if(this._map._animatingZoom&&this._bounds)return;L.SVG.prototype._update.call(this);this._org=this._map.getPixelOrigin();if(this._rootGroup)this._rootGroup.style.transform='';},
+  /* a pinch over several levels: draw the lines again on the way, or their simplified shape shows and jumps at the end */
+  _onZoom(e){const m=this._map,s=m.getZoomScale(m.getZoom(),this._zoom);
+    if(e&&(e.pinch||e.flyTo)&&(s>1.5||s<.67)){const an=m._animatingZoom;m._animatingZoom=false;this._reset();m._animatingZoom=an;}
+    else L.SVG.prototype._onZoom.call(this);},
   _updateTransform(center,zoom){const m=this._map,b=this._bounds;if(!b||!this._rootGroup)return;
-    const s=m.getZoomScale(zoom,this._zoom),o=m.getSize().multiplyBy(.5+this.options.padding).multiplyBy(-s).add(m.project(this._center,zoom)).subtract(m._getNewPixelOrigin(center,zoom)),
-      x=o.x-s*b.min.x,y=o.y-s*b.min.y;
+    const s=m.getZoomScale(zoom,this._zoom),o=this._org.multiplyBy(s).subtract(m._getNewPixelOrigin(center,zoom)),x=o.x,y=o.y;
     this._rootGroup.style.transform=Math.abs(s-1)<1e-9&&Math.abs(x)<.01&&Math.abs(y)<.01?'':`translate(${x}px,${y}px) scale(${s})`;}
 });
+/* line points to a tenth of a pixel (Leaflet: whole pixels, an error that grows with the map during a zoom) */
+if(window.L)L.Polyline.include({_projectLatlngs(ls,out,bd){if(!(ls[0] instanceof L.LatLng)){ls.forEach(l=>this._projectLatlngs(l,out,bd));return;}
+  const m=this._map,o=m.getPixelOrigin(),f=v=>Math.round(v*10)/10;
+  out.push(ls.map(l=>{const p=m.project(l);p.x=f(p.x-o.x);p.y=f(p.y-o.y);bd.extend(p);return p;}));}});
 function initMap(){
   if(map)return;
   if(!window.L){$('#map').innerHTML=`<div style="padding:24px;color:var(--muted)">${tr('无法加载地图组件，请检查网络后刷新','Could not load the map library. Check the connection and reload')}</div>`;return;}
   tileSrc=0;
   map=L.map('map',{zoomControl:false,attributionControl:false,renderer:new LineSvg({padding:1}),fadeAnimation:false,worldCopyJump:true,zoomSnap:.25,wheelPxPerZoomLevel:90}).setView([30,10],2);
+  liveZoomOn(map);
   setTiles();
   L.control.scale({imperial:false,position:'bottomright'}).addTo(map);
   routeLayer=L.layerGroup().addTo(map);markerLayer=L.layerGroup().addTo(map);
@@ -10760,7 +10796,8 @@ function lfEase(t){let a=0,b=1,u=t;for(let i=0;i<22;i++){u=(a+b)/2;const x=.75*u
 function pbCanvas(on){
   if(!on){if(pbCv){pbCv.hidden=true;if(pbCv.probe)pbCv.probe.remove();}cancelAnimationFrame(pbLoopId);pbLoopId=0;return;}
   if(!pbCv){pbCv=document.createElement('canvas');pbCv.className='pb-cv';map.getContainer().append(pbCv);
-    map.on('zoomanim',e=>{if(playMode)pbZa={t0:performance.now(),c0:map.getCenter(),z0:map.getZoom(),c1:e.center,z1:e.zoom};});}
+    map.on('zoomanim',e=>{if(playMode)pbZa={t0:performance.now(),c0:map.getCenter(),z0:map.getZoom(),c1:e.center,z1:e.zoom};});
+    map.on('move',()=>{if(playMode)pbDraw();});}
   /* an empty marker rides the same zoom transition as the map; its running transition tells exactly how far along it is */
   if(!pbCv.probe||!map.hasLayer(pbCv.probe))pbCv.probe=L.marker(map.getCenter(),{icon:L.divIcon({className:'pb-probe',html:'',iconSize:[0,0]}),interactive:false,keyboard:false}).addTo(map);
   pbCv.hidden=false;if(!pbLoopId){const f=()=>{if(!playMode){pbLoopId=0;return;}pbDraw();pbLoopId=requestAnimationFrame(f);};pbLoopId=requestAnimationFrame(f);}}
