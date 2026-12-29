@@ -15,17 +15,17 @@ OUT = os.path.join(ROOT, 'lib', 'metro')
 # city: box to ask for (south, west, north, east), and the kinds of transport to keep
 CITY = {
     'ist': ((40.75, 28.45, 41.35, 29.50), ('subway', 'light_rail', 'tram', 'funicular', 'train')),
-    'mad': ((40.20, -4.00, 40.65, -3.40), ('subway', 'light_rail', 'tram')),
+    'mad': ((40.20, -4.00, 40.65, -3.40), ('subway', 'light_rail', 'tram', 'train')),
     'sha': ((30.65, 120.80, 31.60, 122.00), ('subway', 'light_rail', 'monorail', 'tram', 'train')),
     'bjs': ((39.40, 115.90, 40.45, 116.95), ('subway', 'light_rail', 'monorail', 'tram', 'train')),
     'ctu': ((30.05, 103.40, 31.05, 104.70), ('subway', 'light_rail', 'monorail', 'tram', 'train')),
     'rom': ((41.65, 12.20, 42.10, 12.85), ('subway', 'light_rail', 'monorail', 'tram', 'funicular')),
     'mil': ((45.30, 8.95, 45.65, 9.50), ('subway', 'light_rail', 'monorail', 'tram', 'funicular')),
-    'bcn': ((41.25, 1.90, 41.60, 2.35), ('subway', 'light_rail', 'funicular')),
+    'bcn': ((41.25, 1.90, 41.60, 2.35), ('subway', 'light_rail', 'funicular', 'train')),
     'lis': ((38.55, -9.50, 38.95, -8.90), ('subway', 'light_rail', 'monorail', 'tram', 'funicular')),
     'osa': ((34.40, 135.35, 34.92, 135.78), ('subway', 'light_rail', 'monorail', 'tram', 'funicular')),
 }
-# mainland China, where Transitous has nothing at all (left out: Nanchang and Shijiazhuang, a line each has gaps in its track; Jinhua, stations missing)
+# mainland China, where Transitous has nothing at all (left out: Nanchang, line 1 has gaps in its track; Jinhua, stations missing)
 CN = ('subway', 'light_rail', 'monorail', 'tram', 'train')
 CITY.update({
     'can': ((22.65, 112.82, 23.65, 114.05), CN),  # 广州、佛山
@@ -48,15 +48,15 @@ CITY.update({
     'xuz': ((34.05, 116.95, 34.45, 117.55), CN),  # 徐州
     'hfe': ((31.60, 116.85, 32.10, 117.60), CN),  # 合肥
     'foc': ((25.70, 119.05, 26.25, 119.75), CN),  # 福州
-    'xmn': ((24.35, 117.85, 24.80, 118.45), CN),  # 厦门
+    'xmn': ((24.35, 117.85, 24.80, 118.50), CN),  # 厦门
     'kmg': ((24.60, 102.45, 25.20, 103.10), CN),  # 昆明
     'kwe': ((26.35, 106.35, 26.85, 106.95), CN),  # 贵阳
     'nng': ((22.60, 108.10, 22.95, 108.65), CN),  # 南宁
     'tyn': ((37.65, 112.35, 38.00, 112.75), CN),  # 太原
     'tna': ((36.45, 116.65, 36.90, 117.52), CN),  # 济南
     'hrb': ((45.55, 126.35, 45.95, 126.95), CN),  # 哈尔滨
-    'cgq': ((43.65, 125.05, 44.10, 125.65), CN),  # 长春
-    'het': ((40.70, 111.45, 40.95, 111.95), CN),  # 呼和浩特
+    'cgq': ((43.65, 125.05, 44.10, 125.80), CN),  # 长春
+    'het': ((40.45, 111.45, 40.95, 111.95), CN),  # 呼和浩特
     'lhw': ((35.95, 103.50, 36.65, 104.25), CN),  # 兰州
     'urc': ((43.65, 87.35, 44.05, 87.80), CN),  # 乌鲁木齐
     'lya': ((34.50, 112.25, 34.80, 112.65), CN),  # 洛阳
@@ -66,6 +66,102 @@ CITY.update({
     'dgm': ((22.75, 113.55, 23.20, 114.15), CN),  # 东莞
     'tzo': ((28.30, 121.10, 28.80, 121.65), CN),  # 台州
 })
+CITY.update({
+    'sjw': ((37.85, 114.20, 38.30, 114.80), CN),  # 石家庄
+    'syx': ((18.10, 109.10, 18.45, 109.80), CN),  # 三亚
+})
+# cities elsewhere whose metro or trams Transitous was seen to lack, or to have only as straight pieces (Dec 2026)
+URBAN = ('subway', 'light_rail', 'monorail', 'tram', 'funicular')
+RAIL = URBAN + ('train',)
+CITY.update({
+    'tpe': ((24.80, 121.10, 25.25, 121.70), URBAN),  # Taipei, New Taipei, Taoyuan
+    'txg': ((24.05, 120.50, 24.35, 120.85), URBAN),  # Taichung
+    'khh': ((22.45, 120.15, 22.90, 120.50), URBAN),  # Kaohsiung
+    'mfm': ((22.10, 113.51, 22.22, 113.61), URBAN),  # Macau
+    'sin': ((1.20, 103.60, 1.48, 104.05), URBAN),  # Singapore
+    'bkk': ((13.45, 100.25, 14.15, 100.95), RAIL),  # Bangkok
+    'kul': ((2.70, 101.35, 3.40, 101.95), RAIL),  # Kuala Lumpur
+    'han': ((20.90, 105.65, 21.15, 105.95), URBAN),  # Hanoi
+    'sgn': ((10.65, 106.55, 10.95, 106.90), URBAN),  # Ho Chi Minh City
+    'jkt': ((-6.45, 106.60, -6.05, 107.05), RAIL),  # Jakarta
+    'mnl': ((14.40, 120.90, 14.75, 121.20), URBAN),  # Manila
+    'del': ((28.30, 76.85, 29.09, 77.73), URBAN),  # Delhi
+    'bom': ((18.85, 72.75, 19.35, 73.15), URBAN),  # Mumbai
+    'dxb': ((24.80, 54.90, 25.40, 55.50), URBAN),  # Dubai
+    'doh': ((25.10, 51.33, 25.50, 51.65), URBAN),  # Doha
+    'ruh': ((24.45, 46.45, 25.00, 46.95), URBAN),  # Riyadh
+    'tbs': ((41.63, 44.68, 41.82, 44.95), URBAN),  # Tbilisi
+    'evn': ((40.10, 44.42, 40.25, 44.60), URBAN),  # Yerevan
+    'bak': ((40.30, 49.70, 40.50, 50.05), URBAN),  # Baku
+    'tas': ((41.18, 69.10, 41.42, 69.45), URBAN),  # Tashkent
+    'ala': ((43.15, 76.75, 43.35, 77.05), URBAN),  # Almaty
+    'kyo': ((34.88, 135.62, 35.28, 135.88), URBAN),  # Kyoto
+    'ukb': ((34.60, 134.95, 34.85, 135.32), URBAN),  # Kobe
+    'ngo': ((35.00, 136.75, 35.30, 137.13), URBAN),  # Nagoya
+    'yok': ((35.28, 139.40, 35.62, 139.72), URBAN),  # Yokohama
+    'fuk': ((33.48, 130.25, 33.72, 130.52), URBAN),  # Fukuoka
+    'spk': ((42.95, 141.22, 43.18, 141.52), URBAN),  # Sapporo
+    'sdj': ((38.15, 140.75, 38.36, 141.02), URBAN),  # Sendai
+    'oka': ((26.15, 127.60, 26.30, 127.78), URBAN),  # Naha
+    'hij': ((34.25, 132.28, 34.50, 132.55), URBAN),  # Hiroshima
+    'ngs': ((32.68, 129.82, 32.82, 129.92), URBAN),  # Nagasaki
+    'hkd': ((41.73, 140.68, 41.84, 140.82), URBAN),  # Hakodate
+    'rtm': ((51.80, 4.00, 52.12, 4.65), ('subway',)),  # Rotterdam
+    'opo': ((41.05, -8.80, 41.42, -8.45), URBAN),  # Porto
+    'zaz': ((41.58, -1.00, 41.72, -0.80), URBAN),  # Zaragoza
+    'pmi': ((39.52, 2.55, 39.75, 2.85), URBAN),  # Palma
+    'tci': ((28.40, -16.42, 28.52, -16.20), URBAN),  # Santa Cruz de Tenerife
+    'vce': ((45.38, 12.15, 45.55, 12.42), URBAN),  # Venice
+    'pmo': ((38.03, 13.25, 38.20, 13.50), URBAN),  # Palermo
+    'yto': ((43.55, -79.70, 43.90, -79.15), URBAN),  # Toronto
+    'mex': ((19.15, -99.71, 19.85, -98.90), RAIL),  # Mexico City
+    'gdl': ((20.45, -103.55, 20.78, -103.20), RAIL),  # Guadalajara
+    'mty': ((25.60, -100.50, 25.82, -100.10), URBAN),  # Monterrey
+    'bue': ((-34.75, -58.62, -34.40, -58.30), URBAN),  # Buenos Aires
+    'rio': ((-23.05, -43.45, -22.79, -43.10), URBAN),  # Rio de Janeiro
+    'lim': ((-12.30, -77.15, -11.90, -76.85), URBAN),  # Lima
+    'mde': ((6.10, -75.70, 6.40, -75.48), URBAN),  # Medellín
+    'uio': ((-0.40, -78.60, -0.05, -78.40), URBAN),  # Quito
+    'pty': ((8.90, -79.65, 9.15, -79.30), URBAN),  # Panama City
+    'sdq': ((18.40, -70.05, 18.60, -69.80), URBAN),  # Santo Domingo
+    'las': ((36.05, -115.22, 36.20, -115.10), URBAN),  # Las Vegas
+    'msy': ((29.90, -90.15, 30.02, -90.02), URBAN),  # New Orleans
+    'cas': ((33.48, -7.75, 33.66, -7.45), URBAN),  # Casablanca
+    'rba': ((33.93, -6.92, 34.08, -6.72), URBAN),  # Rabat
+    'alg': ((36.65, 2.95, 36.82, 3.30), RAIL),  # Algiers
+    'tun': ((36.70, 10.04, 36.90, 10.36), URBAN),  # Tunis
+})
+# where the way in from the airport is the reason for the file, or its trains are missing from a city above (Dec 2026)
+CITY.update({
+    'nyc': ((40.55, -74.06, 40.82, -73.70), RAIL),  # New York: AirTrain JFK and what it meets
+    'vlc': ((39.05, -0.60, 39.70, -0.28), URBAN),  # Valencia
+    'psa': ((43.68, 10.36, 43.73, 10.43), RAIL),  # Pisa
+    'blq': ((44.47, 11.26, 44.55, 11.38), RAIL),  # Bologna
+    'jnb': ((-26.30, 27.95, -25.68, 28.40), RAIL),  # Johannesburg, Pretoria
+    'sao': ((-23.75, -46.95, -23.35, -46.30), RAIL),  # São Paulo
+    'mow': ((55.38, 37.10, 56.02, 37.98), ('subway', 'light_rail', 'monorail', 'train')),  # Moscow
+    'slc': ((40.48, -112.10, 40.82, -111.80), RAIL),  # Salt Lake City
+    'agp': ((36.50, -4.70, 36.85, -4.30), RAIL),  # Málaga
+})
+# airports whose trains the kinds of route below do not cover: everything on rails that stops near these points, cut off at the city's box
+AIR = {
+    'sha': ((31.1536, 121.8056), (31.1944, 121.3236)), 'can': ((23.3924, 113.2988),), 'cgq': ((43.9960, 125.6850),), 'lhw': ((36.5150, 103.6210),),
+    'tna': ((36.8570, 117.2060),), 'she': ((41.6390, 123.4880),), 'xmn': ((24.5550, 118.3450),), 'het': ((40.5500, 111.6700),), 'agp': ((36.6763, -4.4920),), 'mad': ((40.4918, -3.5935),), 'bcn': ((41.3040, 2.0730),),
+    'jkt': ((-6.1270, 106.6530),), 'mex': ((19.7370, -99.0270),), 'alg': ((36.6980, 3.2070),), 'nyc': ((40.6438, -73.7825), (40.6995, -73.8085)),
+    'psa': ((43.6985, 10.3985),), 'blq': ((44.5300, 11.2930),), 'jnb': ((-26.1320, 28.2320),), 'sao': ((-23.4320, -46.4850),),
+    'mow': ((55.9810, 37.4150), (55.4140, 37.9000), (55.6050, 37.2870)),
+}
+# of their trains only these belong in the file: long-distance ones stop there too
+KEEP = {k: re.compile(v) for k, v in {
+    'sha': '市域机场线|磁浮|Maglev', 'can': '城际：|城际快车', 'lhw': 'C8[56]00|C607|C614', 'jkt': 'Soekarno|LRT', 'mex': 'Suburbano|Insurgente', 'nyc': 'LIRR (Far Rockaway|Long Beach)',
+    'jnb': 'Bombela', 'sao': 'Expresso Aeroporto|Linha', 'mow': 'Аэроэкспресс|МЦД|Центральное Кольцо', 'agp': r'\bC-?[12]\b', 'mad': r'\bC-?(1|10)\b', 'bcn': r'\bR2( ?N(ord)?)?\b'}.items()}
+# a stop a record leaves out, put in front of the others: name, latitude, longitude
+STOPS = {8712202: ('Penn Station', 40.7506, -73.9935)}
+# records whose pieces of track, or track and stations, lie further apart than elsewhere: metres from piece to piece, metres from stop to track
+LOOSE = {'lhw': (160, 500), 'nyc': (40, 400)}
+# city buses, a file of their own beside the metro's: the operators to keep
+BUS = {'kyb': re.compile('京都市交通局|京都バス')}
+CITY['kyb'] = (CITY['kyo'][0], ('bus',))
 # lines of a neighbouring city that reach into the box
 SKIP = {k: re.compile(v) for k, v in {
     'sha': '苏州|昆山|嘉兴|Suzhou|Jiaxing', 'szv': '无锡|上海|嘉兴', 'wux': '苏州|常州', 'czx': '无锡', 'can': '东莞|深圳|惠州|华为',
@@ -77,32 +173,55 @@ ALSO = {'can': re.compile('佛山'), 'hgh': re.compile('绍兴|海宁')}
 NAME = {
     'ist': {'B1': 'Marmaray', 'U3': 'T6', 'Cevizli-Üsküdar': None, 'Üsküdar-Cevizli': None},
     'mad': {'ML4': None},
-    'sha': {'浦东机场捷运东线': None, '浦东机场捷运西线': None, 'T1': None, 'T2': None},
+    'sha': {'市域机场线': '机场联络线', '市域机场': '机场联络线', '浦东机场捷运东线': None, '浦东机场捷运西线': None, 'T1': None, 'T2': None},
     'bjs': {'24;L2': '亦庄', '25N': '房山', '25S': '燕房', '27': '昌平', '4S': None, '1E': None, 'L1': '首都机场', 'S1;26': 'S1',
             '地铁 12号线': '12', '地铁 大兴机场线': '大兴机场', '八达岭地面缆车': None, '前门大街有轨电车': None},
     'ctu': {'成都市域铁路S3资阳线': None, 'APM': None},
     'rom': {'Roma Viterbo (Urbana)': 'Viterbo'},
     'lis': {'1': 'MST1', '2': 'MST2', '3': 'MST3', 'Elétrico de Sintra': 'Sintra'},
     'osa': {'OM': 'Monorail', 'HN': 'Hankai', 'Z': None},
-    'can': {'GF': '广佛', '佛山F2': '佛山2', '佛山F3': '佛山3', '佛山TNH1': '南海1', '佛山TGM1': '高明1', 'THP1': '黄埔1', 'THP2': '黄埔2', 'THZ1': '海珠1', 'QY': None},
+    'can': {'广州东环-琶莲-佛莞城际': '东环城际', '穗深城际快车': '穗深城际', 'GF': '广佛', '佛山F2': '佛山2', '佛山F3': '佛山3', '佛山TNH1': '南海1', '佛山TGM1': '高明1', 'THP1': '黄埔1', 'THP2': '黄埔2', 'THZ1': '海珠1', 'QY': None},
     'szx': {'2;8': '8'}, 'ckg': {'4–环–5': None, 'BT': '璧铜', 'JT': '江跳'},
     'hgh': {'海宁杭海城际': '杭海'}, 'nkg': {'S1-S7 Exp': None, 'HEXI': None, 'QILIN': None},
     'sia': {'昆明池旅游观光智轨': None}, 'csx': {'Maglev': '磁浮'}, 'cgo': {'Zhengxu': '郑许'},
     'tao': {'8快速': None, '蓝谷快': '蓝谷快线', '西海岸快': '西海岸快线'}, 'she': {'Line 4': '4', 'line 4': '4'},
+    'tpe': {'捷運紅線 (新北投支線)': '新北投', '貓空纜車': None}, 'txg': {'1': '綠線'}, 'khh': {'高雄環狀輕軌': 'C'},
+    'sin': {'JRL': None, 'Skytrain': None, 'Sentosa Express': 'Sentosa'},  # Jurong line: opens later; Skytrain: inside the airport
+    'bkk': {'สีลม': 'Silom', 'สุขุมวิท': 'Sukhumvit', 'G': 'Gold', 'MRT-BL': 'MRT Blue', 'IMPACT Link': 'IMPACT', 'SRT Dark Red Line': 'SRT Dark Red', 'SRT Light Red Line': 'SRT Light Red'},
+    'lhw': {'C8500': '中川城际', 'C8600': '中川城际', 'C607': '中川城际', 'C614': '中川城际'}, 'nyc': {'Far Rockaway': 'LIRR', 'Long Beach': 'LIRR', 'JFK': 'AirTrain', '<6>': '6', '<7>': '7', '<F>': 'F', 'HBLR': None, 'HOB–33': None, 'HOB–WTC': None, 'JSQ–33': None, 'JSQ–33 via HOB': None, 'NWK–WTC': None}, 'jnb': {'Airport Line': 'Gautrain', 'North-South Commuter Line': 'Gautrain', 'East-West Commuter Line': 'Gautrain'},
+    'mow': {'A': 'Аэроэкспресс', '14': 'МЦК'}, 'blq': {'MEX': 'Marconi Express'}, 'slc': {'701': 'Blue', '703': 'Red', '704': 'Green', '720': 'S-Line'},
+    'jkt': {'A': 'Soekarno-Hatta', 'Aeromovel': None, 'Kalayang': None}, 'bom': {'4': None, 'Mumbai Metro Line 11': None},
+    'del': {'AEx': 'Airport', 'Aqua Line': 'Aqua', 'Delhi–Meerut RapidX': 'RRTS', 'RMGL': 'Rapid Metro'},
+    'dxb': {'Red1': 'Red', 'Red2': 'Red', 'Palm Jumeirah Monorail': 'Palm', 'Terminal 1 APM': None, 'Terminal 3 APM': None, 'Dubai Trolley': None},
+    'doh': {'OR': 'Lusail Orange', 'PK': 'Lusail Pink', 'TQ': 'Lusail Turq.', 'Purple Line': None, 'Blue Line': 'EC Blue', 'Yellow Line': 'EC Yellow', 'ترام:مشيرب': 'Msheireb'},
+    'ruh': {'': None}, 'kyo': {'比叡山鉄道': '坂本ケーブル'}, 'ukb': {'六甲ケーブル線': '六甲ケーブル', '摩耶ケーブル線': '摩耶ケーブル'}, 'spk': {'もーりすカー': None},
+    # Yokohama: only what stays in the city; Tokyo's lines at the edge of the box are with Transitous
+    'yok': {k: None for k in ('A', 'DT', 'DT;Z', 'DT;Z;TS;TN', 'MG', 'OH', 'OT', 'TY')},
+    'sdj': {'仙台市南北線 (Sendai Namboku Line)': 'Namboku', '仙台市東西線 (Sendai Tozai Line)': 'Tozai', '仙台市南北線': 'Namboku', '仙台市東西線': 'Tozai'}, 'oka': {'沖縄都市モノレール線': 'Yui Rail'},
+    'opo': {'Funicular dos Guindais': 'Guindais'}, 'tci': {'T2': 'L2', 'Tranvia Línea 2': 'L2', 'Tranvía Línea 1': 'L1'},
+    'yto': {'501;301': '501', '504A': '504', '504B': '504', '510A': '510', '510B': '510', '510C': '510'},
+    'mex': {'L1': 'Tren Ligero', 'S': 'Suburbano'}, 'gdl': {'TL-1': 'L1', 'TL-2': 'L2', 'TL-3': 'L3', 'TL-4': 'L4'}, 'bue': {'FCES': None, 'TC': 'Tren Costa', 'P': 'Premetro'},
+    'rio': {'ESFECO': 'Corcovado', 'Dois Irmãos': 'Santa Teresa', 'Paula Mattos': 'Santa Teresa'}, 'pty': {'Ramal línea 2': 'L2'},
+    'las': {'': None, 'Blue': None, 'Green': None, 'Red': None, 'Aria Express': None}, 'alg': {'T1 A': 'T1', 'T1 R': 'T1'},
+    'tun': {'تونس': 'TGM', 'خط تونس-حلق الوادي-المرسى': 'TGM'},
+    'kyb': {'京都バス67': None, '京都バス77': None, '京都バス81': None, '京都バス特17': None},  # gaps in their way
     'foc': {'二': '2', 'F1': '滨海快线'}, 'tna': {'济阳': None}, 'cgq': {'氢春号': None},
 }
 # Shenzhen: the trains of lines 2 and 8 run through and are recorded as "2;8", the only record of the west end of line 2
 # and of the joint between the two. Pieces between two stations of line 2 are dropped, the part with this station is line 8, the rest line 2
 SHARED = {'szx': (('subway', '8'), ('subway', '2'), '大梅沙')}
 # the lines' relations lack a few pieces of track here (Dalian tram 201): all rails in the box are asked for as well, to fill the gaps
-MORE = {'dlc'}
+MORE = {'dlc', 'sjw'}
 QUERY = '''[out:json][timeout:180];
 (rel[type=route][route~"^(subway|light_rail|tram|monorail|funicular)$"]({b});
 rel[type=route][route=train][service~"commuter|suburban|urban"]({b});
 rel[type=route][route=train][name~"Marmaray|Kazlıçeşme|Maglev|磁浮"]({b});
-rel[type=route][route=train][ref~"^(T6|U3)$"]({b});)->.r;
+rel[type=route][route=train][ref~"^(T6|U3)$"]({b});
+rel[type=route][route=train][name~"Airport Rail Link|ARL|KLIA|KTM Komuter|SRT .*Red|สายสีแดง|KRL|Commuter Line|LRT Jabodebek|Tren Suburbano|El Insurgente"]({b});)->.r;
 .r out body geom;
 node(r.r);out body;'''
+TRAINS = 'rel[type=route][route~"^(train|light_rail|monorail|tram|subway)$"](around:2500,{p});'
+BUSES = '[out:json][timeout:180];rel[type=route][route=bus]({b});out body geom;node(r);out body;'
 RAILS = '\nway[railway~"^(subway|light_rail|tram)$"]({b});out geom;'
 
 
@@ -111,7 +230,9 @@ def fetch(d, cities):
     for c in cities:
         f = os.path.join(d, c + '.json.gz')
         if os.path.exists(f): continue  # delete the file to ask again
-        q = (QUERY + (RAILS if c in MORE else '')).replace('{b}', ','.join(map(str, CITY[c][0])))
+        q = BUSES if c in BUS else QUERY + (RAILS if c in MORE else '')
+        if c in AIR: q = q.replace(')->.r;', ''.join(TRAINS.replace('{p}', f'{a},{b}') for a, b in AIR[c]) + ')->.r;').replace('.r out body geom;', '.r out body geom({b});')
+        q = q.replace('{b}', ','.join(map(str, CITY[c][0])))
         r = urllib.request.Request('https://overpass-api.de/api/interpreter', data=urllib.parse.urlencode({'data': q}).encode(),
                                    headers={'User-Agent': 'metro-extract/1.0'})
         for wait in (60, 180, 300, None):  # the server is busy at times
@@ -177,7 +298,8 @@ def norm(s):
 
 class Track:
     """the ways of one route as a graph; between two stops the shortest way along them"""
-    def __init__(self, ways):
+    def __init__(self, ways, join=40, reach=150):
+        self.reach = reach
         self.g = collections.defaultdict(dict)
         for w in ways:
             for a, b in zip(w, w[1:]):
@@ -185,12 +307,12 @@ class Track:
         ends = {p for w in ways for p in (w[0], w[-1]) if len(self.g[p]) == 1}  # ways that miss each other by a few metres
         for a in ends:
             for b in ends:
-                if a < b and metres(a, b) < 40: self.g[a][b] = self.g[b][a] = metres(a, b)
+                if a < b and metres(a, b) < join: self.g[a][b] = self.g[b][a] = metres(a, b)
 
     def snap(self, p):
         if p in self.g: return p
         q = min(self.g, key=lambda x: metres(x, p), default=None)
-        return q if q and metres(q, p) < 150 else None
+        return q if q and metres(q, p) < self.reach else None
 
     def way(self, a, b, most):
         best, back, q = {a: 0}, {}, [(0, a)]
@@ -206,14 +328,19 @@ class Track:
         return None
 
 
-def kind(t, ref):
+# what people there call it, where the record's kind says something else
+KIND = {'slc': {k: 'tram' for k in ('Blue', 'Red', 'Green')}, 'doh': {'Lusail Orange': 'tram', 'Lusail Pink': 'tram', 'Lusail Turq.': 'tram'}, 'yok': {'EN': 'tram'}, 'rio': {'Corcovado': 'cable'}, 'del': {'RRTS': 'train'}, 'bue': {'Tren Costa': 'train'}}
+
+
+def kind(t, ref, c=''):
     r = t['route']
+    if ref in KIND.get(c, {}): return KIND[c][ref]
     if '有轨' in t.get('name', '') or ref.startswith('MST'): return 'tram'
     if re.search('Maglev|磁浮', t.get('name', '')): return 'train'
-    if r == 'light_rail' and ref.startswith('F'): return 'cable'
+    if r == 'light_rail' and re.match(r'F\d', ref): return 'cable'
     if r == 'light_rail': return 'tram' if re.match(r'T\d', ref) else 'subway'
     if ref == 'T6': return 'tram'
-    return {'subway': 'subway', 'monorail': 'subway', 'funicular': 'cable', 'tram': 'tram', 'train': 'train'}[r]
+    return {'subway': 'subway', 'monorail': 'subway', 'funicular': 'cable', 'tram': 'tram', 'train': 'train', 'bus': 'bus'}[r]
 
 
 def colour(c):
@@ -237,7 +364,7 @@ def build(d, c):
     def station(m):
         t = m.get('tags') or node.get(m['ref'], {}).get('tags', {}); p = (m['lat'], m['lon'])
         bare = lambda n: re.sub(r'\s*[(（][^)）]*线[)）]$', '', n.strip())  # 木樨地（1号线）
-        name = bare(t.get('name', '')); names = {n for n in (bare(t.get(k, '')) for k in ('name', 'name:zh-Hans', 'name:zh', 'name:en', 'name:tr', 'name:es')) if n}
+        name = bare(t.get('name', '')); names = {n for n in (bare(t.get(k, '')) for k in ('name', 'name:zh-Hans', 'name:zh', 'name:en', 'name:tr', 'name:es', 'name:zh-Hant', 'name:fr')) if n}
         keys = {norm(n) for n in names} - {''}
         for i, s in enumerate(S):
             if metres(s['p'][0], p) < (500 if keys & s['keys'] else 0 if keys else 80):
@@ -259,13 +386,17 @@ def build(d, c):
     for r in sorted((e for e in j['elements'] if e['type'] == 'relation'), key=bare_last):
         t = r['tags']; ref = line_name(t); label = f"{t['route']} {ref} [{t.get('name', '')}] r{r['id']}"
         if t['route'] not in CITY[c][1]: continue
+        if c in BUS and (not BUS[c].search(t.get('operator', '')) or re.match('快速|EX|立命館', ref) or not t.get('ref') or r['id'] in (3720263, 3946069)): continue  # rapid ones run on a few days or hours only; the two: a piece of 京都バス 17, and an old number of bus 7
+        if c in AIR and t['route'] == 'train' and not (c in KEEP and KEEP[c].search(' '.join(t.get(k, '') for k in ('ref', 'name', 'operator')))): continue
         if t.get('state') in ('proposed', 'construction', 'planned') or re.search('在建|规划|未开通|inşaat', t.get('name', '')):
             notes.append('not open: ' + label); continue
-        if c in SKIP and SKIP[c].search(' '.join(t.get(k, '') for k in ('name', 'network', 'operator'))):
+        if c in SKIP and not (c in KEEP and t['route'] == 'train') and SKIP[c].search(' '.join(t.get(k, '') for k in ('name', 'network', 'operator'))):
             notes.append('other city: ' + label); continue
-        stops = [m for m in r['members'] if m['type'] == 'node' and m['role'].startswith('stop')]
+        stops = [m for m in r['members'] if m['type'] == 'node' and m['role'].startswith('stop') and 'lat' in m]
+        if r['id'] in STOPS: n, y, x = STOPS[r['id']]; stops.insert(0, {'type': 'node', 'ref': 0, 'lat': y, 'lon': x, 'tags': {'name': n}})
+        if c in BUS and not stops: stops = [m for m in r['members'] if m['type'] == 'node' and m['role'].startswith('platform')]
         ways = [[(g['lat'], g['lon']) for g in m['geometry'] if g] for m in r['members']
-                if m['type'] == 'way' and m.get('geometry') and not m['role'].startswith(('platform', 'station', 'entrance'))]
+                if m['type'] == 'way' and any(m.get('geometry') or ()) and not m['role'].startswith(('platform', 'station', 'entrance'))]
         raw = ref; ref = NAME.get(c, {}).get(ref, ref)
         if ref and CITY[c][1] is CN and ref == raw:
             ref = re.sub(r'^.{0,3}(?:地铁|轨道交通|轻轨)\s*(?=\w)', '', ref); ref = re.sub(r'(?<=\w)(?:号线|线)$', '', ref)
@@ -273,12 +404,14 @@ def build(d, c):
             x = c in ALSO and ALSO[c].search(' '.join(t.get(k, '') for k in ('network', 'operator', 'name')))
             if x and not ref.startswith(x[0]): ref = x[0] + ref
             ref = NAME.get(c, {}).get(ref, ref)
+        if c in BUS and '京都バス' in t.get('operator', '') and '京都バス' not in ref: ref = '京都バス' + ref  # both companies have a 17
+        if c in BUS: ref = NAME.get(c, {}).get(ref, ref)
         if ref is None: notes.append('left out: ' + label); continue
         if not stops and ways: stops = ends(t, ways)
         if len(stops) < 2 or not ways:
             notes.append(f'no stops or no track ({len(stops)} stops, {len(ways)} ways): {label}'); continue
-        L = lines.setdefault((kind(t, ref), ref), {'e': {}, 'col': t.get('colour', ''), 'rel': []}); L['rel'].append(r['id']); who[kind(t, ref), ref].add(f"{t.get('name', '')} | {t.get('network', '')} | {t.get('operator', '')} | {len(stops)} stops")
-        T = Track(ways); wide = None; prev = None
+        L = lines.setdefault((kind(t, ref, c), ref), {'e': {}, 'col': t.get('colour', ''), 'rel': []}); L['rel'].append(r['id']); who[kind(t, ref, c), ref].add(f"{t.get('name', '')} | {t.get('network', '')} | {t.get('operator', '')} | {len(stops)} stops")
+        T = Track(ways, *LOOSE.get(c, ())); wide = None; prev = None
         for m in stops:
             if not (m.get('tags') or node.get(m['ref'], {}).get('tags', {})).get('name'):
                 notes.append(f'stop without a name, passed over: {label} node {m["ref"]}'); continue
