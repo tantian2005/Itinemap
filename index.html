@@ -152,7 +152,9 @@ button,input,select,textarea{font:inherit;color:inherit}
 /* touch: holding the card opens the menu; the button is only there for screen readers and keyboards */
 .lift{position:fixed;inset:0;z-index:3095;touch-action:none}
 .lift-bg{position:absolute;inset:0;background:var(--scrim);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
-.lift>.trips{position:absolute;display:block}
+.lift>.trips,.lift-st{position:absolute;display:block}
+.lift-st>.st-row{background:var(--panel);border-radius:var(--r-s);box-shadow:0 0 0 6px var(--panel),0 18px 44px -4px rgba(0,0,0,.45)}
+.lift-st .st-node::before,.lift-st .grip{visibility:hidden}
 .trips.gal .lift-c,.trips.gal .lift-c:active{animation:none;transform:none;border-color:transparent;box-shadow:0 18px 44px -12px rgba(0,0,0,.45)}
 .lift .tdel{display:none}
 @media (hover:none){.trip .tdel:not(:focus-visible){width:1px;height:1px;opacity:0;overflow:hidden}.trip .tdel:not(:focus-visible)::before{content:none}}
@@ -785,7 +787,7 @@ button.ttl .ico{flex:none;color:var(--muted);width:20px;height:20px}
 /* ---------- touch: no page zoom, pressed feedback, bigger hit areas, no long-press menus ---------- */
 html{touch-action:pan-x pan-y}
 body{-webkit-tap-highlight-color:transparent}
-button,a,label,select,.chip,.trip,.sample,.ms-item,.mk,.mkw,.tbar,.cg,.grab,.grip,.leaflet-marker-icon{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-user-drag:none}
+button,a,label,select,.chip,.trip,.st-row,.sample,.ms-item,.mk,.mkw,.tbar,.cg,.grab,.grip,.leaflet-marker-icon{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-user-drag:none}
 .btn:active:not(:disabled),.chip:active,.ibtn:active,.xbtn:active,.info:active,.homefab:active,.cg button:active{transform:scale(.95)}
 .tbar button:active:not(:disabled),.ms-item:active,.trip:active,.menu button:active{background:var(--fill-2)}
 .sample:active{transform:scale(.98)}
@@ -4552,16 +4554,16 @@ function dropTrip(id){const i=store.trips.findIndex(x=>x.id===id);if(i<0)return;
   const [en]=store.trips.splice(i,1);saveStore();renderTrips();
   toast(tr(`已删除「${en.trip.title}」`,`Deleted “${en.trip.title}”`),()=>{store.trips.push(en);saveStore();renderTrips();});}
 const TRIP_DEL=()=>`<button type="button" role="menuitem" data-m="del" class="danger">${tr('删除','Delete')}</button>`;
-/* a held trip card, the way an iPhone's home screen does it: the page dims and blurs, the card comes up, its menu opens beside it */
-function tripLift(li,late){
-  const id=li.dataset.id,w=li.offsetWidth,h=li.offsetHeight,q=li.getBoundingClientRect(),x=q.left+q.width/2-w/2,y=q.top+q.height/2-h/2,from=q.width/w;
+/* a held trip card or stop, the way an iPhone's home screen does it: the page dims and blurs, the card comes up, its menu opens beside it.
+   wrap: the empty box its copy goes in; pick gets the menu item and a function that fades the copy out */
+function liftMenu(li,late,{wrap,html,pick}){
+  const w=li.offsetWidth,h=li.offsetHeight,q=li.getBoundingClientRect(),x=q.left+q.width/2-w/2,y=q.top+q.height/2-h/2,from=q.width/w;
   const still=matchMedia('(prefers-reduced-motion:reduce)').matches,sa=safeInsets(),lo=sa.t+12,hi=innerHeight-sa.b-12,gap=12;
-  const L=document.createElement('div');L.className='lift';L.innerHTML='<div class="lift-bg"></div><ul class="trips gal"></ul>';
+  const L=document.createElement('div');L.className='lift';L.innerHTML='<div class="lift-bg"></div>'+wrap;
   const bg=L.firstChild,ul=L.lastChild,c=li.cloneNode(true);c.removeAttribute('tabindex');c.classList.add('lift-c');ul.append(c);L.setAttribute('aria-hidden','true');
-  ul.style.cssText=`left:${x}px;top:${y}px;width:${w}px`;document.body.append(L);li.style.visibility='hidden';
+  ul.style.cssText+=`;left:${x}px;top:${y}px;width:${w}px`;document.body.append(L);li.style.visibility='hidden';
   const left=x+w/2<innerWidth/2;
-  openMenu({getBoundingClientRect:()=>({left:x,right:x+w,width:w,top:y,bottom:y+h})},TRIP_DEL(),m=>{if(m!=='del')return;
-    if(!still)c.animate([{},{opacity:0,scale:.8}],{duration:180,easing:'ease-in',fill:'forwards'});dropTrip(id);},left||'end');
+  openMenu({getBoundingClientRect:()=>({left:x,right:x+w,width:w,top:y,bottom:y+h})},html,m=>pick(m,()=>{if(!still)c.animate([{},{opacity:0,scale:.8}],{duration:180,easing:'ease-in',fill:'forwards'});}),left||'end');
   /* the whole card stays in sight with the menu under it, or above it where there is no room below */
   /* no item looks picked before the finger gets there */
   const M=menuEl;M.tabIndex=-1;M.style.outline='none';M.focus({preventScroll:true});
@@ -4576,27 +4578,31 @@ function tripLift(li,late){
     const g=getComputedStyle(ul);ul.animate([{translate:g.translate,scale:g.scale},{translate:'0 0',scale:1}],{duration:220,easing:'cubic-bezier(.3,.8,.3,1)',fill:'both'}).finished.then(end,end);};
   L.addEventListener('click',e=>{e.stopPropagation();if(!late())closeMenu();});
 }
-/* hold a trip card on a touch screen, or right-click it */
-{const box=$('#trips');let h=null,t=0,up=0;/* h: the finger on a card; h.on: its menu is open; up: when that finger left */
+/* hold something in box on a touch screen, or right-click it. of(e): what is under the finger or pointer, if it has a menu;
+   lift(li,late) opens the menu for a finger, menu(li) gives [title, items, pick] for a mouse */
+function holdMenu(box,{of,lift,menu}){let h=null,t=0,up=0,down=false;/* h: the finger on a card; h.on: its menu is open; up: when that finger left */
   const late=()=>Date.now()-up<400||!!(h&&h.on),item=e=>{const p=e.changedTouches[0],b=document.elementFromPoint(p.clientX,p.clientY);return b&&menuEl&&menuEl.contains(b)?b.closest('button[data-m]'):null;};
   const lit=b=>{if(menuEl)menuEl.querySelectorAll('button').forEach(x=>{x.style.background=x===b?'var(--fill-2)':'';});};
   const stop=()=>{clearTimeout(t);if(h&&h.a){const li=h.li,v=getComputedStyle(li).scale;h.a.cancel();h.a=null;if(!h.on&&v!=='none'&&v!=='1')li.animate([{scale:v},{scale:1}],{duration:160,easing:'ease-out'});}};
-  const open=()=>{const g=h;clearTimeout(t);g.on=true;if(navigator.vibrate)try{navigator.vibrate(10);}catch(_){}tripLift(g.li,late);if(g.a)g.a.cancel();g.a=null;};
-  box.addEventListener('touchstart',e=>{stop();h=null;up=0;const li=e.target.closest('.trip');if(!li||e.touches.length>1)return;
+  const open=()=>{const g=h;clearTimeout(t);g.on=true;if(navigator.vibrate)try{navigator.vibrate(10);}catch(_){}lift(g.li,late);if(g.a)g.a.cancel();g.a=null;};
+  box.addEventListener('touchstart',e=>{stop();h=null;up=0;down=true;const li=of(e);if(!li||e.touches.length>1)return;
     h={li,x:e.touches[0].clientX,y:e.touches[0].clientY,on:false};t=setTimeout(open,450);
     /* sinks a little while held, but not on a quick tap */
     if(!matchMedia('(prefers-reduced-motion:reduce)').matches)h.a=li.animate([{scale:1},{scale:.95}],{delay:120,duration:330,easing:'ease-out',fill:'forwards'});},{passive:true});
   box.addEventListener('touchmove',e=>{if(!h)return;if(h.on){if(e.cancelable)e.preventDefault();h.moved=h.moved||Math.hypot(e.touches[0].clientX-h.x,e.touches[0].clientY-h.y)>10;lit(h.moved?item(e):null);return;}
     if(Math.hypot(e.touches[0].clientX-h.x,e.touches[0].clientY-h.y)>10){stop();h=null;}},{passive:false});
-  box.addEventListener('touchcancel',()=>{stop();if(h&&h.on)up=Date.now();h=null;lit(null);});
+  box.addEventListener('touchcancel',()=>{stop();down=false;if(h&&h.on)up=Date.now();h=null;lit(null);});
   /* slid onto an item without letting go: lifting the finger there picks it */
-  box.addEventListener('touchend',e=>{stop();const g=h;h=null;if(!g||!g.on)return;up=Date.now();if(e.cancelable)e.preventDefault();const b=g.moved&&item(e);lit(null);if(b)b.click();});
-  box.addEventListener('contextmenu',e=>{const li=e.target.closest('.trip');if(!li)return;e.preventDefault();
-    if(h){if(!h.on)open();return;}if(Date.now()-up<400)return;
-    const id=li.dataset.id,en=store.trips.find(v=>v.id===id),r=li.getBoundingClientRect(),key=!e.clientX&&!e.clientY,x=key?r.left+r.width/2:e.clientX,y=key?r.top+r.height/2:e.clientY;if(!en)return;
-    openMenu({getBoundingClientRect:()=>({left:x,right:x,width:0,top:y,bottom:y})},`<div class="mh">${esc(en.trip.title)}</div>`+TRIP_DEL(),m=>{if(m==='del')dropTrip(id);},true);if(menuEl)menuEl._ctx=true;});
-  /* the click a lifted finger leaves behind does not open the trip, nor does one that closes the right-click menu */
-  box.addEventListener('click',e=>{const l=late();if(!l&&!(menuEl&&menuEl._ctx))return;up=0;e.stopPropagation();e.preventDefault();if(!l)closeMenu();},true);}
+  box.addEventListener('touchend',e=>{stop();down=e.touches.length>0;const g=h;h=null;if(!g||!g.on)return;up=Date.now();e.stopImmediatePropagation();if(e.cancelable)e.preventDefault();const b=g.moved&&item(e);lit(null);if(b)b.click();});
+  box.addEventListener('contextmenu',e=>{const li=of(e);if(!li)return;e.preventDefault();
+    if(h){if(!h.on)open();return;}if(down||Date.now()-up<400)return;
+    const M=menu(li),r=li.getBoundingClientRect(),key=!e.clientX&&!e.clientY,x=key?r.left+r.width/2:e.clientX,y=key?r.top+r.height/2:e.clientY;if(!M)return;
+    openMenu({getBoundingClientRect:()=>({left:x,right:x,width:0,top:y,bottom:y})},`<div class="mh">${esc(M[0])}</div>`+M[1],M[2],true);if(menuEl)menuEl._ctx=box;});
+  /* the click a lifted finger leaves behind does not open the trip or the place, nor does one that closes the right-click menu */
+  box.addEventListener('click',e=>{const l=late();if(!l&&!(menuEl&&menuEl._ctx===box))return;up=0;e.stopImmediatePropagation();e.preventDefault();if(!l)closeMenu();},true);}
+holdMenu($('#trips'),{of:e=>e.target.closest('.trip'),
+  lift:(li,late)=>liftMenu(li,late,{wrap:'<ul class="trips gal"></ul>',html:TRIP_DEL(),pick:(m,fade)=>{if(m==='del'){fade();dropTrip(li.dataset.id);}}}),
+  menu:li=>{const en=store.trips.find(v=>v.id===li.dataset.id);return en&&[en.trip.title,TRIP_DEL(),m=>{if(m==='del')dropTrip(en.id);}];}});
 $('#trips').addEventListener('click',e=>{
   const del=e.target.closest('[data-del]');
   if(del){e.stopPropagation();const id=del.dataset.del,en=store.trips.find(x=>x.id===id);if(!en)return;
@@ -7323,9 +7329,9 @@ panel.addEventListener('change',e=>{
   if(el.dataset.fi!=null){const i=+el.dataset.fi,j=+el.dataset.fp,v=el.value.trim();if(p.facts[i][j]!==v)commit(()=>{p.facts[i][j]=v;},null,true);return;}
 });
 /* a visit moved to another day or taken off its day; the place added to a day or to the backups */
-function moveVisit(di,i,v){
+function moveVisit(di,i,v,msg){
   const D=T.days[di],st=D&&D.stops[i];if(!st||!v)return;
-  if(v==='rm'){curVisit=null;commit(()=>{D.stops.splice(i,1);},tr(`已从${zr(zl(dayName(D,di)))}移除`,`Removed from ${dayName(D,di)}`));return;}
+  if(v==='rm'){curVisit=null;commit(()=>{D.stops.splice(i,1);},msg||tr(`已从${zr(zl(dayName(D,di)))}移除`,`Removed from ${dayName(D,di)}`));return;}
   const j=+v,E=T.days[j];if(!E)return;
   commit(()=>{D.stops.splice(i,1);const c=noRide(unmark({...st}));curVisit={di:j,i:insertStop(E,c)};},tr(`已移到${zl(dayName(E,j))}`,`Moved to ${dayName(E,j)}`));
 }
@@ -9638,6 +9644,20 @@ panel.addEventListener('pointermove',e=>{
 panel.addEventListener('pointerup',()=>{dndHoldEnd();if(dnd)dndEnd(true);});
 panel.addEventListener('pointercancel',()=>{dndHoldEnd();if(dnd)dndEnd(false);});
 panel.addEventListener('contextmenu',e=>{if(e.target.closest('.grip'))e.preventDefault();});
+/* hold a stop on a touch screen, or right-click it: take it off its day. The handle keeps its own hold, which drags */
+function stopMenu(row){const li=row.closest('li.stop'),di=+li.dataset.di,i=+li.dataset.i,s=T.days[di]&&T.days[di].stops[i];if(!s)return null;const nm=stopName(s),meal=isMeal(s);
+  return [nm,`<button type="button" role="menuitem" data-m="rm" class="danger">${meal?tr('删除','Delete'):tr('移除','Remove')}</button>`,m=>{
+    /* the list may have changed under the open menu: only the stop it was opened on */
+    const x=T.days[di]&&T.days[di].stops[i];if(m!=='rm'||!x||x.place!==s.place||x.meal!==s.meal)return;
+    stopsGlide(di,i,()=>moveVisit(di,i,'rm',meal?tr(`已删除${nm}`,`Deleted ${nm.toLowerCase()}`):tr(`已移除「${nm}」`,`Removed “${nm}”`)));}];}
+/* what comes after a removed stop glides up into the gap */
+function stopsGlide(di,i,fn){const at=gone=>{const m=new Map();panel.querySelectorAll(`li.stop[data-di="${di}"],.day[data-sec="${di}"]>.day-add,.day[data-sec]`).forEach(n=>{
+    const k=n.dataset.i!=null?+n.dataset.i:null;if(k!=null?k<i:n.dataset.sec!=null&&+n.dataset.sec<=di)return;m.set(k!=null?'s'+(k-gone):n.dataset.sec||'add',n);});return m;};
+  const was=new Map([...at(1)].map(([k,n])=>[k,n.getBoundingClientRect().top]));fn();if(!cdMo())return;
+  at(0).forEach((n,k)=>{const r=n.getBoundingClientRect(),dy=was.has(k)?was.get(k)-r.top:0;if(Math.abs(dy)>=1&&r.top<innerHeight)n.animate([{transform:`translateY(${dy}px)`},{transform:'none'}],{duration:240,easing:CD_EASE});});}
+holdMenu(panel,{of:e=>{if(readOnly||selMode||dnd)return null;const r=e.target.closest('li.stop>.st-row');return r&&!(e.type==='touchstart'&&e.target.closest('.grip'))?r:null;},
+  lift:(row,late)=>{const M=stopMenu(row);if(M)liftMenu(row,late,{wrap:`<div class="lift-st" style="--c:${dvar(+row.closest('li.stop').dataset.di)}"></div>`,html:M[1],pick:(m,fade)=>{fade();M[2](m);}});},
+  menu:stopMenu});
 /* while something is dragged Esc puts it back, and no other key acts: an undo would redraw the list under it */
 document.addEventListener('keydown',e=>{const r=rdrag&&rdrag.on;if(!dnd&&!r)return;e.preventDefault();e.stopPropagation();if(e.key!=='Escape')return;if(dnd)dndEnd(false);else rdStop(false);},true);
 /* while something is lifted, the finger moves it instead of scrolling the page */
