@@ -3274,6 +3274,13 @@ ok(!box('.htabs')&&!!box('#lvTabs')&&doc.querySelector('.lv-btns').parentNode===
     const m=V('机场巴士 8 分钟；S1 40 分钟；步行 12 分钟到汽车站；大巴 200 分钟'),o=V('大巴 200 分钟');
     ok(!m.querySelector('.leg-chip .leg-dist')&&/\d+ km/.test(m.querySelector('.leg-w.sum').textContent),'几段车时，全程距离单独一行，不写在第一段上');ok(o.querySelector('.leg-chip .leg-dist')&&!o.querySelector('.leg-w'),'只有一段车时距离还在那一段上');
     ok(m.querySelector('.leg-w[data-lm]').title==='步行 12 分钟到汽车站','短写的步行点开能改，原文在提示里');}
+  {/* a leg's clock times are left out where the rows above and below already show them */
+    const V=(x,a,b,meal)=>{const st=[{place:'a',leg:x,...a},...(meal?[meal]:[]),{place:'b',leg:'',...b}],t=I.T=trip({a:P('A',40.08,116.6),b:P('B',40.3,116.2)},[{date:'',weekday:'',title:'',notes:'',stops:st}]),e=doc.createElement('div');e.innerHTML=W.legView(t.days[0],0,0);return e.querySelector('.lp').textContent;},A={time:'00:55',end:'03:00'},B={time:'03:50',end:'03:50'};
+    eq([V('03:00-03:50 自驾',A,B),V('3:00–3:50 自驾',A,B),V('03:00 自驾',A,B),V('06:56-08:00 打车',{time:'',end:'06:56'},{time:'08:00'}),V('06:56-08:00 打车',{time:'06:56'},{time:'08:00'})],['自驾','自驾','自驾','打车','打车'],'交通的时间和前后两站一致时不再写一遍');
+    eq([V('03:10-03:50 自驾',A,B),V('03:00-03:40 自驾',A,B),V('20:45-06:56 火车 Z247',{time:'',end:'20:45'},{time:''}),V('08:00 前出发',{time:'08:00'},B)],['03:10–03:50自驾','03:00–03:40自驾','20:45–06:56火车 Z247','08:00前出发'],'时间不一致、下一站没写时间或去掉后读不通时照常显示');
+    ok(/03:00–03:20/.test(V('03:00-03:20 地铁；03:25-03:50 公交',A,B)),'分几段坐车时每段的时间都留着');
+    ok(/^(汽车|Car)$/.test(V('03:00-03:50',{...A,mode:'car'},B)),'只写了时间的交通改显示方式');
+    eq(I.T.days[0].stops[0].leg,'03:00-03:50','存的交通文字不变');}
   {/* directions carry how you travel */
     const t=I.T=trip({a:P('A',48.86,2.33),b:P('B',48.87,2.34)},[{date:'',weekday:'',title:'',notes:'',stops:[{place:'a',time:'',leg:'步行 5 分钟；地铁 1 号线 10 分钟'},{place:'b',time:'',leg:'骑行 10 分钟'}]}]),f=x=>{const d={stops:[{place:'a',time:'',leg:x},{place:'b',time:'',leg:''}]};return W.legWay(W.legInfo(d,0));};
     eq(['步行 5 分钟；地铁 1 号线 10 分钟','骑行 10 分钟','打车 10 分钟','步行 9 分钟','飞机 LH123'].map(f),['transit','bicycling','driving','walking',''],'导航的交通方式按这一段的主要交通');
