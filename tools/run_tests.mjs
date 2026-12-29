@@ -98,9 +98,11 @@ touchBad.push(...await small());
     const st = () => pp.evaluate(() => ({ n: T.days[0].stops.length, all: T.days.reduce((a, d) => a + d.stops.length, 0), second: T.days[0].stops[1].place, menu: !!menuEl, lift: document.querySelectorAll('.lift').length, open: selected || null, drag: !!dnd, hid: [...panel.querySelectorAll('.st-row')].filter(e => e.style.visibility).length, y: Math.round(panel.scrollTop) }));
     const pos = sel => pp.evaluate(s => { const r = document.querySelector(s).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, sel);
     const row = '#panel li.stop[data-di="0"][data-i="1"] ', rm = '.menu [data-m=rm]';
-    const hold = async (sel, to, ms = 650) => { const [x, y] = await pos(sel); await send('touchStart', [[1, x, y]]); await pp.waitForTimeout(ms); const mid = await st();
+    // the row goes to the upper part of the list first: lower down, the toast of the last undo can lie over it (depends on the fonts)
+    const aim = () => pp.evaluate(s => { panel.scrollTop += document.querySelector(s).getBoundingClientRect().top - panel.getBoundingClientRect().top - 120; }, row);
+    const hold = async (sel, to, ms = 650) => { await aim(); await pp.waitForTimeout(100); const [x, y] = await pos(sel), y0 = await pp.evaluate(() => panel.scrollTop); await send('touchStart', [[1, x, y]]); await pp.waitForTimeout(ms); const mid = await st();
       if (to) { const [u, w] = await to(x, y); for (let i = 1; i <= 6; i++) { await send('touchMove', [[1, x + (u - x) * i / 6, y + (w - y) * i / 6]]); await pp.waitForTimeout(16); } }
-      await send('touchEnd', []); await pp.waitForTimeout(500); return { mid, ...await st() }; };
+      await send('touchEnd', []); await pp.waitForTimeout(500); const s = await st(); return { mid, ...s, y: s.y - Math.round(y0) }; };
     const tap = async p => { await pp.touchscreen.tap(...p); await pp.waitForTimeout(500); return st(); };
     await pp.evaluate(() => { setDay(0); setSheet('full'); }); await pp.waitForTimeout(700);
     const s0 = await st();
@@ -112,7 +114,7 @@ touchBad.push(...await small());
     await pp.evaluate(() => undo()); await pp.waitForTimeout(300);
     v = await hold(row + '.grip'); check(v.mid.drag && !v.mid.menu && !v.menu && !v.drag && v.n === s0.n, 'the handle still drags and opens no menu', v);
     v = await hold(row + '.place', (x, y) => [x, y - 80], 60); check(!v.menu && !v.open && v.n === s0.n && v.y > 20, 'a scroll on a stop opens nothing', v);
-    await pp.evaluate(() => { panel.scrollTop = 0; }); await pp.waitForTimeout(300);
+    await aim(); await pp.waitForTimeout(300);
     v = await tap(await pos(row + '.place')); check(v.open === s0.second && !v.menu, 'a tap still opens the place', v);
     await pp.evaluate(() => { closePlace(); setDay(null); setSheet('half'); }); await pp.waitForTimeout(500);
   }
