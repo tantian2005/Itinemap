@@ -1312,6 +1312,23 @@ async function run(W){
     const r=p.getBoundingClientRect(),mr=m.getContainer().getBoundingClientRect(),q=m.latLngToContainerPoint([48.86,2.36]);
     if(mr.width)ok(Math.abs(r.right-mr.left-q.x)<2,'缩放中线和地图对得上',r.right-mr.left+' vs '+q.x);
     try{m._moveEnd(true);}catch(e){}ok(!g.style.transform,'缩放结束后清掉临时缩放');pl.remove();}
+  {group('离线地图缩放时线和底图一直贴合');const m=I.map,app=doc.querySelector('#app'),hid=app.hidden;let gl=null;app.hidden=false;m.invalidateSize({animate:false,pan:false});
+    try{const c=doc.createElement('canvas');gl=c.getContext('webgl2')||c.getContext('webgl');}catch(e){}
+    ok(m.getSize().x>0,'地图有大小');
+    if(gl){m.setView([48.86,2.35],13,{animate:false});
+      await W.loadLib('lib/maplibre-gl-5.24.2.js');await W.loadLib('lib/leaflet-maplibre-gl-0.1.4.js');
+      const at=[48.8606,2.3376],pl=W.L.polyline([at,[48.8626,2.3396]]).addTo(m),lay=new (W.vecLayer())({style:{version:8,sources:{},layers:[]},interactive:false,padding:.1}).addTo(m),g=lay.getMaplibreMap();
+      try{await new Promise(k=>g.once('style.load',k));
+        let drawn=null;g.on('render',()=>{drawn=g.project([at[1],at[0]]);});
+        const off=()=>{const [,x,y]=/^M(-?[\d.]+)[ ,](-?[\d.]+)/.exec(pl._path.getAttribute('d')),q=new W.DOMPoint(+x,+y).matrixTransform(pl._path.getScreenCTM()),r=g.getCanvas().getBoundingClientRect();return Math.hypot(q.x-r.left-drawn.x,q.y-r.top-drawn.y);};
+        let max=0,n=0;const see=()=>{n++;max=Math.max(max,off());};
+        m._moveStart(true,false);for(let i=1;i<=12;i++){m._move(W.L.latLng(48.86+i*.0002,2.35-i*.0009),13+i*.22,{pinch:true});see();}m._moveEnd(true);see();
+        ok(max<.5,'双指缩放的每一步都贴合',max.toFixed(2)+' px');
+        max=n=0;m.setView([48.8612,2.339],14.5,{animate:false});const z=m.getZoom();m.on('move',see);m.zoomOut();await new Promise(k=>m.once('zoomend',k));await new Promise(k=>setTimeout(k,30));m.off('move',see);see();
+        ok(n>1&&max<.5,'按钮缩放的每一帧都贴合',n+' 帧，'+max.toFixed(2)+' px');eq([m.getZoom(),m._animatingZoom],[z-1,false],'动画结束在目标级别');
+      }finally{lay.remove();pl.remove();}
+      ok(!m.liveZoom,'换掉离线地图后用回原来的缩放动画');}
+    app.hidden=hid;m.invalidateSize({animate:false,pan:false});}
   {group('地图上的地名不盖住编号点，也不互相盖');
     const T0=I.T,m=I.map,pl=(name,lat,lng,kind='sight')=>({name,lat,lng,kind});
     try{const d=W.eval('activeDay');I.T={title:'x',places:{a:pl('约翰·列侬墙',50.0862,14.4068),b:pl('查理大桥',50.0865,14.4114),c:pl('布拉格广场',50.0875,14.4213),k:pl('跳舞的房子',50.0864,14.4110,'backup'),h:pl('酒店',50.0861,14.4075,'hotel')},backups:['k'],days:[{date:'1.5',stops:[{place:'h'},{place:'a'},{place:'b'},{place:'c'}]}]};
