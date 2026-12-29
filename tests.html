@@ -2582,6 +2582,16 @@ async function run(W){
     eq(way('ist',P(41.2608,28.742),TAK,'pt-subway'),'M11 İstanbul Havalimanı→Gayrettepe；M2 Gayrettepe→Taksim','伊斯坦布尔：机场到塔克西姆换一次车');
     eq(way('ist',P(41.015,28.976),P(41.0255,29.015),'pt-train'),'Marmaray Sirkeci→Üsküdar','伊斯坦布尔：坐 Marmaray 过海');
     eq(way('ist',TAK,P(41.0473,29.0268),'pt-subway'),null,'附近没有车站就不画，保持估计线');
+    {/* 上海虹桥站：定位在站房里，步行路线查不到或绕很远 */
+      const HOME=P(31.12467,121.42593),HALL=P(31.194,121.319),kf=W.fetch,B=W.eval('({walkStore,walkFar,ptxPf})'),had=new Set(Object.keys(B.walkStore())),kwait=W.eval('walkLast');
+      const go=async(q,pf,none)=>{W.fetch=async u=>{const [a,b]=String(u).match(/v1\/\w+\/([^?]+)/)[1].split(';').map(x=>x.split(',').map(Number)),at=none(a)||none(b);W.eval('walkLast=0');
+          return {ok:true,json:async()=>at?{code:'NoRoute',routes:[]}:{code:'Ok',routes:[{distance:W.km(P(a[1],a[0]),P(b[1],b[0]))*1000,geometry:{coordinates:[a,b]}}]}};};
+        W.eval('walkLast=0');const r=await W.metroWay(D.sha,HOME,q,pf);return r&&r.parts.filter(x=>x[0]!=='walk').map(x=>x[3]).join(' ')+' '+D.sha.S[W.metroPath(D.sha,HOME,q,pf).ends[1]][2]+' '+r.parts.length;};
+      const said=B.ptxPf({dk:13,long:false,items:['地铁 15 朱梅路→娄山关路','地铁 2 到 虹桥火车站'].map(text=>({text,mode:'subway'}))}),hall=x=>Math.abs(x[1]-31.194)<1e-4&&Math.abs(x[0]-121.319)<1e-4;
+      try{eq(await go(HALL,said,hall),'15 2 虹桥火车站 5','上海：写明到虹桥火车站，站房里查不到步行路线也照样画地铁');
+        B.walkFar.clear();ok(/^15 2 /.test(await go(HALL,'pt-subway',hall)||''),'上海：没写站名，附近的站都查不到步行路线，也照样画地铁');
+        B.walkFar.clear();const far=P(31.2063,121.3265);eq(await go(far,'pt-subway',x=>Math.abs(x[1]-far.lat)<1e-4),null,'查不到步行路线、车站又在 800 米外：不画');}
+      finally{W.fetch=kf;B.walkFar.clear();W.eval('walkLast='+kwait);const st=B.walkStore();Object.keys(st).forEach(x=>{if(!had.has(x))delete st[x];});}}
     eq(way('ist',TAK,LEV,'pt-bus'),null,'坐公交的一段不用地铁线路');
     eq(way('ist',TAK,LEV,'pt-subway-m3'),null,'写明的线路到不了，就不画别的线');
     eq(way('bjs',P(39.9087,116.3975),P(39.999,116.275),'pt-subway'),'1 天安门东→西单；4 西单→北宫门','北京：天安门到颐和园');
