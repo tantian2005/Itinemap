@@ -19,7 +19,7 @@ G = []
 # ======================= Paris, 3 days, in and out through CDG =======================
 G.append(dict(id='paris', area=('法国', 'France'), title=('巴黎 3 日', 'Paris in 3 days'), checked='2026-12',
 places={
- 'cdg': ('戴高乐机场', 'Paris Charles de Gaulle Airport', 'Aéroport Paris-Charles-de-Gaulle', 49.0097, 2.5479, 'transport', ('Roissybus 直达歌剧院，约 75 分钟', 'The Roissybus runs straight to the Opéra in about 75 min'), [], ''),
+ 'cdg': ('戴高乐机场', 'Paris Charles de Gaulle Airport', 'Aéroport Paris-Charles-de-Gaulle', 49.0044, 2.5621, 'transport', ('Roissybus 直达歌剧院，约 75 分钟', 'The Roissybus runs straight to the Opéra in about 75 min'), [], ''),
  'hotel': ('歌剧院附近的酒店', 'Hotel near the Opéra', '', 48.8722, 2.3366, 'hotel', ('住 2 晚', '2 nights'), [], ''),
  'louvre': ('卢浮宫', 'The Louvre', 'Musée du Louvre', 48.8611, 2.3358, 'sight', ('从金字塔入口或 Carrousel 入口进', 'Enter by the Pyramid or the Carrousel entrance'), [('闭馆', '周二', 'Closed', 'Tuesdays'), ('门票', '官网订时段票', 'Tickets', 'timed tickets online')], 'https://www.louvre.fr'),
  'tuileries': ('杜乐丽花园', 'Tuileries Garden', 'Jardin des Tuileries', 48.8634, 2.3275, 'sight', ('卢浮宫和协和广场之间的花园', 'The garden between the Louvre and Concorde'), [], ''),
@@ -76,7 +76,7 @@ days=[
 # ======================= Chengdu, 5 days, in and out through Tianfu airport =======================
 G.append(dict(id='chengdu', area=('中国', 'China'), title=('成都 5 日', 'Chengdu in 5 days'), checked='2026-12',
 places={
- 'tfu': ('成都天府国际机场', 'Chengdu Tianfu International Airport', '', 30.3036, 104.4457, 'transport', ('坐地铁 18 号线进城约 1 小时', 'About an hour to the city on Metro line 18'), [], ''),
+ 'tfu': ('成都天府国际机场', 'Chengdu Tianfu International Airport', '', 30.313, 104.4446, 'transport', ('坐地铁 18 号线进城约 1 小时', 'About an hour to the city on Metro line 18'), [], ''),
  'hotel': ('春熙路附近的酒店', 'Hotel near Chunxi Road', '', 30.6560, 104.0785, 'hotel', ('住 4 晚', '4 nights'), [], ''),
  'taikoo': ('大慈寺和太古里', 'Daci Temple and Taikoo Li', '', 30.6568, 104.0830, 'sight', ('千年古寺旁的步行街区', 'A pedestrian quarter around a thousand-year-old temple'), [('大慈寺门票', '免费', 'Daci Temple', 'Free')], ''),
  'panda': ('成都大熊猫繁育研究基地', 'Chengdu Research Base of Giant Panda Breeding', '', 30.7432, 104.1329, 'sight', ('早上熊猫最活跃，尽量开门就到', 'Pandas are most active in the morning; arrive at opening'), [('开放', '07:30–18:00', 'Hours', '07:30–18:00'), ('门票', '55 元', 'Entry', '¥55')], 'https://www.panda.org.cn'),
@@ -136,7 +136,7 @@ days=[
 # ======================= Switzerland, 7 days, in and out through Zurich Airport =======================
 G.append(dict(id='swiss', area=('瑞士', 'Switzerland'), title=('瑞士 7 日', 'Switzerland in 7 days'), checked='2026-12',
 places={
- 'zrh': ('苏黎世机场', 'Zurich Airport', 'Flughafen Zürich', 47.4502, 8.5622, 'transport', ('火车站就在航站楼下面', 'The railway station is right under the terminals'), [], ''),
+ 'zrh': ('苏黎世机场', 'Zurich Airport', 'Flughafen Zürich', 47.4509, 8.5612, 'transport', ('火车站就在航站楼下面', 'The railway station is right under the terminals'), [], ''),
  'zurich_hb': ('苏黎世火车总站', 'Zürich HB', 'Zürich Hauptbahnhof', 47.3779, 8.5403, 'transport', ('', ''), [], ''),
  'grossmuenster': ('苏黎世老城', 'Zurich Old Town', 'Grossmünster', 47.3700, 8.5441, 'sight', ('大教堂双塔和利马特河', 'The twin towers of the Grossmünster over the Limmat'), [], ''),
  'hotel_luz': ('琉森老城的酒店', 'Hotel in Lucerne old town', '', 47.0520, 8.3060, 'hotel', ('住 2 晚', '2 nights'), [], ''),
@@ -216,7 +216,7 @@ days=[
 # ======================= Japan, 14 days, in and out through Haneda =======================
 G.append(dict(id='japan', area=('日本', 'Japan'), title=('日本 14 日', 'Japan in 14 days'), checked='2026-12',
 places={
- 'hnd': ('羽田机场第 3 航站楼', 'Haneda Airport Terminal 3', '羽田空港第3ターミナル', 35.5437, 139.7684, 'transport', ('国际航班', 'International flights'), [], ''),
+ 'hnd': ('羽田机场第 3 航站楼', 'Haneda Airport Terminal 3', '羽田空港第3ターミナル', 35.5458, 139.7688, 'transport', ('国际航班', 'International flights'), [], ''),
  'hotel_tyo': ('新宿站附近的酒店', 'Hotel near Shinjuku Station', '', 35.6909, 139.7003, 'hotel', ('住 3 晚', '3 nights'), [], ''),
  'tocho': ('东京都厅展望室', 'Tokyo Metropolitan Government observatory', '東京都庁展望室', 35.6896, 139.6922, 'sight', ('45 楼的免费观景台，晴天能看到富士山', 'A free 45th-floor observatory; Mount Fuji on clear days'), [('门票', '免费', 'Entry', 'Free')], ''),
  'omoide': ('思出横丁', 'Omoide Yokocho', '思い出横丁', 35.6929, 139.6995, 'food', ('新宿站旁的烤串小巷', 'Yakitori alleys by Shinjuku Station'), [], ''),
@@ -447,7 +447,7 @@ _K = lambda k, desc=None, kind=None: _J[k][:5] + ((kind or _J[k][5]),) + ((desc,
 G.append(dict(id='kansai', area=('日本', 'Japan'), title=('京都·大阪 5 日', 'Kyoto and Osaka in 5 days'), checked='2026-12',
 places={
  **{k: _K(k) for k in ('hotel_kyo', 'kiyomizu', 'sannenzaka', 'yasaka', 'gion', 'inari', 'nishiki', 'nijo', 'bamboo', 'tenryuji', 'togetsukyo', 'kinkakuji', 'nara_park', 'todaiji', 'kasuga', 'osaka_castle', 'kuromon', 'dotonbori', 'himeji')},
- 'kix': ('关西国际机场', 'Kansai International Airport', '関西国際空港', 34.4347, 135.2440, 'transport', ('JR 特急 Haruka 直达京都，南海 rapi:t 直达难波', 'The JR Haruka runs straight to Kyoto, the Nankai rapi:t to Namba'), [], ''),
+ 'kix': ('关西国际机场', 'Kansai International Airport', '関西国際空港', 34.4358, 135.2435, 'transport', ('JR 特急 Haruka 直达京都，南海 rapi:t 直达难波', 'The JR Haruka runs straight to Kyoto, the Nankai rapi:t to Namba'), [], ''),
  'hotel_osa': _K('hotel_osa', desc=('住 1 晚', '1 night')),
  'shinsekai': _K('shinsekai', kind='backup', desc=('昭和风的老街，炸串；地铁御堂筋线到动物园前', 'An old-style quarter famous for kushikatsu; Midosuji Line to Dobutsuen-mae')),
 },
@@ -497,7 +497,7 @@ days=[
 # ======================= London, 5 days, in and out through Heathrow =======================
 G.append(dict(id='london', area=('英国', 'United Kingdom'), title=('伦敦 5 日', 'London in 5 days'), checked='2026-12',
 places={
- 'lhr': ('希思罗机场', 'Heathrow Airport', 'London Heathrow Airport', 51.4700, -0.4543, 'transport', ('伊丽莎白线直达市中心，约 35 分钟', 'The Elizabeth line runs straight to the centre in about 35 min'), [], ''),
+ 'lhr': ('希思罗机场', 'Heathrow Airport', 'London Heathrow Airport', 51.4696, -0.4496, 'transport', ('伊丽莎白线直达市中心，约 35 分钟', 'The Elizabeth line runs straight to the centre in about 35 min'), [], ''),
  'hotel': ('托特纳姆宫路附近的酒店', 'Hotel near Tottenham Court Road', '', 51.5165, -0.1310, 'hotel', ('住 4 晚', '4 nights'), [], ''),
  'bm': ('大英博物馆', 'The British Museum', 'The British Museum', 51.5194, -0.1270, 'sight', ('罗塞塔石碑、帕特农神庙雕塑和埃及木乃伊', 'The Rosetta Stone, the Parthenon sculptures and the Egyptian mummies'), [('开放', '10:00–17:00，周五到 20:30', 'Hours', '10:00–17:00, Fridays until 20:30'), ('门票', '免费', 'Entry', 'Free')], 'https://www.britishmuseum.org'),
  'covent': ('科文特花园', 'Covent Garden', 'Covent Garden Market', 51.5117, -0.1229, 'food', ('老市场大厅和街头表演', 'The old market hall and street performers'), [], ''),
@@ -574,7 +574,7 @@ days=[
 # ======================= USA, 14 days, in and out through JFK (New York, Washington, California, Las Vegas, Grand Canyon) =======================
 G.append(dict(id='usa', area=('美国', 'United States'), title=('美国 14 日', 'The USA in 14 days'), checked='2026-12',
 places={
- 'jfk': ('肯尼迪国际机场', 'John F. Kennedy International Airport', '', 40.6413, -73.7781, 'transport', ('AirTrain 到 Jamaica 换长岛铁路，约 50 分钟到宾州车站', 'AirTrain to Jamaica, then the LIRR to Penn Station, about 50 min'), [], ''),
+ 'jfk': ('肯尼迪国际机场', 'John F. Kennedy International Airport', '', 40.6398, -73.7815, 'transport', ('AirTrain 到 Jamaica 换长岛铁路，约 50 分钟到宾州车站', 'AirTrain to Jamaica, then the LIRR to Penn Station, about 50 min'), [], ''),
  'hotel_nyc': ('时代广场附近的酒店', 'Hotel near Times Square', '', 40.7570, -73.9870, 'hotel', ('住 3 晚', '3 nights'), [], ''),
  'times': ('时代广场', 'Times Square', '', 40.7580, -73.9855, 'sight', ('天黑以后最亮', 'Brightest after dark'), [], ''),
  'battery': ('炮台公园', 'Battery Park', '', 40.7033, -74.0170, 'transport', ('去自由女神像的渡轮码头，上船前安检', 'The ferry to the Statue of Liberty, with security screening first'), [], ''),
@@ -598,8 +598,8 @@ places={
  'wmon': ('华盛顿纪念碑', 'Washington Monument', '', 38.8895, -77.0353, 'sight', ('国家广场中间的方尖碑', 'The obelisk at the middle of the Mall'), [], ''),
  'lincoln': ('林肯纪念堂', 'Lincoln Memorial', '', 38.8893, -77.0502, 'sight', ('台阶上看倒影池和华盛顿纪念碑', 'From the steps, the Reflecting Pool and the Monument'), [('开放', '全天', 'Open', '24 hours'), ('门票', '免费', 'Entry', 'Free')], ''),
  'nmnh': ('国家自然历史博物馆', 'National Museum of Natural History', '', 38.8913, -77.0261, 'sight', ('希望钻石和恐龙厅', 'The Hope Diamond and the dinosaur hall'), [('开放', '10:00–17:30', 'Hours', '10:00–17:30'), ('门票', '免费', 'Entry', 'Free')], 'https://naturalhistory.si.edu'),
- 'dca': ('里根国家机场', 'Ronald Reagan Washington National Airport', '', 38.8512, -77.0402, 'transport', ('地铁蓝线、黄线直达', 'On the Metro Blue and Yellow lines'), [], ''),
- 'sfo': ('旧金山国际机场', 'San Francisco International Airport', '', 37.6213, -122.3790, 'transport', ('BART 进城约 30 分钟', 'BART to downtown in about 30 min'), [], ''),
+ 'dca': ('里根国家机场', 'Ronald Reagan Washington National Airport', '', 38.8555, -77.0441, 'transport', ('地铁蓝线、黄线直达', 'On the Metro Blue and Yellow lines'), [], ''),
+ 'sfo': ('旧金山国际机场', 'San Francisco International Airport', '', 37.6157, -122.3893, 'transport', ('BART 进城约 30 分钟', 'BART to downtown in about 30 min'), [], ''),
  'hotel_sf': ('联合广场附近的酒店', 'Hotel near Union Square', '', 37.7880, -122.4075, 'hotel', ('住 3 晚', '3 nights'), [], ''),
  'lombard': ('九曲花街', 'Lombard Street', '', 37.8021, -122.4187, 'sight', ('八个急弯的花坛坡道', 'Eight hairpin turns between flower beds'), [], ''),
  'wharf': ('渔人码头和 39 号码头', "Fisherman's Wharf and Pier 39", 'Pier 39', 37.8087, -122.4098, 'food', ('码头边的海狮，酸面包碗装的蛤蜊浓汤', 'Sea lions on the docks; clam chowder in a sourdough bowl'), [], ''),
@@ -635,7 +635,7 @@ places={
  'yavapai': ('亚瓦帕观景点', 'Yavapai Point', 'Yavapai Geology Museum', 36.0657, -112.1170, 'sight', ('看日落，地质博物馆的大窗正对峡谷', 'Sunset, and a geology museum whose big windows face the canyon'), [], ''),
  'brightangel': ('光明天使步道', 'Bright Angel Trail', 'Bright Angel Trailhead', 36.0578, -112.1435, 'sight', ('走到第一个隧道来回约 1 小时；下去容易上来难，带够水', 'About an hour to the first tunnel and back; going down is easy, coming up is not, so carry water'), [], ''),
  'fremont': ('弗里蒙特街', 'Fremont Street Experience', '', 36.1707, -115.1440, 'sight', ('老城区头顶的 LED 天幕，晚上每小时放灯光秀', 'The old downtown under an LED canopy, with light shows every hour at night'), [('门票', '免费', 'Entry', 'Free')], ''),
- 'las': ('哈里·里德国际机场', 'Harry Reid International Airport', '', 36.0855, -115.1498, 'transport', ('租车中心在机场外，坐免费接驳车到航站楼', 'The rental car center is off-site; a free shuttle runs to the terminals'), [], ''),
+ 'las': ('哈里·里德国际机场', 'Harry Reid International Airport', '', 36.0852, -115.1509, 'transport', ('租车中心在机场外，坐免费接驳车到航站楼', 'The rental car center is off-site; a free shuttle runs to the terminals'), [], ''),
  'universal': ('好莱坞环球影城', 'Universal Studios Hollywood', '', 34.1381, -118.3534, 'backup', ('想去的话在洛杉矶多留一天', 'Add a day in Los Angeles for it'), [], 'https://www.universalstudioshollywood.com'),
  'yosemite': ('约塞米蒂国家公园', 'Yosemite National Park', 'Yosemite Village', 37.7482, -119.5869, 'backup', ('从旧金山开车约 4 小时，可以在第 7 天和第 8 天之间加两天', 'About 4 hours by car from San Francisco; fits as two extra days after day 7'), [], 'https://www.nps.gov/yose'),
  'philly': ('费城独立宫', 'Independence Hall, Philadelphia', 'Independence Hall', 39.9489, -75.1500, 'backup', ('纽约去华盛顿的火车在费城停，可以中途下车半天', 'The New York–Washington trains stop in Philadelphia; break the journey for half a day'), [], 'https://www.nps.gov/inde'),
