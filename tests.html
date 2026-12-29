@@ -2900,6 +2900,12 @@ ok(!box('.htabs')&&!!box('#lvTabs')&&doc.querySelector('.lv-btns').parentNode===
          hush('min');eq(card.querySelector('.lv-bn').textContent,W.eval("tr('旅行结束','Trip over')"),'一天结束后收成小条：写结束，不写最后一站的名字');hush('mid');
          W.liveFit(true);ok(!doc.body.classList.contains('lv-end'),'今天结束后点全览：全部显示');W.liveFit(false);
          delete d.stops[1].done;delete d.stops[2].done;delete I.T.places.b.approx;W.renderMap();hush('mid');}
+       if(W.eval('lvMo()&&!document.hidden')){/* back to the way: a glide, not a jump */
+         hush('mid');W.liveFit(false);const at=()=>[m.getCenter(),m.getZoom()],[c1,z1]=at(),px=()=>m.project(m.getCenter(),z1).distanceTo(m.project(c1,z1)),away=()=>m.setView([c1.lat+.3,c1.lng-.5],z1,{animate:false}),fly=()=>W.eval('!!lvFly');
+         away();const d0=px();W.liveFit(false,true);await wait(90);const d1=px();ok(fly()&&d1<d0&&d1>2,'回到路线：滑回去，不是一下跳过去',[d0,d1].map(Math.round).join());
+         const t0=performance.now();while(fly()&&performance.now()-t0<2500)await wait(30);ok(!fly()&&px()<3&&Math.abs(m.getZoom()-z1)<.02,'停的地方和直接跳过去一样',[px(),m.getZoom(),z1].join());
+         W.liveFit(false,true);ok(!fly(),'已经在路线上：不动');
+         away();W.liveFit(false,true);await wait(90);doc.querySelector('#map').dispatchEvent(new W.PointerEvent('pointerdown',{bubbles:true}));const d2=px();doc.querySelector('#map').dispatchEvent(new W.PointerEvent('pointerup',{bubbles:true}));await wait(150);ok(!fly()&&d2>2&&Math.abs(px()-d2)<1,'手指按住地图：停在那里',[d2,px()].join());W.liveFit(false);}
        W.liveShow(2);ok(!far('c'),'在列表里点一站：地图上它不再是小点');W.eval('lvPeek=null;activeDay=null');}
      if(W.eval('lvMo()&&!document.hidden')){W.eval('liveTabsIn=false');hush('mid');W.eval('liveFull=true');W.liveRender();ok(W.eval('!!lvStg'),'换高度时滑过去，不直接替换');W.liveRender();ok(W.eval('!!lvStg'),'滑动中来了新定位，不打断');
        const t0=performance.now();while(W.eval('!!lvStg')&&performance.now()-t0<1500)await wait(30);ok(!W.eval('!!lvStg')&&card.classList.contains('full')&&!card.style.height,'滑完停在最高，不留临时样式');}
