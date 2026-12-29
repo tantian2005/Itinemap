@@ -44,6 +44,8 @@ async function run(W){
 
   group('读取 AI 的回复');
   {let r=W.extractJSON('这是行程：\n```json\n{"title":"x","places":{},"days":[]}\n```\n祝玩得开心');eq(r.o.title,'x','代码块外的文字被忽略');}
+  {const j='{"title":"x","places":{},"days":[]}';for(const [t,n] of [['行程如下 [1][2]：\n'+j,'脚注'],['见 [官网](https://a.ch) 和 [[3]](https://b.ch)\n- [ ] 订票\n'+j+'\n[1]: https://a.ch','链接和待办框']])eq(W.extractJSON(t).o.title,'x','行程前面有'+n);
+    eq(W.extractJSON('看 [1]\n{"title":"x",\n "days":[1,2').o.title,'x','脚注后面被截断的行程');eq(W.extractJSON('好的：[{"title":"x"}]').o[0].title,'x','方括号开头的行程');}
   {let r=W.extractJSON('{"a":1, // 注释\n "b":2}');eq(r.o.b,2,'注释');ok(r.notes.includes('comment'),'提示修过注释');}
   {let r=W.extractJSON("{'a':'x'}");eq(r.o.a,'x','单引号');}
   {let r=W.extractJSON('{"a":1\n "b":2}');eq(r.o.b,2,'缺逗号');}
@@ -56,6 +58,8 @@ async function run(W){
 
   {eq(['9:30 pm','9am','9h30','9点30','930','25:99','早上',' 9:5 '].map(W.clockIn),['21:30','09:00','09:30','09:30','09:30','','早上','09:05'],'导入的时间：12 小时制、9h30、无效时间留空');
    eq(I.mins('25:99'),null,'25:99 不是时间');eq(I.mins('24:00'),1440,'24:00 仍可作结束时间');
+   eq(['1.200','CHF 1.200','12.345.678','0.125','12.5','1.200*2','1,200*2+50','12,50*2'].map(W.amt),[1200,1200,12345678,.125,12.5,2400,2450,25],'导入的金额：点作千位分隔，算式里也一样');
+   eq(['12,50','12.50','1,200','1.200',' 30*2 ','0','-5','abc',''].map(W.priceIn),['12.5','12.5','1200','1200','60','0','','',''],'价格框里写的数');
    eq(['1,200','1.200,50','12,50','€15','30-40','免费','free','1 200','abc'].map(v=>{const x=W.amt(v);return isNaN(x)?null:x;}),[1200,1200.5,12.5,15,30,0,0,1200,null],'导入的金额：千位分隔、欧式小数、区间取第一个、免费=0');
    eq(['15 EUR','€15','£8','¥100','30 usd','ABC 5'].map(W.amtCur),['EUR','EUR','GBP','','USD',''],'金额里写的货币');
    const t=W.normalize({places:{a:{name:'A',lat:51.5,lng:-0.1},b:{name:'B',lat:51.51,lng:-0.12}},days:[{date:'5.1',stops:[{place:'a'},{place:'b',cost:'12 GBP',time:'2:15 pm'}]}]}).t.days[0].stops[1];eq([t.cost,t.cur,t.time],['12','GBP','14:15'],'导入时识别金额里的货币和 12 小时制时间');}
@@ -450,6 +454,19 @@ async function run(W){
     ok(/(第 2 站|stop 2)/.test(W.markerLabel('b')),'第二个景点是第 2 站',W.markerLabel('b'));
     const g=I.grip('卢浮宫',1,4);ok(/卢浮宫/.test(g)&&/(第 2 站，共 4 站|stop 2 of 4)/.test(g),'拖动把手读出名称和位置',g);
     const m=W.dayMapHTML(t.days[0],0);ok(/class="pmap"/.test(m)&&(m.match(/<circle/g)||[]).length===2&&/<rect/.test(m)&&/卢浮宫/.test(m),'打印时每天的小地图：两个编号景点、一个住处、地点名称');}
+
+  group('车费跟着交通走');
+  {const mk=()=>trip({h:P('H',1,1,'hotel'),a:P('A',1.01,1),b:P('B',1.05,1),c:P('C',1.02,1),d:P('D',1.06,1),x:P('X',1.055,1)},[['h','b','a','c','d','h'],['h','d','h']].map((l,k)=>({date:'',weekday:'',title:'',notes:'',stops:l.map((p,i)=>({place:p,time:'',leg:i<l.length-1?`${k}${p}`:'',...(i<l.length-1&&!k?{mode:'bus',legCost:String(10**i),legCur:'CHF',pass:0}:{})}))})));
+    const bad=()=>I.T.days.flatMap(d=>d.stops.filter(s=>s.legCost&&!/^0/.test(s.leg)).map(s=>s.place)),kept=()=>I.T.days.flatMap(d=>d.stops.map(s=>s.legCost).filter(Boolean)).join();
+    I.T=mk();W.moveVisit(0,1,'1');eq([bad(),I.T.days[1].stops.map(s=>s.place),kept()],[[],['h','d','b','h'],'1,100,1000,10000'],'移到另一天：这一站的车费不跟过去');
+    ok(!('pass' in I.T.days[1].stops[2]),'交通票的开关也不跟过去');
+    I.T=mk();W.insertStop(I.T.days[0],{place:'c',time:'',leg:''});{const S=I.T.days[0].stops;eq([S[4].legCost||'',S[5].leg,S[5].legCost,S[5].legCur,S[5].pass],['','0d','10000','CHF',0],'排在回住处之前：回去的车费交给新的一站');}
+    I.T=mk();W.insertBest(I.T.days[0],{place:'x',time:'',leg:''},{i:2});eq([bad(),kept()],[[],'1,100,1000,10000'],'插在两站之间：断开的那段车费去掉');
+    I.T=mk();W.optimizeDay(0);eq(bad(),[],'优化顺序：换了下一站的车费去掉');ok(kept()!=='1,10,100,1000,10000','优化顺序真的换了顺序',kept());
+    {const st=[{place:'a',time:'10:00',leg:'x',legCost:'5'},{place:'c',time:'15:00',leg:'y',legCost:'6'},{place:'b',time:'12:00',leg:'z',legCost:'7'},{place:'h',time:'18:00',leg:''}];
+      eq(I.sortByTime(st).map(s=>s.legCost||''),['','','',''],'按时间排好顺序：换了下一站的车费去掉');}
+    {const st=[{place:'a',time:'12:00',leg:'x',legCost:'5'},{place:'c',time:'10:00',leg:'y',legCost:'6'},{place:'b',time:'15:00',leg:'z',legCost:'7'},{place:'h',time:'18:00',leg:''}];
+      eq(I.sortByTime(st).map(s=>s.legCost||''),['','','7',''],'下一站没变的车费留着');}}
 
   group('按距离优化顺序');
   {const pl={h:P('酒店',0,0,'hotel'),a:P('A',0,0.03),b:P('B',0,0.01),c:P('C',0,0.02),s:P('车站',0,0.05,'transport')};
@@ -1135,7 +1152,7 @@ async function run(W){
     if(chip){chip.click();const m=doc.querySelector('.menu.lc-menu');ok(!!m,'点交通打开卡片');
       if(m){m.querySelector('[data-lm-k="bus"]').click();eq(I.T.days[0].stops[0].mode,'bus','点图标换交通方式');ok(m.querySelector('.lc-r')&&!m.querySelector('.lc-modes'),'选了方式就回到全程');m.querySelector('[data-lc-open="0"]').click();
         const t=m.querySelector('[data-lc=line]');t.value='38 路';t.dispatchEvent(new Event('change',{bubbles:true}));eq(I.T.days[0].stops[0].leg,'38 路','写线路');
-        const c=m.querySelector('[data-lc=legCost]');c.value='2,5';c.dispatchEvent(new Event('change',{bubbles:true}));eq(I.T.days[0].stops[0].legCost,'25','写车费');
+        const c=m.querySelector('[data-lc=legCost]');c.value='2,5';c.dispatchEvent(new Event('change',{bubbles:true}));eq(I.T.days[0].stops[0].legCost,'2.5','写车费，逗号是小数点');
         m.querySelector('[data-lc-grid]').click();m.querySelector('[data-lm-k=""]').click();ok(!('mode' in I.T.days[0].stops[0]),'改回自动识别');}
       W.closeMenu();}
     {const h=()=>doc.querySelector('#panel [data-sec="0"] .day-t h2');W.setDay(null);h().click();ok(!doc.querySelector('.menu.dc-menu'),'全部视图里点标题先切到这一天');
@@ -1680,8 +1697,8 @@ async function run(W){
         const p={facts:f};eq(W.openHours(p),null,'按星期的营业时间不当成每天的（免得误报）');eq(W.closedDays(p),[0,6],'闭馆日能被检查读到');}
       /* the add card says where the place will go, and can put it at the end instead */
       W.setDay(null);W.previewAt([48.864,2.3503],'新咖啡馆','','food',true);I.pv.day='0';W.renderCard();const sl=()=>doc.querySelector('.pv-slot');
-      ok(sl()&&/Q1.*Q2/.test(sl().textContent),'添加卡片写出插在哪两站之间',sl()&&sl().textContent);
-      sl().querySelector('[data-ms="slot"]').click();ok(/之后|After/.test(sl().textContent)&&/Q3/.test(sl().textContent),'可以改成放最后',sl().textContent);
+      ok(sl()&&/Q1.*Q2/.test(sl().textContent)&&!/「「|」」/.test(sl().textContent),'添加卡片写出插在哪两站之间',sl()&&sl().textContent);
+      sl().querySelector('[data-ms="slot"]').click();ok(/之后|After/.test(sl().textContent)&&/Q3/.test(sl().textContent)&&!/「「|」」/.test(sl().textContent),'可以改成放最后',sl().textContent);
       sl().querySelector('[data-ms="slot"]').click();doc.getElementById('pvAdd').click();
       eq(D(0).slice(0,3),['h','q1',Object.keys(I.T.places).find(k=>I.T.places[k].name==='新咖啡馆')],'添加后在卡片说的位置');W.undo();W.closePlace();
       I.T.days[0].stops=keep0;['q1','q2','q3'].forEach(k=>delete I.T.places[k]);Object.keys(I.T.places).filter(k=>I.T.places[k].name==='新咖啡馆').forEach(k=>delete I.T.places[k]);W.renderAll();}
@@ -1869,6 +1886,7 @@ async function run(W){
         ok(I.WALK_IDB==='walk-test'&&kept&&Object.keys(kept).length>0,'路线存在 IndexedDB（测试用自己的键）',I.WALK_IDB);
         ok(W.localStorage.getItem('itinmap.walk')==null||W.localStorage.getItem('itinmap.walk')===kw0,'路线不再写进 localStorage');}
       const n=calls.length;await W.playWalks(W.playPlan(0));eq(calls.length,n,'有缓存时不再请求');
+      {const keep=I.T,P2=W.playPlan(0);P2.segs.forEach(s=>{s.real=false;});let err='';const w=W.playWalks(P2).catch(e=>{err=e.message;});I.T=trip({z:{name:'Z',lat:1,lng:1,kind:'sight',facts:[]}},[{date:'',weekday:'',title:'',notes:'',stops:[{place:'z',time:'',leg:''}]}]);await w;I.T=keep;eq(err,'','线路还在加载时换了行程，不报错');}
       {const d={stops:I.realStops(I.T.days[0])},lw=W.legLine(I.T.places.h,I.T.places.a,W.legInfo(d,0),.16);ok(lw.real&&lw.line.length===5,'地图上平时画的步行段也沿街道');
         ok(!/^(foot|car)$/.test(W.legLine(I.T.places.a,I.T.places.b,W.legInfo(d,1),.16).pf),'地铁一段不走公路和步行路线');
         eq(W.posterLegs(0)[0].line.length,5,'分享图片里的步行段也沿街道');

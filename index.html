@@ -3750,7 +3750,8 @@ function extractJSON(text){
   while((m=re.exec(text)))if(/[[{]/.test(m[1]))fences.push(m[1]);
   if(!fences.length&&text.includes('```'))fences.push(text.slice(text.indexOf('```')).replace(/^```[\w-]*\s*/,''));
   const cands=[...fences];
-  const a=text.search(/[[{]/);
+  /* where the trip starts: not at a footnote or a link such as [1] or [text](address) before it */
+  let a=text.search(/\{|\[\s*[{"'“/]/);if(a<0)a=text.search(/\[/);
   if(a>=0){const b=Math.max(text.lastIndexOf('}'),text.lastIndexOf(']'));if(b>a)cands.push(text.slice(a,b+1));}
   cands.push(text);
   for(const c of cands){
@@ -3773,17 +3774,21 @@ function clockIn(v){v=str(v);if(!/\d/.test(v))return v;
   const a=v.match(/^(\d{1,2})(?:\s*[:：.hH时点]\s*(\d{2}))?\s*分?\s*([AaPp])\.?\s*[Mm]\.?$/);
   if(a){const h=+a[1],mi=+(a[2]||0);if(h<1||h>12||mi>59)return '';return `${String(h%12+(/p/i.test(a[3])?12:0)).padStart(2,'0')}:${String(mi).padStart(2,'0')}`;}
   const t=parseTimeInput(v);return mins(t)!=null?t:/^\d{1,2}[:：.]\d{2}$/.test(v)?'':v;}
-/* an amount from imported JSON: 1,200 · 1.200,50 · 12,50 · €15 · 30-40 (the first) · 免费/free = 0 */
+/* an amount from imported JSON: 1,200 · 1.200 · 1.200,50 · 12,50 · €15 · 30-40 (the first) · 免费/free = 0 */
 function amt(v){const s=String(v??'').trim();if(/^(免费|free|gratis|kostenlos|gratuit)$/i.test(s))return 0;
   /* a sum the app works out itself: 22*2 (two people), 54*2+45*2 */
   const sum=s.replace(/=.*$/,'').replace(/[€£$¥￥]|[A-Za-z]{3}(?![A-Za-z])|\s/g,'').replace(/[×xX]/g,'*');
-  if(/^\d+(?:\.\d+)?(?:[*+]\d+(?:\.\d+)?)+$/.test(sum))return Math.round(sum.split('+').reduce((n,p)=>n+p.split('*').reduce((x,y)=>x*y,1),0)*100)/100;
-  const m=s.replace(/(\d)[\s'’](?=\d{3}(?!\d))/g,'$1').match(/\d[\d.,]*/);if(!m)return NaN;let x=m[0].replace(/[.,]+$/,'');
+  if(/^\d[\d.,]*(?:[*+]\d[\d.,]*)+$/.test(sum))return Math.round(sum.split('+').reduce((n,p)=>n+p.split('*').reduce((x,y)=>x*amtNum(y),1),0)*100)/100;
+  const m=s.replace(/(\d)[\s'’](?=\d{3}(?!\d))/g,'$1').match(/\d[\d.,]*/);return m?amtNum(m[0]):NaN;}
+/* one number as written: a dot or a comma before exactly three digits groups thousands (1.200, 1,200), 0.125 does not */
+function amtNum(x){x=x.replace(/[.,]+$/,'');
   const dot=x.lastIndexOf('.'),com=x.lastIndexOf(',');
   if(dot>=0&&com>=0)x=dot>com?x.replace(/,/g,''):x.replace(/\./g,'').replace(',','.');
   else if(com>=0)x=/^\d{1,3}(,\d{3})+$/.test(x)?x.replace(/,/g,''):x.replace(/,/g,'.');
-  else if(/^\d{1,3}(\.\d{3}){2,}$/.test(x))x=x.replace(/\./g,'');
+  else if(/^[1-9]\d{0,2}(\.\d{3})+$/.test(x))x=x.replace(/\./g,'');
   return parseFloat(x);}
+/* what was typed into a price field, as kept: '' when it is no amount; 12,50 is 12.5 */
+function priceIn(v){v=String(v??'').trim();const n=/^-/.test(v)?NaN:amt(v);return n>=0?String(n):'';}
 /* the currency written into an amount: "15 EUR", "€15", "£8" */
 function amtCur(v){const s=String(v??'');const c=s.toUpperCase().match(/(?:^|[^A-Z])([A-Z]{3})(?![A-Z])/);if(c&&CURS.includes(c[1]))return c[1];return s.includes('€')?'EUR':s.includes('£')?'GBP':'';}
 function splitTime(v){v=str(v);const m=v.match(new RegExp('^\\s*'+RANGE.source+'\\s*$'));return m?[clockIn(m[1]),clockIn(m[2])]:[clockIn(v),''];}
@@ -6218,7 +6223,7 @@ function computeIssues(){
         ai:tr(`${zr(dn)}的 stops 应该以住处「${nm(stay)}」结束，并在最后一站的 leg 里写出回去的交通。`,`${dn} should end at “${nm(stay)}”, with the way back in the last stop’s leg.`),
         /* a former last day: back at the stay, then off to the airport, and the next day starts at the stay again */
         fix:d.stops.length>1&&d.stops[d.stops.length-1]===R[R.length-1]&&T.places[last]&&T.places[last].kind==='transport'&&d.stops[d.stops.length-2].place===stay&&nextStart===stay
-          ?{label:tr(`移除末尾的「${nm(last)}」`,`Remove “${nm(last)}” at the end`),run:()=>{d.stops.pop();const z=d.stops[d.stops.length-1];z.leg='';delete z.mode;}}
+          ?{label:tr(`移除末尾的「${nm(last)}」`,`Remove “${nm(last)}” at the end`),run:()=>{d.stops.pop();const z=d.stops[d.stops.length-1];noRide(z);}}
           :{label:tr('在末尾加上住处','End at the stay'),run:()=>d.stops.push({place:stay,time:'',end:'',leg:''})}});
     /* too tight: less time between leaving one stop and reaching the next than the way takes */
     for(let i=0;i<d.stops.length-1;i++){const s=d.stops[i],nx=d.stops[i+1],tm=travelMin(d,i),g=dur(s.end||s.time,nx.time);
@@ -6273,7 +6278,7 @@ function computeIssues(){
 function sortByTime(stops){
   const idx=stops.map((s,i)=>mins(s.time)!=null?i:-1).filter(i=>i>=0),next=stops.map((s,i)=>stops[i+1]&&stops[i+1].place);
   const sorted=idx.map(i=>stops[i]).sort((a,b)=>mins(a.time)-mins(b.time)),out=stops.slice();idx.forEach((i,k)=>{out[i]=sorted[k];});
-  out.forEach((s,i)=>{const was=next[stops.indexOf(s)],now=out[i+1]&&out[i+1].place;if(was!==now){s.leg='';delete s.mode;}});
+  out.forEach((s,i)=>{const was=next[stops.indexOf(s)],now=out[i+1]&&out[i+1].place;if(was!==now)noRide(s);});
   return out;
 }
 /* stops whose times run backwards within a day; a jump past midnight (late evening to early morning) is allowed */
@@ -6570,7 +6575,7 @@ function legCard(a,di,i,at){
     if(!v&&empty()){open=-1;grid=false;draw(null,-1);if(!cn&&legInfo(D,i)?.dk>=1&&!['walk','bike','flight'].includes(auto()))lookup(box.querySelector('[data-lc-q]'),true);return;}
     grid=false;draw(COARSE?null:open<0?'.lc-r':'[data-lc=line]',0);});
   M.addEventListener('change',ev=>{const el=ev.target,k=el.dataset.lc;if(!k||!live())return;
-    if(k==='legCost'){let v=el.value.replace(/[,，\s]/g,'');v=v&&parseFloat(v)>0?String(parseFloat(v)):'';el.value=v;if(v===(S.legCost||''))return;
+    if(k==='legCost'){let v=priceIn(el.value);if(!(v>0))v='';el.value=v;if(v===(S.legCost||''))return;
       commit(()=>{if(v){S.legCost=v;if(!S.legCur)S.legCur=Q('[data-lc=legCur]').value||stopCur(S);}else{delete S.legCost;delete S.legCur;}},null);return;}
     if(k==='legCur'){if(S.legCost)commit(()=>{S.legCur=el.value;},null);return;}
     const s=segs[open];if(!s)return;
@@ -6940,7 +6945,7 @@ function setNight(id,i,on){const D=T.days[i],E=T.days[i+1];if(!D)return -1;let j
     if(!(j>=0&&D.stops[j].place===id)){if(j>=0&&isStay(D.stops[j].place))D.stops[j].place=id;else{D.stops.push({place:id,time:'',leg:''});j=D.stops.length-1;}}
     if(E){const k=firstReal(E);if(!(k>=0&&E.stops[k].place===id)){if(k>=0&&isStay(E.stops[k].place))E.stops[k].place=id;else E.stops.unshift({place:id,time:'',leg:''});}}
     return j;}
-  if(j>=0&&D.stops[j].place===id){D.stops.splice(j,1);const q=lastReal(D);if(q>=0){D.stops[q].leg='';delete D.stops[q].mode;delete D.stops[q].legCost;delete D.stops[q].legCur;}}
+  if(j>=0&&D.stops[j].place===id){D.stops.splice(j,1);const q=lastReal(D);if(q>=0)noRide(D.stops[q]);}
   if(E){const k=firstReal(E);if(k>=0&&E.stops[k].place===id)E.stops.splice(k,1);}
   return -1;}
 /* a stay added to a day that does not end at one yet becomes that night's stay */
@@ -7125,6 +7130,8 @@ function removeDay(days,di){
 }
 /* a copy of a day's plan (title, notes, stops) into another day, which keeps its own date */
 /* the marks of the day it was travelled on (arrived, left, skipped) do not belong to a stop on another day */
+/* a stop whose way on now leads somewhere else: the ride goes, and with it its fare and its pass */
+function noRide(s){s.leg='';delete s.mode;delete s.legCost;delete s.legCur;delete s.pass;return s;}
 function unmark(s){delete s.done;delete s.left;delete s.skip;return s;}
 function copyDayInto(from,to){to.title=from.title;to.notes=from.notes;to.stops=JSON.parse(JSON.stringify(from.stops)).map(unmark);}
 function swapDays(days,a,b){const keep=['date','weekday','passes','spent'],x=days[a],y=days[b];
@@ -7300,7 +7307,7 @@ panel.addEventListener('change',e=>{
     el.value=v;
     if((st[k]||'')!==v)commit(()=>{st[k]=v;manualTime(st,k);},null,true);return;}
   if(el.dataset.vf){const st=T.days[+el.dataset.vd]&&T.days[+el.dataset.vd].stops[+el.dataset.vi],k=el.dataset.vf;if(!st)return;
-    let v=el.value.trim();if(k==='cost'){v=v.replace(/[,，\s]/g,'');if(v&&!(parseFloat(v)>=0)){el.value=st.cost??'';return;}v=v?String(parseFloat(v)):'';el.value=v;}
+    let v=el.value.trim();if(k==='cost'){const n=priceIn(v);if(v&&n===''){el.value=st.cost??'';return;}el.value=v=n;}
     if(k==='cur'){commit(()=>{st.cur=v;T.cur=v;},null,true);return;}
     if((st[k]??'')!==v)commit(()=>{if(v)st[k]=v;else delete st[k];if(k==='cost'&&v&&!st.cur)st.cur=stopCur(st);},null,true);return;}
   if(el.dataset.vd!=null){const st=T.days[+el.dataset.vd]&&T.days[+el.dataset.vd].stops[+el.dataset.vi],v=el.value.trim();if(st&&(st.note||'')!==v)commit(()=>{st.note=v;},null,true);return;}
@@ -7320,7 +7327,7 @@ function moveVisit(di,i,v){
   const D=T.days[di],st=D&&D.stops[i];if(!st||!v)return;
   if(v==='rm'){curVisit=null;commit(()=>{D.stops.splice(i,1);},tr(`已从${zr(zl(dayName(D,di)))}移除`,`Removed from ${dayName(D,di)}`));return;}
   const j=+v,E=T.days[j];if(!E)return;
-  commit(()=>{D.stops.splice(i,1);const c=unmark({...st,leg:''});delete c.mode;curVisit={di:j,i:insertStop(E,c)};},tr(`已移到${zl(dayName(E,j))}`,`Moved to ${dayName(E,j)}`));
+  commit(()=>{D.stops.splice(i,1);const c=noRide(unmark({...st}));curVisit={di:j,i:insertStop(E,c)};},tr(`已移到${zl(dayName(E,j))}`,`Moved to ${dayName(E,j)}`));
 }
 function addSelectedTo(v){
   if(!selected||v==null||v==='')return;
@@ -7433,7 +7440,7 @@ function insertStop(D,st){
   const kd=j=>{const s=D.stops[j],p=s&&T.places[s.place];return p&&p.kind;};
   const i=n>1&&lp&&lp.kind==='hotel'&&last.place!==st.place?n-1:n>2&&lp&&lp.kind==='transport'&&kd(n-2)==='hotel'&&D.stops[n-2].place!==st.place?n-2:n;
   T.backups=T.backups.filter(x=>x!==st.place);const pl=T.places[st.place];if(pl&&pl.kind==='backup')pl.kind='sight';
-  if(i<n){const pv=D.stops[i-1];st.leg=pv.leg||'';if(pv.mode)st.mode=pv.mode;else delete st.mode;pv.leg='';delete pv.mode;}
+  if(i<n){const pv=D.stops[i-1];noRide(st);st.leg=pv.leg||'';for(const k of ['mode','legCost','legCur','pass'])if(pv[k]!=null)st[k]=pv[k];noRide(pv);}
   D.stops.splice(i,0,st);freshStop={di:T.days.indexOf(D),i};return i;
 }
 function closePlace(){selected=null;curVisit=null;renderAll();panel.scrollTop=listTop;}
@@ -9304,7 +9311,7 @@ function slotHTML(){
   {const j=lastReal(D);if(pv.kind==='hotel'&&!(j>=0&&isStay(D.stops[j].place))){const E=T.days[di+1];
     return `<div class="pv-slot">${BED.replace('class="bed"','class="ico"')}<span><span class="t">${tr(`${zr(esc(dayName(D,di)))}晚上住这里`,`Night of ${esc(dayName(D,di))} here`)}</span>${E?`<small>${tr(`${zr(esc(dayName(E,di+1)))}从这里出发`,`${esc(dayName(E,di+1))} starts here`)}</small>`:''}</span></div>`;}}
   const b=bestSlot(D,pv),o=pv.slot==='end'?b.end:b,nm=id=>`「${esc(T.places[id].name)}」`,en=id=>`"${esc(T.places[id].name)}"`;
-  const txt=!o.tail&&o.a?tr(`插在「${nm(o.a)}」和「${nm(o.b)}」之间`,`Between ${en(o.a)} and ${en(o.b)}`):!o.tail?tr(`放在「${nm(o.b)}」之前`,`Before ${en(o.b)}`):o.a?tr(`接在「${nm(o.a)}」之后`,`After ${en(o.a)}`):tr('排在最前','First');
+  const txt=!o.tail&&o.a?tr(`插在${nm(o.a)}和${nm(o.b)}之间`,`Between ${en(o.a)} and ${en(o.b)}`):!o.tail?tr(`放在${nm(o.b)}之前`,`Before ${en(o.b)}`):o.a?tr(`接在${nm(o.a)}之后`,`After ${en(o.a)}`):tr('排在最前','First');
   const sub=o.min<1?tr('顺路','On the way'):tr(`路上多花约 ${o.min} 分钟`,`About ${o.min} min more on the way`);
   const tog=b.tail?'':`<button type="button" class="pv-slt" data-ms="slot">${pv.slot==='end'?tr('顺路','Best spot'):tr('放到最后','At the end')}</button>`;
   return `<div class="pv-slot"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M8 18h6.5a3.5 3.5 0 0 0 0-7h-5a3.5 3.5 0 0 1 0-7H16"/></svg><span><span class="t">${txt}</span><small>${sub}</small></span>${tog}</div>`;
@@ -9675,7 +9682,7 @@ function dndEnd(drop){
   const t=drop&&d.target;
   if(t&&t.j<0){const D=T.days[t.di],s=d.src;let ok=false;
     if(D){const nm=s.place!=null?T.places[s.place].name:stopName(T.days[s.di].stops[s.i]);ok=true;
-      commit(()=>{const st=s.place!=null?{place:s.place,time:'',leg:''}:T.days[s.di].stops.splice(s.i,1)[0];if(s.place==null){if(T.days[s.di]!==D)unmark(st);st.leg='';delete st.mode;delete st.ta;delete st.ea;st.time='';st.end='';}insertStop(D,st);},
+      commit(()=>{const st=s.place!=null?{place:s.place,time:'',leg:''}:T.days[s.di].stops.splice(s.i,1)[0];if(s.place==null){if(T.days[s.di]!==D)unmark(st);noRide(st);delete st.ta;delete st.ea;st.time='';st.end='';}insertStop(D,st);},
         tr(`已把「${nm}」移到${zl(dayName(D,t.di))}`,`Moved “${nm}” to ${dayName(D,t.di)}`));}
     done();d.item.classList.remove('dnd-lift');d.item.style.transform='';
     const c=document.querySelector(`#chips .chip[data-v="${t.di}"]`);if(c&&ok){c.classList.add('drop-done');setTimeout(()=>c.classList.remove('drop-done'),700);}
@@ -10004,7 +10011,7 @@ function passEdit(anchor,a,j){
   const f=M.querySelector('.ps-name');if(f&&!mob.matches&&!p.name)f.focus();
   const upd=ev=>{const el=ev.target,k=el.dataset.p;if(!k)return;const S=P();if(!S)return;
     if(k==='name'){const v=el.value.trim();if(v===(S.name||''))return;commit(()=>{if(v)S.name=v;else delete S.name;},null);}
-    else if(k==='cost'){let v=el.value.replace(/[,，\s]/g,'');v=v&&parseFloat(v)>0?String(parseFloat(v)):'';if(v===(S.cost||''))return;el.value=v;commit(()=>{if(v){S.cost=v;if(!S.cur)S.cur=M.querySelector('[data-p=cur]').value;}else delete S.cost;},null);}
+    else if(k==='cost'){let v=priceIn(el.value);if(!(v>0))v='';if(v===(S.cost||''))return;el.value=v;commit(()=>{if(v){S.cost=v;if(!S.cur)S.cur=M.querySelector('[data-p=cur]').value;}else delete S.cost;},null);}
     else if(k==='cur')commit(()=>{S.cur=el.value;},null);
     else if(k==='days'){const v=el.value,num=+v.slice(1),isH=v[0]==='h';commit(()=>{delete S.days;delete S.hours;if(isH)S.hours=num;else{delete S.start;if(num>1)S.days=num;}},null);
       const nm=M.querySelector('.ps-name');if(nm)nm.placeholder=passName(isH?{hours:num}:{days:num});const sf=M.querySelector('.ps-start');if(sf){sf.hidden=!isH;if(!isH)sf.querySelector('input').value='';}}
@@ -10394,8 +10401,8 @@ function insertBest(D,st,slot){
   if(p.kind==='hotel'&&!slot){const r=addStay(D,st);if(r!=null)return r;}
   const b=slot||bestSlot(D,p);if(b.tail)return insertStop(D,st);
   T.backups=T.backups.filter(x=>x!==st.place);if(p.kind==='backup')p.kind='sight';
-  const j=prevReal(D,b.i);if(j>=0){D.stops[j].leg='';delete D.stops[j].mode;}
-  st.leg='';delete st.mode;D.stops.splice(b.i,0,st);freshStop={di:T.days.indexOf(D),i:b.i};return b.i;
+  const j=prevReal(D,b.i);if(j>=0)noRide(D.stops[j]);
+  noRide(st);D.stops.splice(b.i,0,st);freshStop={di:T.days.indexOf(D),i:b.i};return b.i;
 }
 /* the day a new place is meant for: the one picked in the add card, else the day being added to or shown */
 function targetDay(){const v=pv?pv.day:defaultAddDay(T,pendingDay,activeDay,lastAddDay);const D=v!==''&&v!=='b'&&v!=null&&T.days[+v];
@@ -10483,10 +10490,10 @@ function selMoveTo(v){
 }
     const E=T.days[j],mv=new Map(),stay=new Set();
     st.slice().reverse().forEach(x=>{const di=v==='new'&&x.di>=j?x.di+1:x.di;if(di===j){stay.add(T.days[di].stops[x.i].place);return;}
-      const D=T.days[di],[s]=D.stops.splice(x.i,1),pj=prevReal(D,x.i);if(pj>=0){D.stops[pj].leg='';delete D.stops[pj].mode;}
+      const D=T.days[di],[s]=D.stops.splice(x.i,1),pj=prevReal(D,x.i);if(pj>=0)noRide(D.stops[pj]);
       if(!mv.has(s.place))mv.set(s.place,s);});
-    for(const id of order){if(stay.has(id))continue;const s=mv.get(id),c=s?unmark({...s,leg:''}):{place:id,time:'',leg:''};
-      delete c.mode;delete c.ta;delete c.ea;c.time='';delete c.end;insertBest(E,c);}
+    for(const id of order){if(stay.has(id))continue;const s=mv.get(id),c=s?noRide(unmark({...s})):{place:id,time:'',leg:''};
+      delete c.ta;delete c.ea;c.time='';delete c.end;insertBest(E,c);}
   },v==='new'?tr(`已把 ${n} 站排成新的一天`,`Made a new day of ${n} places`)+(shift?tr(`，后面 ${shift} 天顺延`,`; ${shift} later days moved on`):''):tr(`已把 ${n} 站排进${zl(dayName(T.days[j],j))}`,`Moved ${n} to ${dayName(T.days[j],j)}`));
   setBox(false);if(v==='new'&&typeof activeDay==='number')setDay(j);
 }
@@ -10502,7 +10509,7 @@ function selReorder(){
   const was=new Map(D.stops.map((s,i)=>{const k=nextReal(D,i);return [s,k>=0?D.stops[k].place:null];}));
   commit(()=>{const raw=put(best),A={stops:raw};
     D.stops=raw.map((s,i)=>{const o={...s};if(idx.includes(i)){o.time=slots[i].time||'';if(slots[i].end)o.end=slots[i].end;else delete o.end;}
-      const k=nextReal(A,i);if(!isMeal(s)&&was.get(s)!==(k>=0?raw[k].place:null)){o.leg='';delete o.mode;}return o;});},tr(`已按顺路重排这几站，少走 ${fmtKm(base-bc)}`,`Reordered them, ${fmtKm(base-bc)} shorter`));
+      const k=nextReal(A,i);if(!isMeal(s)&&was.get(s)!==(k>=0?raw[k].place:null))noRide(o);return o;});},tr(`已按顺路重排这几站，少走 ${fmtKm(base-bc)}`,`Reordered them, ${fmtKm(base-bc)} shorter`));
   selSync();
 }
 /* draw a loop to select: a drag that is nearly straight selects the box it spans. The button's mode on any screen,
@@ -10858,8 +10865,8 @@ function pbClockSet(el,m,sd){if(!el)return;if(m==null||!isFinite(m)){el.hidden=t
   if(x&&sd!=null)x.setAttribute('transform',`rotate(${(sd%360).toFixed(2)} 60 60)`);
   el.classList.toggle('night',pbNight(m));}
 /* fetch the walking legs in order; each one found replaces its curve while the replay runs */
-function playWalks(P,done){const todo=P.segs.filter(s=>s.walk&&!s.real);
-  return Promise.all(todo.map(s=>walkFetch(T.places[s.from],T.places[s.to],s.pf).then(w=>{if(w){segLine(s,w);s.rides=legRides(T.places[s.from],T.places[s.to],s.pf,w);s.real=true;if(done)done(s);}})));}
+function playWalks(P,done){const todo=P.segs.filter(s=>s.walk&&!s.real),pl=T.places;/* another trip may be open when the line arrives */
+  return Promise.all(todo.map(s=>walkFetch(pl[s.from],pl[s.to],s.pf).then(w=>{if(w){segLine(s,w);s.rides=legRides(pl[s.from],pl[s.to],s.pf,w);s.real=true;if(done)done(s);}})));}
 /* the rides on a transit leg's line that have a number or a colour of their own: {i, j: first and last point, n: number, c: colour}, '' when unknown */
 function legRides(a,b,pf,line){const v=isPt(pf)&&walkStore()[walkK(a,b,pf)];if(!v||!v.s||!v.c||v.c.length+2!==line.length)return [];
   /* the line has the two places added at its ends, so its points are one further on */
@@ -11937,7 +11944,7 @@ function optimizeOrder(stops,places){
   if(routeKm(path,places)>=routeKm(stops,places)-1e-6)return null;
   const slots=stops.map(s=>({time:s.time,end:s.end})),next=new Map(stops.map((s,i)=>[s,stops[i+1]&&stops[i+1].place]));
   return path.map((s,i)=>{const o={...s,time:slots[i].time||''};if(slots[i].end)o.end=slots[i].end;else delete o.end;
-    if(next.get(s)!==(path[i+1]&&path[i+1].place)){o.leg='';delete o.mode;}return o;});
+    if(next.get(s)!==(path[i+1]&&path[i+1].place))noRide(o);return o;});
 }
 function optimizeDay(di){
   const D=T.days[di];if(!D)return;const before=routeKm(D.stops,T.places),out=optimizeOrder(D.stops,T.places);
@@ -13457,7 +13464,7 @@ function liveReflowApply(di,rows){const d=T.days[di];
       if(r.gone){gone.push(r.i);return;}if(r.lock)return;
       if(r.a!=null&&s.time){s.time=hm(r.a);delete s.ta;}if(r.l!=null&&s.end){s.end=hm(r.l);delete s.ea;}delete s.stay;});
     gone.sort((a,b)=>b-a).forEach(i=>{const s=d.stops[i],pv=prevReal(d,i);d.stops.splice(i,1);
-      if(pv>=0&&pv<d.stops.length){d.stops[pv].leg='';delete d.stops[pv].mode;}
+      if(pv>=0&&pv<d.stops.length)noRide(d.stops[pv]);
       if(!T.days.some(x=>x.stops.some(y=>y.place===s.place))&&!T.backups.includes(s.place))T.backups.push(s.place);});},
     tr('已重排','Rearranged'));}
 
