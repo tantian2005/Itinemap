@@ -2260,6 +2260,14 @@ async function run(W){
     {const A=dev(),B=dev();B.trip.days[0].title='别的';B.updated=500;const p=I.syPlan(A,B.trip,[],500,()=>'备份');eq([st(p),p.rows[0].def],[['d:0 diff'],'mine'],'以前的备份没有标记：问一次，先选较新的一边');}
     {const [A,B]=pair();A.trip.cur='EUR';A.trip.days[0].stops[1].cost='10';B.trip.cur='CNY';B.trip.days[1].stops[1].cost='20';const p=I.syPlan(A,B.trip,I.syRead(B.seen),1,()=>'');const t=p.build(new Map([['f:cur','mine'],['d:1','theirs'],['d:0','mine']]));
       eq([t.cur,t.days[1].stops[1].cur,t.days[0].stops[1].cur],['EUR','CNY',undefined],'拿过来的那天，费用的货币不变');}
+    /* what reads the same is not asked about; what differs says so */
+    {const A=dev(),B=dev();const a=A.trip.days[0].stops[1],b=B.trip.days[0].stops[1];Object.assign(a,{leg:'步行',mode:'walk'});b.mode='walk';A.trip.dateRange='5.1-5.4';B.trip.dateRange='';
+      const plan=()=>I.syPlan(A,B.trip,[],500,()=>'备份');eq(plan().rows.length,0,'交通「步行」和只选了步行、日期文字和每天的日期一样：不问');
+      const leg=()=>{const r=plan().rows;return r.length===1&&r[0].L.map(l=>l.t.replace(/^.*?(?: 之后：|^After .*?: )/,'')).join('|');},m=W.eval('modeName');
+      b.mode='bus';eq(leg(),`步行 → ${m('bus')}`,'真的换了交通方式：照样列出');
+      Object.assign(a,{leg:'M1 A→B',mode:'subway'});Object.assign(b,{leg:'M1 A→B',mode:'train'});eq(String(leg()).replace(/\s*[（(]/g,'(').replace(/[）)]/g,')'),`M1 A→B(${m('subway')}) → M1 A→B(${m('train')})`,'文字一样、方式不同：写出方式');
+      const long='地铁 1 号线从人民广场站坐到静安寺站，再换乘 2 号线坐到';Object.assign(a,{leg:long+'徐家汇',mode:'subway'});Object.assign(b,{leg:long+'虹桥',mode:'subway'});ok(/徐家汇 → .*虹桥$/.test(leg()),'长文字只有后面不同：写出不同的地方',leg());
+      B.trip.dateRange='6.1-6.4';eq(plan().rows.map(r=>r.k),['f:dateRange','d:0'],'日期文字真的不同：照样问');}
     /* the page: a backup, then the choice */
     {const [A,B]=pair();ed(A,t=>{t.days[1].title='这台的二';t.days[2].title='这台的三';});ed(B,t=>{t.days[1].title='备份的二';});ed(B,()=>{});ed(B,()=>{});const x=bk(B),file=()=>({kind:'itinera-backup',trips:[J(x)]});I.store={trips:[A]};const before=J(A.trip);
       W.restoreAll(file());let b=I.updEl;ok(b&&A.trip.days[1].title==='这台的二','两边都改过：先问，选好前不动行程');

@@ -110,6 +110,19 @@ touchBad.push(...await small());
   await hold(); v = await tap(await item()); check(v.n === 5 && !v.menu && !v.lift && v.home, 'the menu deletes the trip', v);
   v = await hold(item); check(v.n === 4 && !v.menu && !v.lift && v.home, 'sliding onto the item and letting go deletes too', v);
   v = await hold(async () => { const [x, y] = await mid('#trips .trip'); return [x, y - 80]; }, 60); check(!v.menu && v.home && v.y > 20, 'a scroll opens nothing', v);
+  // merging a backup: a page over the whole screen, and what is behind it does not move
+  await pp.evaluate(() => { scrollTo(0, 40); const t = store.trips[0].trip, e = i => ({ id: store.trips[i].id, updated: 1, trip: { ...JSON.parse(JSON.stringify(t)), title: '备份 ' + i } }); restoreAll({ trips: [e(0), e(1)] }); scrollTo(0, 40); });
+  await pp.waitForTimeout(500);
+  const merge = () => pp.evaluate(() => { const r = document.querySelector('.cp-back:last-of-type .cp.sy').getBoundingClientRect(); return { full: r.left === 0 && r.top === 0 && r.width === innerWidth && r.height === innerHeight, y: Math.round(scrollY) }; });
+  const y0 = (await merge()).y;
+  for (const sel of ['.cp.sy .cp-h', '.cp.sy .cp-l', '.cp.sy .upd-f']) {
+    const [x, y] = await mid(sel); await send('touchStart', [[1, x, y]]);
+    for (let i = 1; i <= 8; i++) { await send('touchMove', [[1, x, y - 15 * i]]); await pp.waitForTimeout(16); }
+    await send('touchEnd', []); await pp.waitForTimeout(400); v = await merge(); check(v.full && v.y === y0 && y0 > 20, 'merging a backup: full screen, nothing behind it scrolls (' + sel + ')', v);
+  }
+  await pp.evaluate(() => document.querySelector('.cp.sy [data-sy-x]').click()); await pp.waitForTimeout(400);
+  v = await merge(); check(v.full, 'merging a backup: the next trip fills the screen too', v);
+  await pp.evaluate(() => document.querySelector('.cp.sy [data-sy-x]').click()); await pp.waitForTimeout(400);
   await pp.evaluate(() => scrollTo(0, 0)); await pp.waitForTimeout(300);
   v = await tap(await mid('#trips .trip')); check(!v.home && !v.menu, 'a tap opens the trip', v);
 }
