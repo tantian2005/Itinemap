@@ -3379,7 +3379,8 @@ body.live.lvwide .toast{max-width:min(560px,calc(100vw - clamp(340px,32vw,420px)
 - facts 是 [标签, 内容] 的列表：["开放","09:00–18:00"]、["闭馆","周二"]、["预约","需在官网预约"]、["地址","…"]，"最晚入场"也写进来。App 用它们检查有没有排在闭馆日，并提醒预约。link 写官网，不知道就省略。
 
 三、每天的站 stops（按时间顺序）
-- 每天第一站是住处，最后一站也是住处：像例子的 5.1 那样，晚上再写一站住处，攻略没写"回酒店"也要写。只有三种例外：第一天从出发或到达的车站、机场开始；最后一天到离开的车站、机场结束；坐夜车、夜航的那天到出发站为止，第二天从到达站开始。
+- 每天第一站是住处，最后一站也是住处：像例子的 5.1 那样，晚上再写一站住处，攻略没写"回酒店"也要写。只有三种例外：第一天从出发或到达的车站、机场开始；最后一天到离开的车站、机场结束；在车上、船上、飞机上过夜的见下一条。
+- 夜车、夜航、夜船：到达站写两次。出发那天最后两站是出发站和到达站，出发站写全 to、km、mode、leg，到达站的 time 写第二天到达的时刻；第二天再从同一个到达站开始，写它去下一站的路。例如 6.25 最后是 {"place":"shanghai_south","end":"20:45","to":"changsha","km":877,"mode":"train","leg":"20:45–06:56 Z247 上海南→长沙"},{"place":"changsha","time":"06:56"}，6.26 第一站是 {"place":"changsha","time":"06:56","to":"hotel",…}。
 - 攻略写了时刻的火车、航班、轮船，出发站和到达站都单独成站：去出发站的路写在前一站，班次写在出发站的 leg 里。攻略点了名的中转地（换缆车的山腰站、换船的小镇）也各成一站；只有攻略没提到的换乘站才写进 leg。
 - 徒步的起点、途经点、终点各是一站。
 - 没写店名的饭也单独成一站（"午饭在旁边吃""随便吃点"都算），不要只写进别的站的 note。它没有 place，不要编出"午饭""某某旁午饭"这样的地点放进 places，也不写 to、mode、leg，例如 {"meal":"lunch","time":"12:00","end":"13:00","note":"卢浮宫附近"}。meal 只能是 breakfast、lunch、dinner；在哪附近、吃什么写进 note。在某个景点或机场里吃，就写在那一站后面。写了店名的餐厅是普通地点。
@@ -3412,7 +3413,7 @@ body.live.lvwide .toast{max-width:min(560px,calc(100vw - clamp(340px,32vw,420px)
 
 写完对照攻略从头到尾查一遍再输出：
 1. 攻略里每个地名都在 outline、places 和某天的 stops（或 backups）里；每顿饭都在。
-2. 除了离开的那天，每天最后一站都是住处。
+2. 除了离开的那天，每天最后一站都是住处；坐夜车、夜航、夜船的那天，最后一站是到达站，第二天也从它开始。
 3. 每个价格、时间、订单号、预约提醒、票卡都写进去了；攻略写了人数的，每张门票、车票、通票都是乘人数的算式。
 4. 每一站的 to 就是下一个地点，mode 和 leg 说的是去 to 的路；3 公里以上没有写步行。
 5. 有中国大陆的地点时，坐标是高德的，最外层写了 "cnCoords":"gcj02"。
@@ -3482,7 +3483,8 @@ B. places
 - facts is a list of [label, value] pairs: ["Hours","09:00–18:00"], ["Closed","Tuesdays"], ["Booking","Book online"], ["Address","…"], and also the last entry time. The app uses them to warn about closed days and to remind you to book. link is the official website; leave it out if you do not know it.
 
 C. stops, in time order
-- The first stop of each day is where you sleep and so is the last: as on 5.1 in the example, write the hotel once more in the evening, even when the guide does not say "back to the hotel". Only three exceptions: the first day starts at the station or airport you leave from or arrive at; the last day ends at the one you leave from; a day with a night train or flight ends where it departs, and the next day starts where it arrives.
+- The first stop of each day is where you sleep and so is the last: as on 5.1 in the example, write the hotel once more in the evening, even when the guide does not say "back to the hotel". Only three exceptions: the first day starts at the station or airport you leave from or arrive at; the last day ends at the one you leave from; for a night spent on a train, ship or plane see the next point.
+- Night trains, flights and ships: write the arrival station twice. The day you leave ends with two stops, the departure station with its to, km, mode and leg, and then the arrival station, whose time is the arrival on the next morning. The next day starts at that same arrival station again, with the way on from there. For example 6.25 ends with {"place":"shanghai_south","end":"20:45","to":"changsha","km":877,"mode":"train","leg":"20:45–06:56 Z247 上海南→长沙"},{"place":"changsha","time":"06:56"} and 6.26 starts with {"place":"changsha","time":"06:56","to":"hotel",…}.
 - For a train, flight or ship whose times the guide gives, both the departure and the arrival station are stops: the way to the station goes on the stop before, the ride in the leg of the departure station. Places the guide names where you change (a mid-mountain cable car station, a village where the boat leaves) are stops too; only changes the guide does not mention go into leg.
 - For a hike, the start, the points on the way and the end are separate stops.
 - A meal without a named restaurant is a stop of its own too ("lunch nearby", "grab something"), not just a note on another stop. It has no place (do not make up places like "Lunch near the Louvre"), is not in places and has no to, mode or leg, for example {"meal":"lunch","time":"12:00","end":"13:00","note":"Near the Louvre"}. meal is breakfast, lunch or dinner; where and what goes into note. A meal eaten inside a sight or airport comes right after that stop. A named restaurant is an ordinary place.
@@ -3515,7 +3517,7 @@ F. The rest
 
 Before you output, go through the guide once more from start to end:
 1. Every place name is in outline, in places and in the stops of some day (or in backups); every meal is there.
-2. Except on the day you leave, the last stop of every day is where you sleep.
+2. Except on the day you leave, the last stop of every day is where you sleep; with a night train, flight or ship it is the arrival station, and the next day starts there too.
 3. Every price, time, booking number, booking reminder and pass is in; when the guide says how many people, every ticket, fare and pass is a sum times that number.
 4. Every to is the next place, and mode and leg describe the way to it; nothing over 3 km is a walk.
 5. With places in mainland China, their coordinates are those of Amap and "cnCoords":"gcj02" is at the top level.
@@ -3798,6 +3800,17 @@ function legTimes(leg){
   if(all.length)return {start:RANGE.test(legParts(leg)[0]||'')?normTime(all[0][1]):'',end:normTime(all[all.length-1][2])};
   const m=String(leg||'').match(/^\s*(\d{1,2}[:：]\d{2})/);return m?{start:normTime(m[1]),end:''}:null;
 }
+/* the last ride of a day runs through the night: its last stop is reached the next morning, and the next day starts there. By the times
+   (up to 18 hours; longer only when the ride itself says both), else by the words, else by how long the way takes */
+const NIGHT_RIDE=['train','hsr','bus','boat','flight'];
+function nightRide(d,places){
+  const R=d?d.stops.filter(s=>!isMeal(s)):[],z=R[R.length-1],y=R[R.length-2];if(!y||y.place===z.place)return false;
+  const m=y.mode||kwMode(y.leg);if(!NIGHT_RIDE.includes(m))return false;
+  const o=legTimes(y.leg)||{},a=mins(o.start||y.end),b=mins(o.end||z.time);
+  if(a!=null&&b!=null)return b<a&&(!!(o.start&&o.end)||b+1440-a<=18*60);
+  if(/夜车|夜航|夜船|夜班|过夜|卧铺|[硬软]卧|红眼|\b(?:overnight|sleeper|red-?eye|night (?:train|bus|coach|boat|ferry|flight))\b/i.test([y.leg,y.note,d.title].join(' ')))return true;
+  const p=places[y.place],q=places[z.place];return a!=null&&!!p&&!!q&&p.lat!=null&&q.lat!=null&&a+(wayMin(m,km(p,q),p,q)||0)>1440;
+}
 /* stops of an import whose way on the AI chose itself, because the guide did not say */
 const legGuess=new WeakSet();
 const MEAL_PLACE=/^(?:.{0,12}(?:旁边?|附近|周边|一带|边上))?(?:吃)?(?:早|午|中|晚)[饭餐]$|^(?:breakfast|lunch|dinner)(?:\s+(?:near|nearby|by|around|next to)\b.{0,30})?$/i;
@@ -4042,11 +4055,13 @@ function normalize(raw,own=false){
     t.days.push({date,weekday:typeof wd==='string'?wd.trim():'',title:str(pick(d,A.dtitle)),notes:strs(pick(d,A.notes)),stops});
   });
   noPlace.forEach(k=>{if(!t.days.some(d=>d.stops.some(x=>x.place===k)))delete t.places[k];});
-  /* each stop says where it leads: when the last one of a day leads on, the stop there was forgotten (unless it is a night train, and
-     the next day starts there). And back to where the next day starts from, which AIs often leave out */
+  /* each stop says where it leads: when the last one of a day leads on, the stop there was forgotten; after a
+     night train the next day starts there as well. And back to where the next day starts from, which AIs often leave out */
   if(!own)t.days.forEach((d,i)=>{const nx=t.days[i+1],R=d.stops.filter(x=>!isMeal(x)),z=R[R.length-1],f=nx&&nx.stops.find(x=>!isMeal(x));if(!z)return;
     const add=place=>{d.stops.push({place,time:(legTimes(z.leg)||{}).end||'',end:'',leg:''});ends.push(tr(`第 ${i+1} 天`,`Day ${i+1}`));};
-    if(z._to&&z._to!==z.place&&t.places[z._to]){if(!f||f.place!==z._to||t.places[z._to].kind==='hotel')add(z._to);return;}
+    const ride=!!f&&f.place!==z.place&&!!t.places[f.place]&&t.places[f.place].kind==='transport'&&NIGHT_RIDE.includes(z.mode||kwMode(z.leg)),o=legTimes(z.leg);
+    if(z._to&&z._to!==z.place&&t.places[z._to]){if(!f||f.place!==z._to||t.places[z._to].kind==='hotel'||ride)add(z._to);return;}
+    if(ride&&o&&o.start&&o.end&&mins(o.end)<mins(o.start)){add(f.place);return;}
     if(!f||z.leg||z.mode)return;
     const p=t.places[z.place],h=t.places[f.place];if(!p||!h||h.kind!=='hotel'||p.kind==='hotel'||p.lat!=null&&h.lat!=null&&km(p,h)>80)return;
     add(f.place);});
@@ -6202,8 +6217,8 @@ function computeIssues(){
   flags.forEach((v,k)=>{const [di,i]=k.split(':').map(Number),d=T.days[di],id=d.stops[i].place;
     out.push({di,id,si:i,k:`far:${di}:${id}`,sh:tr('可能放错了地点','Possibly the wrong place'),msg:tr(`${dayName(d,di)}「${nm(id)}」离前后两站都很远，可能放错了地点。`,`${dayName(d,di)}: “${nm(id)}” is far from the stops before and after it, so it may be the wrong place.`),
       ai:tr(`${zr(dayName(d,di))}的「${nm(id)}」坐标离前后两站都很远，请核对它的坐标或者是不是用错了地点。`,`On ${dayName(d,di)}, “${nm(id)}” is far from the stops around it. Check its coordinates, or whether it is the wrong place.`)});});
-  /* the night between day k and the next is spent on a train, coach, ship or plane: its last stop is a station that is left again, and the next day starts elsewhere */
-  const rides=k=>{const A=T.days[k]&&realStops(T.days[k]),B=T.days[k+1]&&realStops(T.days[k+1]);if(!A||!B||!A.length||!B.length)return false;const z=A[A.length-1];
+  /* the night between day k and the next is spent on a train, coach, ship or plane: its last stop is where that ride arrives, or a station that is left again while the next day starts elsewhere */
+  const rides=k=>{if(nightRide(T.days[k],T.places))return true;const A=T.days[k]&&realStops(T.days[k]),B=T.days[k+1]&&realStops(T.days[k+1]);if(!A||!B||!A.length||!B.length)return false;const z=A[A.length-1];
     return !isHotel(z.place)&&!isHotel(B[0].place)&&z.place!==B[0].place&&legParts(z.leg).length>0&&['train','hsr','bus','boat','flight'].includes(z.mode||kwMode(z.leg));};
   T.days.forEach((d,di)=>{
     const R=realStops(d);if(!R.length)return;
@@ -6281,16 +6296,16 @@ function sortByTime(stops){
   out.forEach((s,i)=>{const was=next[stops.indexOf(s)],now=out[i+1]&&out[i+1].place;if(was!==now)noRide(s);});
   return out;
 }
-/* stops whose times run backwards within a day; a jump past midnight (late evening to early morning) is allowed */
+/* stops whose times run backwards within a day; a jump past midnight (late evening to early morning) is allowed, and so is a night train's arrival */
 const sameSlot=(p,s)=>!!(p&&s&&s.time&&p.time===s.time&&(p.end||'')===(s.end||''));
 function timeProblems(d){
-  const out=[];let clock=null,shown=null,arr=null,arrShown=null,pv=null;
+  const out=[],nr=nightRide(d,T.places)?prevReal(d,d.stops.length):-1;let clock=null,shown=null,arr=null,arrShown=null,pv=null;
   (d&&d.stops||[]).forEach((s,i)=>{let a=mins(s.time),e=mins(s.end);
     if(isMeal(s)){if(a!=null&&arr!=null&&a<arr&&arr-a<1440-6*60)out.push({i,kind:'order',prev:arrShown});return;}
     /* the same arrival and leaving as the stop before: both seen together (a shop in the station, the town hall and the minster) */
     const same=pv&&a!=null&&sameSlot(pv,s);pv=s;if(same)return;
     if(a!=null){arr=a;arrShown=s.time;}else if(e!=null){arr=e;arrShown=s.end;}
-    if(a!=null&&clock!=null){while(a<clock&&clock-a>=1440-6*60&&a+1440-clock<=6*60)a+=1440;if(a<clock){out.push({i,kind:'order',prev:shown});a=null;}}
+    if(a!=null&&clock!=null){if(i===nr&&a<clock)a+=1440;while(a<clock&&clock-a>=1440-6*60&&a+1440-clock<=6*60)a+=1440;if(a<clock){out.push({i,kind:'order',prev:shown});a=null;}}
     if(e!=null){const base=a!=null?a:clock;if(base!=null){while(e<base&&e+1440-base<=12*60)e+=1440;if(e<base){if(a!=null)out.push({i,kind:'end'});e=null;}}}
     const t=e!=null?e:a;if(t!=null){clock=t;shown=e!=null?s.end:s.time;}});
   return out;
@@ -12321,7 +12336,8 @@ function wxInfo(code){const [k,n]=wxKind(code);return [wxIcon(k),n];}
    later one), never a point in between. The hours in a town run from the first time known there to the last, so walks and
    cable cars count; with no times it is the usual length of the visits. The night does not count */
 function dayCenter(d,places){
-  const L=d.stops.map(s=>({s,p:places[s.place]})).filter(x=>x.p&&x.p.lat!=null),core=L.filter(x=>x.p.kind!=='transport'),ps=core.length?core:L;
+  /* a night train arrives the next day: that town is not where this day is spent */
+  const S=nightRide(d,places)?d.stops.slice(0,prevReal(d,d.stops.length)):d.stops,L=S.map(s=>({s,p:places[s.place]})).filter(x=>x.p&&x.p.lat!=null),core=L.filter(x=>x.p.kind!=='transport'),ps=core.length?core:L;
   if(!ps.length)return null;const mid=a=>({lat:a.reduce((n,x)=>n+x.p.lat,0)/a.length,lng:a.reduce((n,x)=>n+x.p.lng,0)/a.length});
   const gs=[],near=p=>gs.find(g=>km(mid(g.ps),p)<=40);ps.forEach((x,i)=>{let g=near(x.p);if(!g)gs.push(g={ps:[],min:0});g.ps.push(x);g.last=i;});
   if(gs.length>1){
@@ -13360,8 +13376,8 @@ function liveTrips(now=new Date()){
   return store.trips.map(e=>({id:e.id,t:e.trip,di:liveDayIdx(e.trip,now)})).filter(x=>x.di!=null)
     .sort((a,b)=>(liveStart(b.t)||0)-(liveStart(a.t)||0));}
 /* the day's real stops in order with their planned times in minutes, kept rising past midnight */
-function liveSeq(d){const out=[];let last=null;const up=v=>{if(v==null)return null;if(last!=null)while(v<last-360)v+=1440;last=v;return v;};
-  d.stops.forEach((s,i)=>{if(isMeal(s))return;const a=up(mins(s.time));let l=up(mins(s.end));if(l==null&&a!=null&&s.stay>0)l=a+s.stay;out.push({i,s,a,l});});
+function liveSeq(d){const out=[],nr=nightRide(d,T.places)?prevReal(d,d.stops.length):-1;let last=null;const up=(v,on)=>{if(v==null)return null;if(last!=null)while(v<last-(on?0:360))v+=1440;last=v;return v;};
+  d.stops.forEach((s,i)=>{if(isMeal(s))return;const a=up(mins(s.time),i===nr);let l=up(mins(s.end));if(l==null&&a!=null&&s.stay>0)l=a+s.stay;out.push({i,s,a,l});});
   return out;}
 const liveDone=x=>!!(x&&x.s.done),liveSkip=x=>!!(x&&x.s.skip);
 /* the shortest stay worth keeping of a planned one, in minutes */

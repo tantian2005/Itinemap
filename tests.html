@@ -759,6 +759,7 @@ async function run(W){
     for(const m of I.MODE_KEYS)ok(txt.includes(m),L+'：提到交通方式 '+m);
     ok(ex.days.every(d=>{const S=d.stops.filter(s=>s.place);return S.slice(0,-1).every((s,i)=>I.MODE_KEYS.includes(s.mode)&&s.leg&&s.to===S[i+1].place&&s.km>0);}),L+'：例子里每个还有下一站的地点都写了 to、km、mode 和 leg');
     ok(L==='zh'?/后面还有地点就必须写全/.test(txt)&&/不能写"自动"/.test(txt)&&/不要译成中文/.test(txt)&&/只写你确定的/.test(txt):/required whenever another place follows/.test(txt)&&/never "auto"/.test(txt)&&/do not translate them/.test(txt)&&/only what you are sure of/.test(txt),L+'：每段都要写交通方式，线路和站名不猜、不翻译');
+    ok(L==='zh'?/到达站写两次/.test(txt):/arrival station twice/.test(txt),L+'：夜车的到达站，出发那天和第二天都写');
     /* the kinds of transport the prompt gives as the first word of a part, read back as the right mode */
     for(const [w,m] of L==='zh'?[['步行','walk'],['地铁','subway'],['公交','bus'],['电车','tram'],['火车','train'],['高铁','hsr'],['打车','car'],['船','boat']]:[['walk','walk'],['metro','subway'],['bus','bus'],['tram','tram'],['train','train'],['high-speed train','hsr'],['taxi','car'],['boat','boat']]){ok(txt.includes(w),L+'：提示词里有 '+w);eq(W.kwMode(w+' X→Y'),m,L+'：leg 开头的「'+w+'」读成 '+m);}
     for(const k of I.KINDS)ok(txt.includes(k),L+'：提到类型 '+k);
@@ -774,6 +775,15 @@ async function run(W){
       [day(s('h','walk','步行'),s('a','walk','步行'),s('b','subway','地铁 2 号线'),s('a','subway','地铁 2 号线'),s('x','train','21:30–14:20 Z4171 西安→柳园南')),day(s('y','car','包车'),s('g'))]);
     W.derive();W.computeIssues();const m=I.issues.map(x=>x.msg).join(' | ');
     ok(!/重复|both list/.test(m),'连着两段都写「步行」「地铁 2 号线」不算重复',m);ok(!I.issues.some(x=>/^(start|end):/.test(x.k)),'夜车上过夜：不说没回住处、没从住处出发',m);
+    {/* the arrival station closes the day of the night train and opens the next */
+      const d=I.T.days[0],x=d.stops.at(-1),bad=()=>{W.derive();W.computeIssues();return I.issues.filter(x=>/^(start|end|time):/.test(x.k)).map(x=>x.k.split(':')[0]);};
+      x.end='21:30';d.stops.push({...s('y'),time:'14:20'});I.T.days[1].stops[0].time='14:20';eq(bad(),[],'夜车的到达站也写在出发那天：不提醒住处，也不说时间倒着走');
+      eq(W.liveSeq(d).at(-1).a,1440+14*60+20,'旅行中：到达算第二天的时间');
+      x.leg='Z4171 西安→柳园南';eq(bad(),[],'时刻只写在两站上也一样');x.end='';d.stops.at(-1).time='';I.T.days[1].stops[0].time='';x.leg='火车';x.note='硬卧';eq(bad(),[],'没写时刻、写了硬卧');
+      x.note='';x.end='09:00';d.stops.at(-1).time='13:20';eq(bad(),['end','start'],'白天到的火车：照样提醒住处');
+      x.end='15:00';d.stops.at(-1).time='14:00';ok(bad().includes('time'),'差了 23 小时的多半是写错了，照样提醒');
+      const c=W.dayCenter({title:'',stops:[{place:'x',end:'21:30',mode:'train',leg:'21:30–14:20 Z4171'},{place:'y',time:'14:20'}]},I.T.places);ok(Math.abs(c.lat-34.28)<.01,'坐夜车那天的天气是出发的城市',JSON.stringify(c));
+      d.stops.pop();delete x.end;}
     I.T.days[0].stops.at(-1).leg='';W.computeIssues();ok(I.issues.some(x=>/^end:/.test(x.k)),'没写夜车时照样提醒没回住处');I.T=keep;W.derive();
     const r=W.normalize({places:{a:{name:'A',lat:35.23,lng:139.1},b:{name:'B',lat:34.98,lng:135.76}},days:[{stops:[{place:'a',mode:'hsr',leg:'火车 箱根湯本→小田原；10:07–12:11 Hikari 637 小田原→京都'},{place:'b',mode:'boat',leg:'长江索道 渝中→南岸'},{place:'a'}]}]}).t.days[0].stops;
     eq([r[0].end||'',r[1].time],['','12:11'],'后一段的发车时间不当成离开这一站的时间，到达时间照用');eq(r[1].mode,'cable','索道写成了船：按索道');
@@ -800,7 +810,10 @@ async function run(W){
     {const PL={h:{name:'博舍',lat:30.655,lng:104.08,kind:'hotel'},a:{name:'宽窄巷子',lat:30.666,lng:104.05},s:{name:'成都东站',lat:30.63,lng:104.14,kind:'transport'},w:{name:'重庆西站',lat:29.5,lng:106.43,kind:'transport'}},go=(...D)=>W.normalize({places:PL,days:D.map((stops,i)=>({date:'4.'+(10+i),stops}))}),ids=r=>r.t.days.map(d=>d.stops.map(s=>s.place||s.meal).join(''));
       const r=go([{place:'h',to:'a',mode:'walk'},{place:'a',to:'h',km:5,mode:'subway',leg:'地铁'}],[{place:'h',to:'a',mode:'walk'},{place:'a'},{meal:'dinner'}],[{place:'h',mode:'car',leg:'打车'},{place:'a',to:'s',mode:'car',leg:'打车'}]);
       eq([ids(r),r.W.length],[['hah','hadinnerh','has'],1],'漏写的最后一站按 to 补上，没写的回到第二天出发的住处');ok(!JSON.stringify(r.t).includes('_to'),'to 不留在行程里');
-      eq(ids(go([{place:'h',mode:'car',leg:'打车'},{place:'s',to:'w',mode:'train',leg:'21:30–06:20 K1 成都东→重庆西'}],[{place:'w'}])),['hs','w'],'夜车到第二天才到，不补');
+      eq(ids(go([{place:'h',mode:'car',leg:'打车'},{place:'s',to:'w',mode:'train',leg:'21:30–06:20 K1 成都东→重庆西'}],[{place:'w'}])),['hsw','w'],'夜车：到达站补在出发那天的最后，第二天也从它开始');
+      {const N=go([{place:'h',mode:'car',leg:'打车'},{place:'s',mode:'train',leg:'21:30–06:20 K1 成都东→重庆西'}],[{place:'w',time:'06:20'}]);eq([ids(N),N.t.days[0].stops.at(-1).time],[['hsw','w'],'06:20'],'夜车没写 to 也补上到达站和到达时间');}
+      eq(ids(go([{place:'h',mode:'car',leg:'打车'},{place:'s',to:'w',mode:'train',leg:'21:30–06:20 K1 成都东→重庆西'},{place:'w',time:'06:20'}],[{place:'w'}])),['hsw','w'],'已经写了到达站的不重复补');
+      eq(ids(go([{place:'h',mode:'walk'},{place:'a',to:'s',mode:'car',leg:'打车'}],[{place:'s'}])),['ha','s'],'打车去的地方是第二天的第一站：不是夜车，不补');
       const q=go([{place:'h',mode:'subway',leg:'地铁 18 号线 天府机场→市区'},{place:'s',time:'18:05',end:'19:40',mode:'hsr',leg:'18:05–19:40 G8607 成都东→重庆西'},{place:'w'}]).t.days[0].stops;
       eq([q[0].leg,q[1].time,q[1].end,q[2].time],['地铁 18 号线','','18:05','19:40'],'「市区」不当车站显示；班次的起止时间不当成在车站的时间');
       const e=W.normalize({places:PL,days:[{date:'4.10',title:'x'},{date:'4.10',title:'x',stops:['h','a']},{date:'4.11',stops:[]}]}).t;eq(e.days.length,2,'同一天写了两遍、一遍是空的：去掉空的，单独的空白天留着');}
