@@ -458,7 +458,7 @@ async function run(W){
   group('车费跟着交通走');
   {const mk=()=>trip({h:P('H',1,1,'hotel'),a:P('A',1.01,1),b:P('B',1.05,1),c:P('C',1.02,1),d:P('D',1.06,1),x:P('X',1.055,1)},[['h','b','a','c','d','h'],['h','d','h']].map((l,k)=>({date:'',weekday:'',title:'',notes:'',stops:l.map((p,i)=>({place:p,time:'',leg:i<l.length-1?`${k}${p}`:'',...(i<l.length-1&&!k?{mode:'bus',legCost:String(10**i),legCur:'CHF',pass:0}:{})}))})));
     const bad=()=>I.T.days.flatMap(d=>d.stops.filter(s=>s.legCost&&!/^0/.test(s.leg)).map(s=>s.place)),kept=()=>I.T.days.flatMap(d=>d.stops.map(s=>s.legCost).filter(Boolean)).join();
-    I.T=mk();W.moveVisit(0,1,'1');eq([bad(),I.T.days[1].stops.map(s=>s.place),kept()],[[],['h','d','b','h'],'1,100,1000,10000'],'移到另一天：这一站的车费不跟过去');
+    I.T=mk();W.moveVisit(0,1,'1');eq([bad(),I.T.days[1].stops.map(s=>s.place),kept()],[[],['h','d','b','h'],'100,1000,10000'],'移到另一天：这一站的车费不跟过去，去这一站的车费也去掉');
     ok(!('pass' in I.T.days[1].stops[2]),'交通票的开关也不跟过去');
     I.T=mk();W.insertStop(I.T.days[0],{place:'c',time:'',leg:''});{const S=I.T.days[0].stops;eq([S[4].legCost||'',S[5].leg,S[5].legCost,S[5].legCur,S[5].pass],['','0d','10000','CHF',0],'排在回住处之前：回去的车费交给新的一站');}
     I.T=mk();W.insertBest(I.T.days[0],{place:'x',time:'',leg:''},{i:2});eq([bad(),kept()],[[],'1,100,1000,10000'],'插在两站之间：断开的那段车费去掉');
@@ -467,6 +467,25 @@ async function run(W){
       eq(I.sortByTime(st).map(s=>s.legCost||''),['','','',''],'按时间排好顺序：换了下一站的车费去掉');}
     {const st=[{place:'a',time:'12:00',leg:'x',legCost:'5'},{place:'c',time:'10:00',leg:'y',legCost:'6'},{place:'b',time:'15:00',leg:'z',legCost:'7'},{place:'h',time:'18:00',leg:''}];
       eq(I.sortByTime(st).map(s=>s.legCost||''),['','','7',''],'下一站没变的车费留着');}}
+
+  group('订好的车跟着原来的两站');
+  {const mk=()=>trip({s:P('S',1,1),m:P('M',1.01,1),e:P('E',1.02,1),f:P('F',1.5,1,'transport'),h:P('H',1.6,1,'hotel'),x:P('X',1.03,1),z:P('Z',1.04,1)},
+      [{date:'',weekday:'',title:'',notes:'',stops:[{place:'s',time:'',leg:'步行',mode:'walk'},{meal:'lunch',time:'',leg:''},{place:'m',time:'',leg:'8 路公交',mode:'bus',legCost:'48',legCur:'TRY'},{place:'e',time:'',leg:'航班 1',mode:'fly',legCost:'332',legCur:'CNY'},{place:'f',time:'',leg:'接送车（已订）到 H，约 50-60min',mode:'car',legCost:'111.6',legCur:'CNY',pass:0},{place:'h',time:'',leg:''}]},
+       {date:'',weekday:'',title:'',notes:'',stops:[{place:'z',time:'',leg:'',mode:'walk'},{place:'h',time:'',leg:''}]}]);
+    const D=k=>I.T.days[k||0],ride=(p,k)=>{const s=D(k).stops.find(s=>s.place===p);return s&&[s.leg,s.mode||'',s.legCost||'',s.legCur||'',s.pass??''].join('|');},at=p=>D().stops.findIndex(s=>s.place===p),
+      CAR='接送车（已订）到 H，约 50-60min|car|111.6|CNY|0',NO='||||',snap=()=>JSON.stringify(I.T.days.map(d=>d.stops));
+    const fresh=()=>{I.T=mk();W.derive();return snap();};
+    let s0=fresh();W.commit(()=>W.insertStop(D(),{place:'x',time:'',leg:''}));eq([ride('f'),ride('x')],[NO,CAR],'加在回住处之前');
+    W.moveStop({di:0,i:at('x')},0,2);eq([D().stops.map(s=>s.place||s.meal),ride('s'),ride('x'),ride('f'),ride('m')],[['s','lunch','x','m','e','f','h'],NO,NO,CAR,'8 路公交|bus|48|TRY|'],'再拖到午饭后面：接送车和车费回到原来那段，不跟着走');
+    W.moveVisit(0,at('x'),'rm');eq([snap(),D().rides],[s0,undefined],'移除后每一段都和原来一样');
+    W.undo();W.undo();W.undo();eq(snap(),s0,'撤销三步回到原样');
+    s0=fresh();W.moveStop({di:0,i:at('e')},0,0);eq([ride('e'),ride('m'),ride('f')],[NO,NO,CAR],'普通拖动：换了下一站的不带走，没变的留着');W.moveStop({di:0,i:0},0,at('m')+0);eq(snap(),s0,'拖回去：都回来');
+    s0=fresh();W.moveStop({place:'x'},0,at('h'));eq([ride('f'),ride('x')],[NO,NO],'从备选拖到两站之间');W.moveVisit(0,at('x'),'1');eq([ride('f'),ride('x',1)],[CAR,'|walk|||'],'移到另一天：接送车留在原来那天');
+    s0=fresh();W.moveStop({di:0,i:at('f')},1,1);eq([ride('e'),ride('f',1)],[NO,CAR],'拖到另一天：后面还是同一家酒店，接送车留着；去这一站的航班去掉');W.moveStop({di:1,i:1},0,at('h'));eq([ride('e'),ride('f')],['航班 1|fly|332|CNY|',CAR],'拖回来：都恢复');
+    s0=fresh();W.moveStop({di:0,i:1},0,4);eq([ride('s'),ride('m'),ride('e'),ride('f')],['步行|walk|||','8 路公交|bus|48|TRY|','航班 1|fly|332|CNY|',CAR],'拖动用餐：交通都不变');
+    fresh();W.commit(()=>W.insertStop(D(),{place:'x',time:'',leg:''}));W.commit(()=>{D().stops[at('f')].leg='地铁';});W.moveVisit(0,at('x'),'1');eq([ride('f'),I.T.days.flatMap(d=>d.stops).filter(s=>s.legCost==='111.6').length],[CAR,1],'车费不会变成两份');
+    {const s=W.segParse('接送车（已订）到 Merter 酒店，约 50-60min');eq([s.line,s.to,s.note],['接送车（已订）','Merter 酒店','约 50-60min'],'50-60min 不拆开');eq(W.segText(s),'接送车（已订）到 Merter 酒店，约 50-60min','没改过的原样写回');}
+    eq(['地铁 A → B 约 50–60 分钟','bus A → B about 1-2 hours'].map(x=>{const s=W.segParse(x);return [s.to,s.note];}),[['B','约 50–60 分钟'],['B','about 1-2 hours']],'别的时间范围');}
 
   group('按距离优化顺序');
   {const pl={h:P('酒店',0,0,'hotel'),a:P('A',0,0.03),b:P('B',0,0.01),c:P('C',0,0.02),s:P('车站',0,0.05,'transport')};

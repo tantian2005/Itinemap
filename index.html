@@ -4363,8 +4363,9 @@ function focusSel(el){const a=[...el.attributes].filter(x=>/^data-(sf|vf|vk|vd|v
   if(!a)return null;const li=el.closest('[data-di][data-i]');return (li?`[data-di="${li.dataset.di}"][data-i="${li.dataset.i}"] `:'')+el.tagName.toLowerCase()+a;}
 function commit(fn,msg,quiet){
   if(readOnly){toast(tr('这是别人分享的行程，先存到我的行程再修改','This trip was shared with you. Save it to My trips to edit it.'),null,null,'off');return;}
-  const before=JSON.stringify(T);
+  const before=JSON.stringify(T),T0=T,links=ridesOf(T);
   try{fn();}catch(err){T=JSON.parse(before);throw err;}
+  if(T===T0)rideRelink(links);
   const rf=reflowAll();
   /* a step that changes nothing (a field left as it was, a menu choice that was already set) goes into neither the history nor
      storage: otherwise undo seems to do nothing, once for each such step */
@@ -5619,7 +5620,7 @@ function mendTrip(t){
   if(t.ignore!==undefined&&!Array.isArray(t.ignore))delete t.ignore;
   objs(t,'todo');if(t.todo)t.todo.forEach(x=>fix(x,['text'],[]));
   t.days=t.days.filter(obj);
-  t.days.forEach(d=>{fix(d,['date','weekday','title','notes'],[]);objs(d,'passes');
+  t.days.forEach(d=>{fix(d,['date','weekday','title','notes'],[]);objs(d,'passes');if(d.rides!==undefined&&!obj(d.rides))delete d.rides;
     d.stops=(Array.isArray(d.stops)?d.stops:[]).filter(s=>obj(s)&&(own(s.place)||s.meal&&!s.place));
     d.stops.forEach(s=>{fix(s,['time','leg'],['end','note','ref','cost','cur','legCost','legCur']);if(s.mode!==undefined&&!MODE_KEYS.includes(s.mode))delete s.mode;});});
   return t;}
@@ -6580,7 +6581,7 @@ const SEG_FARE=/\s*([（(][^（）()]*(?:\d\s*(?:元|块|円|日元|港币|欧�
 /* 公共交通 in the card is one choice: which of these it is follows from the line. A city train (S-Bahn, RER, JR) is one of them, a train between
    cities is not */
 const PUB=['subway','bus','tram','train'],rideName=m=>m==='train'?tr('城铁','Train'):modeName(m);
-const SEG_DUR=/^(?:约|about|~)?\s*[\d.]+\s*(?:分钟|分|小时(?:\s*\d+\s*分钟?)?|min\w*|hours?|h(?:\s*\d+\s*min)?)$/i;
+const SEG_DUR=/^(?:约|about|~)?\s*[\d.]+(?:\s*[-–—~～至到]\s*[\d.]+)?\s*(?:分钟|分|小时(?:\s*\d+\s*分钟?)?|min\w*|hours?|h(?:\s*\d+\s*min)?)$/i;
 const SEG_FREE=['walk','bike','car'];/* no number, no stations to ask for */
 function segParse(x){
   const s={a:'',b:'',word:'',tail:null,line:'',from:'',to:'',sep:' → ',note:'',body:''};let t=String(x||'').trim(),m;
@@ -6588,7 +6589,7 @@ function segParse(x){
   else if(m=t.match(/^(\d{1,2}[:：]\d{2})\s*/)){s.a=normTime(m[1]);t=t.slice(m[0].length);}
   s.body=t;const free=SEG_FREE.includes(kwMode(t));
   if(m=t.match(/^(.*?)\s*(?:(\d{1,2}[:：]\d{2})\s*到达|\barr\.? (\d{1,2}:\d{2}))$/)){s.b=normTime(m[2]||m[3]);t=m[1];}
-  if(m=t.match(/^(.*?)[\s,，]*((?:约\s*|about |~\s*)?\d+(?:\.\d+)?\s*(?:分钟|分|小时(?:\s*\d+\s*分钟?)?|mins?|minutes|hours?|h(?:\s*\d+\s*min)?)(?:\s*[,，]\s*\D.*)?)$/i)){s.note=m[2];t=m[1];}
+  if(m=t.match(/^(.*?)[\s,，]*((?:约\s*|about |~\s*)?\d+(?:\.\d+)?(?:\s*[-–—~～至到]\s*\d+(?:\.\d+)?)?\s*(?:分钟|分|小时(?:\s*\d+\s*分钟?)?|mins?|minutes|hours?|h(?:\s*\d+\s*min)?)(?:\s*[,，]\s*\D.*)?)$/i)){s.note=m[2];t=m[1];}
   /* a fare in brackets is neither a line nor part of a station: 地铁（3元/人）从宝通寺到司门口 */
   t=t.replace(SEG_FARE,(x,_,b)=>{s.note=[x.trim(),s.note].filter(Boolean).join(' ');return /[\u3400-\u9fff]/.test(t[b-1]||'')?'':' ';}).replace(/\s{2,}/g,' ').trim();
   t=t.replace(SEG_TAKE,'');
@@ -7450,6 +7451,27 @@ function removeDay(days,di){
 /* the marks of the day it was travelled on (arrived, left, skipped) do not belong to a stop on another day */
 /* a stop whose way on now leads somewhere else: the ride goes, and with it its fare and its pass */
 function noRide(s){s.leg='';delete s.mode;delete s.legCost;delete s.legCur;delete s.pass;return s;}
+/* A ride belongs to the two places it runs between. After any step that changes which stop follows which (drag, add, remove, sort),
+   a ride whose next stop is another one is taken off and kept with its day (d.rides, "from>to"); once the same two places follow each
+   other again it comes back whole: words, means, fare and pass. A place put in between and dragged away again thus loses nothing */
+const RIDE_K=['leg','mode','legCost','legCur','pass'],rideKey=s=>JSON.stringify(RIDE_K.map(k=>s[k]??'')),RIDE_0=rideKey({}),pairKey=(a,b)=>JSON.stringify([a,b]);
+function ridesOf(t){const M=new Map();if(t)(t.days||[]).forEach(d=>(d.stops||[]).forEach((s,i)=>{if(isMeal(s))return;const j=nextReal(d,i),n=j>=0?d.stops[j]:null;
+  M.set(s,{d,n,p:s.place,to:n&&n.place,k:rideKey(s),r:Object.fromEntries(RIDE_K.filter(k=>s[k]!=null).map(k=>[k,s[k]]))});}));return M;}
+function rideRelink(was){
+  const now=[],back=new Set(),pairs=new Map();
+  for(const d of T.days)d.stops.forEach((s,i)=>{if(isMeal(s))return;const j=nextReal(d,i),n=j>=0?d.stops[j]:null,w=was.get(s);now.push({d,s,n,w});
+    if(n){if(!pairs.has(d))pairs.set(d,new Set());pairs.get(d).add(pairKey(s.place,n.place));}});
+  /* the last stop of a day may hold a way that was written before there was a next stop: that one stays */
+  const moved=now.filter(x=>x.w&&x.w.n!==x.n&&x.w.to&&x.w.p===x.s.place&&(!x.n||x.w.to!==x.n.place));
+  if(!moved.length&&[...was.values()].every(w=>!w.n||(pairs.get(w.d)||new Set()).has(pairKey(w.p,w.to))))return;
+  for(const x of moved)if(x.w.k!==RIDE_0&&rideKey(x.s)===x.w.k)noRide(x.s);
+  for(const {d,s,n,w} of now){if(!n||!w||w.n===n||rideKey(s)!==RIDE_0||!d.rides)continue;const k=pairKey(s.place,n.place),r=d.rides[k];
+    if(r&&typeof r==='object'){for(const f of RIDE_K)if(r[f]!=null)s[f]=r[f];back.add(rideKey(s));delete d.rides[k];}}
+  /* what broke in this step is kept, unless it is the ride that has just gone back to where it came from */
+  for(const w of was.values()){if(!w.n||!T.days.includes(w.d))continue;const k=pairKey(w.p,w.to);if((pairs.get(w.d)||new Set()).has(k))continue;
+    if(w.k===RIDE_0||back.has(w.k)){if(w.d.rides)delete w.d.rides[k];}else(w.d.rides||={})[k]=w.r;}
+  for(const d of T.days)if(d.rides&&!Object.keys(d.rides).length)delete d.rides;
+}
 function unmark(s){delete s.done;delete s.left;delete s.skip;return s;}
 function copyDayInto(from,to){to.title=from.title;to.notes=from.notes;to.stops=JSON.parse(JSON.stringify(from.stops)).map(unmark);}
 function swapDays(days,a,b){const keep=['date','weekday','passes','spent'],x=days[a],y=days[b];
@@ -7645,7 +7667,7 @@ function moveVisit(di,i,v,msg){
   const D=T.days[di],st=D&&D.stops[i];if(!st||!v)return;
   if(v==='rm'){curVisit=null;commit(()=>{D.stops.splice(i,1);},msg||tr(`已从${zr(zl(dayName(D,di)))}移除`,`Removed from ${dayName(D,di)}`));return;}
   const j=+v,E=T.days[j];if(!E)return;
-  commit(()=>{D.stops.splice(i,1);const c=noRide(unmark({...st}));curVisit={di:j,i:insertStop(E,c)};},tr(`已移到${zl(dayName(E,j))}`,`Moved to ${dayName(E,j)}`));
+  commit(()=>{D.stops.splice(i,1);const c=noRide(unmark(st));curVisit={di:j,i:insertStop(E,c)};},tr(`已移到${zl(dayName(E,j))}`,`Moved to ${dayName(E,j)}`));
 }
 function addSelectedTo(v){
   if(!selected||v==null||v==='')return;
