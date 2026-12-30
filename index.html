@@ -4496,7 +4496,7 @@ if(window.ResizeObserver){const hb=$('.htabs');if(hb)new ResizeObserver(()=>tabL
 document.addEventListener('focusin',e=>{if(e.target.matches&&e.target.matches('textarea,input:not([type=checkbox]):not([type=radio]):not([type=file])'))document.body.classList.add('kb');});
 document.addEventListener('focusout',()=>document.body.classList.remove('kb'));
 $('.htabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b||$('.htabs').dataset.dragged)return;
-  const t=b.dataset.tab;if(b.getAttribute('aria-selected')==='true'){if(liveOn())liveFit();else scrollTo({top:0,behavior:swStill()?'auto':'smooth'});return;}
+  const t=b.dataset.tab;if(b.getAttribute('aria-selected')==='true'){if(liveOn())liveFit(false,true);else scrollTo({top:0,behavior:swStill()?'auto':'smooth'});return;}
   setHomeTab(t);if(t!=='live')tabScroll(t);});
 {let sw=null;const home=$('#home');
   home.addEventListener('touchstart',e=>{const t=e.touches[0];sw=e.touches.length===1&&!e.target.closest('textarea,pre,input,.htabs')?{x:t.clientX,y:t.clientY,t:Date.now()}:null;},{passive:true});
@@ -7792,7 +7792,9 @@ const LineSvg=window.L&&L.SVG.extend({
   _update(){if(this._map._animatingZoom&&this._bounds)return;L.SVG.prototype._update.call(this);this._org=this._map.getPixelOrigin();if(this._rootGroup)this._rootGroup.style.transform='';},
   /* a pinch over several levels: draw the lines again on the way, or their simplified shape shows and jumps at the end */
   _onZoom(e){const m=this._map,s=m.getZoomScale(m.getZoom(),this._zoom);
-    if(e&&(e.pinch||e.flyTo)&&(s>1.5||s<.67)){const an=m._animatingZoom;m._animatingZoom=false;this._reset();m._animatingZoom=an;}
+    /* a flight also leaves the part of the lines that is drawn: draw them again before their cut edge shows */
+    const b=e&&e.flyTo&&this._bounds,c=b&&m.project(m.getCenter(),this._zoom).subtract(this._org),h=b&&m.getSize().divideBy(2*s),out=b&&!b.contains(L.bounds(c.subtract(h),c.add(h)));
+    if(e&&(e.pinch||e.flyTo)&&(s>1.5||s<.67||out)){const an=m._animatingZoom;m._animatingZoom=false;this._reset();m._animatingZoom=an;}
     else L.SVG.prototype._onZoom.call(this);},
   _updateTransform(center,zoom){const m=this._map,b=this._bounds;if(!b||!this._rootGroup)return;
     const s=m.getZoomScale(zoom,this._zoom),o=this._org.multiplyBy(s).subtract(m._getNewPixelOrigin(center,zoom)),x=o.x,y=o.y;
@@ -13505,7 +13507,7 @@ function openLive(id,di){
    Not under an open form: once it is closed */
 function liveRoll(){if(!liveOn()||liveSheet||lvStg||liveDay===ymd(liveClock().day))return false;
   const L=liveTrips();if(L.length)openLive((L.find(x=>x.id===liveId)||L[0]).id);else{liveTabSync();showHome('gallery');}return true;}
-function leaveLive(){if(!liveOn())return;lvSettle();clearTimeout(lvAutoT);lvLocOn=null;document.body.classList.remove('live','lvwide','lv-end');liveBase();clearInterval(liveTick);liveSheetClose();
+function leaveLive(){if(!liveOn())return;lvFlyStop();lvSettle();clearTimeout(lvAutoT);lvLocOn=null;document.body.classList.remove('live','lvwide','lv-end');liveBase();clearInterval(liveTick);liveSheetClose();
   $('#live').hidden=true;if(mob.matches)setSheet('half');requestAnimationFrame(()=>{if(map)map.invalidateSize();});}
 /* the planning view of the same trip; its home button comes back here */
 function livePlan(di,i){const id=liveId;swEnd();leaveLive();liveBack=true;liveView('plan');
@@ -13514,7 +13516,7 @@ function livePlan(di,i){const id=liveId;swEnd();leaveLive();liveBack=true;liveVi
   renderAll();if(typeof di==='number')fitView(true);}
 /* the map on the way at hand; with all, the whole day (the 全览 button, a second tap goes back) */
 let lvAllOn=false;
-function liveFit(all){if(!map||!T||!T.days[liveDi])return;const d=T.days[liveDi],st=liveState(d,liveNowMin());
+function liveFit(all,go){if(!map||!T||!T.days[liveDi])return;const d=T.days[liveDi],st=liveState(d,liveNowMin());
   if(lvWhole!==!!all||lvPeek){lvWhole=!!all;lvPeek=null;renderMap();}
   lvAllOn=!!all;const ab=$('#lvAll');if(ab)ab.setAttribute('aria-pressed',String(lvAllOn));
   const q=liveSeq(d),pair=all?null:st.phase==='way'?[q[st.k-1],q[st.k]]:st.phase==='at'?[q[st.k],q[st.k+1]]:null;
@@ -13524,11 +13526,22 @@ function liveFit(all){if(!map||!T||!T.days[liveDi])return;const d=T.days[liveDi]
   /* keep the points clear of what covers the map: the card at the foot on phones, the column on the left on wide screens */
   let tl=[40,liveClear().y0+44],br;
   if(lvWide.matches){const c=$('.lv-col'),r=c?c.getBoundingClientRect():null,m=map.getContainer().getBoundingClientRect();tl=[(r?r.right-m.left:420)+40,80];br=[160,80];}
-  else{const card=$('#lvCard'),ch=lvStg?lvStg.F-lvStg[lvStg.to||'mid']-(lvStg.to==='mid'?lvStg.midB:0):card&&!card.hidden?card.getBoundingClientRect().height:200;br=[40,Math.max(ch+110,lvStg||!card||card.hidden?0:map.getSize().y-liveClear().y1+48)];}
-  try{map.fitBounds(L.latLngBounds(pts.map(p=>[p.lat,p.lng])),{paddingTopLeft:tl,paddingBottomRight:br,maxZoom:16,animate:false});}catch(e){}tagsLay();labelsLay();
+  else{const card=$('#lvCard'),ch=lvStg?lvStg.F-lvStg[lvStg.to||'mid']-(lvStg.to==='mid'?lvStg.midB:0):card&&!card.hidden?card.getBoundingClientRect().height:200;br=[40,Math.max(ch+110,!card||card.hidden?0:map.getSize().y-(lvStg?lvStg[lvStg.to||'mid']-map.getContainer().getBoundingClientRect().top:liveClear().y1)+48)];}
+  const bd=L.latLngBounds(pts.map(p=>[p.lat,p.lng])),pad={paddingTopLeft:tl,paddingBottomRight:br,maxZoom:16};
+  if(go&&lvMo()&&!document.hidden)lvFlyTo(map._getBoundsCenterZoom(bd,pad));
+  else{lvFly=null;try{map.fitBounds(bd,{...pad,animate:false});}catch(e){}tagsLay();labelsLay();}
   /* the card was still growing or shrinking when it was measured (a slow phone): once more when it stands */
   const mv=!lvWide.matches&&$('#lvCard').getAnimations().find(a=>!(a instanceof CSSTransition)&&a.playState!=='finished'),at=lvMoved;
-  if(mv&&!mv._fit){mv._fit=true;mv.finished.then(()=>{if(liveOn()&&map&&lvMoved===at)liveFit(lvAllOn);},()=>{});}}
+  if(mv&&!mv._fit){mv._fit=true;mv.finished.then(()=>{if(liveOn()&&map&&lvMoved===at)liveFit(lvAllOn,go);},()=>{});}}
+/* the map glides back to the way: one curve over place and zoom, longer for a longer way but never slow. Already there, or
+   on its way there: nothing to do. A finger or the wheel on the map stops it where it is */
+let lvFly=null;
+function lvFlyTo(t){const sz=map.getSize(),off=(c,z,u)=>Math.abs(u.zoom-z)>.02||map.project(u.center,z).distanceTo(map.project(c,z))>2;
+  if(lvFly?!off(lvFly.center,lvFly.zoom,t):!off(map.getCenter(),map.getZoom(),t))return;
+  const d=map.project(t.center).distanceTo(map.project(map.getCenter()))/Math.max(sz.x,sz.y),dz=Math.abs(t.zoom-map.getZoom());
+  lvFlyStop();lvFly=t;map.flyTo(t.center,t.zoom,{duration:Math.min(1,.45+.15*d+.1*dz)});map.once('moveend',()=>{if(lvFly===t)lvFly=null;});}
+function lvFlyStop(){if(!lvFly)return;lvFly=null;map._stop();map._moveEnd(true);}
+['pointerdown','touchstart','wheel'].forEach(k=>$('#map').addEventListener(k,lvFlyStop,{passive:true,capture:true}));
 lvWide.addEventListener('change',()=>{if(!liveOn())return;lvSettle();liveMin=false;liveFull=false;if(liveSheet==='day')liveSheetClose();liveRender();
   if(liveSheet)liveSheetOpen(liveSheet,true);requestAnimationFrame(()=>{if(map){map.invalidateSize();liveFit();}});});
 /* one reading of the position: only where permission was given before, unless the button asked */
@@ -13666,7 +13679,7 @@ function lvPop(root){if(!root)return;const els=[...root.querySelectorAll('.lv-ti
    buttons joins or parts, how the tab bar closes into the round button. The finger moves that number, and let go (or on a
    tap) a spring carries it on from there with the same speed, so nothing is swapped at the end: the finished card looks
    exactly like the last frame. A finger can catch it on the way. */
-let lvMoved=0,lvLegK=null,lvForce=false,lvG=null,lvStg=null,lvBare=false,lvHTML=null;
+let lvRose=false,lvMoved=0,lvLegK=null,lvForce=false,lvG=null,lvStg=null,lvBare=false,lvHTML=null;
 const lvAvail=()=>{const t=$('.lv-top').getBoundingClientRect().bottom+10,b=innerHeight-18;return Math.max(240,Math.round(b-t));};
 /* marking stops in the open list, one after the other: what the card says above the list gets longer or shorter each time,
    but the row under the finger stays where it is. Room that falls away above is kept (top), room that is missing is
@@ -13748,7 +13761,9 @@ function lvPaint(t){const g=lvStg,card=$('#lvCard'),tb=$('#lvTabs'),btns=$('.lv-
   else{const k=lvStep(.12,.6,dn);tb.style.left=0;tb.style.width='60px';tb.style.opacity=k;tb.style.scale=.6+.4*k;const l=tb.querySelector('.htl');if(l){l.style.width='52px';l.style.transform='translateX(4px)';l.style.boxShadow='none';}}}
 /* carries the card on to a height, from where it is and as fast as it was moving (v, px a second, down positive) */
 function lvRun(to,v){const g=lvStg;if(!g)return;if(g.stop)g.stop();g.to=to;
-  g.stop=glide(g.t,g[to],v??g.v??0,(x,v)=>{g.v=v;lvPaint(x);},()=>{if(lvStg===g)lvSettle();});}
+  g.stop=glide(g.t,g[to],v??g.v??0,(x,v)=>{g.v=v;lvPaint(x);},()=>{if(lvStg===g)lvSettle();});
+  /* the day is over and the card comes up again: the map goes back to the whole day in the same move */
+  if(to==='mid'&&g.t>g.mid+1&&liveState(T.days[liveDi],liveNowMin()).phase==='end'){lvRose=true;liveFit(lvWhole,true);}}
 /* the end of the way (or cut short): the plain card for that height, drawn in place of the last frame */
 function lvSettle(){const g=lvStg;if(!g)return;if(g.stop)g.stop();lvStg=null;
   const bot=$('.lv-bot'),tb=$('#lvTabs');bot.classList.remove('stage');$('.lv-dim').classList.remove('now');
@@ -13828,7 +13843,7 @@ function liveRender(){
   if(lvEnter&&lvMo()&&!card.hidden){lvEnter=false;lvRise(wide?lvFromTab?[]:[$('.lv-top'),card,$('#lvToday'),$('.htabs')]:[$('.lv-top'),$('.lv-btns'),card]);}
   {const tb=$('#lvTabs');if(!wide&&!tb.hidden){if(lvFromTab)lensAt(tb,lvFromTab);lvLens();}lvFromTab=null;}
   /* a new leg of the day: the map moves to it, unless the map was moved by hand a moment ago */
-  const legK=liveDi+':'+st.phase+':'+st.k;if(lvLegK!=null&&legK!==lvLegK&&(st.phase==='end'||Date.now()-lvMoved>60e3)&&!lvG)setTimeout(liveFit,lvMo()?300:0);lvLegK=legK;
+  const legK=liveDi+':'+st.phase+':'+st.k;if(lvLegK!=null&&legK!==lvLegK&&(st.phase==='end'||Date.now()-lvMoved>60e3)&&!lvG)setTimeout(()=>liveFit(false,true),lvMo()?300:0);lvLegK=legK;
   lvEnter=false;lvKey=key;lvBase=base;lvShown=lvWant();if(turn&&!lvMo())lvFade();
   const td=$('#lvToday');
   if(wide){const sc=td.scrollTop;td.innerHTML=`<div class="lv-tdh"><b>${tr('今天','Today')}</b>${liveSumHTML(d)?`<small>${liveSumHTML(d)}</small>`:''}</div>${liveDayHTML(d)}`;td.scrollTop=sc;td.hidden=false;lvPop(td);}
@@ -13836,8 +13851,8 @@ function liveRender(){
   if(!lvBare){liveDotDraw();liveMarks(st);}
   /* the card stands lower or higher now: the names on the map get their places anew, once it is there */
   if(!lvBare&&!full&&!card.hidden){const k=[wide,liveMin,$('#lvTabs').hidden,base].join();if(k!==lvLaidK){lvLaidK=k;clearTimeout(lvLaidT);const up=lvLaidMin&&!liveMin&&st.phase==='end';lvLaidMin=liveMin;
-    /* the day is over and the card is up again: the whole day fits above it */
-    lvLaidT=setTimeout(()=>{if(liveOn()&&map){if(up)liveFit(lvWhole);else{tagsLay();labelsLay();}}},340);}}
+    /* the day is over and the card is up again without a glide (less motion): the whole day fits above it */
+    lvLaidT=setTimeout(()=>{if(liveOn()&&map){if(up&&!lvRose)liveFit(lvWhole);else if(!lvFly){tagsLay();labelsLay();}}lvRose=false;},340);}}
   if(liveSheet&&$('#lvSheet')&&!$('#lvSheet').hidden&&!['spend','reflow'].includes(liveSheet)&&!lvWxDrag)liveSheetOpen(liveSheet,true);}
 /* the row of buttons under the card: tickets only on a day that has some, the expense unless costs are hidden,
    and today's list where it is not on screen already */
@@ -14294,7 +14309,7 @@ function liveStartToday(){const n=new Date(),c=liveClock(n).day,d0=T.days[0];if(
   $('#lvDay').onclick=e=>{const L=liveTrips();if(L.length<2){if(lvWide.matches)liveSheetOpen('day');else{liveFull=!liveFull;liveMin=false;liveRender();}return;}e.stopPropagation();
     openMenu(e.currentTarget,L.map(x=>`<button type="button" role="menuitemradio" data-m="${esc(x.id)}" aria-checked="${x.id===liveId}"${x.id===liveId?' class="on"':''}><span>${esc(x.t.title)}</span><small>${esc(tr(`第 ${x.di+1} 天`,`Day ${x.di+1}`))}</small></button>`).join(''),m=>{if(m===liveId)return;lsSet('itinmap.liveTrip',m);openLive(m);},false,'lv-trips');};
   $('#lvWx').onclick=()=>{if(liveSheet==='wx')liveSheetClose();else liveSheetOpen('wx');};
-  $('#lvAll').onclick=()=>{lvMoved=Date.now();if(liveMin){liveMin=false;liveRender();}liveFit(!lvAllOn);};
+  $('#lvAll').onclick=()=>{const all=!lvAllOn;lvMoved=Date.now();if(liveMin){liveMin=false;liveRender();}liveFit(all,true);};
   $('#lvLoc').onclick=()=>{lvAllOn=false;$('#lvAll').setAttribute('aria-pressed','false');if(liveDenied){liveSheetOpen('noloc');return;}liveFix(true);};
   $('#lvTabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;const t=b.dataset.tab;
     if(t==='live'){if(liveMin||liveFull){liveMin=false;liveFull=false;}else if(!lvWide.matches){liveTabsFold(true);return;}liveRender();return;}
