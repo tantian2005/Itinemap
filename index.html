@@ -8092,8 +8092,8 @@ function legRoute(a,b,info){const m=info?mainMode(info):'route',xp=info?ptxPf(in
   const xw=xp&&walkGet(a,b,xp);if(xw)return {walk:true,pf:xp,real:true,w:xw,old:ptOld(a,b,xp),osm:!!walkStore()[walkK(a,b,xp)].o};
   const rp=info&&!(xs&&xs.R.length>1)?roadPf(m,km(a,b)):'',pf=rp||(xp?(ptOn()?xp:''):info?ptPf(m,info):''),walk=!!pf&&(pf==='car'||isPt(pf)||!info.long)&&walkOK(a,b,pf),w=walk&&walkGet(a,b,pf)||null;
   return {walk,pf,real:!!w,w,old:!!w&&isPt(pf)&&ptOld(a,b,pf),osm:!!w&&isPt(pf)&&!!walkStore()[walkK(a,b,pf)].o};}
-/* a transit line kept without its parts or their line names, or a draft: drawn as it is, and asked for once more */
-const ptFull=v=>!!v.s&&v.s.every(x=>x[0]==='walk'||x.length>3),ptOld=(a,b,pf)=>{const k=walkK(a,b,pf),v=walkStore()[k];return !ptFull(v)||!!v.d&&!metroNo.has(k);};
+/* a transit line kept without its parts or their line names, a draft, or one worked out by the rules before METRO_V: drawn as it is, and asked for once more */
+const ptFull=v=>!!v.s&&v.s.every(x=>x[0]==='walk'||x.length>3),ptOld=(a,b,pf)=>{const k=walkK(a,b,pf),v=walkStore()[k];return !ptFull(v)||(!!v.d||v.o===1)&&!metroNo.has(k);};
 /* the middle of a street line by distance, and the direction there in screen degrees (for the arrow) */
 const lineLen=p=>{let n=0;for(let i=1;i<p.length;i++)n+=p[i-1].distanceTo(p[i]);return n;};
 function lineMid(pts){const s=segLine({},pts),a=lineAt(s,.47).ll,m=lineAt(s,.5).ll,b=lineAt(s,.53).ll,C=L.CRS.EPSG3857,p=C.project(a),q=C.project(b);return {ll:m,ang:Math.atan2(-(q.y-p.y),q.x-p.x)*180/Math.PI};}
@@ -8160,15 +8160,15 @@ const PT_AT=3,ptWait=[],ptDayK=new Set();let ptRun=0;
 function ptQueue(run,k){return new Promise((y,n)=>{ptWait.push({k,go:()=>Promise.resolve().then(run).then(y,n).finally(()=>{ptRun--;ptNext();})});ptNext();});}
 function ptNext(){while(ptRun<PT_AT&&ptWait.length){ptRun++;ptWait.splice(Math.max(0,ptWait.findIndex(j=>ptDayK.has(j.k))),1)[0].go();}}
 function ptFetch1(p,q,pf){
-  const k=walkK(p,q,pf),v=walkStore()[k];if(v&&v.c&&ptFull(v)&&!v.d)return Promise.resolve(walkGet(p,q,pf));
+  const k=walkK(p,q,pf),v=walkStore()[k];const was=!!v&&v.o===1&&!metroNo.has(k);if(v&&v.c&&ptFull(v)&&!v.d&&!was)return Promise.resolve(walkGet(p,q,pf));
   /* a city with a file of its own answers first, also without a network; a "none found" kept from before does not stand in its way */
   if(metroAsk.has(k))return metroAsk.get(k);
-  const M=!metroNo.has(k)&&metroFor(p,q,pf),/* only its metro is here, the trains are with Transitous: when no way is written, that answers first */P=!M&&!metroNo.has(k)&&metroFor(p,q,pf,true);
+  const M=!metroNo.has(k)&&metroFor(p,q,pf),/* only its metro is here, the trains are with Transitous: when no way is written, that answers first */P=!M&&!metroNo.has(k)&&metroFor(p,q,pf,true);if(was&&!M&&!P)metroNo.add(k);
   /* drawn at once with straight walks (d: a draft), then with the walks along the streets, which are asked for one a second */
-  if(M||P){const own=M||P,keep=(c,d)=>walkPut(k,{...ptThin(c,Math.max(4,km(p,q)*.5)),o:1,...(d?{d:1}:{})});
-    const r=(P?ptFetch2(p,q,pf):Promise.resolve(null)).then(w=>w?null:metroLoad(own)).then(async D=>{if(!D)return;let c=metroPath(D,p,q,pf);
+  if(M||P){const own=M||P,keep=(c,d)=>walkPut(k,{...ptThin(c,Math.max(4,km(p,q)*.5)),o:METRO_V,...(d?{d:1}:{})});
+    const r=(P&&!was?ptFetch2(p,q,pf):Promise.resolve(null)).then(w=>w?null:metroLoad(own)).then(async D=>{if(!D)return;let c=metroPath(D,p,q,pf);
       if(c&&!v?.c){keep(c,1);if(map&&SKEY!=='itinmap.test'){clearTimeout(walkNeed.t);walkNeed.t=setTimeout(()=>{if(T)renderMap();},150);}}
-      if(c)c=await metroWay(D,p,q,pf);metroNo.add(k);if(c)keep(c,c.rough);else if(walkStore()[k]?.d){delete walkStore()[k];walkVer++;walkSave();}},()=>{})
+      if(c)c=await metroWay(D,p,q,pf);metroNo.add(k);if(c){/* no streets now: the line kept from before stays until next time */if(!was||!c.rough)keep(c,c.rough);}else if(walkStore()[k]?.d){delete walkStore()[k];walkVer++;walkSave();}}).catch(()=>{if(was)metroNo.add(k);})
     .then(()=>{metroAsk.delete(k);return walkGet(p,q,pf)||(P?null:ptFetch2(p,q,pf));});metroAsk.set(k,r);return r;}
   return ptFetch2(p,q,pf);}
 function ptFetch2(p,q,pf){
@@ -8180,7 +8180,7 @@ function ptFetch2(p,q,pf){
     let c;if(/^pt-x/.test(pf)){const S=ptxSpec.get(pf);if(!S)return null;c=await ptxRun(p,q,S);}
     else c=await ptTwice(p,q,600,5,(j,u)=>ptBest(j,pf,p,q,u));ptFail=0;
     /* a line kept before 1.0.1 without its parts stays when nothing better comes back */
-    walkPut(k,c?{...ptThin(c,Math.max(4,km(p,q)*.5)),k:2}:v&&v.c?{...(v.o?{o:1}:{}),c:v.c,s:(v.s||[]).map(x=>ptFull({s:[x]})?x:[...x.slice(0,3),'',''])}:{n:1});return walkGet(p,q,pf);};
+    walkPut(k,c?{...ptThin(c,Math.max(4,km(p,q)*.5)),k:2}:v&&v.c?{...(v.o?{o:v.o}:{}),c:v.c,s:(v.s||[]).map(x=>ptFull({s:[x]})?x:[...x.slice(0,3),'',''])}:{n:1});return walkGet(p,q,pf);};
   const pr=ptQueue(run,k),out=pr.catch(()=>null);ptAsk.set(k,out);
   /* asked once more a little later; three failures in a row: no more questions for two minutes */
   pr.catch(()=>{const n=++ptFail;clearTimeout(ptFetch2.t);ptFetch2.t=setTimeout(()=>{if(ptFail>=3)ptFail=0;askAgain();},n>=3?12e4:2e4);});return out;}
@@ -8602,6 +8602,9 @@ const METRO_EN={机场联络线:'Airport Link',东环城际:'East Ring Intercity
   新北投:'Xinbeitou',綠線:'Green',叡山ケーブル:'Eizan Cable',坂本ケーブル:'Sakamoto Cable',六甲ケーブル:'Rokko Cable',摩耶ケーブル:'Maya Cable',
   北1:'North 1',北3:'North 3',北8:'North 8',南1:'South 1',南2:'South 2',南3:'South 3',南5:'South 5',南6:'South 6',南8:'South 8',特8:'Special 8',特13:'Special 13',特18:'Special 18',特27:'Special 27',特33:'Special 33',特37:'Special 37',特71:'Special 71',特80:'Special 80',特南1:'Special South 1',特西3:'Special West 3',特西4:'Special West 4',特西5:'Special West 5',西1:'West 1',西2:'West 2',西3:'West 3',西4:'West 4',西5:'West 5',西6:'West 6',西8:'West 8',西9:'West 9',京都バス16:'Kyoto Bus 16',京都バス17:'Kyoto Bus 17',京都バス18:'Kyoto Bus 18',京都バス19:'Kyoto Bus 19',京都バス21:'Kyoto Bus 21',京都バス22:'Kyoto Bus 22',京都バス23:'Kyoto Bus 23',京都バス24:'Kyoto Bus 24',京都バス26:'Kyoto Bus 26',京都バス29:'Kyoto Bus 29',京都バス30:'Kyoto Bus 30',京都バス32:'Kyoto Bus 32',京都バス35:'Kyoto Bus 35',京都バス36:'Kyoto Bus 36',京都バス40:'Kyoto Bus 40',京都バス41:'Kyoto Bus 41',京都バス43:'Kyoto Bus 43',京都バス46:'Kyoto Bus 46',京都バス48:'Kyoto Bus 48',京都バス50:'Kyoto Bus 50',京都バス51:'Kyoto Bus 51',京都バス52:'Kyoto Bus 52',京都バス55:'Kyoto Bus 55',京都バス62:'Kyoto Bus 62',京都バス63:'Kyoto Bus 63',京都バス65:'Kyoto Bus 65',京都バス66:'Kyoto Bus 66',京都バス72:'Kyoto Bus 72',京都バス73:'Kyoto Bus 73',京都バス75:'Kyoto Bus 75',京都バス76:'Kyoto Bus 76',京都バス83:'Kyoto Bus 83',京都バス86:'Kyoto Bus 86',京都バス92:'Kyoto Bus 92',京都バス94:'Kyoto Bus 94',京都バス特16:'Kyoto Bus Special 16',京都バス特40:'Kyoto Bus Special 40'};
 const METRO_AIR={subway:.8,train:.8,tram:.8,cable:.8},METRO_REL={subway:{subway:1,train:.6,tram:.6,cable:.6},train:{train:1,subway:.4,tram:.4,cable:.4},tram:{tram:1,subway:.4,train:.4,cable:.4},cable:{cable:1,subway:.4,train:.4,tram:.4},bus:{bus:1},any:{subway:1,train:1,tram:1,cable:1}};
+/* METRO_V: kept with each line as o; raise it when the rules here pick other ways, so that kept lines are worked out once more (see ptOld, which knows 1 as the old one).
+   METRO_CHANGE: minutes a change costs on top of the 4 for the next train and the way over: a way with fewer changes wins unless it is clearly slower */
+const METRO_V=2,METRO_CHANGE=7;
 const METRO_KMH={bus:14,subway:36,train:48,tram:19,cable:18},METRO_WALK=1.5,metroNo=new Set(),metroAsk=new Map(),metroGot={};
 const METRO_SRC=()=>`${tr('公共交通线路','Transit lines')} © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>`;
 window.metroData=D=>{metroGot[D.id]=D;};
@@ -8616,22 +8619,23 @@ async function metroLoad(c){if(!metroGot[c.id])await loadLib(`lib/metro/${c.id}-
 /* S: [lat, lng, name, other names…]; L: {n: line, m: kind, c: colour, e: [[station, station, track]…]} → who is next to whom, and where one can change */
 function metroIndex(D){D.at=D.S.map(()=>[]);D.L.forEach((l,li)=>l.e.forEach(([a,b,g])=>{const c=ptDec(g,5);let n=0;for(let i=1;i<c.length;i++)n+=km({lat:c[i-1][0],lng:c[i-1][1]},{lat:c[i][0],lng:c[i][1]});
     D.at[a].push({to:b,l:li,c,n});D.at[b].push({to:a,l:li,c,n,back:true});}));
-  const pt=D.S.map(s=>({lat:s[0],lng:s[1]}));D.pt=pt;D.near=D.S.map((s,i)=>pt.map((x,j)=>[j,Math.abs(x.lat-s[0])<.005&&Math.abs(x.lng-s[1])<.008?km(pt[i],x):9]).filter(([j,d])=>j!==i&&d<=.35));return D;}
+  const pt=D.S.map(s=>({lat:s[0],lng:s[1]}));D.pt=pt;/* one station, one name, but the middles of its platforms lie further apart (上海 景洪路: 580 m between 机场联络线 and 15): still a change. Not for trams, whose stops are named after long streets */
+  const rail=D.at.map(a=>a.some(e=>/^(subway|train)$/.test(D.L[e.l].m)));D.near=D.S.map((s,i)=>pt.map((x,j)=>[j,Math.abs(x.lat-s[0])<.0065&&Math.abs(x.lng-s[1])<.012?km(pt[i],x):9]).filter(([j,d])=>j!==i&&(d<=.35||d<=.7&&rail[i]&&rail[j]&&D.S[j][2]===s[2])));return D;}
 const metroName=t=>String(t||'').replace(/ı/g,'i').replace(/(?:地铁)?站$|\s+(?:(?:metro|subway)\s+)?station$/i,'');
 const metroIs=(s,n)=>s.slice(2).some(x=>x&&ptxSame(metroName(x),metroName(n)));
 /* the quickest way by rail from p to q as points with .parts, like ptxPath; null when none fits */
 function metroPath(D,p,q,pf,ban=new Set()){
   const p0=p,q0=q;/* inside an airport (tools/people_movers.py) the ways start where they are */if(!/^x/.test(D.id)){p=airAt(p);q=airAt(q);}const X=/^pt-x/.test(pf)?ptxSpec.get(pf):null,mode=metroMode(pf),rel=METRO_REL[mode]&&(p!==p0||q!==q0||/^x/.test(D.id))&&mode!=='bus'&&mode!=='any'?{...METRO_AIR,[mode]:1}:METRO_REL[mode];if(!rel)return null;
   const hs=X?X.hs:(pf.slice(3).split('-')[1]||'').split('.').filter(Boolean),names=X&&X.names.some(n=>D.S.some(s=>metroIs(s,n)))?X.names:[],/* none of the stations is known here: translated names, no help */lines=new Set(D.L.map((l,i)=>hs.some(h=>ptxLine(h,l.n))?i:-1).filter(i=>i>=0));
-  /* minutes on foot; past half a kilometre people rather take one more ride */
-  const foot=dk=>dk*1.3/4.4*60+Math.max(0,dk-.5)*12,ends=(x,name)=>{const all=D.pt.map((s,i)=>[i,km(x,s)]).filter(([i])=>!ban.has(i)),by=name?all.filter(([i,d])=>d<=3&&metroIs(D.S[i],name)):[];return by.length?by:all.filter(([,d])=>d<=METRO_WALK);};
+  /* minutes on foot; past half a kilometre people rather take one more ride, though a change costs too: this and METRO_CHANGE go together */
+  const foot=dk=>dk*1.3/4.4*60+Math.max(0,dk-.5)*20,ends=(x,name)=>{const all=D.pt.map((s,i)=>[i,km(x,s)]).filter(([i])=>!ban.has(i)),by=name?all.filter(([i,d])=>d<=3&&metroIs(D.S[i],name)):[];return by.length?by:all.filter(([,d])=>d<=METRO_WALK);};
   const A=ends(p,X&&X.R[0].fr),B=new Map(ends(q,X&&X.R[X.R.length-1].to));if(!A.length||!B.size)return null;
   /* Dijkstra over (station, line ridden); line -1: standing at the station */
   const N=D.L.length+1,best=new Map(),open=[],put=(s,l,t,from,by)=>{const k=s*N+l+1,o=best.get(k);if(o&&o.t<=t+1e-9)return;best.set(k,{t,from,by,s,l});open.push([t,k]);};
   A.forEach(([i,d])=>put(i,-1,foot(d)+2,null,{foot:d}));let end=null,te=1e9;
   while(open.length){let m=0;for(let i=1;i<open.length;i++)if(open[i][0]<open[m][0])m=i;const [t,k]=open[m];open[m]=open[open.length-1];open.pop();
     const o=best.get(k);if(o.t<t)continue;if(t>=te)break;
-    if(o.l>=0){if(B.has(o.s)&&t+foot(B.get(o.s))<te){te=t+foot(B.get(o.s));end=k;}/* a change: getting out, the way over, and a little on top, since nobody likes one */put(o.s,-1,t+4,k,null);D.near[o.s].forEach(([j,d])=>put(j,-1,t+4+foot(d),k,{foot:d}));}
+    if(o.l>=0){if(B.has(o.s)&&t+foot(B.get(o.s))<te){te=t+foot(B.get(o.s));end=k;}put(o.s,-1,t+METRO_CHANGE,k,null);D.near[o.s].forEach(([j,d])=>put(j,-1,t+METRO_CHANGE+foot(d),k,{foot:d}));}
     for(const e of D.at[o.s]){const m2=D.L[e.l].m;if(!rel[m2]||o.l>=0&&o.l!==e.l)continue;
       put(e.to,e.l,t+(o.l<0?4+(/^(京都バス|特)/.test(D.L[e.l].n)?6:0):.6)+/* buses that come seldom wait longer */e.n/METRO_KMH[m2]*60*(lines.size?lines.has(e.l)?.5:1.4:rel[m2]===1?1:1.25),k,e);}}
   if(end==null)return null;

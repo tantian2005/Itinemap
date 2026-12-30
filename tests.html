@@ -2619,7 +2619,7 @@ async function run(W){
     eq(way('rom',P(41.901,12.501),P(41.906,12.482),'pt-subway'),'A Termini→Spagna','罗马：特米尼到西班牙广场');
     eq(way('osa',P(34.7335,135.5002),P(34.666,135.501),'pt-subway'),'M 新大阪→なんば','大阪：新大阪到难波');
     eq(way('szx',P(22.532,114.119),P(22.595,114.306),'pt-subway'),'1 罗湖→大剧院；2 大剧院→仙湖路；8 仙湖路→大梅沙','深圳：2 号线和 8 号线接得上');
-    eq(way('can',P(23.1066,113.3245),P(23.031,113.112),'pt-subway'),'3 广州塔→客村；8 客村→沙园；广佛 沙园→普君北路','广州：坐到佛山');
+    eq(way('can',P(23.1066,113.3245),P(23.031,113.112),'pt-subway'),'3 广州塔→沥滘；广佛 沥滘→普君北路','广州：坐到佛山，只换一次');
     eq(W.metroFor(P(31.39,120.95),P(31.32,120.61),'pt-subway').id,'szv','昆山到苏州用苏州的文件，不用上海的');
     for(const [c,a,b,pf,want,say] of [
       ['tpe',[25.077,121.2325],[25.0478,121.517],'pt-subway','A 機場第二航廈→台北車站','台北：机场捷运'],
@@ -2636,6 +2636,8 @@ async function run(W){
     /* airports: searched at the middle of the airport, the way starts at its station, whichever kind of train the guide writes */
     {const A=(name,lat,lng)=>({name,lat,lng,kind:'transport'});for(const [c,a,b,pf,want,say] of [
       ['sha',A('上海浦东国际机场',31.1434,121.8052),A('虹桥2号航站楼',31.1965,121.3209),'pt-train','机场联络线 浦东1号2号航站楼→虹桥2号航站楼','上海：机场联络线'],
+      ['sha',A('浦东机场T2航站楼',31.15,121.806),P(31.1263,121.4333),'pt-subway','机场联络线 浦东1号2号航站楼→景洪路；15 景洪路→朱梅路','上海：浦东机场到朱梅路坐机场联络线，在景洪路换 15 号线'],
+      ['sha',A('浦东机场T2航站楼',31.15,121.806),P(31.154,121.4297),'pt-any','机场联络线 浦东1号2号航站楼→景洪路；15 景洪路→上海南站','上海：浦东机场到上海南站'],
       ['can',A('广州白云国际机场',23.3924,113.2988),P(23.099,113.37),'pt-train','东环城际 白云机场北→琶洲','广州：机场到琶洲坐城际'],
       ['lhw',A('兰州中川国际机场',36.515,103.621),P(36.0676,103.7493),'pt-train','中川城际 中川机场→兰州西','兰州：中川机场城际'],
       ['tna',A('济南遥墙国际机场',36.857,117.206),P(36.67,117),'pt-subway','3 遥墙机场→八涧堡；2 八涧堡→老屯；6 老屯→北坦','济南：遥墙机场坐 3 号线'],
@@ -2674,6 +2676,12 @@ async function run(W){
       const h=Object.getOwnPropertyDescriptor(Object.getPrototypeOf(W.navigator),'onLine');Object.defineProperty(W.navigator,'onLine',{value:false,configurable:true});
       try{ok(await W.walkFetch(SUL,KAB,'pt-tram'),'离线时也能画');}finally{delete W.navigator.onLine;}
       W.walkPut(I.walkK(KAB,TAK,'pt-cable'),{n:1});ok(await W.walkFetch(KAB,TAK,'pt-cable'),'以前记下「查不到」的一段，现在画得出来');
+      /* a line kept from before the rules changed (o:1) is drawn as it is and worked out once more, without a loop when that fails */
+      {const pv={name:'浦东机场T2航站楼',lat:31.15,lng:121.806,kind:'transport'},zm=P(31.1263,121.4333),k=I.walkK(pv,zm,'pt-subway'),no=W.eval('metroNo'),old={c:[[31.15,121.806],[31.2,121.6],[31.1263,121.4333]],s:[['train',0,2,'磁浮','009090']],o:1},fail=W.fetch;
+        const inf={dk:36,items:[{text:'',mode:'subway'}],long:false},names=()=>W.walkStore()[k].s.filter(x=>x[0]!=='walk').map(x=>x[3]).join(' ');
+        W.walkPut(k,old);ok(W.legRoute(pv,zm,inf).old,'旧规则留下的线路要重算');await W.walkFetch(pv,zm,'pt-subway');eq([names(),W.legRoute(pv,zm,inf).old],['磁浮',false],'步行路线查不到：旧线路留着，不反复重算');
+        no.delete(k);W.eval('walkFail=0');W.fetch=async u=>{const [a,b]=String(u).match(/v1\/\w+\/([^?]+)/)[1].split(';').map(x=>x.split(',').map(Number));W.eval('walkLast=0');return {ok:true,json:async()=>({code:'Ok',routes:[{distance:W.km(P(a[1],a[0]),P(b[1],b[0]))*1000,geometry:{coordinates:[a,b]}}]})};};
+        await W.walkFetch(pv,zm,'pt-subway');W.fetch=fail;eq([names(),W.legRoute(pv,zm,inf).old],['机场联络线 15',false],'旧的磁浮路线换成机场联络线');}
       calls.length=0;eq(await W.walkFetch(P(31.2304,121.4737),P(31.5,121.4),'pt-subway'),null,'上海附近没有车站：保持估计线');eq(calls.filter(u=>/transitous/.test(u)),[],'中国大陆不去问 Transitous');
     }finally{W.fetch=kf;I.walkFail=0;const s0=W.walkStore();Object.keys(s0).forEach(x=>{if(!k0.includes(x))delete s0[x];});if(o==null)W.localStorage.removeItem(I.PT_KEY);else W.localStorage.setItem(I.PT_KEY,o);}
     W.showHome('settings');const c=doc.querySelector('#paneSettings .pt-cov');ok(c&&!c.open,'设置里的支持城市列表默认收起');
