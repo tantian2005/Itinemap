@@ -7717,12 +7717,17 @@ const BASES={clear:[T_OSMFR,T_ESRI],detail:[T_ESRI,T_OSM]};
 let tileSrc=0;
 /* Mainland China: Amap's tiles (Chinese place names, shops, metro, fast inside China), shifted from GCJ-02 back onto
    the WGS-84 map. Each 256 px tile is cut from Amap's tiles at the offset of its middle (the offset changes by well under
-   a pixel across one tile), so markers and routes stay where they are. Outside mainland China the base map is unchanged. */
+   a pixel across one tile), so markers and routes stay where they are. Outside mainland China the base map is unchanged.
+   The four maps differ there too: 清晰 is Amap, 街道 OpenStreetMap's own map (Amap when it cannot be reached), 离线 stays the
+   vector map. Not for 街道: Esri has no China closer than z13, OpenStreetMap France draws Chinese names as empty boxes, and
+   Amap's other style (7) shows data from years ago. */
 const AMAP_A='© <a href="https://www.amap.com" target="_blank" rel="noopener">高德地图 AutoNavi</a>';
-let cnOff=false,cnBad=0;
+let cnOff=false,cnBad=0,cnOsmOff=location.protocol==='file:',cnOsmBad=0;
 const amapUrl=(z,x,y)=>`https://webrd0${1+(x+y)%4}.is.autonavi.com/appmaptile?lang=${lang==='en'?'en':'zh_cn'}&size=1&scale=1&style=8&x=${x}&y=${y}&z=${z}`;
 const tileMid=(z,x,y)=>{const n=2**z,lng=(x+.5)/n*360-180,lat=Math.atan(Math.sinh(Math.PI*(1-2*(y+.5)/n)))*180/Math.PI;return {lat,lng};};
-const cnTileOn=(z,x,y)=>!cnOff&&z>=5&&(m=>inMainland(m.lat,m.lng))(tileMid(z,x,y));
+const cnHere=(z,x,y)=>z>=5&&(m=>inMainland(m.lat,m.lng))(tileMid(z,x,y));
+const cnTileOn=(z,x,y)=>!cnOff&&cnHere(z,x,y);
+const osmUrl=(z,x,y)=>T_OSM.url.replace('{z}',z).replace('{x}',x).replace('{y}',y);
 const cnImgs=new Map();
 function cnImg(u){if(cnImgs.has(u))return cnImgs.get(u);const pr=loadImgT(u);cnImgs.set(u,pr);pr.then(i=>{if(!i)cnImgs.delete(u);});if(cnImgs.size>400)cnImgs.delete(cnImgs.keys().next().value);return pr;}
 /* the corrected tile z/x/y drawn onto a canvas (256 px, or size), or null when Amap's tiles did not load */
@@ -7737,12 +7742,25 @@ async function cnTile(z,x,y,cv){
   const ctx=cv.getContext('2d');list.forEach(([tx,ty],i)=>ctx.drawImage(imgs[i],tx*256*k-X0,ty*256*k-Y0,256*k,256*k));
   return cv;
 }
+/* 街道 in mainland China: OpenStreetMap's tile; after six in a row that did not come, Amap's without waiting */
+async function cnStreet(z,x,y,cv){
+  if(!cnOsmOff){const i=await loadImgT(osmUrl(z,x,y),5000);
+    if(i){cnOsmBad=0;cv=cv||document.createElement('canvas');cv.width=cv.height=256;cv.getContext('2d').drawImage(i,0,0,256,256);return cv;}
+    if(++cnOsmBad>=6&&!cnOsmOff){cnOsmOff=true;placeAttr();}}
+  return cnOff?null:cnTile(z,x,y,cv);
+}
+const cnDraw=(mode,z,x,y,cv)=>mode==='detail'?cnStreet(z,x,y,cv):cnTile(z,x,y,cv);
+/* the base map's tile for the share image and the video */
+const baseTile=(z,x,y)=>baseMode!=='sat'&&cnTileOn(z,x,y)?cnDraw(baseMode,z,x,y).then(c=>c||loadImgT(tileUrl(z,x,y))):loadImgT(tileUrl(z,x,y));
 const CnLayer=window.L?L.TileLayer.extend({
   createTile(c,done){
     if(!cnTileOn(c.z,c.x,c.y))return L.TileLayer.prototype.createTile.call(this,c,done);
     const cv=document.createElement('canvas');cv.width=cv.height=256;cv.setAttribute('role','presentation');
-    cnTile(c.z,c.x,c.y,cv).then(r=>done(null,cv),()=>done(null,cv));return cv;},
-  getAttribution(){const m=this._map,c=m&&m.getCenter();return c&&!cnOff&&m.getZoom()>=5&&inMainland(c.lat,c.lng)?AMAP_A:this.options.attribution;}
+    cnDraw(this.options.cn,c.z,c.x,c.y,cv).then(r=>done(null,cv),()=>done(null,cv));return cv;},
+  /* 街道 in mainland China while Amap is out (cnOff): Esri would be a grey "no data" picture */
+  getTileUrl(c){return this.options.cn==='detail'&&cnHere(c.z,c.x,c.y)?osmUrl(c.z,c.x,c.y):L.TileLayer.prototype.getTileUrl.call(this,c);},
+  getAttribution(){const m=this._map,c=m&&m.getCenter();if(!c||m.getZoom()<5||!inMainland(c.lat,c.lng))return this.options.attribution;
+    return this.options.cn==='detail'&&(!cnOsmOff||cnOff)?OSM_A:cnOff?this.options.attribution:AMAP_A;}
 }):null;
 /* The 4th base map, 离线 Offline (baseMode 'vec'), is OpenFreeMap's vector map (OpenStreetMap data, no key), drawn by MapLibre GL under Leaflet's
    markers and lines (lib/, loaded with the first map). Every file it needs (style, tiles, glyphs, sprites) goes through
@@ -7844,9 +7862,9 @@ function liveZoomOn(m){const css=m._animateZoom;m._animateZoom=function(c1,z1,st
     if(t<1){requestAnimationFrame(step);const k=lfEase(t),s=1+(S-1)*k;m._move(m.unproject(a.multiplyBy((1-k)/s).add(b.multiplyBy(S*k/s)),z0),z0+Math.log2(s),{pinch:true});return;}
     m._animatingZoom=false;cl.remove('leaflet-zoom-anim','zoom-live');m._move(c1,z1,undefined,true);m.fire('zoom').fire('move')._moveEnd(true);};
   requestAnimationFrame(step);};}
-/* the vector map as a Leaflet layer; in mainland China Amap's raster map is laid over it (CnOver) */
+/* the vector map as a Leaflet layer */
 async function vecMake(){const st=await vecLoad();const lay=new (vecLayer())({style:st,interactive:false,padding:.1,attribution:VEC_A,fadeDuration:0});
-  lay.getAttribution=function(){const m=this._map,c=m&&m.getCenter();return c&&!cnOff&&m.getZoom()>=5&&inMainland(c.lat,c.lng)?AMAP_A:VEC_A;};return lay;}
+  lay.getAttribution=()=>VEC_A;return lay;}
 /* the vector map cannot start yet (its style is not kept and the network is weak): the 清晰 map is shown (vecWait) and this tries again */
 let vecWait=false;
 function vecTry(){if(vecTry.on)return;vecTry.on=true;
@@ -7865,8 +7883,6 @@ function vecUnderCheck(){const gl=tileLayer&&tileLayer.getMaplibreMap&&tileLayer
   if(bare&&!vecUnder){const s=BASES.clear[0];vecUnder=(CnLayer?new CnLayer(s.url,{...s.opt,zIndex:-1}):L.tileLayer(s.url,{...s.opt,zIndex:-1})).addTo(map);placeAttr();}
   else if(!bare&&vecUnder){vecUnder.remove();vecUnder=null;placeAttr();}}
 addEventListener('online',()=>{vecSlow=0;vecRedraw();if(vecWait&&baseMode==='vec'){vecTry.on=false;vecTry();}});
-const CnOver=window.L?L.GridLayer.extend({createTile(c,done){const cv=document.createElement('canvas');cv.width=cv.height=256;cv.setAttribute('role','presentation');
-  if(cnTileOn(c.z,c.x,c.y))cnTile(c.z,c.x,c.y,cv).then(()=>done(null,cv),()=>done(null,cv));else setTimeout(()=>done(null,cv));return cv;}}):null;
 document.addEventListener('langchange',()=>{const m=tileLayer&&tileLayer.getMaplibreMap&&tileLayer.getMaplibreMap();if(!m||!m.getStyle())return;
   m.getStyle().layers.forEach(l=>{const t=l.layout&&l.layout['text-field'];if(t&&JSON.stringify(t).includes('"name'))m.setLayoutProperty(l.id,'text-field',vecName());});});
 /* ---- download the trip's map for offline use ---- */
@@ -7968,14 +7984,14 @@ function setTiles(){
   }else if(baseMode==='vec'&&vecOK()&&!vecWait){
     /* no style after 1.5 s (weak network), or none to be had: the 清晰 map stands in until the vector map can start */
     const wait=()=>{if(my!==setTiles.n||vecWait)return;vecWait=true;setTiles();vecTry();},t=setTimeout(wait,1500);
-    vecMake().then(lay=>{clearTimeout(t);if(my!==setTiles.n||!map)return;tileLayer=lay.addTo(map);lay.getMaplibreMap().once('style.load',liveBase);overlayLayer=new CnOver({pane:'tilePane',zIndex:2}).addTo(map);
+    vecMake().then(lay=>{clearTimeout(t);if(my!==setTiles.n||!map)return;tileLayer=lay.addTo(map);lay.getMaplibreMap().once('style.load',liveBase);
       const gl=lay.getMaplibreMap();if(gl){gl.once('idle',drop);gl.on('idle',vecUnderCheck);}placeAttr();},()=>{clearTimeout(t);wait();})
       /* the layer itself failed (WebGL): the raster map from now on */
       .catch(()=>{if(my!==setTiles.n)return;vecBad=true;setTiles();});
   }else{
     const list=BASES[baseMode]||BASES.clear,src=list[Math.min(tileSrc,list.length-1)];let ok=0,bad=0;
     const next=()=>{if(!ok&&tileSrc<list.length-1&&tileLayer===layer){tileSrc++;setTiles();}};
-    const layer=tileLayer=(CnLayer?new CnLayer(src.url,src.opt):L.tileLayer(src.url,src.opt))
+    const layer=tileLayer=(CnLayer?new CnLayer(src.url,{...src.opt,cn:baseMode}):L.tileLayer(src.url,src.opt))
       .on('tileload',()=>{ok++;}).once('load',drop)
       .on('tileerror',()=>{bad++;if(bad>=4)next();})
       .addTo(map);
@@ -11516,7 +11532,7 @@ function vidLoadTiles(C,cache,prog){
      can be drawn and encoded while later tiles still download */
   const list=[...want.entries()].filter(([k])=>!cache.has(k)),got=new Map();let done=0,i=0;
   list.forEach(([k])=>{let r;const pr=new Promise(x=>{r=x;});got.set(k,{pr,r});});
-  const one=async([k,[z,x,y]])=>{let img=null,ov=null;try{img=baseMode!=='sat'&&cnTileOn(z,x,y)?await cnTile(z,x,y).then(c=>c||loadImgT(tileUrl(z,x,y))):await loadImgT(tileUrl(z,x,y));
+  const one=async([k,[z,x,y]])=>{let img=null,ov=null;try{img=await baseTile(z,x,y);
     ov=baseMode==='sat'?await loadImgT(tileUrl(z,x,y,true)):null;}catch(e){}cache.set(k,img?{img,ov}:null);done++;got.get(k).r();if(prog)prog(done/list.length);};
   const all=Promise.all(Array.from({length:12},async()=>{while(i<list.length)await one(list[i++]);}));
   const wait=v=>{const w=[];vidTileList(v).forEach(([z,x,y])=>{const n=2**z,g=got.get(`${z}/${((x%n)+n)%n}/${y}`);if(g&&!cache.has(`${z}/${((x%n)+n)%n}/${y}`))w.push(g.pr);});return w.length?Promise.all(w):null;};
@@ -11801,6 +11817,7 @@ function tileUrl(z,x,y,overlay){
   const n=2**z;x=((x%n)+n)%n;
   if(overlay)return `https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/${z}/${y}/${x}`;
   if(baseMode==='sat')return `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`;
+  if(baseMode==='detail'&&cnHere(z,x,y))return osmUrl(z,x,y);
   const list=BASES[baseMode]||BASES.clear,src=list[Math.min(tileSrc,list.length-1)];
   return src.url.replace('{s}','abc'[(x+y)%3]).replace('{r}','').replace('{z}',z).replace('{x}',x).replace('{y}',y);
 }
@@ -11888,7 +11905,7 @@ function posterTiles(v){
 }
 async function posterLoad(tl){
   const n=2**tl.tz,wx=x=>((x%n)+n)%n;
-  [tl.imgs,tl.over]=await Promise.all([Promise.all(tl.list.map(t=>baseMode!=='sat'&&cnTileOn(tl.tz,wx(t.tx),t.ty)?cnTile(tl.tz,wx(t.tx),t.ty).then(c=>c||loadImgT(tileUrl(tl.tz,t.tx,t.ty))):loadImgT(tileUrl(tl.tz,t.tx,t.ty)))),
+  [tl.imgs,tl.over]=await Promise.all([Promise.all(tl.list.map(t=>baseTile(tl.tz,wx(t.tx),t.ty))),
     baseMode==='sat'?Promise.all(tl.list.map(t=>loadImgT(tileUrl(tl.tz,t.tx,t.ty,true)))):Promise.resolve([])]);
 }
 /* one map: tiles, the days' routes, markers. o.days: which days' routes; o.num: day whose numbers to show; o.labels: names beside markers */
@@ -14593,7 +14610,7 @@ function liveLeaveTo(t){if(swCan()){liveSwap(()=>{leaveLive();leaveTrip(t);});re
 
 /* ================= start ================= */
 /* for tests.html: the state that lives in let/const */
-window.__itinera={noteOpen,errList,errKeep,vecMiss,get idbDown(){return idbDown;},set idbDown(v){idbDown=v;},liveRoll,get liveDay(){return liveDay;},set liveDay(v){liveDay=v;},setVecWait:(a,b)=>{VEC_WAIT=a;VEC_WAIT_SLOW=b;vecSlow=0;},dateBad,get cardOpen(){return cardOpen;},set cardOpen(v){cardOpen=v;},cdToggle,get liveFull(){return liveFull;},set liveFull(v){liveFull=v;},get liveMin(){return liveMin;},set liveMin(v){liveMin=v;},ABK_OK,get abkDir(){return abkDir;},set abkDir(v){abkDir=v;},get abkPerm(){return abkPerm;},set abkPerm(v){abkPerm=v;},get walkFail(){return walkFail;},set walkFail(v){walkFail=v;},updSame,updSim,updDay,get isoOn(){return isoOn;},set isoOn(v){isoOn=v;},isoNow,ringIn,ringMinOf,inPoly,get isoMem(){return isoMem;},set isoMem(v){isoMem=v;},updDiff,updApply,updTarget,aiEditText,get updEl(){return updEl;},storeIdle:()=>idbQ,get storeReady(){return storeReady;},get storeMode(){return storeMode;},get LS_MAX(){return LS_MAX;},set LS_MAX(v){LS_MAX=v;},TKEY,mins,tzOff,sunUTC,daySun,sunHTML,setShow,hidden,TZN,tznSet,get pv(){return pv;},PT_KEY,ptPick,ptxOf,ptxPf,ptxPick,ptxOne,ptxSame,ptxRun,walkPut,walkK,ptDec,ptWhen,ptPf,ptHints,isPt,legRoute,vecOK,vecKey,IDB,WALK_IDB,walkLoad,walkSave,isMeal,cnTileOn,shareName,realStops,catOf,get undoStack(){return undoStack;},get redoStack(){return redoStack;},get issOpen(){return issOpen;},get saveIssue(){return saveIssue;},get map(){initMap();return map;},get T(){return T;},set T(v){T=v;},get store(){return store;},set store(v){store=v;},get issues(){return issues;},get flags(){return flags;},get SAMPLES(){return SAMPLES;},MODE_KEYS,MODE_ICON,MODE_EMOJI,modeName,KINDS,get activeDay(){return activeDay;},isBackup:x=>isBackup(x),untouchedBlank:t=>untouchedBlank(t),defaultAddDay:(...a)=>defaultAddDay(...a),timeProblems:d=>timeProblems(d),shiftDay:(d,m)=>shiftDay(d,m),swapDays:(...a)=>swapDays(...a),insertDayAfter:(...a)=>insertDayAfter(...a),sortByTime:a=>sortByTime(a),removeDay:(...a)=>removeDay(...a),nextDay:d=>nextDay(d),fillDates:(a,b)=>fillDates(a,b),autoRange:d=>autoRange(d),tripPlaceName:t=>tripPlaceName(t),grip:(...a)=>grip(...a),optimizeOrder:(a,b)=>optimizeOrder(a,b),routeKm:(a,b)=>routeKm(a,b),packTrip:t=>packTrip(t),unpackTrip:c=>unpackTrip(c),ownMatches:q=>ownMatches(q),exportObj:t=>exportObj(t),syParts,syPlan,syRead,sySend,syMark,navTo};
+window.__itinera={baseTile,get cnOsmOff(){return cnOsmOff;},set cnOsmOff(v){cnOsmOff=v;cnOsmBad=0;},get tileSrc(){return tileSrc;},set tileSrc(v){tileSrc=v;},get baseMode(){return baseMode;},set baseMode(v){baseMode=v;},noteOpen,errList,errKeep,vecMiss,get idbDown(){return idbDown;},set idbDown(v){idbDown=v;},liveRoll,get liveDay(){return liveDay;},set liveDay(v){liveDay=v;},setVecWait:(a,b)=>{VEC_WAIT=a;VEC_WAIT_SLOW=b;vecSlow=0;},dateBad,get cardOpen(){return cardOpen;},set cardOpen(v){cardOpen=v;},cdToggle,get liveFull(){return liveFull;},set liveFull(v){liveFull=v;},get liveMin(){return liveMin;},set liveMin(v){liveMin=v;},ABK_OK,get abkDir(){return abkDir;},set abkDir(v){abkDir=v;},get abkPerm(){return abkPerm;},set abkPerm(v){abkPerm=v;},get walkFail(){return walkFail;},set walkFail(v){walkFail=v;},updSame,updSim,updDay,get isoOn(){return isoOn;},set isoOn(v){isoOn=v;},isoNow,ringIn,ringMinOf,inPoly,get isoMem(){return isoMem;},set isoMem(v){isoMem=v;},updDiff,updApply,updTarget,aiEditText,get updEl(){return updEl;},storeIdle:()=>idbQ,get storeReady(){return storeReady;},get storeMode(){return storeMode;},get LS_MAX(){return LS_MAX;},set LS_MAX(v){LS_MAX=v;},TKEY,mins,tzOff,sunUTC,daySun,sunHTML,setShow,hidden,TZN,tznSet,get pv(){return pv;},PT_KEY,ptPick,ptxOf,ptxPf,ptxPick,ptxOne,ptxSame,ptxRun,walkPut,walkK,ptDec,ptWhen,ptPf,ptHints,isPt,legRoute,vecOK,vecKey,IDB,WALK_IDB,walkLoad,walkSave,isMeal,cnTileOn,shareName,realStops,catOf,get undoStack(){return undoStack;},get redoStack(){return redoStack;},get issOpen(){return issOpen;},get saveIssue(){return saveIssue;},get map(){initMap();return map;},get T(){return T;},set T(v){T=v;},get store(){return store;},set store(v){store=v;},get issues(){return issues;},get flags(){return flags;},get SAMPLES(){return SAMPLES;},MODE_KEYS,MODE_ICON,MODE_EMOJI,modeName,KINDS,get activeDay(){return activeDay;},isBackup:x=>isBackup(x),untouchedBlank:t=>untouchedBlank(t),defaultAddDay:(...a)=>defaultAddDay(...a),timeProblems:d=>timeProblems(d),shiftDay:(d,m)=>shiftDay(d,m),swapDays:(...a)=>swapDays(...a),insertDayAfter:(...a)=>insertDayAfter(...a),sortByTime:a=>sortByTime(a),removeDay:(...a)=>removeDay(...a),nextDay:d=>nextDay(d),fillDates:(a,b)=>fillDates(a,b),autoRange:d=>autoRange(d),tripPlaceName:t=>tripPlaceName(t),grip:(...a)=>grip(...a),optimizeOrder:(a,b)=>optimizeOrder(a,b),routeKm:(a,b)=>routeKm(a,b),packTrip:t=>packTrip(t),unpackTrip:c=>unpackTrip(c),ownMatches:q=>ownMatches(q),exportObj:t=>exportObj(t),syParts,syPlan,syRead,sySend,syMark,navTo};
 loadStore();keepStorage();walkLoad();abkInit();applyI18n();renderTrips();$('#ver').textContent=VERSION;setHomeTab(store.trips.length?'gallery':'import');applyTheme();moveHome().then(go=>go||openSharedLink());storeReady.then(()=>{liveBoot();vecCheck();setTimeout(tixGC,8000);});
 /* phones: typing in the sheet opens it fully so the keyboard does not cover the field */
 $('#side').addEventListener('focusin',e=>{

@@ -50,7 +50,7 @@ To see a finished trip first, open one of the guides on the **Trips** page: Pari
 - Export a long image, a replay video, a calendar file, Word, Excel or PDF.
 - Send a trip to another device with a QR code or a 4-digit code.
 
-In mainland China the map comes from Amap, and coordinates in Amap and Baidu place links are converted for you.
+In mainland China the Clear map comes from Amap, Streets and Offline from OpenStreetMap, and coordinates in Amap and Baidu place links are converted for you.
 
 ## Where your data is
 

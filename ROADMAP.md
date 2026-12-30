@@ -11,7 +11,7 @@
 | 程序 | `index.html` 一个文件，约 1.15 MB、9550 行（含 8 份内嵌官方攻略）；`lib/` 里有 Leaflet、MapLibre（离线矢量图，用到时才加载）和两个二维码库 |
 | 官方攻略 | 8 份：巴黎 3 日、成都 5 日、东京 5 日、京都·大阪 5 日、伦敦 5 日、瑞士 7 日、日本 14 日、美国 14 日，中英文各一份，核对日期都是 2026-12 |
 | 用户数据 | 行程平时在 `localStorage` 的 `itinmap.v1`，超过约 4 MB 或写不进时自动改存 IndexedDB；道路、公共交通线路和步行范围缓存在 IndexedDB；看过的图块在 Cache API（`itinera-tiles`），离线矢量图在 `itinera-vec` |
-| 外部服务 | 底图：OpenStreetMap France、Esri（街道、卫星）、OpenFreeMap（离线矢量），中国大陆用高德图块（不用 key）；搜索：Nominatim、Photon、维基百科、Wikidata；路线：FOSSGIS OSRM（步行、驾车）、FOSSGIS Valhalla（步行范围）、Transitous（公共交通）；天气 Open-Meteo；汇率 open.er-api.com；扫码传行程的中转 ntfy.sh。全部不用注册 key |
+| 外部服务 | 底图：OpenStreetMap France、Esri（街道、卫星）、OpenFreeMap（离线矢量），中国大陆「清晰」用高德图块（不用 key），「街道」用 OpenStreetMap 官方图块；搜索：Nominatim、Photon、维基百科、Wikidata；路线：FOSSGIS OSRM（步行、驾车）、FOSSGIS Valhalla（步行范围）、Transitous（公共交通）；天气 Open-Meteo；汇率 open.er-api.com；扫码传行程的中转 ntfy.sh。全部不用注册 key |
 | 测试 | `tests.html` 1352 项；`tools/run_tests.mjs` 无头运行并检查手机可点范围和字号，`tools/lint.py` 查仓库规则，CI 和 `release.py` 都要求通过 |
 | 打开速度 | 2026-12-18 实测：GitHub Pages 压缩后约 350 KB。中端安卓（CPU 降速 4 倍、4G）第一次约 0.85 秒、之后约 0.37 秒；低端安卓（6 倍、慢 4G）第一次约 2.8 秒（其中约 2.4 秒是下载），之后约 0.5 秒 |
 | 发布 | `python tools/release.py x.y.z`；v0.9.1 的标签在 Tian 电脑上，等「推送」 |
