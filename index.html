@@ -6693,14 +6693,16 @@ function legCard(a,di,i,at){
     for(const {D} of got(k)){const i=stAt(D,e);if(i!=null)return D.pt[i];}return null;};
   /* the lines and changes between the two stations written, when no line is, or one that does not go there */
   const joins=(ln,s)=>!!ln&&onLine(ln,s.from)&&onLine(ln,s.to);
-  const planAt=k=>{const s=segs[k];if(!s.from||!s.to)return null;for(const {D} of got(k)){const w=metroBetween(D,s.from,s.to,kindOf(k));if(w)return onFoot(k,w,D);}return null;};
+  const planAt=(k,s=segs[k])=>{if(!s.from||!s.to)return null;for(const {D} of got(k)){const w=metroBetween(D,s.from,s.to,kindOf(k));if(w)return onFoot(k,w,D);}return null;};
   /* the walks from and to the places count too */
   const onFoot=(k,w,D)=>{const R=w.rides;w.min+=(k===0&&footOf(D,'from',R[0].from)||0)+(k===segs.length-1&&footOf(D,'to',R[R.length-1].to)||0);return w;};
   /* a station still missing: from or to the place on that side, or the station of the ride before or after */
-  const planNear=k=>{const s=segs[k],m=kindOf(k),pf='pt-'+(METRO_REL[m]&&m!=='bus'?m:'any');for(const {D} of m==='bus'?[]:got(k)){
+  const planNear=(k,s=segs[k])=>{const m=kindOf(k),pf='pt-'+(METRO_REL[m]&&m!=='bus'?m:'any');for(const {D} of m==='bus'?[]:got(k)){
       const end=f=>{const i=stAt(D,s[f])??-1;return i>=0?D.pt[i]:nearOf(k,f);},p=end('from'),q=end('to'),w=p&&q&&metroPath(D,p,q,pf);if(!w)continue;
       const R=w.rides,n=R.length-1,st=(f,x)=>{const i=stAt(D,s[f]);return i==null?x:metroSt(D.S[i]);},a=st('from',R[0].from),b=st('to',R[n].to);if(a===R[0].from&&b===R[n].to)return w;const y=metroBetween(D,a,b,m);if(y)return onFoot(k,y,D);}return null;};
-  const sugAt=k=>{const s=segs[k];return !s||s.line?null:s.from&&s.to?planAt(k):planNear(k);};
+  /* 「Holborn–South Kensington，Central 转 Piccadilly」 is a way in words, not the station Holborn: the place on that side counts instead */
+  const wordy=(k,v)=>/[–—，]/.test(v||'')&&!got(k).some(({D})=>D.S.some(s=>s.slice(2).some(x=>x&&ptxSame(metroName(x),metroName(v))&&ptxWords(metroName(x)).length>=ptxWords(metroName(v)).length)));
+  const sugAt=k=>{let s=segs[k];if(!s||s.line)return null;s={...s,from:wordy(k,s.from)?'':s.from,to:wordy(k,s.to)?'':s.to};return s.from&&s.to?planAt(k,s):planNear(k,s);};
   /* the suggested way as one button: its lines, how long it takes, where it starts and ends. One tap writes it down */
   const r5=n=>fmtDur(n>30?Math.round(n/5)*5:Math.round(n)),best=w=>{const R=w.rides,n=R.length-1;return `<button type="button" class="lc-wh best" data-lc-fill><span class="lc-bs"><small>${tr('推荐','Suggested')}</small>${R.map(x=>lnB(x.l)).join('<i>→</i>')}<b>${esc(tr(`约 ${r5(w.min)}`,`~${r5(w.min)}`))}</b></span><span class="lc-bt">${esc(`${R[0].from} → ${R[n].to}`)}${tr('，',', ')}<span>${n?tr(`换乘 ${n} 次`,`${n} change${n>1?'s':''}`):tr('直达','direct')}</span></span></button>`;};
   const sug=k=>{const w=sugAt(k);return w?best(w):'';};
