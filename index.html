@@ -2809,6 +2809,7 @@ body.live{pointer-events:auto}
 .lv-past button{all:unset;box-sizing:border-box;width:100%;min-height:44px;display:flex;align-items:center;gap:var(--sp-3);padding-left:calc(42px + var(--sp-3));font-size:var(--fs-s);color:var(--muted);cursor:pointer}
 .lv-past button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;border-radius:var(--r-s)}
 .lv-past .lv-dot.warn::before{background:var(--warn)}
+.lv-gone{position:absolute;left:0;right:0;pointer-events:none}
 .lv-past span{flex:1}.lv-past .ico{transition:rotate var(--dur-2) var(--ease-out);rotate:90deg}.lv-past [aria-expanded="true"] .ico{rotate:-90deg}
 .lv-tt{width:46px;flex:none;font:600 var(--fs-m)/1 var(--font-sign);color:var(--muted)}
 .lv-tn{flex:1;min-width:0;display:flex;flex-direction:column;padding:6px 0}
@@ -13954,9 +13955,10 @@ function lvLens(){const tb=$('#lvTabs'),l=tb&&tb.querySelector('.htl'),on=tb&&tb
   if(!on.offsetWidth){tb.classList.remove('lens');return;}l.style.width=on.offsetWidth+'px';l.style.transform=`translateX(${on.offsetLeft}px)`;tb.classList.add('lens');}
 /* a stop that has just become visited: its circle pops and the tick draws in */
 const lvPopAt=new Map();
-function lvPop(root){if(!root)return;const els=[...root.querySelectorAll('.lv-ti.done[data-lv-at]')],key=e=>liveDi+':'+e.dataset.lvAt,now=new Set(els.map(key)),t=performance.now();
+function lvPop(root){if(!root)return;const els=[...root.querySelectorAll('.lv-ti.done[data-lv-at]')],key=e=>liveDi+':'+e.dataset.lvAt,now=new Set(els.map(key)),t=performance.now();now.rows=new Set([...root.querySelectorAll('.lv-ti[data-lv-at]')].map(key));
   /* the list can be drawn again a moment later (the toast, the clock): the tick carries on where it was */
-  if(lvSeen)els.forEach(e=>{if(!lvSeen.has(key(e)))lvPopAt.set(key(e),t);});
+  /* only a stop that stood there unmarked: one that comes out of the row of earlier stops was visited long ago */
+  if(lvSeen)els.forEach(e=>{if(!lvSeen.has(key(e))&&lvSeen.rows.has(key(e)))lvPopAt.set(key(e),t);});
   if(lvMo())els.forEach(e=>{const at=lvPopAt.get(key(e));if(at==null||t-at>400)return;const c=e.querySelector('.lv-st');if(!c)return;
     c.animate([{scale:.4},{scale:1.18,offset:.6},{scale:1}],{duration:340,easing:'ease-out'}).currentTime=t-at;
     const i=c.querySelector('.ico');if(i)i.animate([{opacity:0,clipPath:'inset(0 100% 0 0)'},{opacity:0,clipPath:'inset(0 100% 0 0)',offset:.35},{opacity:1,clipPath:'inset(0 0 0 0)'}],{duration:360,easing:'ease-out'}).currentTime=t-at;});
@@ -14012,7 +14014,7 @@ function lvStage(){
   /* measured before anything is added: the card stands on its lower edge and would grow upwards */
   {const n=card.querySelector('.lv-name');g.nmY=n?(R(n).top+Math.min(R(n).height,31)/2)-C.top-30:8;}
   const top=[...card.children].map(e=>({e,w:R(e).width}));card.insertAdjacentHTML('beforeend',liveMoreHTML(d)+barHTML);
-  g.top=top;g.plus=card.querySelector('.lv-plus');lvKeep(card);g.bar=card.querySelector('.lv-bar');
+  if(lvPastFit(card,lvFullH()))card.querySelector('.lv-plus').outerHTML=liveMoreHTML(d);g.top=top;g.plus=card.querySelector('.lv-plus');lvKeep(card);g.bar=card.querySelector('.lv-bar');
   g.sel=tb.querySelector('[aria-selected="true"]');g.others=[...tb.querySelectorAll('button')].filter(b=>b!==g.sel);
   if(g.tabs){const w=[...tb.querySelectorAll('button')].map(b=>[b,b.offsetWidth]);g.selW=g.sel.offsetWidth;w.forEach(([b,x])=>b.style.width=x+'px');}else{tb.hidden=false;g.selW=52;g.sel.style.width='52px';g.others.forEach(b=>b.style.display='none');}
   /* the icon alone sits in the middle of the round button; above its label it sits higher */
@@ -14111,7 +14113,7 @@ function liveRender(){
   const lb=$('#lvLoc');lb.innerHTML=liveDenied?LV_I.locOff:LV_I.loc;const la=$('#lvAll');if(!la.firstChild)la.innerHTML=LV_I.all;lb.classList.toggle('denied',liveDenied);
   /* the card, and on wide screens the day under it; when what it says changes (not just the clock), it moves */
   const full=liveFull&&!liveMin;
-  const card=$('#lvCard'),html=liveCardHTML(d,st,now)+(full?liveMoreHTML(d):''),base=[wide,liveDi,st.phase,st.k,liveMin&&!wide,(html.match(/data-lv="\w+"/g)||[]).filter(x=>!/"(day|tabs|grab)"/.test(x)).join()].join('|'),key=base+'|'+full;
+  const card=$('#lvCard'),head=liveCardHTML(d,st,now);let html=head+(full?liveMoreHTML(d):'');const base=[wide,liveDi,st.phase,st.k,liveMin&&!wide,(html.match(/data-lv="\w+"/g)||[]).filter(x=>!/"(day|tabs|grab)"/.test(x)).join()].join('|'),key=base+'|'+full;
   const mo=lvMo()&&!lvHush&&lvKey!=null&&(key!==lvKey||lvForce)&&!card.hidden,r0=mo?lvSnap(card):null,sc0=card.scrollTop,stay=full&&lvShown==='full',old=mo&&!stay&&base!==lvBase?[...card.childNodes]:null;
   const row0=stay&&html!==lvHTML?lvMarkRow(card):null,y0=row0?row0.getBoundingClientRect().top:null;if(!full&&!lvBare){lvHold={top:0,foot:0};if(!wide&&liveSheet!=='day')lvPast=null;}
   lvForce=false;
@@ -14119,7 +14121,7 @@ function liveRender(){
   $('.lv-bot').classList.toggle('min',liveMin&&!wide);
   /* nothing new to say: what is on screen stays, with whatever is moving in it */
   if(html!==lvHTML){card.innerHTML=html;lvHTML=html;}lvFit(card);card.classList.toggle('min',liveMin&&!wide);card.classList.toggle('full',full);$('.lv-bot').classList.toggle('full',full);
-  if(full){card.style.setProperty('--lvfh',lvAvail()+18+'px');if(stay||key===lvKey)card.scrollTop=sc0;lvKeep(card,y0);lvPop(card);}
+  if(full){card.style.setProperty('--lvfh',lvAvail()+18+'px');if(lvPastFit(card,lvFullH())){html=head+liveMoreHTML(d);card.innerHTML=html;lvHTML=html;lvFit(card);}if(stay||key===lvKey)card.scrollTop=sc0;lvKeep(card,y0);lvPop(card);}
   /* phones: the tabs folded into the card's row of buttons, where the card has one */
   $('#lvTabs').hidden=wide||!liveMin&&(full||!!card.querySelector('[data-lv="tabs"]'));
   /* the list is open and stays open: only what stands above it is new */
@@ -14134,7 +14136,7 @@ function liveRender(){
   const legK=liveDi+':'+st.phase+':'+st.k;if(lvLegK!=null&&legK!==lvLegK&&(st.phase==='end'||Date.now()-lvMoved>60e3)&&!lvG)setTimeout(()=>liveFit(false,true),lvMo()?300:0);lvLegK=legK;
   lvEnter=false;lvKey=key;lvBase=base;lvShown=lvWant();if(turn&&!lvMo())lvFade();
   const td=$('#lvToday');
-  if(wide){const sc=td.scrollTop;td.innerHTML=`<div class="lv-tdh"><b>${tr('今天','Today')}</b>${liveSumHTML(d)?`<small>${liveSumHTML(d)}</small>`:''}</div>${liveDayHTML(d)}`;td.scrollTop=sc;td.hidden=false;lvPop(td);}
+  if(wide){const sc=td.scrollTop,draw=()=>td.innerHTML=`<div class="lv-tdh"><b>${tr('今天','Today')}</b>${liveSumHTML(d)?`<small>${liveSumHTML(d)}</small>`:''}</div>${liveDayHTML(d)}`;draw();td.hidden=false;const box=getComputedStyle(td).overflowY==='visible'?$('.lv-col'):td;if(lvPastFit(box,box.clientHeight))draw();td.scrollTop=sc;lvPop(td);}
   else{td.hidden=true;td.innerHTML='';}
   if(!lvBare){liveDotDraw();liveMarks(st);}
   /* the card stands lower or higher now: the names on the map get their places anew, once it is there */
@@ -14342,6 +14344,7 @@ function liveSheetOpen(k,keep){const s=$('#lvSheet');if(!s)return;lvSettle();con
   const under=k!=='noloc'&&!lvWide.matches;$('#lvCard').hidden=under;$('.lv-bot').classList.toggle('under',under);
   /* filled in before it is measured, or it grows to the wrong height and jumps at the end */
   if(k==='tix')liveTixThumbs(s);if(k==='wx')liveWxDraw();
+  if(k==='day'){const b=s.querySelector('.lv-sc');if(lvPastFit(b,b.clientHeight))b.innerHTML=liveDayHTML(d);}
   if(fresh)lvColH(h0);
   if(turn){lvMorph(s,r0,true,old);lvAside(tops);}const n=s.querySelector('.lv-sc');if(n)n.scrollTop=top;
   if(k==='spend'){const a=s.querySelector('#lvAmt');if(a&&!keep)setTimeout(()=>a.focus(),60);}
@@ -14427,17 +14430,34 @@ function liveSumHTML(d){if(hidden('cost'))return '';const sp=liveSpent(T,liveDi)
   return esc(tr(`花了 ${money(sp)||'0'}${Object.keys(pl).length?' / '+money(pl):''}`,`Spent ${money(sp)||'0'}${Object.keys(pl).length?' of '+money(pl):''}`));}
 /* today, stop by stop. The circle in front of a stop says where it stands and is the way to change it: a tap on a stop
    the clock has passed marks it visited; on the others it offers visited, skipped or clearing the mark. */
-/* the stops behind you are one row, so the list opens at now; one stop before the line stays. Which rows those are is
-   settled when the list opens and then only every 10 minutes, so nothing moves away under a finger */
+/* the list opens with now and the next two stops in sight. Where the whole morning fits above them it stays; else the
+   earliest stops are one row, as few as it takes (lvPastFit, once the list is drawn). Which rows those are is settled when
+   the list opens and then only every 10 minutes, so nothing moves away under a finger */
 let lvPast=null;
 function lvPastN(now,at){const p=lvPast;if(p&&p.di===liveDi&&p.t===T&&(p.open||now-p.m<10&&now>=p.m||lvMarked&&Date.now()-lvMarked.at<8e3))return p.n;
-  lvPast={di:liveDi,t:T,m:now,n:at>=4?at-1:0,open:false};return lvPast.n;}
-function lvPastTap(b){if(!lvPast)return;const ol=b.closest('.lv-tline'),y=e=>e.getBoundingClientRect().top,was=new Map([...ol.querySelectorAll('[data-lv-at]')].map(e=>[e.dataset.lvAt,y(e)])),host=b.closest('#lvToday,#lvSheet,#lvCard');
+  lvPast={di:liveDi,t:T,m:now,n:0,at,fit:at>=3,open:false};return 0;}
+/* box scrolls the list and shows h px of it. True: some stops have to go into the row, draw the list again */
+function lvPastFit(box,h){const p=lvPast,ol=p&&p.fit&&box.querySelector('.lv-tline');if(!ol||!ol.offsetHeight||!(h>0))return false;p.fit=false;
+  const li=[...ol.querySelectorAll('[data-lv-at]')].map(e=>e.getBoundingClientRect()),end=li[Math.min(p.at+1,li.length-1)].bottom-box.getBoundingClientRect().top+box.scrollTop;
+  p.n=lvPastCut(li.map(x=>x.height),p.at,end-h);return p.n>0;}
+/* how many of the rows (heights hs) before the now line go into one 44 px row, to win back over px: none, or 2 up to all but one */
+function lvPastCut(hs,at,over){if(over<=0||at<3)return 0;let n=0;over+=45;while(n<at-1&&(n<2||over>0))over-=hs[n++];return n;}
+/* the height a phone's open card shows, clear of the home bar */
+const lvFullH=()=>lvAvail()+18-20;
+/* what can move when the row opens or folds, by name: the stops, the now line and everything under the list */
+function lvPastParts(ol){const m=new Map();[...ol.children].forEach(e=>{if(!e.matches('.lv-past,.lv-gone'))m.set(e.dataset.lvAt??'now',e);});for(let e=ol.nextElementSibling,k=0;e;e=e.nextElementSibling)m.set('s'+k++,e);return m;}
+/* opening, the rows stay put and come into sight as what is below them slides down; folding is the same way back */
+function lvPastTap(b){if(!lvPast)return;const ol0=b.closest('.lv-tline'),R=e=>e.getBoundingClientRect(),was=new Map([...lvPastParts(ol0)].map(([k,e])=>[k,{e,r:R(e)}])),h0=R(b).top,host=b.closest('#lvToday,#lvSheet,#lvCard');
   lvPast.open=!lvPast.open;if(host&&host.id==='lvSheet')liveSheetOpen('day',true);else{lvHush=true;try{liveRender();}finally{lvHush=false;}}
   const n=host&&host.querySelector('[data-lv-past]');if(!n)return;if(b.matches(':focus-visible'))n.focus({preventScroll:true});if(!lvMo())return;
-  n.closest('.lv-tline').querySelectorAll('[data-lv-at]').forEach((e,k)=>{const y0=was.get(e.dataset.lvAt),dy=y0==null?0:y0-y(e);
-    if(y0==null)e.animate([{opacity:0,translate:'0 -6px'},{opacity:1,translate:'0 0'}],{duration:180,delay:Math.min(k,8)*15,easing:LV_EASE,fill:'backwards'});
-    else if(dy)e.animate([{translate:`0 ${dy}px`},{translate:'0 0'}],{duration:240,easing:LV_EASE});});}
+  const ol=n.closest('.lv-tline'),now=lvPastParts(ol),o={duration:240,easing:LV_EASE},top=R(n.parentElement).bottom,rows=[];
+  now.forEach((e,k)=>{const w=was.get(k);if(!w){rows.push({e,r:R(e)});return;}const dy=w.r.top-R(e).top;if(dy)e.animate([{translate:`0 ${dy}px`},{translate:'0 0'}],o);});
+  const open=rows.length>0;
+  if(!open&&Math.abs(R(n).top-h0)<1){const y=R(ol).top;ol.style.position='relative';was.forEach(({e,r},k)=>{if(now.has(k))return;const g=e.cloneNode(true);g.className+=' lv-gone';g.inert=true;g.setAttribute('aria-hidden','true');g.removeAttribute('data-lv-at');
+    g.querySelectorAll('[data-lv-mark]').forEach(x=>x.removeAttribute('data-lv-mark'));g.style.top=r.top-y+'px';ol.append(g);rows.push({e:g,r});});}
+  const H=rows.reduce((a,x)=>a+x.r.height,0);
+  rows.forEach(({e,r})=>{const a=Math.max(0,Math.min(1,(r.top-top)/H)),z=Math.max(a,Math.min(1,(r.bottom-top)/H)),cut='inset(0 0 100% 0)',all='inset(0 0 0% 0)',f=[{clipPath:cut},{clipPath:cut,offset:a},{clipPath:all,offset:z},{clipPath:all}];
+    const m=e.animate(open?f:f.map(x=>({clipPath:x.clipPath,...(x.offset!=null?{offset:1-x.offset}:{})})).reverse(),{...o,fill:open?'none':'forwards'});if(!open)m.finished.then(()=>e.remove(),()=>e.remove());});}
 function liveDayHTML(d){const now=liveNowMin(),st=liveState(d,now),unsure=new Set(liveUnsure(d,now));let lineDone=false,lineAt=0;
   const li=d.stops.map((s,i)=>{const meal=isMeal(s),x=st.q.find(y=>y.i===i),k=x?st.q.indexOf(x):-1;
     const a=mins(s.time),cls=meal?'meal':liveSkip(x)?'skip':liveDone(x)?'done':k===st.k&&st.phase!=='end'?'next':unsure.has(i)?'unsure':'';

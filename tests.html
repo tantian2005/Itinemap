@@ -3400,8 +3400,10 @@ ok(!box('.htabs')&&!!box('#lvTabs')&&doc.querySelector('.lv-btns').parentNode===
     ok(!/(记账|Spending)"/.test(new TextDecoder().decode(await W.buildXlsx(t).arrayBuffer())),'没记过账时 Excel 不多一张表');}
   {/* today's list opens at now */
     const k=I.T;W.eval('lvPast=null;liveDi=0;lvMarked=null');
-    eq([W.lvPastN(1100,9),W.lvPastN(1105,10),W.lvPastN(1111,10)],[8,8,9],'「今天」：过去的站收成一行，只留最近一站；十分钟内不跳');
-    W.eval('lvPast=null');eq([W.lvPastN(600,3)],[0],'只过了三站时不收');W.eval('lvPast=null');eq([W.lvPastN(600,0)],[0],'现在的线没画出来时不收');
+    const h=Array(12).fill(50);eq([W.lvPastCut(h,6,0),W.lvPastCut(h,6,-80)],[0,0],'「今天」：放得下时，过去的站全部直接显示');
+    eq([W.lvPastCut(h,6,10),W.lvPastCut(h,6,100),W.lvPastCut(h,6,900)],[2,3,5],'放不下时只收最早的几站，够用就停，最近一站总是留着');
+    eq([W.lvPastCut(h,2,900),W.lvPastCut(h,0,900)],[0,0],'只过了一两站，或现在的线没画出来时不收');
+    W.lvPastN(1100,9);W.eval('lvPast.n=4;lvPast.fit=false');eq([W.lvPastN(1105,10),W.eval('lvPast.fit'),W.lvPastN(1111,10),W.eval('lvPast.fit')],[4,false,0,true],'收几站十分钟内不变，之后重新量');
     W.eval('lvPast=null;liveDi=null');I.T=k;}
   {/* a phone on its side */
     const u=doc.getElementById('upright');ok(u&&u.textContent.trim().length>3&&W.getComputedStyle(u).display==='none','横屏提示有字，竖屏和电脑上看不到');}
