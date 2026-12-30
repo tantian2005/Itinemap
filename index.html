@@ -6699,7 +6699,7 @@ function legCard(a,di,i,at){
       +(w&&t&&n?'':`<div class="lc-ps2">${t?'':plus('t',tr('时间','Times'))}${w?'':plus('w',tr('起点和终点','From and to'))}${n?'':plus('n',tr('备注','Note'))}</div>`)
       +`<button type="button" class="lc-del" data-lc-del>${ICON.trash}${tr('删除这一段','Delete this ride')}</button>`;};
   const first=()=>qBtn('lc-wh','查公共交通线路','Find public transport')+modes(-1);
-  const title=()=>{const s=segs[open];if(s&&pk)return duo?s.line||tr('选择车站','Choose stations'):pk==='line'?tr('选择线路','Choose a line'):pk==='from'?tr('上车站','Get on at'):tr('下车站','Get off at');if(!s)return nx?tr(`怎么去${zl(stopName(nx))}`,`To ${stopName(nx)}`):tr('交通','Transport');
+  const title=()=>{const s=segs[open];if(s&&pk)return duo?s.line||tr('选择车站','Choose stations'):pk==='line'?tr('选择线路','Choose a line'):pk==='from'?tr('上车站','Get on at'):tr('下车站','Get off at');if(!s)return nx?tr(`去${zl(stopName(nx))}`,`To ${stopName(nx)}`):tr('交通','Transport');
     return s.from&&s.to?`${s.from} → ${s.to}`:s.nw&&!s.line?tr('加一段','Add a ride'):s.line||modeName(modeOf(open))||tr('交通','Transport');};
   openMenu(a,`<div class="mh lc-h"><button type="button" class="lc-bk" data-lc-back title="${tr('返回','Back')}" aria-label="${tr('返回','Back')}" hidden>${NAV_BK}</button><span></span></div><div class="tq-card lc-card">
     <div class="lc-segs"></div><div class="lc-foot"><div class="lc-a"><button type="button" class="lc-add" data-lc-add>${DI.add}${tr('加一段','Add a ride')}</button>${qBtn('lc-q','查线路','Find a route')}</div>
