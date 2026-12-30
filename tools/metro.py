@@ -143,6 +143,41 @@ CITY.update({
     'slc': ((40.48, -112.10, 40.82, -111.80), RAIL),  # Salt Lake City
     'agp': ((36.50, -4.70, 36.85, -4.30), RAIL),  # Málaga
 })
+# asked for on Dec 30 2026: cities without a list of lines so far
+CITY.update({
+    'khn': ((28.40, 115.65, 28.95, 116.15), CN),  # 南昌
+    'jha': ((28.75, 119.45, 29.45, 120.50), CN),  # 金华、义乌、东阳
+    'jxn': ((30.62, 120.60, 30.88, 120.92), CN),  # 嘉兴
+    'has': ((33.45, 118.90, 33.75, 119.25), CN),  # 淮安
+    'hsi': ((30.08, 114.85, 30.32, 115.20), CN),  # 黄石
+    'ljg': ((26.75, 100.10, 27.20, 100.35), CN),  # 丽江
+    'wus': ((27.50, 117.85, 27.90, 118.20), CN),  # 武夷山
+    'mez': ((23.20, 103.20, 23.55, 103.55), CN),  # 蒙自
+    'tsh': ((34.45, 105.60, 34.70, 106.10), CN),  # 天水
+    'toy': ((36.60, 137.10, 36.82, 137.35), URBAN),  # Toyama
+    'myj': ((33.76, 132.66, 33.92, 132.86), URBAN),  # Matsuyama
+    'okj': ((34.62, 133.87, 34.70, 133.98), URBAN),  # Okayama
+    'koj': ((31.52, 130.48, 31.64, 130.60), URBAN),  # Kagoshima
+    'tyh': ((34.72, 137.35, 34.80, 137.45), URBAN),  # Toyohashi
+    'fkj': ((35.88, 136.08, 36.25, 136.32), URBAN),  # Fukui
+    'kns': ((34.30, 135.00, 35.15, 136.00), ('train',)),  # trains of Osaka, Kyoto, Kobe, Nara
+    'ngr': ((34.75, 136.55, 35.45, 137.40), ('train',)),  # trains around Nagoya
+    'fkr': ((33.20, 130.10, 33.95, 130.95), ('train',)),  # trains around Fukuoka
+    'blr': ((12.80, 77.40, 13.15, 77.80), URBAN), 'maa': ((12.90, 80.05, 13.25, 80.35), URBAN), 'ccu': ((22.40, 88.20, 22.75, 88.50), URBAN), 'cok': ((9.90, 76.20, 10.15, 76.42), URBAN),
+    'amd': ((22.95, 72.45, 23.30, 72.75), URBAN), 'pnq': ((18.45, 73.70, 18.70, 73.98), URBAN), 'nag': ((21.00, 78.95, 21.25, 79.20), URBAN), 'jai': ((26.75, 75.70, 27.00, 75.90), URBAN),
+    'lko': ((26.72, 80.85, 26.95, 81.05), URBAN), 'knu': ((26.35, 80.20, 26.52, 80.45), URBAN), 'dac': ((23.65, 90.30, 23.95, 90.50), URBAN), 'lhe': ((31.35, 74.20, 31.65, 74.45), URBAN),
+    'thr': ((35.40, 51.00, 35.85, 51.65), URBAN), 'mhd': ((36.20, 59.40, 36.45, 59.75), URBAN), 'jrs': ((31.70, 35.10, 31.87, 35.28), URBAN),
+    'bur': ((40.10, 28.80, 40.30, 29.20), URBAN), 'esk': ((39.70, 30.38, 39.85, 30.65), URBAN), 'kay': ((38.65, 35.30, 38.82, 35.65), URBAN), 'adn': ((36.90, 35.20, 37.10, 35.45), URBAN), 'sam': ((41.18, 36.05, 41.42, 36.50), URBAN),
+    'led': ((59.70, 30.00, 60.12, 30.65), URBAN), 'kzn': ((55.68, 48.90, 55.92, 49.35), URBAN), 'goj': ((56.18, 43.75, 56.42, 44.10), URBAN), 'svx': ((56.70, 60.40, 56.97, 60.78), URBAN),
+    'kuf': ((53.10, 50.05, 53.35, 50.35), URBAN), 'ovb': ((54.88, 82.75, 55.12, 83.12), URBAN), 'msq': ((53.80, 27.38, 54.00, 27.75), URBAN),
+    'bsb': ((-15.95, -48.15, -15.72, -47.85), URBAN), 'cnf': ((-20.05, -44.10, -19.80, -43.85), URBAN), 'poa': ((-30.10, -51.25, -29.65, -51.05), RAIL), 'ssa': ((-13.05, -38.55, -12.80, -38.30), URBAN),
+    'for': ((-3.98, -38.70, -3.70, -38.42), URBAN), 'ccs': ((10.35, -67.10, 10.55, -66.75), URBAN), 'cue': ((-2.95, -79.08, -2.85, -78.93), URBAN), 'vap': ((-33.10, -71.68, -32.95, -71.20), ('train', 'light_rail', 'subway')),
+    'orn': ((35.60, -.75, 35.75, -.50), URBAN), 'czl': ((36.22, 6.52, 36.42, 6.78), URBAN), 'los': ((6.40, 3.15, 6.72, 3.45), RAIL), 'dkr': ((14.65, -17.50, 14.80, -17.15), ('train', 'light_rail')),
+    'nqt': ((52.85, -1.35, 53.08, -1.08), URBAN), 'lpl': ((53.15, -3.25, 53.70, -2.70), ('train', 'light_rail', 'subway')), 'grx': ((37.05, -3.72, 37.28, -3.50), URBAN), 'pad': ((45.35, 11.80, 45.47, 11.95), URBAN),
+    'bgy': ((45.65, 9.60, 45.88, 9.95), URBAN), 'lir': ((38.40, -9.52, 39.05, -8.50), ('train',)),
+    'buf': ((42.85, -78.92, 42.98, -78.80), URBAN), 'tpa': ((27.92, -82.49, 27.98, -82.42), URBAN), 'chc': ((-43.56, 172.60, -43.50, 172.68), URBAN),
+})
+ALLRAIL = {'kns', 'ngr', 'fkr', 'lpl', 'lir', 'vap', 'poa', 'los', 'dkr'}  # every train that is not a long-distance one, as few records say what they are
 # airports whose trains the kinds of route below do not cover: everything on rails that stops near these points, cut off at the city's box
 AIR = {
     'sha': ((31.1536, 121.8056), (31.1944, 121.3236)), 'can': ((23.3924, 113.2988),), 'cgq': ((43.9960, 125.6850),), 'lhw': ((36.5150, 103.6210),),
@@ -220,6 +255,7 @@ rel[type=route][route=train][ref~"^(T6|U3)$"]({b});
 rel[type=route][route=train][name~"Airport Rail Link|ARL|KLIA|KTM Komuter|SRT .*Red|สายสีแดง|KRL|Commuter Line|LRT Jabodebek|Tren Suburbano|El Insurgente"]({b});)->.r;
 .r out body geom;
 node(r.r);out body;'''
+LOCALS = 'rel[type=route][route=train][service!~"high_speed|long_distance|night|car|tourism"]({b});'
 TRAINS = 'rel[type=route][route~"^(train|light_rail|monorail|tram|subway)$"](around:2500,{p});'
 BUSES = '[out:json][timeout:180];rel[type=route][route=bus]({b});out body geom;node(r);out body;'
 RAILS = '\nway[railway~"^(subway|light_rail|tram)$"]({b});out geom;'
@@ -231,6 +267,7 @@ def fetch(d, cities):
         f = os.path.join(d, c + '.json.gz')
         if os.path.exists(f): continue  # delete the file to ask again
         q = BUSES if c in BUS else QUERY + (RAILS if c in MORE else '')
+        if c in ALLRAIL: q = q.replace(')->.r;', LOCALS + ')->.r;')
         if c in AIR: q = q.replace(')->.r;', ''.join(TRAINS.replace('{p}', f'{a},{b}') for a, b in AIR[c]) + ')->.r;').replace('.r out body geom;', '.r out body geom({b});')
         q = q.replace('{b}', ','.join(map(str, CITY[c][0])))
         r = urllib.request.Request('https://overpass-api.de/api/interpreter', data=urllib.parse.urlencode({'data': q}).encode(),
