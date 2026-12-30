@@ -368,8 +368,8 @@ async function run(W){
       eq(n,1,'还没填时，大按钮查实际线路');eq(S.mode,'subway','查到就按实际线路');ok(/Iéna/.test(doc.querySelector('.lc-menu .lc-segs').textContent),'查到的线路显示在卡片里');
       W.closeMenu();S.leg='地铁 9 号线';delete S.mode;n=0;W.legCard(doc.body,0,0);doc.querySelector('.lc-menu [data-lc-open="0"]').click();doc.querySelector('.lc-menu [data-lc-grid]').click();doc.querySelector('.lc-menu [data-lm-k=""]').click();await new Promise(r=>setTimeout(r,30));
       eq(n,0,'已经写了交通说明时，点「自动」不覆盖');
-      W.closeMenu();S.leg='';S.mode='walk';W.fetch=async()=>({ok:true,json:async()=>({itineraries:[]})});W.legCard(doc.body,0,0);doc.querySelector('.lc-menu [data-lc-open="0"]').click();doc.querySelector('.lc-menu [data-lc-grid]').click();doc.querySelector('.lc-menu [data-lm-k=""]').click();await new Promise(r=>setTimeout(r,30));
-      ok(!S.mode&&!S.leg,'查不到时回退到估算');W.fetch=kf;}
+      const PAR=W.eval('METRO').find(c=>c.id==='par'),bx=PAR.box;PAR.box=[0,0,0,0];/* a city without lines of its own */W.closeMenu();S.leg='';S.mode='walk';W.fetch=async()=>({ok:true,json:async()=>({itineraries:[]})});W.legCard(doc.body,0,0);doc.querySelector('.lc-menu [data-lc-open="0"]').click();doc.querySelector('.lc-menu [data-lc-grid]').click();doc.querySelector('.lc-menu [data-lm-k=""]').click();await new Promise(r=>setTimeout(r,30));
+      ok(!S.mode&&!S.leg,'查不到时回退到估算');PAR.box=bx;W.closeMenu();W.fetch=async()=>{throw new Error('net');};ok(await W.transitLookup(0,0,null),'连不上时用自带的线路');ok(S.mode&&/→/.test(S.leg),'写进线路和两头车站',S.leg);W.fetch=kf;}
     {S.leg='公交 20 A → B 27 分钟；步行 5 分钟；火车 RB35 B → C 48 分钟；步行 4 分钟';delete S.mode;const h=W.legView(D,0,0);
       ok(!/步行|walk/i.test(h)&&/RB35/.test(h)&&/公交 20/.test(h),'已有行程里换乘中间 5 分钟以内的步行不显示',h.length);
       S.leg='火车 RB35 B → C 48 分钟；步行 4 分钟';{const h=W.legView(D,0,0);ok(!/步行/.test(h)&&/RB35 B → C 52 分钟/.test(h),'只坐一趟车时短步行不显示，分钟并进乘车',h);}
@@ -2639,6 +2639,17 @@ async function run(W){
       hit('[data-lc-pick=to]');find('不在表里的站');eq(M().querySelectorAll('.lc-pl [data-lc-v]').length,1,'找不到时只剩手写');hit('.lc-own');ok(S.leg.endsWith('不在表里的站'),'也能直接手写',S.leg);
       hit('[data-lc-pick=to]');eq(M().querySelector('[data-lc-find]').value,'不在表里的站','手写的内容还能接着改');enter(find('交通大'));ok(S.leg.endsWith(st('交通大学')),'只找到一个时回车就选它',S.leg);
       hit('[data-lc-pick=to]');find('<b>"1"');M().querySelector('.lc-own').click();ok(S.leg.endsWith('<b>"1"'),'特殊字符原样保留');
+      /* two stations and the lines follow, changes too; and the whole way from the two places, without Amap */
+      {const until=async f=>{for(let k=0;k<200&&!f();k++)await new Promise(r=>setTimeout(r,20));return f();},open=(leg,mode)=>{W.closeMenu();S.leg=leg;if(mode)S.mode=mode;else delete S.mode;W.legCard(doc.body,0,0);},rides=()=>S.leg.split(/[；;] ?/).map(x=>W.eval('segParse')(x)),kf=W.fetch;W.fetch=async()=>{throw new Error('net');};
+        try{open(W.eval('modeName')('subway'),'subway');hit('[data-lc-open="0"]');hit('[data-lc-pick=from]');ok(M().querySelector('.lc-duo'),'没选线路也能接着点两站');find(st('徐家汇'));v(st('徐家汇')).click();find(st('陆家嘴'));v(st('陆家嘴')).click();
+          {const R=rides();ok(R.length>1&&R.every(x=>x.line)&&R[0].from===st('徐家汇')&&R[R.length-1].to===st('陆家嘴')&&R.every((x,k)=>!k||x.from===R[k-1].to),'选好两站，线路和换乘自动填好',S.leg);ok(S.mode==='subway'&&M().querySelectorAll('.lc-r').length===R.length,'回到全程，每段一行');}
+          open('08:00–08:45 '+W.eval('modeName')('subway')+'（3元/人） '+st('徐家汇')+' → '+st('陆家嘴'));hit('[data-lc-open="0"]');ok(!/3元/.test(M().querySelector('[data-lc-pick=line]').textContent),'票价不当成线路');ok(M().querySelector('[data-lc-fill]'),'写好两站没写线路：给出推荐');hit('[data-lc-fill]');
+          {const R=rides();eq([R[0].a,R[R.length-1].b,R.some(x=>/3元/.test(x.note))],['08:00','08:45',true],'时间和票价保留',S.leg);}
+          open('');ok(M().querySelector('.lc-wh').matches('button'),'有自带线路的城市不去高德');hit('[data-lm-k=subway]');ok(await until(()=>rides()[0].line),'点地铁就按两个地点填好推荐路线',S.leg);
+          open('');hit('.lc-wh');ok(await until(()=>rides()[0].line)&&S.mode==='subway','查公共交通线路也用自带的线路',S.leg);
+          const b=I.T.places.b,k=[b.lat,b.lng];[b.lat,b.lng]=[30.9,120.9];open('');ok(await until(()=>M().querySelector('a.lc-wh')),'自带线路到不了的仍去高德');[b.lat,b.lng]=k;}finally{W.fetch=kf;W.eval('walkFail=0');}
+        const P=x=>{const q=W.eval('segParse')(x);return [q.word,q.line,q.from,q.to,q.note];};eq(P('从宝通寺乘地铁2号线到江汉路（3元/人）'),['地铁','2号线','宝通寺','江汉路','（3元/人）'],'从某站乘某线到某站');eq(P('地铁（3元/人）从宝通寺到司门口黄鹤楼'),['地铁','','宝通寺','司门口黄鹤楼','（3元/人）'],'票价归到备注');eq([W.eval('kwMode')('打的到酒店（10元）'),W.eval('kwMode')('坐的士去机场')],['car','car'],'打的、的士是打车');
+        open('');hit('[data-lm-k=bus]');hit('[data-lc-open="0"]');}
       W.closeMenu();I.T=keep;W.renderAll();}
     const way=(c,p,q,pf)=>{const r=W.metroPath(D[c],p,q,pf);return r&&r.lines.map((l,i)=>`${l} ${r.stops[i].join('→')}`).join('；');};
     const TAK=P(41.037,28.985),LEV=P(41.079,29.011),KAB=P(41.0335,28.9925),SUL=P(41.0054,28.9768);
