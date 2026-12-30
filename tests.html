@@ -2272,7 +2272,7 @@ async function run(W){
     {const [A,B]=pair();ed(A,t=>{t.days[1].title='这台的二';t.days[2].title='这台的三';});ed(B,t=>{t.days[1].title='备份的二';});ed(B,()=>{});ed(B,()=>{});const x=bk(B),file=()=>({kind:'itinera-backup',trips:[J(x)]});I.store={trips:[A]};const before=J(A.trip);
       W.restoreAll(file());let b=I.updEl;ok(b&&A.trip.days[1].title==='这台的二','两边都改过：先问，选好前不动行程');
       eq([...b.querySelectorAll('.sy-i')].map(r=>q('b',r).textContent.trim()+q('[aria-pressed=true]',r).dataset.v+r.classList.contains('two')),['这台的二theirstrue','这台的三minefalse'],'每天列出来，标出两边都改过的');
-      {const v=q('[data-sy-v="d:1"][data-v=mine]',b);eq([v.textContent,v.classList.contains('on')],['这台的二',false],'两边的内容左右对照');v.click();ok(v.classList.contains('on'),'点内容也能选这一边');}eq(q('[data-sy="d:1"][data-v=mine]',b).getAttribute('aria-pressed'),'true','可以改选另一边');q('[data-sy="d:1"][data-v=theirs]',b).click();
+      {const c=q('[data-sy-i="d:1"]',b);eq([[...c.querySelectorAll('.sy-v>span:last-child')].map(x=>x.textContent),c.dataset.pick],[['这台的二','备份的二'],'theirs'],'两边的内容左右对照');q('[data-sy="d:1"][data-v=mine]',b).click();eq(c.dataset.pick,'mine','点一列就选这一边');}eq(q('[data-sy="d:1"][data-v=mine]',b).getAttribute('aria-pressed'),'true','可以改选另一边');q('[data-sy="d:1"][data-v=theirs]',b).click();
       q('[data-sy-go]',b).click();const now=()=>I.store.trips[0].trip.days.map(d=>d.title);eq(now(),['一','备份的二','这台的三','四'],'按选的合并');
       q('#toast .ta').click();eq(I.store.trips[0].trip,before,'恢复备份可以撤销');
       W.restoreAll(file());ok(I.updEl,'撤销后再恢复，还会再问');q('[data-sy-x]',I.updEl).click();eq([I.updEl,now()],[null,['一','这台的二','这台的三','四']],'关掉窗口就什么都不改');W.toastHide();}
