@@ -41,6 +41,46 @@ CITY = {
     'yyc': ('卡尔加里', 'Calgary', 51.05, -114.07, 25, .12, .15), 'scl': ('圣地亚哥', 'Santiago', -33.46, -70.65, 25, .15, .15), 'syd': ('悉尼', 'Sydney', -33.85, 151.1, 45, .2, .25), 'mel': ('墨尔本', 'Melbourne', -37.83, 145.0, 50, .2, .25),
     'ool': ('黄金海岸', 'Gold Coast', -28.0, 153.4, 25, .12, .08), 'cbr': ('堪培拉', 'Canberra', -35.25, 149.13, 15, .07, .05), 'adl': ('阿德莱德', 'Adelaide', -34.93, 138.58, 15, .06, .09),
 }
+# asked for on Dec 30 2026
+CITY.update({
+    'bre': ('不来梅', 'Bremen', 53.08, 8.81, 30, 0.1, 0.14), 'haj': ('汉诺威', 'Hannover', 52.375, 9.735, 35, 0.1, 0.14), 'bwe': ('不伦瑞克', 'Braunschweig', 52.264, 10.524, 12, 0.06, 0.08), 'agb': ('奥格斯堡', 'Augsburg', 48.367, 10.894, 14, 0.06, 0.08),
+    'qfb': ('弗赖堡', 'Freiburg', 47.997, 7.846, 25, 0.05, 0.08), 'kae': ('卡尔斯鲁厄', 'Karlsruhe', 49.008, 8.4, 40, 0.08, 0.12), 'mhg': ('曼海姆', 'Mannheim', 49.482, 8.475, 30, 0.08, 0.1), 'hdb': ('海德堡', 'Heidelberg', 49.405, 8.69, 25, 0.05, 0.07),
+    'qwu': ('维尔茨堡', 'Würzburg', 49.795, 9.932, 12, 0.05, 0.06), 'ulm': ('乌尔姆', 'Ulm', 48.398, 9.99, 12, 0.05, 0.07), 'ksf': ('卡塞尔', 'Kassel', 51.315, 9.49, 25, 0.07, 0.1), 'erf': ('埃尔福特', 'Erfurt', 50.977, 11.03, 12, 0.06, 0.08),
+    'jna': ('耶拿', 'Jena', 50.927, 11.588, 10, 0.06, 0.06), 'hal': ('哈勒', 'Halle', 51.482, 11.97, 30, 0.07, 0.1), 'mgd': ('马格德堡', 'Magdeburg', 52.13, 11.63, 25, 0.09, 0.08), 'rlg': ('罗斯托克', 'Rostock', 54.1, 12.12, 25, 0.08, 0.08),
+    'szw': ('什未林', 'Schwerin', 53.62, 11.41, 12, 0.07, 0.06), 'dtm': ('多特蒙德', 'Dortmund', 51.514, 7.463, 25, 0.08, 0.12), 'ess': ('埃森', 'Essen', 51.455, 7.012, 22, 0.07, 0.09), 'boc': ('波鸿', 'Bochum', 51.48, 7.22, 22, 0.07, 0.09),
+    'dui': ('杜伊斯堡', 'Duisburg', 51.433, 6.76, 22, 0.09, 0.08), 'bfe': ('比勒费尔德', 'Bielefeld', 52.023, 8.53, 14, 0.08, 0.1), 'qmz': ('美因茨', 'Mainz', 50, 8.265, 14, 0.05, 0.06), 'qda': ('达姆施塔特', 'Darmstadt', 49.873, 8.651, 20, 0.09, 0.06),
+    'scn': ('萨尔布吕肯', 'Saarbrücken', 49.235, 6.995, 30, 0.08, 0.1), 'bnj': ('波恩', 'Bonn', 50.735, 7.1, 25, 0.08, 0.09), 'chz': ('开姆尼茨', 'Chemnitz', 50.833, 12.925, 12, 0.06, 0.07), 'cbu': ('科特布斯', 'Cottbus', 51.76, 14.33, 12, 0.05, 0.06),
+    'str': ('斯图加特', 'Stuttgart', 48.778, 9.18, 35, 0.09, 0.12), 'wup': ('伍珀塔尔', 'Wuppertal', 51.257, 7.15, 22, 0.05, 0.12), 'pdm': ('波茨坦', 'Potsdam', 52.395, 13.06, 10, 0.06, 0.07), 'krf': ('克雷费尔德', 'Krefeld', 51.33, 6.57, 14, 0.06, 0.08),
+    'gra': ('格拉', 'Gera', 50.88, 12.08, 10, 0.06, 0.06), 'gol': ('格尔利茨', 'Görlitz', 51.14, 14.98, 8, 0.05, 0.05), 'des': ('德绍', 'Dessau', 51.835, 12.24, 8, 0.04, 0.05), 'nte': ('南特', 'Nantes', 47.215, -1.555, 14, 0.07, 0.1),
+    'rns': ('雷恩', 'Rennes', 48.11, -1.678, 14, 0.05, 0.07), 'lil': ('里尔', 'Lille', 50.65, 3.09, 18, 0.1, 0.12), 'gnb': ('格勒诺布尔', 'Grenoble', 45.187, 5.725, 14, 0.09, 0.08), 'tuf': ('图尔', 'Tours', 47.393, 0.69, 10, 0.06, 0.05),
+    'ane': ('昂热', 'Angers', 47.47, -0.555, 10, 0.05, 0.07), 'orr': ('奥尔良', 'Orléans', 47.89, 1.905, 14, 0.1, 0.07), 'lme': ('勒芒', 'Le Mans', 48.005, 0.198, 10, 0.05, 0.06), 'rhe': ('兰斯', 'Reims', 49.256, 4.032, 10, 0.06, 0.05),
+    'dij': ('第戎', 'Dijon', 47.322, 5.04, 10, 0.05, 0.06), 'qbq': ('贝桑松', 'Besançon', 47.238, 6.02, 12, 0.05, 0.08), 'mlh': ('米卢斯', 'Mulhouse', 47.747, 7.338, 20, 0.05, 0.07), 'uro': ('鲁昂', 'Rouen', 49.42, 1.08, 12, 0.08, 0.06),
+    'cfr': ('卡昂', 'Caen', 49.182, -0.36, 10, 0.05, 0.06), 'leh': ('勒阿弗尔', 'Le Havre', 49.503, 0.13, 10, 0.04, 0.07), 'bes': ('布雷斯特', 'Brest', 48.39, -4.487, 10, 0.05, 0.08), 'avn': ('阿维尼翁', 'Avignon', 43.945, 4.806, 8, 0.03, 0.04),
+    'ebu': ('圣艾蒂安', 'Saint-Étienne', 45.437, 4.387, 12, 0.07, 0.05), 'cfe': ('克莱蒙费朗', 'Clermont-Ferrand', 45.785, 3.09, 12, 0.06, 0.06), 'val': ('瓦朗谢讷', 'Valenciennes', 50.358, 3.523, 25, 0.06, 0.12), 'bzr': ('布雷西亚', 'Brescia', 45.541, 10.22, 14, 0.06, 0.07),
+    'cag': ('卡利亚里', 'Cagliari', 39.24, 9.12, 14, 0.06, 0.05), 'trs': ('的里雅斯特', 'Trieste', 45.665, 13.785, 10, 0.04, 0.04), 'mjv': ('穆尔西亚', 'Murcia', 38.005, -1.14, 12, 0.05, 0.07), 'alc': ('阿利坎特', 'Alicante', 38.37, -0.46, 60, 0.08, 0.1),
+    'vit': ('维多利亚', 'Vitoria-Gasteiz', 42.85, -2.673, 10, 0.04, 0.06), 'utc': ('乌得勒支', 'Utrecht', 52.07, 5.1, 16, 0.06, 0.07), 'hag': ('海牙', 'The Hague', 52.07, 4.32, 28, 0.08, 0.12), 'gne': ('根特', 'Ghent', 51.05, 3.73, 12, 0.07, 0.06),
+    'crl': ('沙勒罗瓦', 'Charleroi', 50.41, 4.435, 14, 0.06, 0.08), 'lgg': ('列日', 'Liège', 50.633, 5.58, 12, 0.06, 0.08), 'lau': ('洛桑', 'Lausanne', 46.53, 6.62, 25, 0.05, 0.09), 'lkm': ('卢塞恩', 'Lucerne', 47.05, 8.31, 28, 0.04, 0.06),
+    'lnz': ('林茨', 'Linz', 48.29, 14.29, 35, 0.08, 0.08), 'szg': ('萨尔茨堡', 'Salzburg', 47.8, 13.045, 40, 0.06, 0.07), 'bhx': ('伯明翰', 'Birmingham', 52.5, -1.95, 25, 0.07, 0.13), 'shf': ('谢菲尔德', 'Sheffield', 53.38, -1.45, 18, 0.06, 0.12),
+    'ncl': ('纽卡斯尔', 'Newcastle', 54.98, -1.55, 25, 0.1, 0.2), 'blk': ('布莱克浦', 'Blackpool', 53.85, -3.04, 18, 0.09, 0.04), 'poz': ('波兹南', 'Poznań', 52.408, 16.93, 45, 0.08, 0.1), 'lcj': ('罗兹', 'Łódź', 51.765, 19.457, 14, 0.1, 0.1),
+    'szz': ('什切青', 'Szczecin', 53.428, 14.555, 14, 0.08, 0.08), 'ktw': ('卡托维兹', 'Katowice', 50.3, 18.95, 40, 0.12, 0.2), 'bzg': ('比得哥什', 'Bydgoszcz', 53.122, 18.03, 12, 0.05, 0.1), 'trq': ('托伦', 'Toruń', 53.02, 18.62, 10, 0.04, 0.09),
+    'osz': ('奥尔什丁', 'Olsztyn', 53.77, 20.48, 10, 0.05, 0.05), 'czw': ('琴斯托霍瓦', 'Częstochowa', 50.8, 19.12, 10, 0.08, 0.05), 'gow': ('大波兰地区戈茹夫', 'Gorzów', 52.733, 15.24, 10, 0.04, 0.06), 'elb': ('埃尔布隆格', 'Elbląg', 54.165, 19.41, 8, 0.04, 0.04),
+    'brq': ('布尔诺', 'Brno', 49.195, 16.608, 14, 0.08, 0.09), 'osr': ('俄斯特拉发', 'Ostrava', 49.825, 18.25, 16, 0.08, 0.13), 'plz': ('比尔森', 'Plzeň', 49.74, 13.378, 10, 0.05, 0.06), 'olo': ('奥洛穆茨', 'Olomouc', 49.594, 17.255, 8, 0.03, 0.05),
+    'lib': ('利贝雷茨', 'Liberec', 50.75, 15.08, 16, 0.06, 0.1), 'bts': ('布拉迪斯拉发', 'Bratislava', 48.146, 17.11, 12, 0.07, 0.09), 'clj': ('克卢日', 'Cluj-Napoca', 46.775, 23.59, 12, 0.04, 0.1), 'tsr': ('蒂米什瓦拉', 'Timișoara', 45.753, 21.225, 10, 0.05, 0.06),
+    'ias': ('雅西', 'Iași', 47.16, 27.585, 10, 0.05, 0.07), 'cra': ('克拉约瓦', 'Craiova', 44.317, 23.797, 12, 0.06, 0.08), 'gal': ('加拉茨', 'Galați', 45.437, 28.02, 10, 0.05, 0.07), 'arw': ('阿拉德', 'Arad', 46.18, 21.32, 25, 0.06, 0.08),
+    'ors': ('奥拉迪亚', 'Oradea', 47.05, 21.93, 10, 0.05, 0.06), 'szd': ('塞格德', 'Szeged', 46.253, 20.147, 30, 0.05, 0.06), 'deb': ('德布勒森', 'Debrecen', 47.54, 21.625, 8, 0.05, 0.05), 'mcq': ('米什科尔茨', 'Miskolc', 48.1, 20.74, 12, 0.04, 0.1),
+    'sjj': ('萨拉热窝', 'Sarajevo', 43.857, 18.37, 14, 0.05, 0.12), 'aar': ('奥胡斯', 'Aarhus', 56.19, 10.19, 70, 0.1, 0.1), 'ode': ('欧登塞', 'Odense', 55.39, 10.4, 12, 0.05, 0.08), 'lun': ('隆德', 'Lund', 55.713, 13.21, 8, 0.03, 0.05),
+    'nrk': ('北雪平', 'Norrköping', 58.592, 16.185, 10, 0.05, 0.06), 'tmp': ('坦佩雷', 'Tampere', 61.498, 23.78, 14, 0.05, 0.16), 'trd': ('特隆赫姆', 'Trondheim', 63.42, 10.36, 10, 0.04, 0.08), 'den': ('丹佛', 'Denver', 39.72, -104.98, 55, 0.2, 0.2),
+    'dfw': ('达拉斯', 'Dallas', 32.83, -96.83, 60, 0.22, 0.28), 'hou': ('休斯敦', 'Houston', 29.76, -95.37, 20, 0.12, 0.12), 'msp': ('明尼阿波利斯', 'Minneapolis', 44.94, -93.2, 25, 0.1, 0.13), 'stl': ('圣路易斯', 'St. Louis', 38.65, -90.2, 45, 0.15, 0.25),
+    'phx': ('菲尼克斯', 'Phoenix', 33.46, -112, 35, 0.15, 0.2), 'clt': ('夏洛特', 'Charlotte', 35.225, -80.83, 25, 0.12, 0.1), 'pit': ('匹兹堡', 'Pittsburgh', 40.4, -80.01, 25, 0.08, 0.08), 'cle': ('克利夫兰', 'Cleveland', 41.47, -81.67, 25, 0.08, 0.2),
+    'bwi': ('巴尔的摩', 'Baltimore', 39.32, -76.65, 35, 0.15, 0.15), 'smf': ('萨克拉门托', 'Sacramento', 38.57, -121.42, 40, 0.1, 0.2), 'sjc': ('圣何塞', 'San Jose', 37.35, -121.92, 25, 0.12, 0.15), 'dtt': ('底特律', 'Detroit', 42.332, -83.047, 5, 0.02, 0.03),
+    'tus': ('图森', 'Tucson', 32.228, -110.965, 6, 0.03, 0.04), 'orf': ('诺福克', 'Norfolk', 36.85, -76.26, 14, 0.03, 0.08), 'cvg': ('辛辛那提', 'Cincinnati', 39.107, -84.514, 5, 0.02, 0.02), 'mci': ('堪萨斯城', 'Kansas City', 39.09, -94.585, 12, 0.07, 0.04),
+    'sju': ('圣胡安', 'San Juan', 18.4, -66.08, 15, 0.05, 0.09), 'aus': ('奥斯汀', 'Austin', 30.32, -97.73, 55, 0.1, 0.08), 'yow': ('渥太华', 'Ottawa', 45.38, -75.69, 25, 0.1, 0.13), 'yeg': ('埃德蒙顿', 'Edmonton', 53.53, -113.49, 20, 0.1, 0.08),
+    'ykf': ('滑铁卢', 'Waterloo', 43.46, -80.51, 14, 0.07, 0.05), 'bne': ('布里斯班', 'Brisbane', -27.45, 153.03, 110, 0.15, 0.15), 'per': ('珀斯', 'Perth', -31.95, 115.87, 65, 0.15, 0.15), 'akl': ('奥克兰', 'Auckland', -36.9, 174.78, 55, 0.1, 0.15),
+    'ntl': ('纽卡斯尔（澳大利亚）', 'Newcastle NSW', -32.927, 151.77, 6, 0.02, 0.03), 'wlg': ('惠灵顿', 'Wellington', -41.25, 174.8, 100, 0.07, 0.1), 'kwj': ('光州', 'Gwangju', 35.155, 126.86, 20, 0.06, 0.12), 'cjj': ('大田', 'Daejeon', 36.34, 127.38, 16, 0.06, 0.1),
+    'kch': ('高知', 'Kōchi', 33.555, 133.53, 14, 0.04, 0.12), 'utm': ('宇都宫', 'Utsunomiya', 36.56, 139.95, 18, 0.04, 0.1), 'hyd': ('海得拉巴', 'Hyderabad', 17.42, 78.46, 25, 0.09, 0.12), 'ayt': ('安塔利亚', 'Antalya', 36.91, 30.72, 25, 0.08, 0.1),
+    'kon': ('科尼亚', 'Konya', 37.93, 32.5, 18, 0.09, 0.05), 'gzt': ('加济安泰普', 'Gaziantep', 37.065, 37.36, 12, 0.04, 0.06), 'izj': ('伊兹米特', 'İzmit', 40.77, 29.94, 10, 0.03, 0.05), 'add': ('亚的斯亚贝巴', 'Addis Ababa', 8.99, 38.77, 18, 0.07, 0.1),
+    'rec': ('累西腓', 'Recife', -8.09, -34.94, 25, 0.07, 0.08), 'bcr': ('巴塞罗那近郊', 'Barcelona suburbs', 41.39, 2.15, 60, 0.06, 0.1), 'mdr': ('马德里近郊', 'Madrid suburbs', 40.42, -3.7, 60, 0.1, 0.1),
+})
 # cities with too much in one box: asked in 2 × 2 parts from farther away, which leaves out most trams, so these little boxes ask for them close up
 BIG = {
     'par': '48.755,2.36,48.80,2.42 48.93,2.32,48.965,2.37 48.826,2.27,48.84,2.295 48.90,2.48,48.92,2.52 48.785,2.25,48.81,2.30 48.75,2.26,48.77,2.31 48.72,2.25,48.735,2.28 48.885,2.23,48.90,2.26',
@@ -80,6 +120,33 @@ LINES = {
     'scl': [('TRAM:.*', None, None)], 'syd': [(r'REGIONAL_RAIL:T\d', 'train', None), ('TRAM:LX', None, None)], 'mel': [('SUBWAY:Flemington Racecourse', 'train', 'Flemington'), ('SUBWAY:.*', 'train', None)], 'cbr': [('TRAM:(1)', 'tram', None), ('TRAM:.*', None, None)], 'adl': [('TRAM:BTANIC', 'tram', 'Botanic'), ('TRAM:GLNELG', 'tram', 'Glenelg'), ('TRAM:.*', None, None)],
     'tll': [(r'TRAM:T(\d)', 'tram', r'\1')], 'svq': [], 'cai': [('SUBWAY:M?(\\d)', 'subway', r'\1')], 'ool': [('TRAM:L1', 'tram', 'G')],
 }
+G = S + [('TRAM:(E|SC|N?L\\d|94|96S?|98|99|0)', None, None), (r'TRAM:(\d+)[ES]', 'tram', r'\1')]  # E, 1E: to the depot
+PL = [(r'TRAM:(\d{1,2})[A-Z]?', 'tram', r'\1'), ('TRAM:.*', None, None)]
+LINES.update({k: G for k in 'haj bwe agb qfb qwu ulm erf jna mgd rlg szw bfe qda cbu str gra gol des bnj chz'.split()})
+LINES.update({k: PL for k in 'lcj szz bzg trq osz czw gow elb osr plz olo lib tsr ias gal ors'.split()})
+LINES.update({
+    'bre': [(r'SUBURBAN:RS\d+', 'train', None)] + G, 'kae': S + [(r'TRAM:(\d+)', 'tram', None), ('TRAM:.*', None, None)], 'hal': G, 'qmz': [('SUBURBAN:RE', None, None)] + S, 'pdm': [('TRAM:(9\\d)', 'tram', None)] + S,
+    'mhg': S + [('TRAM:RNV (16|77|E)', None, None), (r'TRAM:RNV (\d+)A?', 'tram', r'\1'), ('TRAM:.*', None, None)], 'hdb': S + [(r'TRAM:RNV (\d+)A?', 'tram', r'\1'), ('TRAM:.*', None, None), ('AERIAL_LIFT:.*', None, None)],
+    'ksf': [(r'SUBURBAN:(RT\d)', 'train', None), (r'TRAM:([1-8])', 'tram', None), ('TRAM:.*', None, None)], 'dtm': S + [(r'(?:SUBWAY|TRAM):(U\d+)', 'subway', r'\1'), ('SUBWAY:.*', None, None)],
+    'ess': S + [(r'SUBWAY:(U\d+)', 'subway', None), ('SUBWAY:.*', None, None)], 'boc': S + [(r'SUBWAY:(302|305|306|308|309|310|316|318)', 'tram', r'\1'), (r'TRAM:(U35)', 'subway', None), ('SUBWAY:.*', None, None)],
+    'dui': S + [(r'SUBWAY:(U79)', 'subway', None), ('SUBWAY:.*', None, None)], 'krf': S + [(r'TRAM:(04\d)', 'tram', None)], 'wup': S + [('OTHER:60', 'subway', 'Schwebebahn')], 'scn': [('SUBURBAN:S15DB', None, None), ('TRAM:S1', 'tram', 'S1')] + S,
+    'rns': [('SUBWAY:([ab])', 'subway', None)], 'lil': [('TRAM:TRAM', 'tram', 'Tram')], 'rhe': [('TRAM:TRAM', 'tram', 'Tram')], 'uro': [('TRAM:M.tro', 'subway', 'Métro')], 'gnb': [('TRAM:([A-E])', 'tram', None), ('TRAM:.*', None, None), ('FUNICULAR:BUL', 'cable', 'Bastille')],
+    'bes': [('AERIAL_LIFT:C', 'cable', 'Téléphérique')], 'ebu': [('TRAM:(T\\d)', 'tram', None), ('TRAM:.*', None, None)], 'mlh': [('TRAM:([123])', 'tram', None), ('TRAM:TT', 'tram', 'Tram-Train'), ('TRAM:.*', None, None)], 'nte': [('TRAM:([1-9])', 'tram', None), ('TRAM:.*', None, None)],
+    'bzr': [('SUBWAY:.*', 'subway', 'Metro')], 'cag': [('TRAM:METROCA.*', 'tram', 'Metrocagliari'), ('TRAM:.*', None, None)], 'trs': [('TRAM:2', 'tram', 'Opicina')], 'mjv': [('TRAM:(L1B?)', 'tram', None), ('TRAM:.*', None, None)],
+    'alc': [(r'(?:TRAM|SUBWAY):([1-59])', 'tram', None), ('TRAM:.*', None, None)], 'vit': [('TRAM:(TG\\d|41)', 'tram', None), ('TRAM:.*', None, None)], 'lau': S + [(r'REGIONAL_RAIL:(R\d)', 'train', None)], 'lkm': S, 'lnz': S + [(r'TRAM:(\d+)', 'tram', None)], 'szg': [('SUBURBAN:S([123])', 'train', r'S\1')],
+    'bhx': [('TRAM:.*', 'tram', 'Metro')], 'shf': [('TRAM:BLUE', 'tram', 'Blue'), ('TRAM:YELL', 'tram', 'Yellow'), ('TRAM:PURP', 'tram', 'Purple'), ('TRAM:TT', 'tram', 'Tram Train')], 'ncl': [('SUBWAY:GRN', 'subway', 'Green'), ('SUBWAY:YEL', 'subway', 'Yellow')], 'blk': [('TRAM:.*', 'tram', 'Tram')],
+    'poz': [(r'REGIONAL_RAIL:(PKM\d)', 'train', None), ('TRAM:201', None, None)] + PL, 'ktw': [(r'REGIONAL_RAIL:(S\d+)', 'train', None), (r'TRAM:T0', None, None)], 'brq': PL, 'bts': PL, 'sjj': PL, 'cra': [(r'TRAM:T(\d+)', 'tram', r'\1')], 'clj': [(r'TRAM:(10\d)L?', 'tram', r'\1')], 'arw': [(r'TRAM:(\d+)b?', 'tram', r'\1')],
+    'szd': [(r'SUBURBAN:1A?', 'train', 'Tram-Train'), (r'TRAM:(\d)F?', 'tram', r'\1')], 'mcq': [(r'TRAM:(\d)V', 'tram', r'\1'), ('TRAM:.*', None, None)], 'aar': [('TRAM:(L\\d)', 'tram', None)], 'ode': [('TRAM:L', 'tram', 'Letbane')], 'lun': [('TRAM:1', 'tram', '1')], 'tmp': [('SUBURBAN:([MR])', 'train', None)],
+    'den': [('REGIONAL_RAIL:([ABGN])', 'train', None)], 'dfw': [*((f'TRAM:{k.upper()}', 'tram', k) for k in ('Blue', 'Green', 'Orange', 'Red', 'Silver')), ('REGIONAL_RAIL:TRE', 'train', 'TRE'), ('FUNICULAR:620', 'tram', 'Streetcar'), ('FUNICULAR:425', None, None)], 'hou': [('TRAM:700', 'tram', 'Red'), ('TRAM:800', 'tram', 'Purple'), ('TRAM:900', 'tram', 'Green')],
+    'stl': [('REGIONAL_RAIL:MLB', 'tram', 'Blue'), ('REGIONAL_RAIL:MLR', 'tram', 'Red')], 'phx': [('TRAM:SKYT', 'subway', 'Sky Train')], 'clt': [('TRAM:501', 'tram', 'Blue'), ('TRAM:510', 'tram', 'Gold')], 'pit': [('SUBWAY:BLUE', 'tram', 'Blue'), ('SUBWAY:RED', 'tram', 'Red'), ('SUBWAY:SLVR', 'tram', 'Silver'), ('FUNICULAR:DQI', 'cable', 'Duquesne'), ('FUNICULAR:MI', 'cable', 'Monongahela')],
+    'cle': [('SUBWAY:RL', 'subway', 'Red'), ('TRAM:BL', 'tram', 'Blue'), ('TRAM:GL', 'tram', 'Green'), ('TRAM:WL', 'tram', 'Waterfront')], 'bwi': [('SUBWAY:.*', 'subway', 'Metro'), ('TRAM:.*', 'tram', 'Light Rail')], 'sjc': [('TRAM:(Blue|Green|Orange) Line', 'tram', r'\1'), ('TRAM:.*', None, None), ('SUBWAY:.*', None, None)],
+    'dtt': [('TRAM:DPM', 'subway', 'People Mover')], 'tus': [('TRAM:700', 'tram', 'Sun Link'), ('TRAM:.*', None, None)], 'orf': [('TRAM:.*', 'tram', 'The Tide')], 'cvg': [('TRAM:.*', 'tram', 'Connector')], 'mci': [('TRAM:.*', 'tram', 'Streetcar')], 'sju': [('SUBWAY:.*', 'subway', 'Tren Urbano')], 'aus': [('TRAM:550', 'tram', 'Red')], 'ykf': [('TRAM:.*', 'tram', 'ION')],
+    'bne': [(f'REGIONAL_RAIL:(?:BR(?:{k})|(?:{k})BR)', 'train', v) for k, v in {'BD': 'Airport', 'VL': 'Gold Coast', 'BN': 'Beenleigh', 'CA': 'Caboolture', 'NA|GY': 'Sunshine Coast', 'CL': 'Cleveland', 'DB': 'Doomben', 'FG': 'Ferny Grove', 'IP|RW': 'Ipswich', 'RP': 'Redcliffe', 'SH': 'Shorncliffe', 'SP': 'Springfield'}.items()],
+    'per': [(r'REGIONAL_RAIL:(\S+) Line', 'train', r'\1')], 'akl': [('REGIONAL_RAIL:(E-W|O-W|S-C)', 'train', None)], 'ntl': [('TRAM:.*', 'tram', 'Light Rail')], 'wlg': [('REGIONAL_RAIL:(HVL|JVL|KPL|MEL|WRL)', 'train', None), ('FUNICULAR:.*', 'cable', 'Cable Car')],
+    'kwj': [('SUBWAY:광주1호선', 'subway', '1'), ('TRAM:.*', None, None)], 'cjj': [('SUBWAY:대전1호선', 'subway', '1'), ('TRAM:.*', None, None)], 'kch': [('TRAM:.*', 'tram', 'とさでん')], 'utm': [('TRAM:.*', 'tram', 'ライトライン')],
+    'hyd': [('SUBWAY:C1_RED', 'subway', 'Red'), ('SUBWAY:C2_GREEN', 'subway', 'Green'), ('SUBWAY:C3_BLUE', 'subway', 'Blue')], 'ayt': [(r'TRAM:(T\d)[AB]?', 'tram', r'\1')], 'kon': [('TRAM:150-.', 'tram', 'T1'), ('TRAM:151-.', 'tram', 'T2')], 'rec': [('SUBWAY:(Centro \\d|Sul)', 'subway', None)],
+    'bcr': [(r'REGIONAL_RAIL:(R[1-8]|R2N|R2S|R50|R60|S\d)', 'train', None), (r'TRAM:(T\d)', 'tram', None), ('TRAM:.*|SUBWAY:.*|FUNICULAR:.*', None, None)], 'mdr': [(r'REGIONAL_RAIL:(C\d+[ab]?)', 'train', None), ('TRAM:.*', None, None)],
+})
 # lines whose trains run on over another company's tracks under the same name: their own ends
 COL = {  # the feed names no colours: those of the companies' own maps
     'lon': {'Bakerloo': 'b36305', 'Central': 'e32017', 'Circle': 'ffd300', 'District': '00782a', 'Hammersmith & City': 'f3a9bb', 'Jubilee': 'a0a5a9', 'Metropolitan': '9b0056', 'Piccadilly': '003688', 'Victoria': '0098d4', 'Waterloo & City': '95cdba', 'DLR': '00a4a7'},
@@ -95,14 +162,29 @@ ENDS = {'tyo': {'A': ('西馬込', '押上'), 'C': ('代々木上原', '北綾�
                 '東武スカイツリーライン': ('浅草', '押上', '東武動物公園'), '東武東上線': ('池袋', '川越市'), '京葉線': ('東京', '蘇我'), '横須賀・総武快速線': ('大船', '千葉'), '京浜東北線': ('大宮', '大船'), '総武線': ('三鷹', '千葉'), '武蔵野線': ('府中本町', '西船橋'), '南武線': ('川崎', '立川'),
                 '湘南新宿ライン': ('大宮', '大船'), '東海道線': ('東京', '大船'), '京王線': ('新宿', '京王八王子', '高尾山口'), '京急本線': ('泉岳寺', '浦賀'), '京急空港線': ('京急蒲田', '羽田空港第1・第2ターミナル'), '京成本線': ('京成上野', '成田空港'), '京成押上線': ('押上', '青砥'),
                 '西武池袋線': ('池袋', '所沢'), '西武新宿線': ('西武新宿', '本川越'), 'つくばエクスプレス': ('秋葉原', 'つくば')}}
-FOREIGN = ('tyo', 'sel', 'pus', 'tae', 'hkg', 'ath', 'skg', 'tlv')  # their stations' names are looked up in the map tiles
-LOCAL = {'tyo', 'kmj', 'sof'}  # asked for in the local language as well, for the names on the signs
+STRICT = {'lme'}  # its tracks run up and down the line between two stops
+DIVERT = set('bre haj bwe agb qfb ksf erf jna hal mgd rlg gra bes boc poz lcj szz hag czw elb mlh ayt gne ktw brq arw szd trq alc'.split())  # their timetables hold every way round a building site
+FOREIGN = ('kwj', 'cjj', 'kch', 'utm', 'tyo', 'sel', 'pus', 'tae', 'hkg', 'ath', 'skg', 'tlv')  # their stations' names are looked up in the map tiles
+LOCAL = {'tyo', 'kmj', 'sof', 'kch', 'utm', 'hyd'}  # asked for in the local language as well, for the names on the signs
 NIGHT = re.compile(r'N\d+')
 KIND = {'SUBWAY': 'subway', 'TRAM': 'tram', 'FUNICULAR': 'cable', 'AERIAL_LIFT': 'cable', 'CABLE_CAR': 'cable'}
 # what a station's name drags along: the city, the kind of stop, a platform
-HOME = {'ber': '', 'fra': r'Frankfurt \(Main\)', 'cgn': 'Köln', 'dus': 'D-|Düsseldorf', 'nue': 'Nürnberg', 'drs': 'Dresden', 'lej': 'Leipzig,?', 'vie': 'Wien', 'inn': 'Innsbruck', 'grz': 'Graz', 'zrh': 'Zürich,', 'gva': 'Genève,', 'bsl': 'Basel,', 'brn': 'Bern,', 'anr': 'Antwerpen', 'ams': 'Amsterdam,', 'got': 'Göteborg', 'lux': 'Luxembourg,', 'waw': 'Warszawa'}
+HOME = {**{k: v for k, v in (
+    ('bre', 'Bremen'), ('haj', 'Hannover'), ('bwe', 'Braunschweig,|BS,'), ('agb', 'Augsburg,'), ('qfb', 'Freiburg,?'), ('kae', 'Karlsruhe|KA'), ('mhg', 'Mannheim,'), ('hdb', 'Heidelberg,'), ('qwu', 'Würzburg'), ('ulm', 'Ulm'), ('ksf', 'Kassel'), ('erf', 'Erfurt,'), ('jna', 'Jena,'), ('hal', 'Halle \\(Saale\\),|Halle'), ('mgd', 'Magdeburg,'), ('rlg', 'Rostock,'), ('szw', 'Schwerin'), ('dtm', 'Dortmund,?'), ('ess', 'Essen'), ('boc', 'Bochum'), ('dui', 'Duisburg'), ('bfe', 'Bielefeld,|Bi-'), ('qmz', 'Mainz,'), ('qda', 'Darmstadt'), ('bnj', 'Bonn'), ('chz', 'Chemnitz,'), ('cbu', 'Cottbus,'), ('wup', 'Wuppertal'), ('pdm', 'Potsdam,'), ('krf', 'Krefeld,?'), ('gra', 'Gera,'), ('gol', 'Görlitz'), ('des', 'Dessau,'), ('gnb', 'Grenoble,'), ('dij', 'DIJON'), ('cfe', 'Clermont-Ferrand'), ('bzr', 'Brescia,'), ('hag', 'Den Haag,'), ('utc', 'Utrecht,'), ('lgg', 'LIEGE|Liège'), ('lau', 'Lausanne,'), ('lkm', 'Luzern,'), ('lnz', 'Linz/Donau|Linz'), ('szg', 'Salzburg'), ('deb', 'Debrecen,'), ('mcq', 'Miskolc,'), ('szd', 'Szeged,'), ('brq', 'Brno,'), ('plz', 'Plzeň,'), ('olo', 'Olomouc,'), ('lib', 'Liberec,'), ('osr', 'Ostrava,'), ('bts', 'Bratislava,'))}, 'ber': '', 'fra': r'Frankfurt \(Main\)', 'cgn': 'Köln', 'dus': 'D-|Düsseldorf', 'nue': 'Nürnberg', 'drs': 'Dresden', 'lej': 'Leipzig,?', 'vie': 'Wien', 'inn': 'Innsbruck', 'grz': 'Graz', 'zrh': 'Zürich,', 'gva': 'Genève,', 'bsl': 'Basel,', 'brn': 'Bern,', 'anr': 'Antwerpen', 'ams': 'Amsterdam,', 'got': 'Göteborg', 'lux': 'Luxembourg,', 'waw': 'Warszawa'}
 KEEP = re.compile(r'(Hbf|Hauptbahnhof|Bahnhof|Bf|HB|SBB|Bad Bf|Süd|Nord|West|Ost|Mitte|Messe|Flughafen|Airport|Central|Centraal|Centralstation|Station|Berchem|Zuid|Noord|Gare|Cornavin|Zentrum|Neustadt|Zoo|Stadion|Lotnisko|Zachodnia|Centralna|Wschodnia|Gdańska)\b')
-UPPER = {'nap', 'cta', 'ank', 'mia', 'atl', 'hnl', 'yul', 'izm', 'cai'}
+UPPER = {'rhe', 'mlh', 'ebu', 'val', 'cag', 'dfw', 'pit', 'bwi', 'cle', 'dtt', 'yow', 'gzt', 'nap', 'cta', 'ank', 'mia', 'atl', 'hnl', 'yul', 'izm', 'cai', 'crl', 'stl', 'orf', 'mci', 'cvg', 'ayt', 'izj', 'dij', 'tus'}
+
+
+_num, _ab = [(r' \d+$', '')], [(r' [A-E](?: \(Hr\))?$', '')]
+NAME = {  # more of what a station's name drags along, city by city
+    'crl': [(r' \(M\)$', ''), (r'^[A-Z-]{4,}(?: [A-Z-]{3,})* (?=[A-Z][a-z])', '')], 'lnz': [(r' b\.Linz', '')], 'czw': _num, 'trq': _num, 'arw': _num, 'elb': [(r' \d$', '')], 'sjj': _ab, 'tmp': _ab, 'szz': [(r'^\(tech\.\) ', '')],
+    'ktw': [(r'^granica .*\((.*?)T?\)$', r'\1')], 'tus': [(r'^SL/(.*?) \(\w+\)$', r'\1')], 'cvg': [(r' Station - .*$', ''), (r' Station$', '')], 'mci': [(r' \(.*\)$', '')], 'sju': [(r'^Estación ', '')],
+    'sjc': [(r'.*NOT A PUBLIC STOP.*', '')], 'cle': [(r' \(ref\.\)$', '')], 'rec': [(r' - \d{6}$', ''), (r'^T[iI] ', 'TI ')], 'bcr': [(r'\|.*', '')], 'utc': [(r'^Utrecht, ', ''), (r' \(H\)$', '')],
+    'mhg': [(r', (?=(?:Haupt)?[Bb]ahnhof|Hbf)', ' ')], 'hdb': [(r', (?=(?:Haupt)?[Bb]ahnhof|Hbf)', ' ')], 'hag': [(r'^\'s-Gravenhage,? ', ''), (r' \((?:uit|in)staphalte\)$', ''), (r'^([^,]+), ', r'\1 ')], 'yeg': [(r' (?:Stop|Station)(?: Underground)?$', '')], 'osr': [(r'^[^,]+, ?(?=[A-ZÁČĎÉÍŇÓŘŠŤÚŽ])', ''), (r',(?=\S)', ', ')], 'lib': [(r',(?=\S)', ', ')],
+    'tsr': [(r' \(.*\)$', '')], 'szd': [(r' \(.*\)$', '')], 'deb': [(r' \(.*\)$', '')], 'clj': [(r'(?: Nord| Sud| Est| Vest)? Tram(?= |$)', '')], 'ayt': [(r' ?[12]$', '')], 'gzt': [('\u0307', '')], 'kwj': [(r'\(.*?\)|역$', ''), ('역$', '')],
+    'aar': [(r' \(Letbane\)$', '')], 'ode': [(r' \(Odense Letbane\)$', '')], 'shf': [(r' \((?:S Yorks )?Supertram\)$', '')], 'bhx': [(r' \(Midlands Metro Stop\)$', '')], 'ncl': [(r' \(Tyne & Wear Metro Station\)$', '')],
+    'hou': [(r' [NSEW]B$', ''), (r' Stn$', '')], 'ykf': [(r'(?: Station)? - \w+bound$', '')], 'stl': [(r'(?i) METROLINK(?: STATION)?$', '')], 'per': [(r' Stn$', '')], 'akl': [(r' Train(?: Station)?$', '')], 'ntl': [(r' Light Rail$', '')], 'clt': [(r' Station CityLYNX$| CityLYNX$', ''), (r'/ ', '/')],
+}
 
 
 def clean(c, n):
@@ -115,8 +197,14 @@ def clean(c, n):
         if m and len(n) > m.end() and not KEEP.match(n[m.end():]) or c == 'dus' and n.startswith('D-') and not KEEP.match(n[2:]): n = n[m.end():]
         elif m and c == 'dus' and n.startswith('D-'): n = 'Düsseldorf ' + n[2:]
         n = re.sub(r'^(Antwerpen|Köln|Leipzig|Göteborg|Zürich), ', r'\1 ', n)
+    for a, b in NAME.get(c, ()): n = re.sub(a, b, n)
+    if not n: return None
     if c == 'tyo': n = re.sub(r'(?<=[\u3040-\u30ff\u3400-\u9fff々）)〉])\s+[A-Za-z\u00c0-\u017f].*$', '', n)  # 新宿 Shinjuku
     if c == 'tyo': n = re.sub(r'〈.*?〉', '', n)
+    if c == 'scn': n = re.sub(r', (Saarbrücken)\b.*', '', n)
+    if c == 'trs': n = re.sub(' - tramvia$', '', n)
+    if c == 'bzr': n = re.sub(',? ?Metro$', '', n)
+    n = re.sub(r'\s*\((?:West Midlands Metro|South Yorkshire Supertram|Tyne and Wear Metro Station|Blackpool Tramway|RNV|[NSEW]B|Tram/Bus)\)', '', n)
     if c == 'mel': n = re.sub(r'^(?:D?\d+[A-Za-z]?-)|\s*#\w+$', '', n)
     if c == 'adl': n = re.sub(r'^Stop \w+ ', '', n)
     if c == 'yyc': n = re.sub(r'^[NSEW]B ', '', n)
@@ -130,8 +218,8 @@ def clean(c, n):
     n = re.sub(r'\s+(?:SPT Subway|Underground|Railway|Rail|MAX|CTrain|Metromover|DLR|MARTA|Metro|İSTASYONU \d|İSTASYONU)?\s*(?:Station(?: (?:In|Out)bound)?|Tram Stop|İSTASYONU ?\d?)$', '', n, flags=re.I) if not re.search(r'(?:Central|Union|Grand|Main|Penn|Flinders Street|Southern Cross) Station$', n) or c in ('syd', 'lon') else n
     n = re.sub(r'\s+İSTASYONU ?\d?$| Platform \d$', '', n)
     if n.isupper() and len(n) > 3 and (c in UPPER or c == 'atl' or c == 'trn'):
-        low = (lambda s: s.replace('İ', 'i').replace('I', 'ı').lower()) if c in ('ank', 'izm') else str.lower
-        n = re.sub(r"[^\W\d_]+(?:['’][^\W\d_]+)?", lambda m: m[0][0] + low(m[0][1:]), n)
+        low = (lambda s: s.replace('İ', 'i').replace('I', 'ı').lower()) if c in ('ank', 'izm', 'ayt', 'izj') else str.lower
+        n = re.sub(r"[^\W\d_]+(?:['’][^\W\d_]+)?", lambda m: low(m[0]) if m.start() and n[m.start() - 1].isdigit() else m[0][0] + low(m[0][1:]), n)
         if c == 'yul': n = re.sub(r'(?<=[ -])(De|Du|Des|La|Le|L|D|Of|Sur)(?=[\' ’-])', lambda m: m[0].lower(), n)
     return n.strip(' ,-') or None
 
@@ -371,7 +459,7 @@ def build(d, c, date):
                 w = [(round(x, 5), round(y, 5)) for x, y in w]
                 if len(w) < 2: continue
                 far = metres(w[0], w[-1])
-                ok = max(metres(w[0], stop[a][:2]), metres(w[-1], stop[b][:2])) < 350 and length(w) <= min(far * 2.6 + 1000, metres(stop[a][:2], stop[b][:2]) * 2.8 + 1300)
+                ok = max(metres(w[0], stop[a][:2]), metres(w[-1], stop[b][:2])) < 350 and (c not in STRICT or length(w) < far * 1.4 + 200) and length(w) <= min(far * 2.6 + 1000, metres(stop[a][:2], stop[b][:2]) * 2.8 + 1300)
                 if of[a] > of[b]: w = w[::-1]
                 q = (not ok, bad or len(w) == 2, length(w))
                 if k not in E or q < E[k][0]: E[k] = (q, w)
@@ -409,8 +497,8 @@ def build(d, c, date):
             for k in sorted((k for k in kept if cnt[k] < few * most), key=lambda k: cnt[k]):
                 w = kept.pop(k); A = near()
                 if k[0] not in A or k[1] not in A or k[1] not in reach(A, k[0]): kept[k] = w
-            while True:
-                A = near(); B = []
+            while True:  # a tram with four ends and more is a list of diversions: only the ways that are used about as often as the line's middle
+                A = near(); B = []; most_of = max(few, .8) if kind == 'tram' and c in DIVERT and len([s for s in A if len(A[s]) == 1]) > 3 else few
                 for s in A:
                     if len(A[s]) != 1: continue
                     way, x, last = [], s, None
@@ -418,7 +506,7 @@ def build(d, c, date):
                         y = next(y for y in A[x] if y != last); way.append((min(x, y), max(x, y))); last, x = x, y
                     if len(A[x]) > 2: B.append((max(cnt[k] for k in way) / max(1, *(cnt[min(x, y), max(x, y)] for y in A[x])), way))
                 B.sort(key=lambda x: x[0])
-                if not B or B[0][0] >= few or len([s for s in A if len(A[s]) == 1]) < 3 and len(B[0][1]) > 3: break
+                if not B or B[0][0] >= most_of or len([s for s in A if len(A[s]) == 1]) < 3 and len(B[0][1]) > 3: break
                 for k in B[0][1]: del kept[k]
         # the largest piece that hangs together
         A = near(); left, parts = set(A), []
