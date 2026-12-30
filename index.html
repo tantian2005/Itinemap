@@ -5797,6 +5797,16 @@ function legShown(info){
     if(!clock&&!/(小时|h|hours?)\s*\d+\s*\S+$/i.test(to.text)&&RIDE_MIN.test(to.text)){to.text=to.text.replace(RIDE_MIN,(m,n,u)=>+n+ +w[1]+u);return false;}
     return !clock&&rides<2;});
 }
+/* the words of a leg without its clock times, where the rows right above and below already show the same ones; null = keep them.
+   Several parts keep theirs: they tell when to change */
+function legSaid(d,i,info){
+  if(info.items.length!==1)return null;const it=info.items[0],x=it.text,m=x.match(new RegExp('^\\s*(?:'+RANGE.source+'|(\\d{1,2}[:：]\\d{2})(?!\\d))\\s*[，,、：:·]?\\s*'));if(!m)return null;
+  let k=i;while(hereOK(d,k+1))k++;
+  const a=d.stops[k],b=d.stops[k+1],same=(u,v)=>mins(u)!=null&&mins(u)===mins(normTime(v));
+  if(!same(a.end||a.time,m[1]||m[3])||m[2]&&!(b&&!isMeal(b)&&same(b.time,m[2])))return null;
+  /* words that lean on the time (08:00 前出发) say nothing without it */
+  const w=x.slice(m[0].length);return /^(?:[前后起开到之]|以[前后]|左右|出发|or\b|sharp\b|onwards?\b)/i.test(w)?null:w||modeName(it.mode)||null;
+}
 function legView(d,i,di=T.days.indexOf(d)){
   const s=d.stops[i],nx=d.stops[nextReal(d,i)];
   let leg='';
@@ -5809,10 +5819,10 @@ function legView(d,i,di=T.days.indexOf(d)){
     const fee=lp?` <em class="leg-fee in-pass" title="${esc(tr(`含在${zr(zl(passName(lp.p)))}里`,`On the ${passName(lp.p)}`))}">${DI.ticket}${tr('已含','Included')}${fv?`<s>${fv}</s>`:''}</em>`:fv?` <em class="leg-fee">${fv}</em>`:'';
     /* the fare sits on the last chip; a ride on a pass shows its ticket on the last vehicle of the pass, not on the walk after it */
     let at=info.items.length-1;if(lp){const ok=passModes(lp.p);for(let k=info.items.length-1;k>=0;k--)if(ok.includes(info.items[k].mode)||info.items[k].mode==='hsr'){at=k;break;}}
-    const shown=legShown(info),near=shown.findIndex(x=>x.from===at);at=near<0?shown.length-1:near;
+    const said=legSaid(d,i,info),shown=legShown(info),near=shown.findIndex(x=>x.from===at);at=near<0?shown.length-1:near;
     /* the distance is the whole leg's: with one ride it sits on that ride, with several it is a line of its own under them */
     const many=shown.filter(x=>x.mode!=='walk').length>1,dAt=many?-1:Math.max(0,shown.findIndex(x=>x.mode!=='walk'));
-    const chips2=shown.map((it,k)=>it.mid?`<span class="leg-w"${lm.replace(/title="[^"]*"/,'')}${lm?` data-lk="${it.from}"`:''}${it.full!==it.text?` title="${esc(it.full)}"`:''}>${MODE_ICON.walk}<span>${esc(it.text)}</span></span>`:`<span class="leg-chip${k===dAt&&dist?' has-d':''}"${lm}${lm&&info.items.length>1?` data-lk="${it.from}"`:''}>${MODE_ICON[it.mode]}${k===dAt?dist:''}<span class="lp">${it.text?legPartHTML(it.text):`<span>${[modeName(it.mode),dk>=.05?fmtKm(dk):'',est].filter(Boolean).join(' · ')}</span>`}</span>${k===at?fee:''}</span>`).join('')+(many&&dist?`<span class="leg-w sum" title="${tr('直线距离','Straight-line distance')}">${tr(`全程 ${fmtKm(dk)}`,`${fmtKm(dk)} in all`)}${est?' · '+est:''}</span>`:'');
+    const chips2=shown.map((it,k)=>it.mid?`<span class="leg-w"${lm.replace(/title="[^"]*"/,'')}${lm?` data-lk="${it.from}"`:''}${it.full!==it.text?` title="${esc(it.full)}"`:''}>${MODE_ICON.walk}<span>${esc(it.text)}</span></span>`:`<span class="leg-chip${k===dAt&&dist?' has-d':''}"${lm}${lm&&info.items.length>1?` data-lk="${it.from}"`:''}>${MODE_ICON[it.mode]}${k===dAt?dist:''}<span class="lp">${it.text?legPartHTML(said||it.text):`<span>${[modeName(it.mode),dk>=.05?fmtKm(dk):'',est].filter(Boolean).join(' · ')}</span>`}</span>${k===at?fee:''}</span>`).join('')+(many&&dist?`<span class="leg-w sum" title="${tr('直线距离','Straight-line distance')}">${tr(`全程 ${fmtKm(dk)}`,`${fmtKm(dk)} in all`)}${est?' · '+est:''}</span>`:'');
     leg=`<div class="st-leg${long?' long':''}"><span></span><span class="st-rail"></span>${chips2?`<div class="leg-list">${chips2}</div>`:'<span></span>'}${legGo(d,i,info)}</div>`;
   }
   return leg;
