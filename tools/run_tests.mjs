@@ -122,8 +122,11 @@ touchBad.push(...await small());
   // the keyboard: every card with a field stays whole above it and comes back. shrink = innerHeight goes down with it (iOS 27.3, Android), else only the visual viewport does
   {
     const size = pp.viewportSize(), up = 380;
-    const kb = async (on, shrink) => { if (shrink) await pp.setViewportSize({ width: size.width, height: on ? up : size.height });
-      else await pp.evaluate(h => { if (h) Object.defineProperty(visualViewport, 'height', { configurable: true, get: () => h }); else delete visualViewport.height; visualViewport.dispatchEvent(new Event('resize')); }, on ? up : 0);
+    const vh = h => pp.evaluate(h => { if (h) Object.defineProperty(visualViewport, 'height', { configurable: true, get: () => h }); else delete visualViewport.height; visualViewport.dispatchEvent(new Event('resize')); }, h);
+    // on the way back the two heights may change one after the other
+    const kb = async (on, shrink) => { if (shrink && !on) { await vh(size.height); await pp.waitForTimeout(50); await vh(0); }
+      if (shrink) await pp.setViewportSize({ width: size.width, height: on ? up : size.height });
+      else await vh(on ? up : 0);
       await pp.waitForTimeout(450); };
     const box = () => pp.evaluate(() => { const r = e => { const b = e.getBoundingClientRect(); return [Math.round(b.top), Math.round(b.bottom)]; }; return { m: r(menuEl), f: r(document.activeElement), x: r(menuEl.querySelector('.tq-done')||menuEl) }; });
     const cards = {
