@@ -1774,10 +1774,12 @@ li.stop.past:hover,li.stop.past:focus-within{opacity:1}
 .day-add{position:relative;align-items:center}
 .day-add>.ico{position:absolute;transform:translateY(-50%);width:17px;height:17px;color:var(--accent);pointer-events:none;z-index:1}
 button.fi.addstop{appearance:none;cursor:pointer;text-align:left;font:inherit;font-weight:600;width:100%}
-/* an empty day shows no drop box until something is being dragged */
+/* an empty day shows no drop box until something is being dragged; the box then lies over the add row and takes no room of its own,
+   so nothing moves away from under the finger */
 .stops:empty{min-height:0;border:0;margin-top:4px;margin-bottom:0}
 .stops:empty::after{display:none}
-body.dnd-on .stops:empty{min-height:40px;border:1.5px dashed var(--line);margin:12px 0 4px}
+body.dnd-on .stops:empty{box-sizing:border-box;height:40px;min-height:40px;border:1.5px dashed var(--line);top:6px;margin-bottom:-40px}
+body.dnd-on .stops:empty+.day-add{visibility:hidden}
 body.dnd-on .stops:empty::after{display:block}
 .adds{gap:10px;padding-top:18px}
 .imp-dev{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 14px}
@@ -2597,6 +2599,23 @@ input.t24.tpk-on{background:var(--field);outline:1px solid var(--accent)}
 .lc-i::placeholder{color:var(--muted);opacity:1}
 .lc-i:focus{outline:1px solid var(--accent);outline-offset:-1px}
 .menu .lc-mb{display:flex;align-items:center;gap:8px;text-align:left}.lc-mb span{flex:1}.lc-mb .ico{width:20px;height:20px;color:var(--accent)}.lc-mb .ico:last-child{width:16px;height:16px;color:var(--muted)}
+.menu .lc-mb .nil{color:var(--muted)}.lc-mb span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* choosing a line or a station from a list */
+.lc-segs.pk{height:min(460px,58vh);min-height:120px}
+.lc-find{position:sticky;top:0;z-index:1;padding-bottom:4px;background:var(--panel)}.lc-pl h4{margin:10px 4px 6px;font-size:var(--fs-s);font-weight:600;color:var(--muted)}.lc-pl h4:first-child{margin-top:4px}.lc-pl p{margin:12px 4px;font-size:var(--fs-s);color:var(--muted)}
+.lc-duo{display:flex;align-items:center;gap:4px;margin-bottom:6px}.lc-duo>.ico{flex:none;width:16px;height:16px;color:var(--muted)}
+.menu .lc-duo button{flex:1 1 0;min-width:0;min-height:48px;padding:4px 10px;border-radius:var(--r-m);background:var(--fill-1);text-align:left;color:var(--ink)}.menu .lc-duo button.on{background:var(--sel)}
+.lc-duo :is(small,span){display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.3}.lc-duo small{font-size:var(--fs-xs);color:var(--muted)}.lc-duo span{font-size:var(--fs-s);font-weight:600}.lc-duo .on span{color:var(--accent)}.lc-duo .nil{font-weight:400}
+.lc-ls{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px}
+.menu .lc-ln{display:flex;align-items:center;gap:8px;min-height:44px;padding:4px 8px 4px 10px;border-radius:var(--r-m);background:var(--fill-1);font-size:var(--fs-s);font-weight:600;line-height:1.3;text-align:left;color:var(--ink);overflow-wrap:anywhere}
+.lc-ln i{flex:none;width:4px;height:20px;border-radius:2px;background:var(--lc,var(--muted))}
+.menu .lc-sr{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:0 8px;border-radius:var(--r-m);font-size:var(--fs-m);line-height:1.3;text-align:left;color:var(--ink)}
+.lc-sr>span{flex:1;min-width:0;padding:4px 0;overflow-wrap:anywhere}.lc-sr small{flex:0 1 auto;max-width:55%;font-size:var(--fs-s);color:var(--muted);text-align:right}
+.lc-sr i{position:relative;flex:none;align-self:stretch;width:12px}.lc-sr i::before{content:'';position:absolute;left:4px;top:0;bottom:0;width:4px;background:var(--lc,var(--muted))}
+.lc-st:not(.ring) .lc-sr:first-child i::before{top:50%}.lc-st:not(.ring) .lc-sr:last-child i::before{bottom:50%}
+.lc-sr i::after{content:'';position:absolute;left:0;top:50%;width:12px;height:12px;margin-top:-6px;box-sizing:border-box;border:3px solid var(--lc,var(--muted));border-radius:50%;background:var(--panel)}
+.menu :is(.lc-ln,.lc-sr).on{background:var(--sel);color:var(--accent)}
+.menu .lc-own{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;margin-top:6px;padding:0 8px;border-radius:var(--r-m);color:var(--accent);font-size:var(--fs-s);font-weight:600;text-align:left}.lc-own .ico{flex:none;width:18px;height:18px}.lc-own span{min-width:0;overflow-wrap:anywhere}
 .lc-t{display:flex;align-items:center;gap:8px}.lc-t i{font-style:normal}.lc-tm{flex:0 0 76px;padding:0;text-align:center;font-weight:600;font-variant-numeric:tabular-nums}.lc-tm:placeholder-shown{font-weight:400}
 .lc-ps2{display:flex;flex-wrap:wrap;gap:8px;padding-left:60px}
 .menu .lc-p{display:flex;align-items:center;gap:4px;width:auto;min-height:40px;padding:0 12px 0 8px;border-radius:var(--r-pill);background:var(--fill-1);color:var(--accent);font-size:var(--fs-s);font-weight:600}.lc-p .ico{width:16px;height:16px}
@@ -6516,18 +6535,28 @@ function dayView(d,di){
 /* ---------- editing right in the list: nothing changes on a plain tap; every edit happens on a card or menu that opens first,
    and every change can be undone from its toast ---------- */
 /* a card that got wider or taller after it was placed stays on screen */
-function refit(M){const sa=safeInsets(),room=innerHeight-sa.t-sa.b-16;
+function refit(M){if(M._kb){kbFit(M);return;}const sa=safeInsets(),room=innerHeight-sa.t-sa.b-16;
   /* taller than the screen (a phone on its side, long notes): it scrolls */
   if(M.scrollHeight>room){M.style.maxHeight=room+'px';M.style.overflowY='auto';M.style.overscrollBehavior='contain';}
   const h=M.offsetHeight,w=M.offsetWidth,t=parseFloat(M.style.top),l=parseFloat(M.style.left);
   if(t+h>innerHeight-sa.b-8)M.style.top=Math.max(sa.t+8,innerHeight-sa.b-h-8)+'px';if(l+w>innerWidth-8)M.style.left=Math.max(8,innerWidth-w-8)+'px';}
+/* a phone's keyboard: a card with the field in use moves into what is left of the screen, only as far as it has to; back once the keyboard is gone */
+const TYPE_IN='textarea,input:not([type=checkbox]):not([type=radio]):not([type=file])';
+function kbFit(M,ev){const f=document.activeElement,on=kbOpen()&&M.contains(f)&&f.matches(TYPE_IN);
+  /* not back before the keyboard is really gone: the two heights change one after the other */
+  if(!on&&(!M._kb||kbOpen()))return;
+  const y=M.getBoundingClientRect().top;if(ev&&M._stop)M._stop();M.classList.toggle('kb',on);
+  if(on){M._kb??=[M.style.top,M.style.maxHeight,M.style.overflowY];const vv=visualViewport,lo=Math.max(vv.offsetTop,safeInsets().t)+8,hi=vv.offsetTop+vv.height-8;
+    M.style.maxHeight=Math.max(120,hi-lo)+'px';M.style.overflowY='auto';M.style.top=Math.max(lo,Math.min(parseFloat(M._kb[0])||0,hi-M.offsetHeight))+'px';f.scrollIntoView({block:'nearest'});}
+  else{[M.style.top,M.style.maxHeight,M.style.overflowY]=M._kb;M._kb=null;(M._fit||refit)(M);}
+  const d=y-M.offsetTop;if(ev&&Math.abs(d)>1&&!matchMedia('(prefers-reduced-motion:reduce)').matches)M.animate([{translate:`0 ${d}px`},{translate:'0 0'}],{duration:200,easing:'cubic-bezier(.2,.8,.2,1)'});}
 const ROTOAST=()=>toast(tr('这是别人分享的行程，先存到我的行程再修改','This trip was shared with you. Save it to My trips to edit it.'),null,null,'off');
 /* ---------- one part of a way (one ride), taken apart for its own fields and put back together. The trip keeps plain text
    ("07:27–07:45 公交 B603 A → B"), so exports, the AI and older versions read it as before; a part nobody touched keeps its very words ---------- */
 const SEG_W='公交车?|公共汽车|巴士|大巴|地铁|地下鉄|轻轨|捷运|有轨电车|路面电车|电车|火车|列车|高铁|动车|城际|飞机|航班|轮渡|渡轮|游船|船|缆车|索道|打车|出租车?|汽车|自驾|开车|骑行|骑车|步行|走路|(?:bus|metro|subway|tram|high-speed(?: train)?|train|flight|ferry|boat|cable car|taxi|car|drive|walk|bike)(?![A-Za-z-])';
 const SEG_W0=new RegExp('^(?:'+SEG_W+')','i'),SEG_W1=new RegExp('^(.*?)(\\s*)('+SEG_W+')$','i');
 /* a line or train number at the start: B603, 8 路, IR26, G123, ICE 123, 2 号线, RER B, Line 9, 银座线 */
-const SEG_L=/^(?:RER\s?[A-E]\b|line\s+[A-Za-z0-9]+|(?:[A-Za-z]{1,8}|[A-Z]{1,4}\s|\d[A-Z])?\d{1,5}[A-Za-z]?(?:\/[A-Za-z]?\d+)*(?![\w:：])(?:\s*(?:号[线線]|系統|路|线|線|次))?|[^\s→]*?[线線](?=\s|$)|[^\s→]*?バス(?:\s*\d+(?:系統)?)?(?=\s|$)|(?:[A-Za-z][\w'’-]*\s+){1,3}?line(?=\s|$))/i;
+const SEG_L=/^(?:RER\s?[A-E]\b|line\s+[A-Za-z0-9]+|(?:[A-Za-z]{1,8}|[A-Z]{1,4}\s|\d[A-Z])?\d{1,5}[A-Za-z]?(?:\/[A-Za-z]?\d+)*(?![\w:：])(?:\s*(?:号[线線]|系統|路|线|線|次))?|[特北南西]{1,2}\d{1,3}(?=\s|$)|[^\s→]*?ケーブル(?=\s|$)|(?:[A-Za-z][\w.'’-]*\s+){1,3}?[线線](?=\s|$)|[^\s→]*?[线線](?=\s|$)|[^\s→]*?バス(?:\s*\d+(?:系統)?)?(?=\s|$)|(?:[A-Za-z][\w'’-]*\s+){1,3}?line(?=\s|$))/i;
 const SEG_FREE=['walk','bike','car'];/* no number, no stations to ask for */
 function segParse(x){
   const s={a:'',b:'',word:'',tail:null,line:'',from:'',to:'',sep:' → ',note:'',body:''};let t=String(x||'').trim(),m;
@@ -6582,7 +6611,7 @@ function legCard(a,di,i,at){
   const live=()=>T&&T.days[di]===D&&D.stops[i]===S;
   const auto=()=>{const x=legInfo(D,i);return x&&x.items[0]?x.items[0].mode:'route';};
   /* open: the ride whose page is shown, -1 = the whole way. grid: its icons are shown. more: the fields asked for with a ＋ */
-  let segs=[],open=-1,grid=false,more='',y0=0;const many=()=>segs.length>1,empty=()=>!many()&&!segText(segs[0])&&!S.mode;
+  let segs=[],open=-1,grid=false,more='',y0=0,pk='',pkQ='',pkM=null,duo=false;const many=()=>segs.length>1,empty=()=>!many()&&!segText(segs[0])&&!S.mode;
   const load=()=>{const it=(legInfo(D,i)||{items:[]}).items,ps=legParts(S.leg);segs=(ps.length?ps:['']).map((x,k)=>({...segParse(x),m:ps.length>1&&it[k]?it[k].mode:''}));open=-1;grid=false;more='';};
   load();
   const modeOf=k=>many()?segs[k].m||kwMode(segText(segs[k]))||'route':S.mode||auto();
@@ -6607,18 +6636,48 @@ function legCard(a,di,i,at){
   const F=(l,x,c='')=>`<div class="lc-f${c}"><span aria-hidden="true">${l}</span>${x}</div>`;
   const inp=(f,v,l,ph='')=>`<input class="lc-i" data-lc="${f}" value="${esc(v)}" placeholder="${esc(ph)}" aria-label="${esc(l)}" autocomplete="off" spellcheck="false" enterkeyhint="${f==='note'?'done':'next'}">`;
   const tm=(f,v,l)=>`<input class="lc-i lc-tm" data-lc="${f}" value="${esc(v)}" placeholder="--:--" aria-label="${l}" inputmode="numeric" autocomplete="off" enterkeyhint="next">`;
-  const page=k=>{const s=segs[k],m=modeOf(k),fr=SEG_FREE.includes(m),pv=segs[k-1],has=(c,...f)=>more.includes(c)||f.some(x=>s[x]);
+  /* where our own files have the lines, line and stations are chosen from a list (pk: the field being chosen, pkQ: what was typed to find it) */
+  const cities=k=>metroCities(pp,qq,modeOf(k)),got=k=>cities(k).filter(c=>metroGot[c.id]&&metroGot[c.id].at).map(c=>({c,D:metroGot[c.id]}));
+  const pkB=(f,v,l,ph='')=>`<button type="button" class="lc-i lc-mb" data-lc-pick="${f}" aria-label="${esc(l+(v?' '+v:''))}"><span${v?'':' class="nil"'}>${esc(v||ph)}</span>${ICON.down}</button>`;
+  const lineOf=k=>{const v=segs[k].line;if(!v)return null;for(const {c,D} of got(k)){const L=metroLines(D,c.own).filter(x=>metroLnIs(x.l,v)),x=L.find(x=>x.l.m===modeOf(k))||L[0];if(x)return x;}return null;};
+  /* where a ride's end should be near: the place, or the station where the ride before or after it stops */
+  const nearOf=(k,f)=>{const e=f==='from'?k===0?pp:segs[k-1]&&segs[k-1].to:k===segs.length-1?qq:segs[k+1]&&segs[k+1].from;if(!e)return null;if(typeof e!=='string')return e.lat==null?null:airAt(e);
+    for(const {D} of got(k)){const i=D.S.findIndex(s=>metroIs(s,e));if(i>=0)return D.pt[i];}return null;};
+  const pkRow=(v,on,x,sub,c)=>`<button type="button" class="lc-sr${on?' on':''}"${on?' aria-current="true"':''} data-lc-v="${esc(v)}"${c?` style="--lc:#${c}"`:''}>${x}<span>${esc(v)}</span>${sub?`<small>${esc(sub)}</small>`:''}</button>`;
+  /* both stations in one go: two taps in the same list, the bar on top says which one is next */
+  const duoBar=k=>{const s=segs[k],ln=lineOf(k),slot=(f,l)=>{const v=s[f]&&(pk!=='from'||f==='from')&&onLine(ln,s[f])?s[f]:'';return `<button type="button" class="${pk===f?'on':''}"${pk===f?' aria-current="step"':''} data-lc-slot="${f}"><small>${l}</small><span${v?'':' class="nil"'}>${esc(v||(pk===f?tr('点一站','Tap a station'):'–'))}</span></button>`;};
+    return `<div class="lc-duo">${slot('from',tr('上车站','Get on at'))}${NAV_CH}${slot('to',tr('下车站','Get off at'))}</div>`;};
+  const onLine=(ln,x)=>!!x&&(!ln||[...new Set(ln.li.flatMap(i=>ln.D.L[i].e.flatMap(e=>[e[0],e[1]])))].some(i=>metroIs(ln.D.S[i],x)));
+  const pkList=k=>{const s=segs[k],cur=s[pk]||'',G=got(k),q=pkQ.trim().toLowerCase();if(!G.length)return '';
+    const hit=N=>/[\p{L}\d]/u.test(N[0])&&(!q||N.some(x=>x&&String(x).toLowerCase().includes(q)));let h='',same=false;
+    if(pk==='line'){const many=G.length>1;
+      G.forEach(({c,D})=>{const L=metroLines(D,c.own).filter(x=>hit([metroLn(x.l),x.l.n,METRO_EN[x.l.n]])||metroLnKey(q)===metroLnKey(x.l.n)),K=[...new Set(L.map(x=>x.l.m))].sort((a,b)=>(b===modeOf(k))-(a===modeOf(k)));
+        K.forEach(m=>{if(many||K.length>1)h+=`<h4>${esc([many?tr(...c.name):'',!many||K.length>1?modeName(m):''].filter(Boolean).join(' · '))}</h4>`;
+          h+=`<div class="lc-ls">${L.filter(x=>x.l.m===m).map(x=>{const v=metroLn(x.l),on=metroLnIs(x.l,cur);if(v.toLowerCase()===q)same=true;return `<button type="button" class="lc-ln${on?' on':''}"${on?' aria-current="true"':''} data-lc-v="${esc(v)}"${x.l.c?` style="--lc:#${x.l.c}"`:''}><i></i>${esc(v)}</button>`;}).join('')}</div>`;});});}
+    else{const ln=lineOf(k),ref=nearOf(k,pk),d=(D,i)=>ref?km(ref,D.pt[i]):99;
+      if(ln){const D=ln.D,runs=metroRuns(D,ln.li),all=runs.flat(),nr=all.reduce((a,i)=>d(D,i)<d(D,a)?i:a,all[0]),fr=duo&&pk==='to'?all.find(i=>metroIs(D.S[i],s.from))??-1:-1,H=fr>=0?metroHops(D,ln.li,fr):null,mid=fr>=0?fr:all.find(i=>metroIs(D.S[i],cur))??nr;let one=false;
+        runs.forEach((r,n)=>{const I=metroTurn(r,mid).filter(i=>hit(D.S[i].slice(2)));if(!I.length)return;if(n)h+=`<h4>${esc(tr(`往${zl(metroSt(D.S[r[r.length-1]]))}`,`To ${metroSt(D.S[r[r.length-1]])}`))}</h4>`;
+          h+=`<div class="lc-st${r.ring&&!q?' ring':''}">${I.map(i=>{const v=metroSt(D.S[i]),on=!one&&metroIs(D.S[i],cur);if(on)one=true;if(v.toLowerCase()===q)same=true;return pkRow(v,on||i===fr,'<i></i>',i===fr?tr('上车','On'):[H&&H.get(i)?tr(`${H.get(i)} 站`,`${H.get(i)} stop${H.get(i)>1?'s':''}`):'',i===nr&&d(D,i)<5?fmtKm(d(D,i)):''].filter(Boolean).join(' · '),ln.l.c);}).join('')}</div>`;});}
+      else{/* no line chosen: every station by name with its lines, the nearest first */
+        const M=new Map();G.forEach(({c,D})=>metroLines(D,c.own).forEach(x=>new Set(x.li.flatMap(i=>D.L[i].e.flatMap(e=>[e[0],e[1]]))).forEach(i=>{const v=metroSt(D.S[i]),o=M.get(v)||{v,N:new Set(),L:new Set(),d:99};D.S[i].slice(2).forEach(y=>o.N.add(y));o.L.add(metroLn(x.l));o.d=Math.min(o.d,d(D,i));M.set(v,o);})));
+        let one=false;const O=[...M.values()].filter(o=>hit([...o.N])).sort((a,b)=>a.d-b.d||a.v.localeCompare(b.v,'zh')).slice(0,40);
+        h=O.length?`<div class="lc-st no">${O.map(o=>{const on=!one&&!!cur&&o.v===cur;if(on)one=true;if(o.v.toLowerCase()===q)same=true;const L=[...o.L];return pkRow(o.v,on,'',L.slice(0,3).join(tr('、',', '))+(L.length>3?'…':''));}).join('')}</div>`:'';}}
+    /* what was typed can be kept as it is */
+    return h+(q&&!same?`<button type="button" class="lc-own" data-lc-v="${esc(pkQ.trim())}">${ICON.edit}<span>${tr(`用“${esc(pkQ.trim())}”`,`Use “${esc(pkQ.trim())}”`)}</span></button>`:'');};
+  const pkKnown=k=>{const v=segs[k][pk];return !v||(pk==='line'?!!lineOf(k):got(k).some(({D})=>D.S.some(s=>metroIs(s,v))));};
+  const pkPage=k=>`<div class="lc-find">${duo?duoBar(k):''}<input class="lc-i" data-lc-find value="${esc(pkQ||(duo||pkKnown(k)?'':segs[k][pk]))}" placeholder="${tr('搜索或直接输入','Search or type')}" aria-label="${tr('搜索或直接输入','Search or type')}" autocomplete="off" spellcheck="false" enterkeyhint="done"></div><div class="lc-pl">${pkList(k)}</div>`;
+  const page=k=>{if(pk)return pkPage(k);const s=segs[k],m=modeOf(k),own=cities(k).length>0,fld=own?pkB:inp,fr=SEG_FREE.includes(m),pv=segs[k-1],has=(c,...f)=>more.includes(c)||f.some(x=>s[x]);
     if(grid&&s.nw&&!s.m)return modes(k);
     const mb=F(tr('方式','By'),`<button type="button" class="lc-i lc-mb" data-lc-grid aria-expanded="${grid}">${MODE_ICON[m]}<span>${modeName(m)||tr('自动','Auto')}</span>${ICON.down}</button>`);if(grid)return mb+modes(k);
     const w=!fr||has('w','from','to'),t=has('t','a','b'),n=has('n','note'),plus=(c,x)=>`<button type="button" class="lc-p" data-lc-more="${c}">${DI.add}${x}</button>`;
-    return mb+(!fr||s.line?F(lineL(m,s.line),inp('line',s.line,lineL(m,s.line))):'')
-      +(w?F(tr('从','From'),inp('from',s.from,tr('从','From'),pv&&pv.to||''))+F(tr('到','To'),inp('to',s.to,tr('到','To'))):'')
+    return mb+(!fr||s.line?F(own?tr('线路','Line'):lineL(m,s.line),fld('line',s.line,own?tr('线路','Line'):lineL(m,s.line))):'')
+      +(w?F(tr('从','From'),fld('from',s.from,tr('从','From'),pv&&pv.to||''))+F(tr('到','To'),fld('to',s.to,tr('到','To'))):'')
       +(t?F(tr('时间','Time'),`<div class="lc-t">${tm('a',s.a,tr('出发时间','Departure'))}<i>–</i>${tm('b',s.b,tr('到达时间','Arrival'))}</div>`):'')
       +(n?F(tr('备注','Note'),inp('note',s.note,tr('备注','Note'))):'')
       +(w&&t&&n?'':`<div class="lc-ps2">${t?'':plus('t',tr('时间','Times'))}${w?'':plus('w',tr('起点和终点','From and to'))}${n?'':plus('n',tr('备注','Note'))}</div>`)
       +`<button type="button" class="lc-del" data-lc-del>${ICON.trash}${tr('删除这一段','Delete this ride')}</button>`;};
   const first=()=>qBtn('lc-wh','查公共交通线路','Find public transport')+modes(-1);
-  const title=()=>{const s=segs[open];if(!s)return nx?tr(`怎么去${zl(stopName(nx))}`,`To ${stopName(nx)}`):tr('交通','Transport');
+  const title=()=>{const s=segs[open];if(s&&pk)return duo?s.line:pk==='line'?tr('选择线路','Choose a line'):pk==='from'?tr('上车站','Get on at'):tr('下车站','Get off at');if(!s)return nx?tr(`怎么去${zl(stopName(nx))}`,`To ${stopName(nx)}`):tr('交通','Transport');
     return s.from&&s.to?`${s.from} → ${s.to}`:s.nw&&!s.line?tr('加一段','Add a ride'):s.line||modeName(modeOf(open))||tr('交通','Transport');};
   openMenu(a,`<div class="mh lc-h"><button type="button" class="lc-bk" data-lc-back title="${tr('返回','Back')}" aria-label="${tr('返回','Back')}" hidden>${NAV_BK}</button><span></span></div><div class="tq-card lc-card">
     <div class="lc-segs"></div><div class="lc-foot"><div class="lc-a"><button type="button" class="lc-add" data-lc-add>${DI.add}${tr('加一段','Add a ride')}</button>${qBtn('lc-q','查线路','Find a route')}</div>
@@ -6627,7 +6686,7 @@ function legCard(a,di,i,at){
     <button type="button" data-m="done" class="tq-done">${tr('完成','Done')}</button>`,()=>{},true,'tq-menu lc-menu');
   if(!menuEl)return;const M=menuEl,Q=q=>M.querySelector(q);M.setAttribute('role','dialog');M._back=`[data-lm="${di}:${i}"]`;const box=Q('.lc-segs'),bk=Q('.lc-bk');
   /* a card still growing or shrinking has to be measured at its full height */
-  let anim=null;const fit=()=>{if(anim)anim.cancel();anim=null;refit(M);};
+  let anim=null;const stop=()=>{if(anim)anim.cancel();anim=null;},fit=()=>{stop();refit(M);};
   /* the fare is only asked for when no pass covers the way */
   const passSync=on=>{const x=pass(),b=Q('.lc-ps'),no=empty();on??=!!legPass(T,di,i);b.hidden=!x||no;b.setAttribute('aria-checked',on);
     if(x)b.querySelector('.lc-fl>span').textContent=tr(`含在${zr(zl(passName(x.p)))}里`,`On the ${passName(x.p)}`);
@@ -6635,24 +6694,45 @@ function legCard(a,di,i,at){
   const sync=()=>{bk.hidden=open<0;Q('.lc-h>span').textContent=title();const f=box.querySelector('[data-lc=from]'),p=segs[open-1];if(f)f.placeholder=p&&p.to||'';passSync();};
   /* dir: 1 = into a ride, -1 = back out. The page comes from that side while the card grows or shrinks to its new height */
   const draw=(f,dir)=>{const h=M.offsetHeight,t=M.offsetTop;
-    box.innerHTML=open>=0?page(open):empty()?first():way();sync();box.scrollTop=open<0?y0:0;if(f)goto(f);
+    /* the list can be taller than the page it came from: the card goes back to where it was */
+    if(pk&&!pkM)pkM=[M.style.top];else if(!pk&&pkM){if(M._kb)M._kb[0]=pkM[0];else M.style.top=pkM[0];pkM=null;}box.classList.toggle('pk',!!pk);
+    box.innerHTML=open>=0?page(open):empty()?first():way();sync();box.scrollTop=open<0?y0:0;if(f)goto(f);if(pk)pkShow();
     if(dir==null||matchMedia('(prefers-reduced-motion:reduce)').matches)return;const O={duration:200,easing:'cubic-bezier(.2,.8,.2,1)'},h1=M.offsetHeight;
     if(dir)[box,Q('.lc-h>span')].forEach(e=>e.animate([{opacity:0,transform:`translateX(${dir*22}px)`},{opacity:1,transform:'none'}],O));
     if(h1!==h||M.offsetTop!==t)anim=M.animate([{height:h+'px',top:t+'px'},{height:h1+'px',top:M.offsetTop+'px'}],O);};
+  /* the list opens at the chosen station, else at the nearest */
+  const pkShow=()=>{const e=box.querySelector('.lc-pl .on')||pk!=='line'&&[...box.querySelectorAll('.lc-sr small')].map(x=>x.parentNode)[0];if(e&&!pkQ)box.scrollTop+=e.getBoundingClientRect().top-box.getBoundingClientRect().top-(box.clientHeight-e.offsetHeight)/2;};
+  const pick=(f,dir)=>{const k=open;pk=f;pkQ='';draw(COARSE?null:'[data-lc-find]',dir);
+    const C=cities(k).filter(c=>!(metroGot[c.id]&&metroGot[c.id].at));if(!C.length)return;const L=box.querySelector('.lc-pl');
+    Promise.allSettled(C.map(metroLoad)).then(()=>{if(!M.isConnected||pk!==f||open!==k||!L.isConnected)return;
+      if(!got(k).length){L.innerHTML=`<p>${tr('无法载入线路','Couldn’t load the lines')}</p>`;fit();return;}
+      const i=box.querySelector('[data-lc-find]');if(!pkQ&&pkKnown(k))i.value='';L.innerHTML=pkList(k);fit();pkShow();});};
+  const unpick=()=>{const f=pk;pk='';pkQ='';duo=false;draw(COARSE?null:`[data-lc-pick="${f}"]`,-1);};
+  /* after the line come the stations that are not on it yet, one tap each */
+  const picked=v=>{const f=pk,k=open,s=segs[k],m=modeOf(k),was=s.line;
+    /* the boarding station tapped again: choose it anew */
+    if(duo&&f==='to'&&v===s.from){step('from');return;}
+    pk='';pkQ='';const two=duo;duo=false;if(write(f,v))return;
+    if(!many()&&MODE_KEYS.includes(m)&&modeOf(open)!==m)commit(()=>{S.mode=m;},null,true);
+    const ln=lineOf(open),pv=segs[open-1],both=ln&&onLine(ln,s.from)&&onLine(ln,s.to);
+    if(f==='line'&&ln&&(s.line!==was||!both)){duo=true;
+      /* a change: the ride goes on from where the one before stops */
+      if(!s.from&&pv&&onLine(ln,pv.to)){write('from',pv.to);pick('to',1);}else pick('from',1);return;}
+    if(f==='from'&&(two||ln&&!onLine(ln,s.to))){duo=true;step('to');return;}
+    if(two){back();return;}
+    pk=f;unpick();};
+  /* on to the other station: the list stays where it is under the finger */
+  const step=f=>{const v=segs[open].from,far=!!pkQ,row=()=>[...box.querySelectorAll('.lc-sr')].find(e=>e.dataset.lcV===v),at=e=>e.getBoundingClientRect().top-box.getBoundingClientRect().top,e=row(),y=e?at(e):box.scrollTop;
+    pk=f;pkQ='';draw(COARSE?null:'[data-lc-find]');if(far)return;const e2=e&&row();if(e2)box.scrollTop+=at(e2)-y;else if(!e)box.scrollTop=y;};
   const goto=f=>{const e=[box.querySelector(f),box.querySelector('button,a,input'),bk].find(x=>x&&x.offsetParent);if(e){e.focus({preventScroll:true});if(!COARSE&&e.matches('input'))e.select();}return e;};
-  const go=k=>{if(open<0)y0=box.scrollTop;open=k;grid=false;more='';draw(COARSE?null:'[data-lc=line]',1);};
+  const go=k=>{if(open<0)y0=box.scrollTop;open=k;grid=false;more='';draw(COARSE?null:'[data-lc=line],[data-lc-pick=line]',1);/* ready by the time a field is tapped */cities(k).forEach(c=>metroLoad(c).catch(()=>{}));};
   /* back to the whole way; a new ride nothing was written in is dropped */
   const back=()=>{const k=open;if(k>0&&!segText(segs[k])){segs.splice(k,1);if(!many())segs[0].m='';}open=-1;grid=false;draw(COARSE?null:`[data-lc-open="${k}"]`,-1);};
   /* Enter, or the fourth digit of a time, goes on to the next field; after the last one the phone's keyboard closes */
   const next=el=>{el.dispatchEvent(new Event('change',{bubbles:true}));if(!el.isConnected)return;const L=[...box.querySelectorAll('input.lc-i')],x=L[L.indexOf(el)+1];
     if(el.dataset.lc!=='legCost'&&x){x.focus();x.select();}else if(COARSE)el.blur();else (el.dataset.lc==='legCost'?Q('.tq-done'):box.querySelector('.lc-p')||bk).focus();};
-  /* a phone's keyboard: the card moves into what is left of the screen, the field in use in view */
-  const vv=window.visualViewport,kb=()=>{if(!M.isConnected){vv.removeEventListener('resize',kb);vv.removeEventListener('scroll',kb);return;}
-    const f=document.activeElement,on=vv.height<innerHeight-80&&M.contains(f)&&f.matches('input');M.classList.toggle('kb',on);
-    if(on){M._kb??=[M.style.top,M.style.maxHeight];M.style.top=vv.offsetTop+8+'px';M.style.maxHeight=vv.height-16+'px';f.scrollIntoView({block:'nearest'});}
-    else if(M._kb){[M.style.top,M.style.maxHeight]=M._kb;M._kb=null;fit();}};
-  if(vv&&COARSE){vv.addEventListener('resize',kb);vv.addEventListener('scroll',kb);M.addEventListener('focusin',kb);
-    /* a button keeps the keyboard until its tap is done, so the card does not move away under the finger; a ＋ goes on to its field */
+  M._fit=fit;M._stop=stop;
+  if(COARSE){/* a button keeps the keyboard until its tap is done, so the card does not move away under the finger; a ＋ goes on to its field */
     M.addEventListener('mousedown',ev=>{if(M.classList.contains('kb')&&ev.target.closest('button'))ev.preventDefault();});}
   /* writes the parts back. way: how some part goes changed, or their number; then each part says its own way and the leg keeps the main one */
   const save=(way,msg)=>{if(!live())return;const full=segs.filter(s=>segText(s)),n=full.length;
@@ -6663,7 +6743,7 @@ function legCard(a,di,i,at){
   const lookup=(b,quiet)=>transitLookup(di,i,b,quiet).then(ok=>{if(!ok||!M.isConnected)return;y0=0;load();draw(null,0);});
   /* the ride tapped in the list is the one in focus */
   draw(COARSE?null:`[data-lc-open="${at>=0?at:0}"]`);M._leg=S;if(map)legPick(S);
-  M.addEventListener('click',ev=>{const b=ev.target.closest('[data-lm-k],[data-lc-pass],[data-lc-q],[data-lc-grid],[data-lc-more],[data-lc-back],[data-lc-del],[data-lc-open],[data-lc-add]');if(!b)return;ev.stopPropagation();if(!live()){closeMenu();return;}
+  M.addEventListener('click',ev=>{const b=ev.target.closest('[data-lm-k],[data-lc-pick],[data-lc-v],[data-lc-slot],[data-lc-pass],[data-lc-q],[data-lc-grid],[data-lc-more],[data-lc-back],[data-lc-del],[data-lc-open],[data-lc-add]');if(!b)return;ev.stopPropagation();if(!live()){closeMenu();return;}
     /* a button tapped on an iPhone leaves the field active: what was typed there is written before the page changes */
     {const f=document.activeElement;if(f&&f.matches('input')&&box.contains(f)){f.dispatchEvent(new Event('change',{bubbles:true}));if(!b.isConnected)return;}}
     const X=b.dataset;
@@ -6672,9 +6752,12 @@ function legCard(a,di,i,at){
     if(X.lcPass!=null){const on=b.getAttribute('aria-checked')!=='true';passSync(on);exitMark(Q('.tq-done'),true);
       requestAnimationFrame(()=>setTimeout(()=>{if(live()&&!!legPass(T,di,i)!==on)togglePass(di,i);}));return;}
     if(X.lcOpen!=null){go(+X.lcOpen);return;}
-    if(X.lcBack!=null){back();return;}
+    if(X.lcPick!=null){pick(X.lcPick,1);return;}
+    if(X.lcV!=null){picked(X.lcV);return;}
+    if(X.lcSlot!=null){if(X.lcSlot!==pk)step(X.lcSlot);return;}
+    if(X.lcBack!=null){if(pk)unpick();else back();return;}
     if(X.lcGrid!=null){grid=!grid;draw(COARSE?null:'[data-lc-grid]',0);return;}
-    if(X.lcMore!=null){more+=X.lcMore;draw({t:'[data-lc=a]',w:'[data-lc=from]',n:'[data-lc=note]'}[X.lcMore],0);return;}
+    if(X.lcMore!=null){more+=X.lcMore;draw({t:'[data-lc=a]',w:'[data-lc=from],[data-lc-pick=from]',n:'[data-lc=note]'}[X.lcMore],0);return;}
     if(X.lcAdd!=null){if(!many())segs[0].m=modeOf(0);y0=box.scrollTop;segs.push({...segParse(''),m:'',nw:1});open=segs.length-1;grid=true;more='';draw(COARSE?null:'.lc-m',1);return;}
     if(X.lcDel!=null){const had=!!segText(segs[open]);
       if(!many()){if(had||S.mode)commit(()=>{S.leg='';delete S.mode;},null);load();}
@@ -6685,11 +6768,23 @@ function legCard(a,di,i,at){
       /* the walk at the very end stays the last part: a new ride goes before it */
       if(nw&&!SEG_FREE.includes(v)&&open>1&&open===segs.length-1&&modeOf(open-1)==='walk'&&!segs[open-1].a){segs.splice(open,1);segs.splice(--open,0,s);}save(true);
       /* a new walk or drive is done with this tap; a new ride has its number written next */
-      if(nw&&SEG_FREE.includes(v))back();else draw(nw||!COARSE?'[data-lc=line]':null,0);return;}
+      if(nw&&SEG_FREE.includes(v))back();else if(nw&&cities(open).length)pick('line',1);else draw(nw||!COARSE?'[data-lc=line],[data-lc-pick=line]':null,0);return;}
     if((S.mode||'')!==v){if(v&&s.word&&kwMode(s.word)!==v){s.word=modeName(v);s.body=null;}commit(()=>{if(v)S.mode=v;else delete S.mode;S.leg=segText(s);},null);}
     /* 自动 on a way with nothing written tries the real public transport route, and keeps the estimate when there is none */
     if(!v&&empty()){open=-1;grid=false;draw(null,-1);if(!cn&&legInfo(D,i)?.dk>=1&&!['walk','bike','flight'].includes(auto()))lookup(box.querySelector('[data-lc-q]'),true);return;}
-    grid=false;draw(COARSE?null:open<0?'.lc-r':'[data-lc=line]',0);});
+    grid=false;draw(COARSE?null:open<0?'.lc-r':'[data-lc=line],[data-lc-pick=line]',0);});
+  /* writes one field of the ride that is open; true when the text held several fields and the card was drawn anew */
+  const write=(k,v)=>{const s=segs[open];
+    /* a whole description pasted or typed into one field, times or several rides in it: it fills the fields */
+    if(/[；;]/.test(v)||k==='line'&&(RANGE.test(v)||/\S\s*→\s*\S/.test(v))){const w=many(),ps=legParts(v);segs.splice(open,1,...ps.map(x=>{const y=segParse(x);if(!y.a&&ps.length===1){y.a=s.a;y.b=s.b;}return {...y,m:''};}));
+      if(many()){if(!w&&ps.length>1&&S.mode)commit(()=>{delete S.mode;},null,true);save(true);const o=open;load();if(ps.length===1)open=Math.min(o,segs.length-1);}else save();
+      draw(null,open<0?-1:0);return true;}
+    if(v===s[k])return false;const m=many()&&MODE_KEYS.includes(s.m)?s.m:'';
+    s[k]=v;s.body=null;if(k==='to'&&v&&!s.from&&s.nw&&open&&segs[open-1].to){s.from=segs[open-1].to;const e=box.querySelector('[data-lc=from]');if(e)e.value=s.from;}
+    if(m)segPin(s,m);else if(many())s.m=kwMode(segText(s))||'';save(many()&&s.nw);sync();
+    /* the words can say how it goes: the way at the top follows */
+    {const m2=modeOf(open),g=box.querySelector('.lc-mb'),sp=g&&g.querySelector('span'),n=modeName(m2)||tr('自动','Auto');if(sp&&sp.textContent!==n){sp.textContent=n;g.querySelector('svg').outerHTML=MODE_ICON[m2];}}
+    return false;};
   M.addEventListener('change',ev=>{const el=ev.target,k=el.dataset.lc;if(!k||!live())return;
     if(k==='legCost'){let v=priceIn(el.value);if(!(v>0))v='';el.value=v;if(v===(S.legCost||''))return;
       commit(()=>{if(v){S.legCost=v;if(!S.legCur)S.legCur=Q('[data-lc=legCur]').value||stopCur(S);}else{delete S.legCost;delete S.legCur;}},null);return;}
@@ -6699,21 +6794,13 @@ function legCard(a,di,i,at){
       /* a new ride that leaves before others takes its place among them (not one after midnight) */
       const at=k==='a'&&v&&s.nw?segs.findIndex(y=>y!==s&&y.a&&mins(y.a)>mins(v)&&mins(y.a)-mins(v)<720):-1;
       if(at>=0&&at<open){segs.splice(open,1);segs.splice(at,0,s);open=at;save(true);}else save();sync();return;}
-    const v=el.value.trim();
-    /* a whole description pasted or typed into one field, times or several rides in it: it fills the fields */
-    if(/[；;]/.test(v)||k==='line'&&(RANGE.test(v)||/\S\s*→\s*\S/.test(v))){const w=many(),ps=legParts(v);segs.splice(open,1,...ps.map(x=>{const y=segParse(x);if(!y.a&&ps.length===1){y.a=s.a;y.b=s.b;}return {...y,m:''};}));
-      if(many()){if(!w&&ps.length>1&&S.mode)commit(()=>{delete S.mode;},null,true);save(true);const o=open;load();if(ps.length===1)open=Math.min(o,segs.length-1);}else save();
-      draw(null,open<0?-1:0);return;}
-    el.value=v;if(v===s[k])return;const m=many()&&MODE_KEYS.includes(s.m)?s.m:'';
-    s[k]=v;s.body=null;if(k==='to'&&v&&!s.from&&s.nw&&open&&segs[open-1].to){s.from=segs[open-1].to;box.querySelector('[data-lc=from]').value=s.from;}
-    if(m)segPin(s,m);else if(many())s.m=kwMode(segText(s))||'';save(many()&&s.nw);sync();
-    /* the words can say how it goes: the way at the top follows */
-    {const m2=modeOf(open),g=box.querySelector('.lc-mb'),sp=g&&g.querySelector('span'),n=modeName(m2)||tr('自动','Auto');if(sp&&sp.textContent!==n){sp.textContent=n;g.querySelector('svg').outerHTML=MODE_ICON[m2];}}});
+    el.value=el.value.trim();write(k,el.value);});
+  box.addEventListener('input',ev=>{if(!ev.target.matches('[data-lc-find]'))return;ev.stopPropagation();pkQ=ev.target.value;box.querySelector('.lc-pl').innerHTML=pkList(open);box.scrollTop=0;});
   M.addEventListener('focusin',ev=>{const e=ev.target;const v=e.value;if(e.matches('.lc-tm'))requestAnimationFrame(()=>{if(document.activeElement===e&&e.value===v)e.select();});});
   /* several lines pasted: one ride each (a one-line field would run them together) */
   M.addEventListener('paste',ev=>{const e=ev.target,t=ev.clipboardData&&ev.clipboardData.getData('text');if(!e.matches||!e.matches('[data-lc=line]')||!t||!/\S\s*\n\s*\S/.test(t))return;ev.preventDefault();e.value=legParts(t).join('；');e.dispatchEvent(new Event('change',{bubbles:true}));});
   M.addEventListener('input',ev=>{if(ev.target.matches('.lc-tm')&&/^(?:[01]\d|2[0-3])[0-5]\d$/.test(ev.target.value))next(ev.target);});
-  M.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.matches('input')&&!ev.isComposing){ev.preventDefault();next(ev.target);}});
+  M.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.matches('input')&&!ev.isComposing){ev.preventDefault();if(ev.target.matches('[data-lc-find]')){const v=ev.target.value.trim(),B=[...box.querySelectorAll('.lc-pl [data-lc-v]:not(.lc-own)')];/* the only one found, else the words as they are */if(v)picked(pkQ&&B.length===1?B[0].dataset.lcV:v);else ev.target.blur();}else next(ev.target);}});
 }
 /* ---------- the real route by public transport, from Transitous (open timetables, MOTIS): only when asked, only online.
    It plans the same weekday in the coming week at the leg's departure time (timetables only reach a few weeks ahead),
@@ -7630,12 +7717,17 @@ const BASES={clear:[T_OSMFR,T_ESRI],detail:[T_ESRI,T_OSM]};
 let tileSrc=0;
 /* Mainland China: Amap's tiles (Chinese place names, shops, metro, fast inside China), shifted from GCJ-02 back onto
    the WGS-84 map. Each 256 px tile is cut from Amap's tiles at the offset of its middle (the offset changes by well under
-   a pixel across one tile), so markers and routes stay where they are. Outside mainland China the base map is unchanged. */
+   a pixel across one tile), so markers and routes stay where they are. Outside mainland China the base map is unchanged.
+   The four maps differ there too: 清晰 is Amap, 街道 OpenStreetMap's own map (Amap when it cannot be reached), 离线 stays the
+   vector map. Not for 街道: Esri has no China closer than z13, OpenStreetMap France draws Chinese names as empty boxes, and
+   Amap's other style (7) shows data from years ago. */
 const AMAP_A='© <a href="https://www.amap.com" target="_blank" rel="noopener">高德地图 AutoNavi</a>';
-let cnOff=false,cnBad=0;
+let cnOff=false,cnBad=0,cnOsmOff=location.protocol==='file:',cnOsmBad=0;
 const amapUrl=(z,x,y)=>`https://webrd0${1+(x+y)%4}.is.autonavi.com/appmaptile?lang=${lang==='en'?'en':'zh_cn'}&size=1&scale=1&style=8&x=${x}&y=${y}&z=${z}`;
 const tileMid=(z,x,y)=>{const n=2**z,lng=(x+.5)/n*360-180,lat=Math.atan(Math.sinh(Math.PI*(1-2*(y+.5)/n)))*180/Math.PI;return {lat,lng};};
-const cnTileOn=(z,x,y)=>!cnOff&&z>=5&&(m=>inMainland(m.lat,m.lng))(tileMid(z,x,y));
+const cnHere=(z,x,y)=>z>=5&&(m=>inMainland(m.lat,m.lng))(tileMid(z,x,y));
+const cnTileOn=(z,x,y)=>!cnOff&&cnHere(z,x,y);
+const osmUrl=(z,x,y)=>T_OSM.url.replace('{z}',z).replace('{x}',x).replace('{y}',y);
 const cnImgs=new Map();
 function cnImg(u){if(cnImgs.has(u))return cnImgs.get(u);const pr=loadImgT(u);cnImgs.set(u,pr);pr.then(i=>{if(!i)cnImgs.delete(u);});if(cnImgs.size>400)cnImgs.delete(cnImgs.keys().next().value);return pr;}
 /* the corrected tile z/x/y drawn onto a canvas (256 px, or size), or null when Amap's tiles did not load */
@@ -7650,12 +7742,25 @@ async function cnTile(z,x,y,cv){
   const ctx=cv.getContext('2d');list.forEach(([tx,ty],i)=>ctx.drawImage(imgs[i],tx*256*k-X0,ty*256*k-Y0,256*k,256*k));
   return cv;
 }
+/* 街道 in mainland China: OpenStreetMap's tile; after six in a row that did not come, Amap's without waiting */
+async function cnStreet(z,x,y,cv){
+  if(!cnOsmOff){const i=await loadImgT(osmUrl(z,x,y),5000);
+    if(i){cnOsmBad=0;cv=cv||document.createElement('canvas');cv.width=cv.height=256;cv.getContext('2d').drawImage(i,0,0,256,256);return cv;}
+    if(++cnOsmBad>=6&&!cnOsmOff){cnOsmOff=true;placeAttr();}}
+  return cnOff?null:cnTile(z,x,y,cv);
+}
+const cnDraw=(mode,z,x,y,cv)=>mode==='detail'?cnStreet(z,x,y,cv):cnTile(z,x,y,cv);
+/* the base map's tile for the share image and the video */
+const baseTile=(z,x,y)=>baseMode!=='sat'&&cnTileOn(z,x,y)?cnDraw(baseMode,z,x,y).then(c=>c||loadImgT(tileUrl(z,x,y))):loadImgT(tileUrl(z,x,y));
 const CnLayer=window.L?L.TileLayer.extend({
   createTile(c,done){
     if(!cnTileOn(c.z,c.x,c.y))return L.TileLayer.prototype.createTile.call(this,c,done);
     const cv=document.createElement('canvas');cv.width=cv.height=256;cv.setAttribute('role','presentation');
-    cnTile(c.z,c.x,c.y,cv).then(r=>done(null,cv),()=>done(null,cv));return cv;},
-  getAttribution(){const m=this._map,c=m&&m.getCenter();return c&&!cnOff&&m.getZoom()>=5&&inMainland(c.lat,c.lng)?AMAP_A:this.options.attribution;}
+    cnDraw(this.options.cn,c.z,c.x,c.y,cv).then(r=>done(null,cv),()=>done(null,cv));return cv;},
+  /* 街道 in mainland China while Amap is out (cnOff): Esri would be a grey "no data" picture */
+  getTileUrl(c){return this.options.cn==='detail'&&cnHere(c.z,c.x,c.y)?osmUrl(c.z,c.x,c.y):L.TileLayer.prototype.getTileUrl.call(this,c);},
+  getAttribution(){const m=this._map,c=m&&m.getCenter();if(!c||m.getZoom()<5||!inMainland(c.lat,c.lng))return this.options.attribution;
+    return this.options.cn==='detail'&&(!cnOsmOff||cnOff)?OSM_A:cnOff?this.options.attribution:AMAP_A;}
 }):null;
 /* The 4th base map, 离线 Offline (baseMode 'vec'), is OpenFreeMap's vector map (OpenStreetMap data, no key), drawn by MapLibre GL under Leaflet's
    markers and lines (lib/, loaded with the first map). Every file it needs (style, tiles, glyphs, sprites) goes through
@@ -7757,9 +7862,9 @@ function liveZoomOn(m){const css=m._animateZoom;m._animateZoom=function(c1,z1,st
     if(t<1){requestAnimationFrame(step);const k=lfEase(t),s=1+(S-1)*k;m._move(m.unproject(a.multiplyBy((1-k)/s).add(b.multiplyBy(S*k/s)),z0),z0+Math.log2(s),{pinch:true});return;}
     m._animatingZoom=false;cl.remove('leaflet-zoom-anim','zoom-live');m._move(c1,z1,undefined,true);m.fire('zoom').fire('move')._moveEnd(true);};
   requestAnimationFrame(step);};}
-/* the vector map as a Leaflet layer; in mainland China Amap's raster map is laid over it (CnOver) */
+/* the vector map as a Leaflet layer */
 async function vecMake(){const st=await vecLoad();const lay=new (vecLayer())({style:st,interactive:false,padding:.1,attribution:VEC_A,fadeDuration:0});
-  lay.getAttribution=function(){const m=this._map,c=m&&m.getCenter();return c&&!cnOff&&m.getZoom()>=5&&inMainland(c.lat,c.lng)?AMAP_A:VEC_A;};return lay;}
+  lay.getAttribution=()=>VEC_A;return lay;}
 /* the vector map cannot start yet (its style is not kept and the network is weak): the 清晰 map is shown (vecWait) and this tries again */
 let vecWait=false;
 function vecTry(){if(vecTry.on)return;vecTry.on=true;
@@ -7778,8 +7883,6 @@ function vecUnderCheck(){const gl=tileLayer&&tileLayer.getMaplibreMap&&tileLayer
   if(bare&&!vecUnder){const s=BASES.clear[0];vecUnder=(CnLayer?new CnLayer(s.url,{...s.opt,zIndex:-1}):L.tileLayer(s.url,{...s.opt,zIndex:-1})).addTo(map);placeAttr();}
   else if(!bare&&vecUnder){vecUnder.remove();vecUnder=null;placeAttr();}}
 addEventListener('online',()=>{vecSlow=0;vecRedraw();if(vecWait&&baseMode==='vec'){vecTry.on=false;vecTry();}});
-const CnOver=window.L?L.GridLayer.extend({createTile(c,done){const cv=document.createElement('canvas');cv.width=cv.height=256;cv.setAttribute('role','presentation');
-  if(cnTileOn(c.z,c.x,c.y))cnTile(c.z,c.x,c.y,cv).then(()=>done(null,cv),()=>done(null,cv));else setTimeout(()=>done(null,cv));return cv;}}):null;
 document.addEventListener('langchange',()=>{const m=tileLayer&&tileLayer.getMaplibreMap&&tileLayer.getMaplibreMap();if(!m||!m.getStyle())return;
   m.getStyle().layers.forEach(l=>{const t=l.layout&&l.layout['text-field'];if(t&&JSON.stringify(t).includes('"name'))m.setLayoutProperty(l.id,'text-field',vecName());});});
 /* ---- download the trip's map for offline use ---- */
@@ -7881,14 +7984,14 @@ function setTiles(){
   }else if(baseMode==='vec'&&vecOK()&&!vecWait){
     /* no style after 1.5 s (weak network), or none to be had: the 清晰 map stands in until the vector map can start */
     const wait=()=>{if(my!==setTiles.n||vecWait)return;vecWait=true;setTiles();vecTry();},t=setTimeout(wait,1500);
-    vecMake().then(lay=>{clearTimeout(t);if(my!==setTiles.n||!map)return;tileLayer=lay.addTo(map);lay.getMaplibreMap().once('style.load',liveBase);overlayLayer=new CnOver({pane:'tilePane',zIndex:2}).addTo(map);
+    vecMake().then(lay=>{clearTimeout(t);if(my!==setTiles.n||!map)return;tileLayer=lay.addTo(map);lay.getMaplibreMap().once('style.load',liveBase);
       const gl=lay.getMaplibreMap();if(gl){gl.once('idle',drop);gl.on('idle',vecUnderCheck);}placeAttr();},()=>{clearTimeout(t);wait();})
       /* the layer itself failed (WebGL): the raster map from now on */
       .catch(()=>{if(my!==setTiles.n)return;vecBad=true;setTiles();});
   }else{
     const list=BASES[baseMode]||BASES.clear,src=list[Math.min(tileSrc,list.length-1)];let ok=0,bad=0;
     const next=()=>{if(!ok&&tileSrc<list.length-1&&tileLayer===layer){tileSrc++;setTiles();}};
-    const layer=tileLayer=(CnLayer?new CnLayer(src.url,src.opt):L.tileLayer(src.url,src.opt))
+    const layer=tileLayer=(CnLayer?new CnLayer(src.url,{...src.opt,cn:baseMode}):L.tileLayer(src.url,src.opt))
       .on('tileload',()=>{ok++;}).once('load',drop)
       .on('tileerror',()=>{bad++;if(bad>=4)next();})
       .addTo(map);
@@ -8090,8 +8193,8 @@ function legRoute(a,b,info){const m=info?mainMode(info):'route',xp=info?ptxPf(in
   const xw=xp&&walkGet(a,b,xp);if(xw)return {walk:true,pf:xp,real:true,w:xw,old:ptOld(a,b,xp),osm:!!walkStore()[walkK(a,b,xp)].o};
   const rp=info&&!(xs&&xs.R.length>1)?roadPf(m,km(a,b)):'',pf=rp||(xp?(ptOn()?xp:''):info?ptPf(m,info):''),walk=!!pf&&(pf==='car'||isPt(pf)||!info.long)&&walkOK(a,b,pf),w=walk&&walkGet(a,b,pf)||null;
   return {walk,pf,real:!!w,w,old:!!w&&isPt(pf)&&ptOld(a,b,pf),osm:!!w&&isPt(pf)&&!!walkStore()[walkK(a,b,pf)].o};}
-/* a transit line kept without its parts or their line names, or a draft: drawn as it is, and asked for once more */
-const ptFull=v=>!!v.s&&v.s.every(x=>x[0]==='walk'||x.length>3),ptOld=(a,b,pf)=>{const k=walkK(a,b,pf),v=walkStore()[k];return !ptFull(v)||!!v.d&&!metroNo.has(k);};
+/* a transit line kept without its parts or their line names, a draft, or one worked out by the rules before METRO_V: drawn as it is, and asked for once more */
+const ptFull=v=>!!v.s&&v.s.every(x=>x[0]==='walk'||x.length>3),ptOld=(a,b,pf)=>{const k=walkK(a,b,pf),v=walkStore()[k];return !ptFull(v)||(!!v.d||v.o===1)&&!metroNo.has(k);};
 /* the middle of a street line by distance, and the direction there in screen degrees (for the arrow) */
 const lineLen=p=>{let n=0;for(let i=1;i<p.length;i++)n+=p[i-1].distanceTo(p[i]);return n;};
 function lineMid(pts){const s=segLine({},pts),a=lineAt(s,.47).ll,m=lineAt(s,.5).ll,b=lineAt(s,.53).ll,C=L.CRS.EPSG3857,p=C.project(a),q=C.project(b);return {ll:m,ang:Math.atan2(-(q.y-p.y),q.x-p.x)*180/Math.PI};}
@@ -8158,15 +8261,15 @@ const PT_AT=3,ptWait=[],ptDayK=new Set();let ptRun=0;
 function ptQueue(run,k){return new Promise((y,n)=>{ptWait.push({k,go:()=>Promise.resolve().then(run).then(y,n).finally(()=>{ptRun--;ptNext();})});ptNext();});}
 function ptNext(){while(ptRun<PT_AT&&ptWait.length){ptRun++;ptWait.splice(Math.max(0,ptWait.findIndex(j=>ptDayK.has(j.k))),1)[0].go();}}
 function ptFetch1(p,q,pf){
-  const k=walkK(p,q,pf),v=walkStore()[k];if(v&&v.c&&ptFull(v)&&!v.d)return Promise.resolve(walkGet(p,q,pf));
+  const k=walkK(p,q,pf),v=walkStore()[k];const was=!!v&&v.o===1&&!metroNo.has(k);if(v&&v.c&&ptFull(v)&&!v.d&&!was)return Promise.resolve(walkGet(p,q,pf));
   /* a city with a file of its own answers first, also without a network; a "none found" kept from before does not stand in its way */
   if(metroAsk.has(k))return metroAsk.get(k);
-  const M=!metroNo.has(k)&&metroFor(p,q,pf),/* only its metro is here, the trains are with Transitous: when no way is written, that answers first */P=!M&&!metroNo.has(k)&&metroFor(p,q,pf,true);
+  const M=!metroNo.has(k)&&metroFor(p,q,pf),/* only its metro is here, the trains are with Transitous: when no way is written, that answers first */P=!M&&!metroNo.has(k)&&metroFor(p,q,pf,true);if(was&&!M&&!P)metroNo.add(k);
   /* drawn at once with straight walks (d: a draft), then with the walks along the streets, which are asked for one a second */
-  if(M||P){const own=M||P,keep=(c,d)=>walkPut(k,{...ptThin(c,Math.max(4,km(p,q)*.5)),o:1,...(d?{d:1}:{})});
-    const r=(P?ptFetch2(p,q,pf):Promise.resolve(null)).then(w=>w?null:metroLoad(own)).then(async D=>{if(!D)return;let c=metroPath(D,p,q,pf);
+  if(M||P){const own=M||P,keep=(c,d)=>walkPut(k,{...ptThin(c,Math.max(4,km(p,q)*.5)),o:METRO_V,...(d?{d:1}:{})});
+    const r=(P&&!was?ptFetch2(p,q,pf):Promise.resolve(null)).then(w=>w?null:metroLoad(own)).then(async D=>{if(!D)return;let c=metroPath(D,p,q,pf);
       if(c&&!v?.c){keep(c,1);if(map&&SKEY!=='itinmap.test'){clearTimeout(walkNeed.t);walkNeed.t=setTimeout(()=>{if(T)renderMap();},150);}}
-      if(c)c=await metroWay(D,p,q,pf);metroNo.add(k);if(c)keep(c,c.rough);else if(walkStore()[k]?.d){delete walkStore()[k];walkVer++;walkSave();}},()=>{})
+      if(c)c=await metroWay(D,p,q,pf);metroNo.add(k);if(c){/* no streets now: the line kept from before stays until next time */if(!was||!c.rough)keep(c,c.rough);}else if(walkStore()[k]?.d){delete walkStore()[k];walkVer++;walkSave();}}).catch(()=>{if(was)metroNo.add(k);})
     .then(()=>{metroAsk.delete(k);return walkGet(p,q,pf)||(P?null:ptFetch2(p,q,pf));});metroAsk.set(k,r);return r;}
   return ptFetch2(p,q,pf);}
 function ptFetch2(p,q,pf){
@@ -8178,7 +8281,7 @@ function ptFetch2(p,q,pf){
     let c;if(/^pt-x/.test(pf)){const S=ptxSpec.get(pf);if(!S)return null;c=await ptxRun(p,q,S);}
     else c=await ptTwice(p,q,600,5,(j,u)=>ptBest(j,pf,p,q,u));ptFail=0;
     /* a line kept before 1.0.1 without its parts stays when nothing better comes back */
-    walkPut(k,c?{...ptThin(c,Math.max(4,km(p,q)*.5)),k:2}:v&&v.c?{...(v.o?{o:1}:{}),c:v.c,s:(v.s||[]).map(x=>ptFull({s:[x]})?x:[...x.slice(0,3),'',''])}:{n:1});return walkGet(p,q,pf);};
+    walkPut(k,c?{...ptThin(c,Math.max(4,km(p,q)*.5)),k:2}:v&&v.c?{...(v.o?{o:v.o}:{}),c:v.c,s:(v.s||[]).map(x=>ptFull({s:[x]})?x:[...x.slice(0,3),'',''])}:{n:1});return walkGet(p,q,pf);};
   const pr=ptQueue(run,k),out=pr.catch(()=>null);ptAsk.set(k,out);
   /* asked once more a little later; three failures in a row: no more questions for two minutes */
   pr.catch(()=>{const n=++ptFail;clearTimeout(ptFetch2.t);ptFetch2.t=setTimeout(()=>{if(ptFail>=3)ptFail=0;askAgain();},n>=3?12e4:2e4);});return out;}
@@ -8349,7 +8452,7 @@ const ptxFit=(r,l)=>r.hs.includes(String(l.routeShortName||'').toLowerCase().rep
 const ptxWants=r=>r.hs.length>0||(r.cj||[]).length>0||/ line /.test(r.ln||'');
 /* a line known by its letter (RER A, Metro B, A 线) */
 const PTX_LET=/(?:\b(?:RER|[Mm][eé]tro|[Ll]ine|[Ll][ií]nea|[Ll]igne|[Ll]inha|[Tt]ram)\s+|地铁\s*)([A-Z])(?![A-Za-z0-9'’])|(?<![A-Za-z0-9])([A-Z])\s*(?:号线|號線|线|線)/g;
-const PTX_MODEW=/[车車船铁鐵線线路交士渡轮輪缆纜梯]|^(?:train|bus|tram|metro|subway|ferry|boat|cable|car|funicular|cog|railway|coach|high-speed|line|u-bahn|s-bahn)$/i;
+const PTX_MODEW=/[车車船铁鐵線线路交士渡轮輪缆纜梯]|ケーブル$|^(?:train|bus|tram|metro|subway|ferry|boat|cable|car|funicular|cog|railway|coach|high-speed|line|u-bahn|s-bahn)$/i;
 const ptxEnd=t=>String(t||'').replace(/\d+\s*(?:分钟|min(?:utes?|s)?\b)/gi,' ').split(/[，,(（]/)[0].trim();
 /* the station before an arrow: the words after the line and its kind (「BAT3600 游船 Luzern」→ Luzern, 「IR26 Basel SBB」→ Basel SBB) */
 function ptxStart(t){const w=ptxEnd(t).split(/\s+/).filter(Boolean),out=[];for(let i=w.length-1;i>=0;i--){if(/\d/.test(w[i])||PTX_MODEW.test(w[i]))break;out.unshift(w[i]);}return out.join(' ');}
@@ -8359,7 +8462,7 @@ function ptxOf(info){
   if(!info||info.items.some(x=>x.mode==='flight'))return null;
   const R=info.items.filter(x=>x.text&&!PTX_NO.has(x.mode)).map(x=>{const r=x.text.match(RANGE)||x.text.match(/(\d{1,2}[:：]\d{2})/),t=x.text.replace(RANGE,' ').replace(/\d{1,2}[:：]\d{2}/g,' ');
     let fr='',to='',ln='';const a=t.split(/\s*(?:→|->|⇒|➔|⟶)\s*/);
-    if(a.length>1){fr=ptxStn(ptxStart(a[0]));to=ptxStn(ptxEnd(a[a.length-1]));ln=a[0].slice(0,fr?a[0].lastIndexOf(fr):undefined);}
+    if(a.length>1){fr=ptxStart(a[0]);/* 南京东路, 迪士尼, 交通大学: a station with a word for a road or a car in it, or a number, is still whole after its line */{const g=segParse(x.text);if(g.line&&g.from&&(!fr||g.from.endsWith(fr)))fr=g.from;}fr=ptxStn(fr);to=ptxStn(ptxEnd(a[a.length-1]));ln=a[0].slice(0,fr?a[0].lastIndexOf(fr):undefined);}
     else{const m=t.match(/^(.*)(?:到|至|\bto\b)(.*)$/i);if(m)to=ptxStn(ptxEnd(m[2]));ln=m?m[1]:t;}
     const hs=[...new Set([...(t.replace(/\d+\s*(?:分钟|min|站|stops?\b)/gi,' ').match(/[A-Za-z]{0,4}\d{1,5}[A-Za-z]?/g)||[]),...[...t.matchAll(PTX_LET)].map(z=>z[1]||z[2])].map(z=>z.toLowerCase()))];
     const cj=[...t.matchAll(/([\u4e00-\u9fff]{2,8}?)[线線]/g)].map(z=>z[1].replace(/^(?:换乘|乘坐|乘|坐|搭|地铁|电车|火车|轻轨)+/,'')).filter(z=>z.length>1&&!/[号路]$/.test(z));
@@ -8600,6 +8703,9 @@ const METRO_EN={机场联络线:'Airport Link',东环城际:'East Ring Intercity
   新北投:'Xinbeitou',綠線:'Green',叡山ケーブル:'Eizan Cable',坂本ケーブル:'Sakamoto Cable',六甲ケーブル:'Rokko Cable',摩耶ケーブル:'Maya Cable',
   北1:'North 1',北3:'North 3',北8:'North 8',南1:'South 1',南2:'South 2',南3:'South 3',南5:'South 5',南6:'South 6',南8:'South 8',特8:'Special 8',特13:'Special 13',特18:'Special 18',特27:'Special 27',特33:'Special 33',特37:'Special 37',特71:'Special 71',特80:'Special 80',特南1:'Special South 1',特西3:'Special West 3',特西4:'Special West 4',特西5:'Special West 5',西1:'West 1',西2:'West 2',西3:'West 3',西4:'West 4',西5:'West 5',西6:'West 6',西8:'West 8',西9:'West 9',京都バス16:'Kyoto Bus 16',京都バス17:'Kyoto Bus 17',京都バス18:'Kyoto Bus 18',京都バス19:'Kyoto Bus 19',京都バス21:'Kyoto Bus 21',京都バス22:'Kyoto Bus 22',京都バス23:'Kyoto Bus 23',京都バス24:'Kyoto Bus 24',京都バス26:'Kyoto Bus 26',京都バス29:'Kyoto Bus 29',京都バス30:'Kyoto Bus 30',京都バス32:'Kyoto Bus 32',京都バス35:'Kyoto Bus 35',京都バス36:'Kyoto Bus 36',京都バス40:'Kyoto Bus 40',京都バス41:'Kyoto Bus 41',京都バス43:'Kyoto Bus 43',京都バス46:'Kyoto Bus 46',京都バス48:'Kyoto Bus 48',京都バス50:'Kyoto Bus 50',京都バス51:'Kyoto Bus 51',京都バス52:'Kyoto Bus 52',京都バス55:'Kyoto Bus 55',京都バス62:'Kyoto Bus 62',京都バス63:'Kyoto Bus 63',京都バス65:'Kyoto Bus 65',京都バス66:'Kyoto Bus 66',京都バス72:'Kyoto Bus 72',京都バス73:'Kyoto Bus 73',京都バス75:'Kyoto Bus 75',京都バス76:'Kyoto Bus 76',京都バス83:'Kyoto Bus 83',京都バス86:'Kyoto Bus 86',京都バス92:'Kyoto Bus 92',京都バス94:'Kyoto Bus 94',京都バス特16:'Kyoto Bus Special 16',京都バス特40:'Kyoto Bus Special 40'};
 const METRO_AIR={subway:.8,train:.8,tram:.8,cable:.8},METRO_REL={subway:{subway:1,train:.6,tram:.6,cable:.6},train:{train:1,subway:.4,tram:.4,cable:.4},tram:{tram:1,subway:.4,train:.4,cable:.4},cable:{cable:1,subway:.4,train:.4,tram:.4},bus:{bus:1},any:{subway:1,train:1,tram:1,cable:1}};
+/* METRO_V: kept with each line as o; raise it when the rules here pick other ways, so that kept lines are worked out once more (see ptOld, which knows 1 as the old one).
+   METRO_CHANGE: minutes a change costs on top of the 4 for the next train and the way over: a way with fewer changes wins unless it is clearly slower */
+const METRO_V=2,METRO_CHANGE=7;
 const METRO_KMH={bus:14,subway:36,train:48,tram:19,cable:18},METRO_WALK=1.5,metroNo=new Set(),metroAsk=new Map(),metroGot={};
 const METRO_SRC=()=>`${tr('公共交通线路','Transit lines')} © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>`;
 window.metroData=D=>{metroGot[D.id]=D;};
@@ -8614,22 +8720,58 @@ async function metroLoad(c){if(!metroGot[c.id])await loadLib(`lib/metro/${c.id}-
 /* S: [lat, lng, name, other names…]; L: {n: line, m: kind, c: colour, e: [[station, station, track]…]} → who is next to whom, and where one can change */
 function metroIndex(D){D.at=D.S.map(()=>[]);D.L.forEach((l,li)=>l.e.forEach(([a,b,g])=>{const c=ptDec(g,5);let n=0;for(let i=1;i<c.length;i++)n+=km({lat:c[i-1][0],lng:c[i-1][1]},{lat:c[i][0],lng:c[i][1]});
     D.at[a].push({to:b,l:li,c,n});D.at[b].push({to:a,l:li,c,n,back:true});}));
-  const pt=D.S.map(s=>({lat:s[0],lng:s[1]}));D.pt=pt;D.near=D.S.map((s,i)=>pt.map((x,j)=>[j,Math.abs(x.lat-s[0])<.005&&Math.abs(x.lng-s[1])<.008?km(pt[i],x):9]).filter(([j,d])=>j!==i&&d<=.35));return D;}
+  const pt=D.S.map(s=>({lat:s[0],lng:s[1]}));D.pt=pt;/* one station, one name, but the middles of its platforms lie further apart (上海 景洪路: 580 m between 机场联络线 and 15): still a change. Not for trams, whose stops are named after long streets */
+  const rail=D.at.map(a=>a.some(e=>/^(subway|train)$/.test(D.L[e.l].m)));D.near=D.S.map((s,i)=>pt.map((x,j)=>[j,Math.abs(x.lat-s[0])<.0065&&Math.abs(x.lng-s[1])<.012?km(pt[i],x):9]).filter(([j,d])=>j!==i&&(d<=.35||d<=.7&&rail[i]&&rail[j]&&D.S[j][2]===s[2])));return D;}
 const metroName=t=>String(t||'').replace(/ı/g,'i').replace(/(?:地铁)?站$|\s+(?:(?:metro|subway)\s+)?station$/i,'');
 const metroIs=(s,n)=>s.slice(2).some(x=>x&&ptxSame(metroName(x),metroName(n)));
+/* ---------- choosing a line and its stations from a list (the transport card) ---------- */
+/* the files with lines to choose from for a ride of this kind between two places, the nearest first. A train may be a long-distance one:
+   only within one city, and not where the file has just some of the trains */
+function metroCities(p,q,m){const P=[p,q].filter(x=>x&&x.lat!=null),ins=({box:b},x)=>x.lat>=b[0]&&x.lng>=b[1]&&x.lat<=b[2]&&x.lng<=b[3];if(!P.length||!METRO_REL[m]||m==='any')return [];
+  const far=({box:b})=>km(P[0],{lat:(b[0]+b[2])/2,lng:(b[1]+b[3])/2});
+  return METRO.filter(c=>c.own.includes(m)&&(m==='train'?P.length>1&&(!c.part||/^x/.test(c.id))&&P.every(x=>ins(c,x)):P.some(x=>ins(c,x)))).sort((a,b)=>far(a)-far(b)).slice(0,2);}
+/* a line as people write it, in words segParse and ptxOf read back: 10 → 10 号线, 昌平 → 昌平线, Green → Green 线 */
+function metroLn(l){const n=l.n.replace(/А/g,'A'),road=l.m==='bus'||l.m==='tram'&&/^\d{3}/.test(n);
+  if(lang==='en'){const e=METRO_EN[l.n]||n;return /\bline$/i.test(e)||/^[A-Z]{1,2}-?\d+[A-Z]?$/.test(e)||l.m==='bus'||road?e:/^(?:\d+[A-Z]?|[A-Z]{1,3})$/.test(e)?'Line '+e:e+' line';}
+  if(/^\d+[A-Z]?$/.test(n))return n+(road?' 路':' 号线');
+  if(l.m==='bus'||/(?:[线線]|ケーブル|\bline)$/i.test(n))return n;
+  if(/[\u3400-\u9fff]\d+$/.test(n))return n+'号线';
+  return n+(/[\u3400-\u9fff]$/.test(n)?'线':' 线');}
+const metroLnKey=t=>String(t||'').toLowerCase().replace(/а/g,'a').replace(/^(?:地铁|line|metro)\s*/,'').replace(/\s*(?:号线|號線|路|线|線|\bline)$/,'').replace(/\s+/g,'');
+const metroLnIs=(l,t)=>{const k=metroLnKey(t);return !!k&&(k===metroLnKey(l.n)||k===metroLnKey(METRO_EN[l.n])||k===metroLnKey(metroLn(l)));};
+/* a station's name in the page's language: the one on the signs, unless its script is one few readers know */
+function metroSt(s){const N=s.slice(2).filter(Boolean),han=x=>/[\u3040-\u30ff\u3400-\u9fff]/.test(x),lat=x=>!/[^\u0000-\u024f\u1e00-\u1eff\u2010-\u2019]/.test(x);
+  if(lang==='en')return N.find(lat)||N[0];if(han(N[0]))return /[A-Za-z]{3}/.test(N[0])&&N.find(x=>han(x)&&lat(x.replace(/[\u3400-\u9fff]/g,''))&&!/[A-Za-z]{3}/.test(x))||N[0];return lat(N[0])?N[0]:N.find(han)||N.find(lat)||N[0];}
+/* the lines of a file, 1 2 3 … 10, then the named ones; two entries of one name are one line. {l, li: [index in D.L…]} */
+function metroLines(D,own){const o=new Map();D.L.forEach((l,i)=>{if(!own.includes(l.m))return;const k=l.m+'|'+l.n;if(o.has(k))o.get(k).li.push(i);else o.set(k,{D,l,li:[i]});});
+  const num=x=>/^\d/.test(x.l.n)?0:1;return [...o.values()].sort((a,b)=>num(a)-num(b)||a.l.n.localeCompare(b.l.n,'zh',{numeric:true}));}
+/* the stations of a line in the order of the ride: the longest way through first, then each branch from where it leaves; a ring goes round once */
+function metroRuns(D,li){const G=new Map(),add=(a,b)=>{if(!G.has(a))G.set(a,new Set());G.get(a).add(b);};li.forEach(i=>D.L[i].e.forEach(([a,b])=>{add(a,b);add(b,a);}));
+  const left=new Set(G.keys()),out=[],take=r=>{r.forEach(x=>left.delete(x));out.push(r);},
+    far=s=>{const from=new Map([[s,-1]]),Q=[s];for(let i=0;i<Q.length;i++)G.get(Q[i]).forEach(y=>{if(left.has(y)&&!from.has(y)){from.set(y,Q[i]);Q.push(y);}});const r=[];for(let x=Q[Q.length-1];x!==-1;x=from.get(x))r.unshift(x);return r;};
+  while(left.size){let j=-1;if(out.length)for(const x of left)if([...G.get(x)].some(y=>!left.has(y))){j=x;break;}
+    if(j>=0){take(far(j));continue;}
+    const s=[...left].find(x=>G.get(x).size===1)??[...left][0],part=new Set([s]);part.forEach(x=>G.get(x).forEach(y=>part.add(y)));
+    if([...part].every(x=>G.get(x).size===2)){const r=[s];left.delete(s);for(let x=s;(x=[...G.get(x)].find(y=>left.has(y)))!=null;){r.push(x);left.delete(x);}r.ring=true;out.push(r);}
+    else{const e=far(s);take(far(e[e.length-1]));}}
+  return out;}
+/* a ring opened opposite station i, so i is in the middle: up is one way round, down the other, and the shorter way to any station is the one seen */
+const metroTurn=(r,i)=>{const k=r.indexOf(i),n=r.length;return !r.ring||k<0?r:r.map((x,j)=>r[(k-(n>>1)+j+n)%n]);};
+/* stops from station i to each other one on a line, either way */
+function metroHops(D,li,i){const H=new Map([[i,0]]);H.forEach((n,x)=>D.at[x].forEach(e=>{if(li.includes(e.l)&&!H.has(e.to))H.set(e.to,n+1);}));return H;}
 /* the quickest way by rail from p to q as points with .parts, like ptxPath; null when none fits */
 function metroPath(D,p,q,pf,ban=new Set()){
   const p0=p,q0=q;/* inside an airport (tools/people_movers.py) the ways start where they are */if(!/^x/.test(D.id)){p=airAt(p);q=airAt(q);}const X=/^pt-x/.test(pf)?ptxSpec.get(pf):null,mode=metroMode(pf),rel=METRO_REL[mode]&&(p!==p0||q!==q0||/^x/.test(D.id))&&mode!=='bus'&&mode!=='any'?{...METRO_AIR,[mode]:1}:METRO_REL[mode];if(!rel)return null;
   const hs=X?X.hs:(pf.slice(3).split('-')[1]||'').split('.').filter(Boolean),names=X&&X.names.some(n=>D.S.some(s=>metroIs(s,n)))?X.names:[],/* none of the stations is known here: translated names, no help */lines=new Set(D.L.map((l,i)=>hs.some(h=>ptxLine(h,l.n))?i:-1).filter(i=>i>=0));
-  /* minutes on foot; past half a kilometre people rather take one more ride */
-  const foot=dk=>dk*1.3/4.4*60+Math.max(0,dk-.5)*12,ends=(x,name)=>{const all=D.pt.map((s,i)=>[i,km(x,s)]).filter(([i])=>!ban.has(i)),by=name?all.filter(([i,d])=>d<=3&&metroIs(D.S[i],name)):[];return by.length?by:all.filter(([,d])=>d<=METRO_WALK);};
+  /* minutes on foot; past half a kilometre people rather take one more ride, though a change costs too: this and METRO_CHANGE go together */
+  const foot=dk=>dk*1.3/4.4*60+Math.max(0,dk-.5)*20,ends=(x,name)=>{const all=D.pt.map((s,i)=>[i,km(x,s)]).filter(([i])=>!ban.has(i)),by=name?all.filter(([i,d])=>d<=3&&metroIs(D.S[i],name)):[];return by.length?by:all.filter(([,d])=>d<=METRO_WALK);};
   const A=ends(p,X&&X.R[0].fr),B=new Map(ends(q,X&&X.R[X.R.length-1].to));if(!A.length||!B.size)return null;
   /* Dijkstra over (station, line ridden); line -1: standing at the station */
   const N=D.L.length+1,best=new Map(),open=[],put=(s,l,t,from,by)=>{const k=s*N+l+1,o=best.get(k);if(o&&o.t<=t+1e-9)return;best.set(k,{t,from,by,s,l});open.push([t,k]);};
   A.forEach(([i,d])=>put(i,-1,foot(d)+2,null,{foot:d}));let end=null,te=1e9;
   while(open.length){let m=0;for(let i=1;i<open.length;i++)if(open[i][0]<open[m][0])m=i;const [t,k]=open[m];open[m]=open[open.length-1];open.pop();
     const o=best.get(k);if(o.t<t)continue;if(t>=te)break;
-    if(o.l>=0){if(B.has(o.s)&&t+foot(B.get(o.s))<te){te=t+foot(B.get(o.s));end=k;}/* a change: getting out, the way over, and a little on top, since nobody likes one */put(o.s,-1,t+4,k,null);D.near[o.s].forEach(([j,d])=>put(j,-1,t+4+foot(d),k,{foot:d}));}
+    if(o.l>=0){if(B.has(o.s)&&t+foot(B.get(o.s))<te){te=t+foot(B.get(o.s));end=k;}put(o.s,-1,t+METRO_CHANGE,k,null);D.near[o.s].forEach(([j,d])=>put(j,-1,t+METRO_CHANGE+foot(d),k,{foot:d}));}
     for(const e of D.at[o.s]){const m2=D.L[e.l].m;if(!rel[m2]||o.l>=0&&o.l!==e.l)continue;
       put(e.to,e.l,t+(o.l<0?4+(/^(京都バス|特)/.test(D.L[e.l].n)?6:0):.6)+/* buses that come seldom wait longer */e.n/METRO_KMH[m2]*60*(lines.size?lines.has(e.l)?.5:1.4:rel[m2]===1?1:1.25),k,e);}}
   if(end==null)return null;
@@ -9731,16 +9873,19 @@ let dndHold=null;
 const DND_HOLD=350;
 function dndStart(g,item,x,y,pid){
   const src=item.dataset.drag==='stop'?{di:+item.dataset.di,i:+item.dataset.i}:{place:item.dataset.place};
+  const top0=item.getBoundingClientRect().top;
   document.body.classList.add('dnd-on');
   /* a meal eaten at a stop shows that stop's transport under it; the transport stays with the stop while the meal is lifted */
   const own=src.place==null&&item.querySelector(':scope>.st-leg'),host=own&&item.previousElementSibling;
   if(host)host.append(own);
+  /* whatever that moved, the lifted row stays under the finger */
+  const off=item.getBoundingClientRect().top-top0;
   /* measure once, untransformed and in scroll coordinates: the rows then slide by transforms without feeding back into the hit test */
   const st=panel.scrollTop,lists=[...panel.querySelectorAll('ol[data-list]')].map(ol=>{const r=ol.getBoundingClientRect();
     return {ol,di:+ol.dataset.list,top:r.top+st,bottom:r.bottom+st,rows:[...ol.children].filter(li=>li!==item).map(li=>{const b=li.getBoundingClientRect(),lg=li.querySelector(':scope>.st-leg'),lb=lg&&lg.getBoundingClientRect();return {li,lg,mid:b.top+st+b.height/2,bottom:b.bottom+st,legMid:lb?lb.top+st+lb.height/2:null,s:0};})};});
   item.classList.add('dnd-lift');
   const pl=src.place??T.days[src.di].stops[src.i].place,tag=document.createElement('div');tag.className='dnd-tag';tag.textContent=src.place!=null?(T.places[pl]||{}).name||'':stopName(T.days[src.di].stops[src.i]);document.body.append(tag);
-  dnd={src,item,tag,legBack:host?own:null,h:item.getBoundingClientRect().height,y0:y,st0:st,lists,target:null,x,y,meal:src.place==null&&isMeal(T.days[src.di].stops[src.i])};
+  dnd={src,item,tag,legBack:host?own:null,h:item.getBoundingClientRect().height,y0:y+off,st0:st,lists,target:null,x,y,meal:src.place==null&&isMeal(T.days[src.di].stops[src.i])};
   try{g.setPointerCapture(pid);}catch(_){}
   dndMove(x,y);requestAnimationFrame(dndScroll);
 }
@@ -9925,7 +10070,13 @@ function centerOn(id){const p=T.places[id];if(!map||!p)return;centerLL([p.lat,p.
 const IOSAPP=(/iPhone|iPod|iPad/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1))&&(navigator.standalone===true||matchMedia('(display-mode: standalone)').matches);
 const probe=css=>{const e=document.createElement('div');e.style.cssText='position:fixed;top:0;left:0;width:0;visibility:hidden;pointer-events:none;'+css;document.body.appendChild(e);return e;};
 const lvhP=probe('height:100lvh'),stP=probe('padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)');
-const typingNow=()=>{const f=document.activeElement,vv=window.visualViewport;return !!f&&/^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName)&&!!vv&&vv.height<innerHeight-80;};
+/* is a keyboard up? It takes its place from the visual viewport alone, or (iOS 27.3 and Android, interactive-widget) from innerHeight too:
+   so compare with the tallest the page has been at this width, never with innerHeight */
+let kbW=innerWidth,kbH=innerHeight;
+function kbOpen(){const vv=window.visualViewport;if(innerWidth!==kbW){kbW=innerWidth;kbH=0;}kbH=Math.max(kbH,innerHeight);return !!vv&&Math.min(vv.height*vv.scale,innerHeight)<kbH-120;}
+addEventListener('resize',kbOpen);
+const typingNow=()=>{const f=document.activeElement;return !!f&&/^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName)&&kbOpen();};
+if(COARSE&&window.visualViewport){const go=()=>{if(menuEl)kbFit(menuEl,true);};visualViewport.addEventListener('resize',go);visualViewport.addEventListener('scroll',go);addEventListener('resize',go);document.addEventListener('focusin',go);}
 let appH=0;
 function VH(){return appH||innerHeight;}
 function fitApp(){
@@ -11381,7 +11532,7 @@ function vidLoadTiles(C,cache,prog){
      can be drawn and encoded while later tiles still download */
   const list=[...want.entries()].filter(([k])=>!cache.has(k)),got=new Map();let done=0,i=0;
   list.forEach(([k])=>{let r;const pr=new Promise(x=>{r=x;});got.set(k,{pr,r});});
-  const one=async([k,[z,x,y]])=>{let img=null,ov=null;try{img=baseMode!=='sat'&&cnTileOn(z,x,y)?await cnTile(z,x,y).then(c=>c||loadImgT(tileUrl(z,x,y))):await loadImgT(tileUrl(z,x,y));
+  const one=async([k,[z,x,y]])=>{let img=null,ov=null;try{img=await baseTile(z,x,y);
     ov=baseMode==='sat'?await loadImgT(tileUrl(z,x,y,true)):null;}catch(e){}cache.set(k,img?{img,ov}:null);done++;got.get(k).r();if(prog)prog(done/list.length);};
   const all=Promise.all(Array.from({length:12},async()=>{while(i<list.length)await one(list[i++]);}));
   const wait=v=>{const w=[];vidTileList(v).forEach(([z,x,y])=>{const n=2**z,g=got.get(`${z}/${((x%n)+n)%n}/${y}`);if(g&&!cache.has(`${z}/${((x%n)+n)%n}/${y}`))w.push(g.pr);});return w.length?Promise.all(w):null;};
@@ -11666,6 +11817,7 @@ function tileUrl(z,x,y,overlay){
   const n=2**z;x=((x%n)+n)%n;
   if(overlay)return `https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/${z}/${y}/${x}`;
   if(baseMode==='sat')return `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`;
+  if(baseMode==='detail'&&cnHere(z,x,y))return osmUrl(z,x,y);
   const list=BASES[baseMode]||BASES.clear,src=list[Math.min(tileSrc,list.length-1)];
   return src.url.replace('{s}','abc'[(x+y)%3]).replace('{r}','').replace('{z}',z).replace('{x}',x).replace('{y}',y);
 }
@@ -11753,7 +11905,7 @@ function posterTiles(v){
 }
 async function posterLoad(tl){
   const n=2**tl.tz,wx=x=>((x%n)+n)%n;
-  [tl.imgs,tl.over]=await Promise.all([Promise.all(tl.list.map(t=>baseMode!=='sat'&&cnTileOn(tl.tz,wx(t.tx),t.ty)?cnTile(tl.tz,wx(t.tx),t.ty).then(c=>c||loadImgT(tileUrl(tl.tz,t.tx,t.ty))):loadImgT(tileUrl(tl.tz,t.tx,t.ty)))),
+  [tl.imgs,tl.over]=await Promise.all([Promise.all(tl.list.map(t=>baseTile(tl.tz,wx(t.tx),t.ty))),
     baseMode==='sat'?Promise.all(tl.list.map(t=>loadImgT(tileUrl(tl.tz,t.tx,t.ty,true)))):Promise.resolve([])]);
 }
 /* one map: tiles, the days' routes, markers. o.days: which days' routes; o.num: day whose numbers to show; o.labels: names beside markers */
@@ -14458,7 +14610,7 @@ function liveLeaveTo(t){if(swCan()){liveSwap(()=>{leaveLive();leaveTrip(t);});re
 
 /* ================= start ================= */
 /* for tests.html: the state that lives in let/const */
-window.__itinera={noteOpen,errList,errKeep,vecMiss,get idbDown(){return idbDown;},set idbDown(v){idbDown=v;},liveRoll,get liveDay(){return liveDay;},set liveDay(v){liveDay=v;},setVecWait:(a,b)=>{VEC_WAIT=a;VEC_WAIT_SLOW=b;vecSlow=0;},dateBad,get cardOpen(){return cardOpen;},set cardOpen(v){cardOpen=v;},cdToggle,get liveFull(){return liveFull;},set liveFull(v){liveFull=v;},get liveMin(){return liveMin;},set liveMin(v){liveMin=v;},ABK_OK,get abkDir(){return abkDir;},set abkDir(v){abkDir=v;},get abkPerm(){return abkPerm;},set abkPerm(v){abkPerm=v;},get walkFail(){return walkFail;},set walkFail(v){walkFail=v;},updSame,updSim,updDay,get isoOn(){return isoOn;},set isoOn(v){isoOn=v;},isoNow,ringIn,ringMinOf,inPoly,get isoMem(){return isoMem;},set isoMem(v){isoMem=v;},updDiff,updApply,updTarget,aiEditText,get updEl(){return updEl;},storeIdle:()=>idbQ,get storeReady(){return storeReady;},get storeMode(){return storeMode;},get LS_MAX(){return LS_MAX;},set LS_MAX(v){LS_MAX=v;},TKEY,mins,tzOff,sunUTC,daySun,sunHTML,setShow,hidden,TZN,tznSet,get pv(){return pv;},PT_KEY,ptPick,ptxOf,ptxPf,ptxPick,ptxOne,ptxSame,ptxRun,walkPut,walkK,ptDec,ptWhen,ptPf,ptHints,isPt,legRoute,vecOK,vecKey,IDB,WALK_IDB,walkLoad,walkSave,isMeal,cnTileOn,shareName,realStops,catOf,get undoStack(){return undoStack;},get redoStack(){return redoStack;},get issOpen(){return issOpen;},get saveIssue(){return saveIssue;},get map(){initMap();return map;},get T(){return T;},set T(v){T=v;},get store(){return store;},set store(v){store=v;},get issues(){return issues;},get flags(){return flags;},get SAMPLES(){return SAMPLES;},MODE_KEYS,MODE_ICON,MODE_EMOJI,modeName,KINDS,get activeDay(){return activeDay;},isBackup:x=>isBackup(x),untouchedBlank:t=>untouchedBlank(t),defaultAddDay:(...a)=>defaultAddDay(...a),timeProblems:d=>timeProblems(d),shiftDay:(d,m)=>shiftDay(d,m),swapDays:(...a)=>swapDays(...a),insertDayAfter:(...a)=>insertDayAfter(...a),sortByTime:a=>sortByTime(a),removeDay:(...a)=>removeDay(...a),nextDay:d=>nextDay(d),fillDates:(a,b)=>fillDates(a,b),autoRange:d=>autoRange(d),tripPlaceName:t=>tripPlaceName(t),grip:(...a)=>grip(...a),optimizeOrder:(a,b)=>optimizeOrder(a,b),routeKm:(a,b)=>routeKm(a,b),packTrip:t=>packTrip(t),unpackTrip:c=>unpackTrip(c),ownMatches:q=>ownMatches(q),exportObj:t=>exportObj(t),syParts,syPlan,syRead,sySend,syMark,navTo};
+window.__itinera={baseTile,get cnOsmOff(){return cnOsmOff;},set cnOsmOff(v){cnOsmOff=v;cnOsmBad=0;},get tileSrc(){return tileSrc;},set tileSrc(v){tileSrc=v;},get baseMode(){return baseMode;},set baseMode(v){baseMode=v;},noteOpen,errList,errKeep,vecMiss,get idbDown(){return idbDown;},set idbDown(v){idbDown=v;},liveRoll,get liveDay(){return liveDay;},set liveDay(v){liveDay=v;},setVecWait:(a,b)=>{VEC_WAIT=a;VEC_WAIT_SLOW=b;vecSlow=0;},dateBad,get cardOpen(){return cardOpen;},set cardOpen(v){cardOpen=v;},cdToggle,get liveFull(){return liveFull;},set liveFull(v){liveFull=v;},get liveMin(){return liveMin;},set liveMin(v){liveMin=v;},ABK_OK,get abkDir(){return abkDir;},set abkDir(v){abkDir=v;},get abkPerm(){return abkPerm;},set abkPerm(v){abkPerm=v;},get walkFail(){return walkFail;},set walkFail(v){walkFail=v;},updSame,updSim,updDay,get isoOn(){return isoOn;},set isoOn(v){isoOn=v;},isoNow,ringIn,ringMinOf,inPoly,get isoMem(){return isoMem;},set isoMem(v){isoMem=v;},updDiff,updApply,updTarget,aiEditText,get updEl(){return updEl;},storeIdle:()=>idbQ,get storeReady(){return storeReady;},get storeMode(){return storeMode;},get LS_MAX(){return LS_MAX;},set LS_MAX(v){LS_MAX=v;},TKEY,mins,tzOff,sunUTC,daySun,sunHTML,setShow,hidden,TZN,tznSet,get pv(){return pv;},PT_KEY,ptPick,ptxOf,ptxPf,ptxPick,ptxOne,ptxSame,ptxRun,walkPut,walkK,ptDec,ptWhen,ptPf,ptHints,isPt,legRoute,vecOK,vecKey,IDB,WALK_IDB,walkLoad,walkSave,isMeal,cnTileOn,shareName,realStops,catOf,get undoStack(){return undoStack;},get redoStack(){return redoStack;},get issOpen(){return issOpen;},get saveIssue(){return saveIssue;},get map(){initMap();return map;},get T(){return T;},set T(v){T=v;},get store(){return store;},set store(v){store=v;},get issues(){return issues;},get flags(){return flags;},get SAMPLES(){return SAMPLES;},MODE_KEYS,MODE_ICON,MODE_EMOJI,modeName,KINDS,get activeDay(){return activeDay;},isBackup:x=>isBackup(x),untouchedBlank:t=>untouchedBlank(t),defaultAddDay:(...a)=>defaultAddDay(...a),timeProblems:d=>timeProblems(d),shiftDay:(d,m)=>shiftDay(d,m),swapDays:(...a)=>swapDays(...a),insertDayAfter:(...a)=>insertDayAfter(...a),sortByTime:a=>sortByTime(a),removeDay:(...a)=>removeDay(...a),nextDay:d=>nextDay(d),fillDates:(a,b)=>fillDates(a,b),autoRange:d=>autoRange(d),tripPlaceName:t=>tripPlaceName(t),grip:(...a)=>grip(...a),optimizeOrder:(a,b)=>optimizeOrder(a,b),routeKm:(a,b)=>routeKm(a,b),packTrip:t=>packTrip(t),unpackTrip:c=>unpackTrip(c),ownMatches:q=>ownMatches(q),exportObj:t=>exportObj(t),syParts,syPlan,syRead,sySend,syMark,navTo};
 loadStore();keepStorage();walkLoad();abkInit();applyI18n();renderTrips();$('#ver').textContent=VERSION;setHomeTab(store.trips.length?'gallery':'import');applyTheme();moveHome().then(go=>go||openSharedLink());storeReady.then(()=>{liveBoot();vecCheck();setTimeout(tixGC,8000);});
 /* phones: typing in the sheet opens it fully so the keyboard does not cover the field */
 $('#side').addEventListener('focusin',e=>{
