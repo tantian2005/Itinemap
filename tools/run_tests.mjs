@@ -119,6 +119,36 @@ touchBad.push(...await small());
     await pp.evaluate(() => { closePlace(); setDay(null); setSheet('half'); }); await pp.waitForTimeout(500);
   }
 
+  // the keyboard: every card with a field stays whole above it and comes back. shrink = innerHeight goes down with it (iOS 27.3, Android), else only the visual viewport does
+  {
+    const size = pp.viewportSize(), up = 380;
+    const kb = async (on, shrink) => { if (shrink) await pp.setViewportSize({ width: size.width, height: on ? up : size.height });
+      else await pp.evaluate(h => { if (h) Object.defineProperty(visualViewport, 'height', { configurable: true, get: () => h }); else delete visualViewport.height; visualViewport.dispatchEvent(new Event('resize')); }, on ? up : 0);
+      await pp.waitForTimeout(450); };
+    const box = () => pp.evaluate(() => { const r = e => { const b = e.getBoundingClientRect(); return [Math.round(b.top), Math.round(b.bottom)]; }; return { m: r(menuEl), f: r(document.activeElement), x: r(menuEl.querySelector('.tq-done')||menuEl) }; });
+    const cards = {
+      leg: () => { const S = T.days[0].stops[1]; window._was = [S.leg, S.mode]; S.leg = ''; S.mode = 'subway'; legCard(document.querySelectorAll('#panel [data-lm]')[1], 0, 1, 0); menuEl.querySelector('[data-lc-open]').click(); return '[data-lc=line]'; },
+      fare: () => { delete T.days[0].passes; T.days[0].stops[1].legCost = '3'; legCard(document.querySelectorAll('#panel [data-lm]')[1], 0, 1, 0); return '[data-lc=legCost]'; },
+      day: () => { dayCard(document.querySelector('#panel [data-day-menu]'), 0); return '[data-dc=notes]'; },
+      pass: () => { T.days[0].passes = [{}]; passEdit(document.querySelector('#panel [data-day-menu]'), 0, 0); return '[data-p=cost]'; },
+      expense: () => { T.days[0].spent = [{ amt: '3', cur: 'EUR', cat: 'food' }]; spentEdit(document.querySelector('#panel [data-day-menu]'), 0, 0); return '[data-e=amt]'; },
+    };
+    for (const shrink of [true, false]) for (const k of Object.keys(cards)) {
+      await pp.evaluate(() => { setDay(0); setSheet('half'); }); await pp.waitForTimeout(500);
+      const sel = await pp.evaluate(`(${cards[k]})()`); await pp.waitForTimeout(400);
+      // low on the screen, where the keyboard comes up
+      await pp.evaluate(() => { menuEl.style.top = innerHeight - menuEl.offsetHeight - 8 + 'px'; }); const a = await box();
+      await pp.evaluate(s => menuEl.querySelector(s).focus(), sel); await kb(true, shrink); const b = await box();
+      const n = `keyboard (${shrink ? 'page shrinks' : 'page stays'}), ${k} card`;
+      check(b.m[0] >= 0 && b.m[1] <= up && b.f[0] >= b.m[0] && b.f[1] <= b.m[1] && b.x[0] >= b.m[0], n + ': whole above the keyboard, its field in view', b);
+      if (process.env.SHOTS) await pp.screenshot({ path: `${process.env.SHOTS}/${k}-${shrink}.png` });
+      await pp.evaluate(() => document.activeElement.blur()); await kb(false, shrink); const c = await box();
+      check(Math.abs(c.m[0] - a.m[0]) <= 1 && Math.abs(c.m[1] - a.m[1]) <= 1, n + ': back in its place afterwards', { a, c });
+      await pp.evaluate(() => closeMenu());
+    }
+    await pp.evaluate(() => { delete T.days[0].passes; delete T.days[0].spent; const S = T.days[0].stops[1]; delete S.legCost; [S.leg, S.mode] = window._was; setDay(null); setSheet('half'); }); await pp.waitForTimeout(500);
+  }
+
   // My trips: a held card opens its menu, a short tap opens the trip, a scroll does neither
   await pp.evaluate(() => { const t = JSON.parse(JSON.stringify(T)); store.trips = ['一', '二', '三', '四', '五', '六'].map((n, i) => ({ id: 'hold' + i, updated: i + 1, trip: { ...t, title: n } })); showHome('gallery'); });
   await pp.waitForTimeout(700);

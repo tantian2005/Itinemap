@@ -6530,11 +6530,19 @@ function dayView(d,di){
 /* ---------- editing right in the list: nothing changes on a plain tap; every edit happens on a card or menu that opens first,
    and every change can be undone from its toast ---------- */
 /* a card that got wider or taller after it was placed stays on screen */
-function refit(M){const sa=safeInsets(),room=innerHeight-sa.t-sa.b-16;
+function refit(M){if(M._kb){kbFit(M);return;}const sa=safeInsets(),room=innerHeight-sa.t-sa.b-16;
   /* taller than the screen (a phone on its side, long notes): it scrolls */
   if(M.scrollHeight>room){M.style.maxHeight=room+'px';M.style.overflowY='auto';M.style.overscrollBehavior='contain';}
   const h=M.offsetHeight,w=M.offsetWidth,t=parseFloat(M.style.top),l=parseFloat(M.style.left);
   if(t+h>innerHeight-sa.b-8)M.style.top=Math.max(sa.t+8,innerHeight-sa.b-h-8)+'px';if(l+w>innerWidth-8)M.style.left=Math.max(8,innerWidth-w-8)+'px';}
+/* a phone's keyboard: a card with the field in use moves into what is left of the screen, only as far as it has to; back once the keyboard is gone */
+const TYPE_IN='textarea,input:not([type=checkbox]):not([type=radio]):not([type=file])';
+function kbFit(M,ev){const f=document.activeElement,on=kbOpen()&&M.contains(f)&&f.matches(TYPE_IN);if(!on&&!M._kb)return;
+  const y=M.getBoundingClientRect().top;if(ev&&M._stop)M._stop();M.classList.toggle('kb',on);
+  if(on){M._kb??=[M.style.top,M.style.maxHeight,M.style.overflowY];const vv=visualViewport,lo=Math.max(vv.offsetTop,safeInsets().t)+8,hi=vv.offsetTop+vv.height-8;
+    M.style.maxHeight=Math.max(120,hi-lo)+'px';M.style.overflowY='auto';M.style.top=Math.max(lo,Math.min(parseFloat(M._kb[0])||0,hi-M.offsetHeight))+'px';f.scrollIntoView({block:'nearest'});}
+  else{[M.style.top,M.style.maxHeight,M.style.overflowY]=M._kb;M._kb=null;(M._fit||refit)(M);}
+  const d=y-M.offsetTop;if(ev&&Math.abs(d)>1&&!matchMedia('(prefers-reduced-motion:reduce)').matches)M.animate([{translate:`0 ${d}px`},{translate:'0 0'}],{duration:200,easing:'cubic-bezier(.2,.8,.2,1)'});}
 const ROTOAST=()=>toast(tr('这是别人分享的行程，先存到我的行程再修改','This trip was shared with you. Save it to My trips to edit it.'),null,null,'off');
 /* ---------- one part of a way (one ride), taken apart for its own fields and put back together. The trip keeps plain text
    ("07:27–07:45 公交 B603 A → B"), so exports, the AI and older versions read it as before; a part nobody touched keeps its very words ---------- */
@@ -6667,7 +6675,7 @@ function legCard(a,di,i,at){
     <button type="button" data-m="done" class="tq-done">${tr('完成','Done')}</button>`,()=>{},true,'tq-menu lc-menu');
   if(!menuEl)return;const M=menuEl,Q=q=>M.querySelector(q);M.setAttribute('role','dialog');M._back=`[data-lm="${di}:${i}"]`;const box=Q('.lc-segs'),bk=Q('.lc-bk');
   /* a card still growing or shrinking has to be measured at its full height */
-  let anim=null;const fit=()=>{if(anim)anim.cancel();anim=null;refit(M);};
+  let anim=null;const stop=()=>{if(anim)anim.cancel();anim=null;},fit=()=>{stop();refit(M);};
   /* the fare is only asked for when no pass covers the way */
   const passSync=on=>{const x=pass(),b=Q('.lc-ps'),no=empty();on??=!!legPass(T,di,i);b.hidden=!x||no;b.setAttribute('aria-checked',on);
     if(x)b.querySelector('.lc-fl>span').textContent=tr(`含在${zr(zl(passName(x.p)))}里`,`On the ${passName(x.p)}`);
@@ -6702,13 +6710,8 @@ function legCard(a,di,i,at){
   /* Enter, or the fourth digit of a time, goes on to the next field; after the last one the phone's keyboard closes */
   const next=el=>{el.dispatchEvent(new Event('change',{bubbles:true}));if(!el.isConnected)return;const L=[...box.querySelectorAll('input.lc-i')],x=L[L.indexOf(el)+1];
     if(el.dataset.lc!=='legCost'&&x){x.focus();x.select();}else if(COARSE)el.blur();else (el.dataset.lc==='legCost'?Q('.tq-done'):box.querySelector('.lc-p')||bk).focus();};
-  /* a phone's keyboard: the card moves into what is left of the screen, the field in use in view */
-  const vv=window.visualViewport,kb=()=>{if(!M.isConnected){vv.removeEventListener('resize',kb);vv.removeEventListener('scroll',kb);return;}
-    const f=document.activeElement,on=vv.height<innerHeight-80&&M.contains(f)&&f.matches('input');M.classList.toggle('kb',on);
-    if(on){M._kb??=[M.style.top,M.style.maxHeight];M.style.top=vv.offsetTop+8+'px';M.style.maxHeight=vv.height-16+'px';f.scrollIntoView({block:'nearest'});}
-    else if(M._kb){[M.style.top,M.style.maxHeight]=M._kb;M._kb=null;fit();}};
-  if(vv&&COARSE){vv.addEventListener('resize',kb);vv.addEventListener('scroll',kb);M.addEventListener('focusin',kb);
-    /* a button keeps the keyboard until its tap is done, so the card does not move away under the finger; a ＋ goes on to its field */
+  M._fit=fit;M._stop=stop;
+  if(COARSE){/* a button keeps the keyboard until its tap is done, so the card does not move away under the finger; a ＋ goes on to its field */
     M.addEventListener('mousedown',ev=>{if(M.classList.contains('kb')&&ev.target.closest('button'))ev.preventDefault();});}
   /* writes the parts back. way: how some part goes changed, or their number; then each part says its own way and the leg keeps the main one */
   const save=(way,msg)=>{if(!live())return;const full=segs.filter(s=>segText(s)),n=full.length;
@@ -10018,7 +10021,13 @@ function centerOn(id){const p=T.places[id];if(!map||!p)return;centerLL([p.lat,p.
 const IOSAPP=(/iPhone|iPod|iPad/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1))&&(navigator.standalone===true||matchMedia('(display-mode: standalone)').matches);
 const probe=css=>{const e=document.createElement('div');e.style.cssText='position:fixed;top:0;left:0;width:0;visibility:hidden;pointer-events:none;'+css;document.body.appendChild(e);return e;};
 const lvhP=probe('height:100lvh'),stP=probe('padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)');
-const typingNow=()=>{const f=document.activeElement,vv=window.visualViewport;return !!f&&/^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName)&&!!vv&&vv.height<innerHeight-80;};
+/* is a keyboard up? It takes its place from the visual viewport alone, or (iOS 27.3 and Android, interactive-widget) from innerHeight too:
+   so compare with the tallest the page has been at this width, never with innerHeight */
+let kbW=innerWidth,kbH=innerHeight;
+function kbOpen(){const vv=window.visualViewport;if(innerWidth!==kbW){kbW=innerWidth;kbH=0;}kbH=Math.max(kbH,innerHeight);return !!vv&&vv.height*vv.scale<kbH-120;}
+addEventListener('resize',kbOpen);
+const typingNow=()=>{const f=document.activeElement;return !!f&&/^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName)&&kbOpen();};
+if(COARSE&&window.visualViewport){const go=()=>{if(menuEl)kbFit(menuEl,true);};visualViewport.addEventListener('resize',go);visualViewport.addEventListener('scroll',go);addEventListener('resize',go);document.addEventListener('focusin',go);}
 let appH=0;
 function VH(){return appH||innerHeight;}
 function fitApp(){
