@@ -1973,7 +1973,8 @@ async function run(W){
       W.commit(()=>{I.T.title=I.T.title+' ';},'t');ok(/M5\.5 12\.5/.test(b.innerHTML)&&b.classList.contains('ok'),'有改动后退出变成 ✓');W.undo();
       ok(/M6\.5 6\.5/.test(b.innerHTML),'撤销回去又是 ✕');W.setLink(false);}
     W.setDay(0);W.setPlay(true);W.playToggle(false);W.playT=P0.segs[2].ms+10;W.playFrame('snap');
-    /* the camera */
+    /* the camera; Leaflet moves nowhere while a zoom animation still runs */
+    for(let i=0;I.map._animatingZoom&&i<100;i++)await new Promise(r=>setTimeout(r,20));
     {const Pd=W.playP,sh=Pd.segs[1],A=W.playPlanAll(),lg=A.segs.find(s=>s.night&&s.k==='go'),zb=b=>I.map.getBoundsZoom(b);
       ok(zb(W.playShotBounds(Pd,1))>zb(W.playShotBounds(A,A.segs.indexOf(lg)))+3,'短的一段拉近，去别的城市拉远');
       eq(W.playShot(Pd,W.playState(Pd,sh.ms+sh.dur*.5)),1,'路上框住正在走的这一段');
@@ -2572,8 +2573,8 @@ async function run(W){
       try{const w=await W.walkFetch(p,q,'pt-subway');ok(calls.length===1&&/api\.transitous\.org\/api\/v5\/plan\?fromPlace=48\.860000,2\.340000&toPlace=48\.870200,2\.360500&time=/.test(calls[0]),'向 Transitous 要线路',calls[0]);
         ok(w&&w.length>=4&&w.some(x=>Math.abs(x.lat-48.868)<1e-4),'地铁一段换成真实线路',JSON.stringify(w));
         await W.walkFetch(p,q,'pt-subway');eq(calls.length,1,'存下来，下次不再请求');
-        ans={itineraries:[]};const q2={lat:48.88,lng:2.37};eq(await W.walkFetch(p,q2,'pt-subway'),null,'查不到就留着弧线');
-        await W.walkFetch(p,q2,'pt-subway');eq(calls.length,3,'查不到就再查一个近的工作日，然后记下，几天内不再问');calls.length=0;
+        ans={itineraries:[]};const q2={lat:48.88,lng:2.37},PAR=W.eval('METRO').find(c=>c.id==='par'),bx=PAR.box;PAR.box=[0,0,0,0];/* a city without lines of its own */eq(await W.walkFetch(p,q2,'pt-subway'),null,'查不到就留着弧线');
+        await W.walkFetch(p,q2,'pt-subway');eq(calls.length,3,'查不到就再查一个近的工作日，然后记下，几天内不再问');PAR.box=bx;calls.length=0;
         {ans={itineraries:[A]};const q3={lat:48.8702,lng:2.3606};await W.walkFetch(p,q3,A.legs.some(l=>l.mode==='SUBWAY')?'pt-tram':'pt-subway');ok(/&transitModes=(TRAM|SUBWAY)$/.test(calls[1])&&!/transitModes/.test(calls[0]),'有别的交通方式、没有这一种时，再单独问一次这一种',calls.join(' '));}
         /* Dec 2026: one Kyoto trip used 156 of the 200 lookups a day, because every redraw queued its open legs again */
         {calls.length=0;ans={itineraries:[]};const q4={lat:48.89,lng:2.38};await Promise.all([1,2,3].map(()=>W.walkFetch(p,q4,'pt-train')));eq(new Set(calls).size,calls.length,'同一段路排队时只问一次');}
@@ -2606,7 +2607,7 @@ async function run(W){
         return t.length<2||far(a,t[0])>.6||far(b,t[t.length-1])>.6||n>W.km(P(...t[0]),P(...t[t.length-1]))*3+1.5;}).map(e=>l.n+' '+d.S[e[0]][2]+'–'+d.S[e[1]][2]));eq(bad,[],nm+'：每段轨道都接在两头的车站上，没有绕远');
       /* every line hangs together, but for four whose middle is not open yet, three separate shuttles of New York and Aeroexpress trains to different airports, the shuttles of Changi and Frankfurt airports, two loops that meet at one station (Sengkang) and a gap of 200 m in New Orleans */
       const TWO={kyb:'22',can:'12',tsn:'4',del:'8',sin:'SKLRT',msy:'47',tna:'6',nyc:'S',mow:'Аэроэкспресс',xsi:'Skytrain',xfr:'SkyLine'};
-      const loose=d.L.filter(l=>{const at={};l.e.forEach(([a,b])=>{(at[a]=at[a]||[]).push(b);(at[b]=at[b]||[]).push(a);});const all=Object.keys(at),seen=new Set(),q=[all[0]];while(q.length){const x=String(q.pop());if(seen.has(x))continue;seen.add(x);q.push(...at[x]);}return seen.size!==all.length;}).map(l=>l.n).filter(n=>!(TWO[c.id]===n));eq(loose,[],nm+'：每条线从头到尾连着');}
+      const parts=l=>{const at={};l.e.forEach(([a,b])=>{(at[a]=at[a]||[]).push(b);(at[b]=at[b]||[]).push(a);});const seen=new Set();let n=0;for(const s of Object.keys(at)){if(seen.has(s))continue;n++;const q=[s];while(q.length){const x=String(q.pop());if(seen.has(x))continue;seen.add(x);q.push(...at[x]);}}return n;},loose=d.L.filter(l=>parts(l)>(c.part===3?3:1)).map(l=>l.n).filter(n=>!(TWO[c.id]===n));eq(loose,[],nm+'：每条线从头到尾连着');}/* part:3 comes from timetables: a tunnel shut for the season leaves a line in two or three pieces */
     /* choosing a line and stations from the lists: what they write is read back as it was, and every station of a line is in its list once */
     {const segText=W.eval('segText'),segParse=W.eval('segParse'),modeName=W.eval('modeName'),metroIs=W.eval('metroIs'),odd=[],lost=[],runs=[];let n=0;
       for(const c of METRO)for(const x of W.metroLines(D[c.id],c.own)){const v=W.metroLn(x.l),d=D[c.id],R=W.metroRuns(d,x.li),all=R.flat(),want=new Set(x.li.flatMap(i=>d.L[i].e.flatMap(e=>[e[0],e[1]])));
@@ -2717,6 +2718,12 @@ async function run(W){
       ok(w&&w.length>10&&!calls.some(u=>/transitous/.test(u)),'自带线路直接画，不问 Transitous',calls.join());ok(l.osm&&/openstreetmap\.org\/copyright/.test(W.eval('METRO_SRC()')),'地图上注明来自 OpenStreetMap');
       ok(l.parts.some(x=>!x.walk)&&l.stops.length===2,'上车和下车各一个圆圈');
       eq(W.walkStore()[I.walkK(TAK,LEV,'pt-subway')].s.filter(x=>x[0]!=='walk').map(x=>x.slice(3)),[['M2','009944']],'每段车记下线路号和线路颜色');
+      /* a city whose lines are Transitous' own, kept to choose from: a line and two stations from its list are drawn from the file, all else is asked for first */
+      {const c1=P(48.8584,2.347),c2=P(48.8738,2.295),ride=t=>({dk:4,items:[{text:t,mode:'subway'}],long:false}),said=ride('地铁 1 号线 Châtelet → Charles de Gaulle - Étoile'),odd=ride('地铁 1 号线 Châtelet → 不认识的站'),bare=ride('地铁 1 号线'),ask=()=>calls.filter(u=>/transitous/.test(u)).length,own=i=>W.walkStore()[I.walkK(c1,c2,I.ptxPf(i))];
+        eq([said,odd,bare].map(i=>W.metroFor(c1,c2,I.ptxPf(i))?.id),['par','par',undefined],'巴黎：写了线路和两头车站才先用自带线路');eq(way('par',c1,c2,I.ptxPf(said)),'1 Châtelet→Charles de Gaulle - Étoile','巴黎：1 号线');
+        calls.length=0;ok(await W.walkFetch(c1,c2,I.ptxPf(said)),'从列表选的线路直接画');eq([ask(),own(said).tq,W.legRoute(c1,c2,said).osm],[0,1,false],'不问 Transitous，数据仍注明来自它');
+        await W.walkFetch(c1,c2,I.ptxPf(odd)).catch(()=>{});ok(ask()>0,'站名不在表里就去问');calls.length=0;ok(await W.walkFetch(c1,c2,'pt-subway'),'没查到或没网，用自带线路画');ok(ask()>0,'没写线路的先问 Transitous');
+        const B1=P(52.525,13.369),B2=P(52.549,13.388);eq(W.metroCities(B1,B2,'train').map(c=>c.id),['ber'],'柏林：城铁也能选');eq(W.metroCities(B1,P(48.14,11.56),'train').length,0,'去外地的火车不列');}
       const h=Object.getOwnPropertyDescriptor(Object.getPrototypeOf(W.navigator),'onLine');Object.defineProperty(W.navigator,'onLine',{value:false,configurable:true});
       try{ok(await W.walkFetch(SUL,KAB,'pt-tram'),'离线时也能画');}finally{delete W.navigator.onLine;}
       W.walkPut(I.walkK(KAB,TAK,'pt-cable'),{n:1});ok(await W.walkFetch(KAB,TAK,'pt-cable'),'以前记下「查不到」的一段，现在画得出来');

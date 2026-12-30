@@ -125,7 +125,7 @@ node tools/run_tests.mjs
 
 - 地图：© [OpenStreetMap](https://www.openstreetmap.org/copyright) 贡献者，图块来自 [OpenStreetMap France](https://www.openstreetmap.fr)、[OpenFreeMap](https://openfreemap.org)（© [OpenMapTiles](https://www.openmaptiles.org/)）、Esri 和高德
 - 地点搜索：[Nominatim](https://nominatim.org)、[Photon](https://photon.komoot.io)、[Transitous](https://transitous.org)、维基百科和 Wikidata
-- 路线：[FOSSGIS](https://routing.openstreetmap.de/about.html) 的 OSRM 和 Valhalla；公共交通线路来自 [Transitous](https://transitous.org/sources/)；114 个地区（中国大陆的城市，以及台北、京都、新加坡、曼谷、迪拜、罗马、墨西哥城等）的地铁和电车线路、京都的公交线路、14 个机场的航站楼小火车（`lib/metro/`）整理自 © [OpenStreetMap](https://www.openstreetmap.org/copyright) 贡献者的数据，按 [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) 提供
+- 路线：[FOSSGIS](https://routing.openstreetmap.de/about.html) 的 OSRM 和 Valhalla；公共交通线路来自 [Transitous](https://transitous.org/sources/)，其中巴黎、伦敦、东京等 91 座城市的地铁、城铁和电车线路存在 `lib/metro/`，可以直接选线路和车站；114 个地区（中国大陆的城市，以及台北、京都、新加坡、曼谷、迪拜、罗马、墨西哥城等）的地铁和电车线路、京都的公交线路、14 个机场的航站楼小火车（也在 `lib/metro/`）整理自 © [OpenStreetMap](https://www.openstreetmap.org/copyright) 贡献者的数据，按 [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) 提供
 - 天气：[Open-Meteo](https://open-meteo.com)（CC BY 4.0）
 - 汇率：[ExchangeRate-API](https://www.exchangerate-api.com)
 
