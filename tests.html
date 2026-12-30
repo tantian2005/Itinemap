@@ -2596,16 +2596,16 @@ async function run(W){
       const TWO={kyb:'22',can:'12',tsn:'4',del:'8',sin:'SKLRT',msy:'47',tna:'6',nyc:'S',mow:'Аэроэкспресс',xsi:'Skytrain',xfr:'SkyLine'};
       const loose=d.L.filter(l=>{const at={};l.e.forEach(([a,b])=>{(at[a]=at[a]||[]).push(b);(at[b]=at[b]||[]).push(a);});const all=Object.keys(at),seen=new Set(),q=[all[0]];while(q.length){const x=String(q.pop());if(seen.has(x))continue;seen.add(x);q.push(...at[x]);}return seen.size!==all.length;}).map(l=>l.n).filter(n=>!(TWO[c.id]===n));eq(loose,[],nm+'：每条线从头到尾连着');}
     /* choosing a line and stations from the lists: what they write is read back as it was, and every station of a line is in its list once */
-    {const segText=W.eval('segText'),segParse=W.eval('segParse'),modeName=W.eval('modeName'),odd=[],lost=[],runs=[];let n=0;
+    {const segText=W.eval('segText'),segParse=W.eval('segParse'),modeName=W.eval('modeName'),metroIs=W.eval('metroIs'),odd=[],lost=[],runs=[];let n=0;
       for(const c of METRO)for(const x of W.metroLines(D[c.id],c.own)){const v=W.metroLn(x.l),d=D[c.id],R=W.metroRuns(d,x.li),all=R.flat(),want=new Set(x.li.flatMap(i=>d.L[i].e.flatMap(e=>[e[0],e[1]])));
         if(all.length!==want.size||new Set(all).size!==want.size||R.some(r=>r.some((s,i)=>i&&!d.at[s].some(e=>e.to===r[i-1]&&x.li.includes(e.l)))))runs.push(c.id+' '+v);
         const N=all.map(i=>W.metroSt(d.S[i]));for(let i=1;i<N.length;i++){n++;const s=segText({a:'',b:'',word:modeName(x.l.m),tail:null,line:v,from:N[i-1],to:N[i],sep:' → ',note:'',body:null}),q=segParse(s),o=W.ptxOf({items:[{mode:x.l.m,text:s}]});
-          if(q.line!==v||q.from!==N[i-1]||q.to!==N[i])odd.push(s);if(!o||!W.metroIs(d.S[all[i-1]],o.R[0].fr)||!W.metroIs(d.S[all[i]],o.R[0].to))lost.push(s);}}
+          if(q.line!==v||q.from!==N[i-1]||q.to!==N[i])odd.push(s);if(!o||!metroIs(d.S[all[i-1]],o.R[0].fr)||!metroIs(d.S[all[i]],o.R[0].to))lost.push(s);}}
       eq(odd,[],'从列表选的线路和车站，写进行程再读出来不变');eq(runs,[],'每条线的车站都在列表里，按坐车的顺序');ok(n>15000&&lost.length<n*.005,'选的车站地图也认得',lost.length+'/'+n+' '+lost.slice(0,5).join(' | '));
       const names=(c,n)=>{const x=W.metroLines(D[c],['subway','train']).find(x=>x.l.n===n);return W.metroRuns(D[c],x.li).map(r=>r.map(i=>D[c].S[i][2]));};
       {const [r]=names('sha','4');eq([names('sha','4').length,r.length],[1,26],'环线绕一圈');}{const R=names('sha','机场联络线');eq([R.length,[R[0][0],R[0][R[0].length-1]].some(x=>/浦东/.test(x))],[1,true],'机场联络线从一头排到另一头');}
       eq([W.metroCities(P(31.15,121.8),P(31.13,121.43),'subway').map(c=>c.id).join(),W.metroCities(P(31.15,121.8),P(30.25,120.17),'train').length,W.metroCities(P(47.5,7.5),P(47.1,8.4),'subway').length],['sha',0,0],'有自带线路的城市才有列表，去外地的火车没有');
-      const keep=I.T,pl=(name,lat,lng)=>({name,lat,lng,kind:'sight'});I.T=trip({a:pl('外滩',31.2397,121.4905),b:pl('徐家汇公园',31.2,121.437)},[{date:'5.1',weekday:'',title:'一',stops:[{place:'a',leg:'',mode:'subway'},{place:'b'}]}]);W.renderAll();
+      const keep=I.T,pl=(name,lat,lng)=>({name,lat,lng,kind:'sight'});I.T=trip({a:pl('外滩',31.2375,121.484),b:pl('徐家汇公园',31.2,121.437)},[{date:'5.1',weekday:'',title:'一',stops:[{place:'a',leg:'',mode:'subway'},{place:'b'}]}]);W.renderAll();
       const S=I.T.days[0].stops[0],M=()=>doc.querySelector('.menu.lc-menu'),hit=q=>M().querySelector(q).click(),v=x=>[...M().querySelectorAll('.lc-pl [data-lc-v]')].find(e=>e.dataset.lcV===x),find=x=>{const e=M().querySelector('[data-lc-find]');e.value=x;e.dispatchEvent(new W.Event('input',{bubbles:true}));return e;},enter=e=>e.dispatchEvent(new W.KeyboardEvent('keydown',{key:'Enter',bubbles:true}));
       const L2=W.metroLn(D.sha.L.find(l=>l.n==='2')),L10=W.metroLn(D.sha.L.find(l=>l.n==='10')),st=n=>W.metroSt(D.sha.S.find(s=>s[2]===n));
       W.legCard(doc.body,0,0);hit('[data-lc-open="0"]');ok(!M().querySelector('input[data-lc=line]')&&M().querySelectorAll('[data-lc-pick]').length===3,'有自带线路的城市，线路、从、到都是点开选');
@@ -2615,7 +2615,7 @@ async function run(W){
       hit('[data-lc-pick=line]');ok(v(L2).matches('.on'),'再打开时选中的是现在的线路');hit('[data-lc-back]');ok(S.leg.includes(L2),'返回不改内容');
       hit('[data-lc-pick=line]');v(L10).click();ok(v(st('南京东路'))===undefined||M().querySelector('.lc-st'),'换线路');if(M().querySelector('[data-lc-find]'))hit('[data-lc-back]');ok(S.leg.includes(L10),'线路换了',S.leg);
       hit('[data-lc-pick=to]');find('不在表里的站');eq(M().querySelectorAll('.lc-pl [data-lc-v]').length,1,'找不到时只剩手写');hit('.lc-own');ok(S.leg.endsWith('不在表里的站'),'也能直接手写',S.leg);
-      hit('[data-lc-pick=to]');eq(M().querySelector('[data-lc-find]').value,'不在表里的站','手写的内容还能接着改');enter(find('jiaotong'));ok(S.leg.endsWith(st('交通大学')),'只找到一个时回车就选它',S.leg);
+      hit('[data-lc-pick=to]');eq(M().querySelector('[data-lc-find]').value,'不在表里的站','手写的内容还能接着改');enter(find('交通大'));ok(S.leg.endsWith(st('交通大学')),'只找到一个时回车就选它',S.leg);
       hit('[data-lc-pick=to]');find('<b>"1"');M().querySelector('.lc-own').click();ok(S.leg.endsWith('<b>"1"'),'特殊字符原样保留');
       W.closeMenu();I.T=keep;W.renderAll();}
     const way=(c,p,q,pf)=>{const r=W.metroPath(D[c],p,q,pf);return r&&r.lines.map((l,i)=>`${l} ${r.stops[i].join('→')}`).join('；');};

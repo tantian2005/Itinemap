@@ -128,6 +128,8 @@ touchBad.push(...await small());
     const box = () => pp.evaluate(() => { const r = e => { const b = e.getBoundingClientRect(); return [Math.round(b.top), Math.round(b.bottom)]; }; return { m: r(menuEl), f: r(document.activeElement), x: r(menuEl.querySelector('.tq-done')||menuEl) }; });
     const cards = {
       leg: () => { const S = T.days[0].stops[1]; window._was = [S.leg, S.mode]; S.leg = ''; S.mode = 'subway'; legCard(document.querySelectorAll('#panel [data-lm]')[1], 0, 1, 0); menuEl.querySelector('[data-lc-open]').click(); return '[data-lc=line]'; },
+      // the list of lines and stations, as in a city with a file of its own
+      pick: () => { window._mc = metroCities; metroCities = () => METRO.filter(c => c.id === 'sha'); const S = T.days[0].stops[1]; S.leg = '地铁 2 号线'; S.mode = 'subway'; legCard(document.querySelectorAll('#panel [data-lm]')[1], 0, 1, 0); menuEl.querySelector('[data-lc-open]').click(); menuEl.querySelector('[data-lc-pick=from]').click(); return '[data-lc-find]'; },
       fare: () => { delete T.days[0].passes; T.days[0].stops[1].legCost = '3'; legCard(document.querySelectorAll('#panel [data-lm]')[1], 0, 1, 0); return '[data-lc=legCost]'; },
       day: () => { dayCard(document.querySelector('#panel [data-day-menu]'), 0); return '[data-dc=notes]'; },
       pass: () => { T.days[0].passes = [{}]; passEdit(document.querySelector('#panel [data-day-menu]'), 0, 0); return '[data-p=cost]'; },
@@ -144,6 +146,7 @@ touchBad.push(...await small());
       if (process.env.SHOTS) await pp.screenshot({ path: `${process.env.SHOTS}/${k}-${shrink}.png` });
       await pp.evaluate(() => document.activeElement.blur()); await kb(false, shrink); const c = await box();
       check(Math.abs(c.m[0] - a.m[0]) <= 1 && Math.abs(c.m[1] - a.m[1]) <= 1, n + ': back in its place afterwards', { a, c });
+      if (k === 'pick') check(await pp.evaluate(() => { const n = menuEl.querySelectorAll('.lc-sr').length; metroCities = window._mc; return n; }) > 20, n + ': the stations are listed');
       await pp.evaluate(() => closeMenu());
     }
     await pp.evaluate(() => { delete T.days[0].passes; delete T.days[0].spent; const S = T.days[0].stops[1]; delete S.legCost; [S.leg, S.mode] = window._was; setDay(null); setSheet('half'); }); await pp.waitForTimeout(500);
