@@ -2123,7 +2123,8 @@ body.ro #panel input,body.ro #panel textarea,body.ro #panel select,body.ro #pane
 .upd-d .u-del i{color:var(--warn)}
 .upd-r[aria-checked=false]~.upd-more,.upd-i:has(.upd-r[aria-checked=false]) .upd-d{opacity:.55}
 .upd-same{padding:12px}
-.cp.sy{width:min(560px,100%)}
+/* a computer has the room: wide, tall, and every difference in full */
+.cp.sy{width:min(960px,100%);max-height:min(900px,100%)}
 .sy .cp-h{gap:4px;padding-inline:var(--sp-4);padding-bottom:var(--sp-3);border-bottom:1px solid var(--lg-hair)}
 .sy .cp-h>b{font-size:var(--fs-l);line-height:1.3;padding-right:40px}
 .sy .cp-l{display:flex;flex-direction:column;gap:var(--sp-3);padding:var(--sp-3) max(0px,calc(var(--sp-4) - var(--sbw,0px))) var(--sp-4) var(--sp-4);scrollbar-gutter:stable}
@@ -2171,6 +2172,14 @@ body.ro #panel input,body.ro #panel textarea,body.ro #panel select,body.ro #pane
 .sy-full::before{content:"";position:absolute;inset:-12px -8px}
 .sy-more{display:flex;align-items:center;justify-content:center;gap:4px;width:100%;min-height:40px;margin:var(--sp-1) 0 calc(-1*var(--sp-2));border:0;background:none;font:600 var(--fs-s)/1.3 var(--font-ui);color:var(--accent);cursor:pointer}
 .sy-more .ico{width:16px;height:16px}
+/* with room to spare the tick stands beside the first line, not above it */
+@media (min-width:821px){
+  .sy-col{justify-content:flex-start;padding-inline:var(--sp-3)}
+  .sy-top:empty{display:none}
+  .sy-v.p{padding-inline:44px var(--sp-3)}
+  .sy .upd-f{justify-content:flex-end}
+  .sy .upd-b.go{flex:0 0 200px}
+}
 .upd-f{display:flex;gap:8px;padding:12px 16px 16px;border-top:1px solid var(--lg-hair)}
 .upd-b{flex:1;min-height:44px;border:0;border-radius:var(--r-pill);font:600 var(--fs-s)/1.3 var(--font-ui);color:var(--ink);background:var(--fill-1);cursor:pointer;padding:0 14px}
 .upd-b.go{color:var(--accent-ink);background:var(--accent)}
@@ -5228,11 +5237,11 @@ function syBack(s){const x=store.trips.find(y=>y.id===s.id);if(!x)return;x.trip=
    the same two columns in every card. A column of a card is one button, since a day is taken whole; a head takes its side for
    everything. done(picks) or done(null) */
 function syOpen(e,plan,name,upT,done,n,next){if(updEl)updClose();
-  const R=plan.rows,pick=new Map(R.map(r=>[r.k,r.def])),MAX=4,other=name(),sides=[['mine',SY_HERE(),e.updated],['theirs',other,upT]],ttl=tr(`合并「${e.trip.title}」`,`Merge “${e.trip.title}”`)+(n||'');
+  const R=plan.rows,pick=new Map(R.map(r=>[r.k,r.def])),MAX=mob.matches?4:1/0,other=name(),sides=[['mine',SY_HERE(),e.updated],['theirs',other,upT]],ttl=tr(`合并「${e.trip.title}」`,`Merge “${e.trip.title}”`)+(n||'');
   const at=x=>{const d=new Date(x);return `${d.getMonth()+1}.${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;};
   const dot='<i class="sy-c" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i>',down='<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
   const heads=`<div class="sy-g sy-heads" role="group" aria-label="${tr('全部','All')}"><span class="sy-w">${R.length>1?tr('全部','All'):''}</span>${sides.map(([s,l,x])=>`<button type="button" class="sy-hd" data-sy="*" data-v="${s}"><b>${esc(l)}</b>${upT?`<small>${at(x)}</small>${upT!==e.updated&&plan.newer===s?`<small class="nw">${tr('较新','Newer')}</small>`:''}`:''}</button>`).join('')}</div>`;
-  const long=v=>String(v||'').length>70||String(v||'').split('\n').length>8;
+  const long=v=>mob.matches&&(String(v||'').length>70||String(v||'').split('\n').length>8);
   /* w: words short enough to stay whole; p: a longer text, read as one. A time stays on one line, and what follows it goes below */
   const val=(l,i)=>{const v=String([l.a,l.b][i]||'').replace(/^(\d+:\d+[–-]\d+:\d+)[ ]+/,'$1\n').replace(/(\d)[–-](?=\d)/g,'$1\u2060–\u2060'),cl=v.length>30&&!v.includes('\n')?' p':/[\u3400-\u9fff]{7}/.test(v)?'':' w',m=l.m&&MODE_ICON[l.m[i]];return `<span class="sy-v${cl}" data-v="${sides[i][0]}"><span class="sr">${esc(sides[i][1])}${tr('：',': ')}</span>${m||''}<span>${v.includes('\n')&&!long(v)?v.split('\n').map(x=>`<span>${esc(x)}</span>`).join(''):esc(v||tr('无','None'))}</span></span>`;};
   const line=(l,pv,tag)=>{const same=pv&&l.h&&pv.h===l.h;return `<div class="sy-g sy-l${same?' same':''}${long(l.a)||long(l.b)?' cut':''}"><span class="sy-s">${l.h&&!same?`<b>${esc(l.h)}</b>`:''}${l.w?`<span class="sy-w">${esc(l.w)}</span>`:tag}${long(l.a)||long(l.b)?`<button type="button" class="sy-full" data-sy-full>${tr('全文','Show all')}</button>`:''}</span>${val(l,0)}${val(l,1)}</div>`;};
