@@ -8564,13 +8564,18 @@ function metroPath(D,p,q,pf,ban=new Set()){
     if(km({lat:last[0],lng:last[1]},{lat:pts[0][0],lng:pts[0][1]})>.005)add('walk',[last,pts[0]]);{const l=D.L[li(r)];add(l.m,pts,l.n,l.c||'');}last=pts[pts.length-1];});
   add('walk',[last,[+(+q.lat).toFixed(5),+(+q.lng).toFixed(5)]]);c.lines=rides.map(r=>D.L[li(r)].n);c.stops=rides.map(r=>[D.S[r.s0][2],D.S[r[r.length-1].s][2]]);c.ends=[rides[0].s0,way[way.length-1].s];return c;}
 /* the way with its walks along the streets. A station that is near but across the water (over twice as far on foot, or no way at all)
-   is struck off and the way sought again. A walk that cannot be asked for now stays straight */
-async function metroWay(D,p,q,pf){const ban=new Set();
-  for(let k=0;k<5;k++){const c=metroPath(D,p,q,pf,ban);if(!c)return null;const out=[];out.parts=[];out.rough=false;let far=false;
+   is struck off and the way sought again. A walk that cannot be asked for now stays straight. So does one to a station the text
+   names, which is never struck off: a pin inside a big station (虹桥) often has no way on foot in the data. The same when striking off
+   leaves no way at all: the first way then, if its stations are within METRO_NEAR km */
+const METRO_NEAR=.8;
+async function metroWay(D,p,q,pf){const ban=new Set(),X=/^pt-x/.test(pf)?ptxSpec.get(pf):null,said=X?[X.R[0].fr,X.R[X.R.length-1].to]:[];let first=null,last=false;
+  for(let k=0;k<7;k++){let c=k<5&&!last?metroPath(D,p,q,pf,ban):null;
+    if(!c){if(last||!first||[0,first.parts.length-1].some(n=>{const [m,a,b]=first.parts[n];return m==='walk'&&km({lat:first[a][0],lng:first[a][1]},{lat:first[b][0],lng:first[b][1]})>METRO_NEAR;}))return null;c=first;last=true;}
+    first=first||c;const out=[];out.parts=[];out.rough=false;let far=false;
     for(let n=0;n<c.parts.length&&!far;n++){const [m,a,b,...z]=c.parts[n];let pts=c.slice(a,b+1);
       if(m==='walk'){const x={lat:pts[0][0],lng:pts[0][1]},y={lat:pts[1][0],lng:pts[1][1]},end=n===0?0:n===c.parts.length-1?1:-1;
         if(walkOK(x,y)&&navigator.onLine!==false&&walkFail<3){const k=walkK(x,y);walkHold.add(k);const w=await walkFetch1(x,y,'foot');walkHold.delete(k);
-          if(end>=0&&(w?lineLen(w)>km(x,y)*2000+500:walkFar.has(k))){ban.add(c.ends[end]);far=true;}
+          if(end>=0&&(w?lineLen(w)>km(x,y)*2000+500:walkFar.has(k))){if(!last&&!(said[end]&&metroIs(D.S[c.ends[end]],said[end]))){ban.add(c.ends[end]);far=true;}}
           else if(w)pts=w.map(l=>[+l.lat.toFixed(5),+l.lng.toFixed(5)]);else if(!walkFar.has(k))out.rough=true;}
         else if(walkOK(x,y))out.rough=true;}
       const i0=out.length;out.push(...pts);out.parts.push([m,i0,out.length-1,...z]);}
