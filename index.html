@@ -7737,10 +7737,20 @@ const navTo=(p,g='')=>inMainland(p.lat,p.lng)?`https://uri.amap.com/navigation?t
   :(x=>`https://www.google.com/maps/dir/?api=1&destination=${x[0].toFixed(6)},${x[1].toFixed(6)}${g?`&travelmode=${g}`:''}`)(wgs2gcj(p.lat,p.lng));
 const safeLink=u=>{u=str(u);if(!u)return '';if(!/^https?:\/\//i.test(u))u='https://'+u;try{const x=new URL(u);return /^https?:$/.test(x.protocol)?x.href:'';}catch(e){return '';}};
 /* the list keeps its scroll position while a place is open; a stop opens with its own visit marked */
-let curVisit=null,listTop=0;
+let curVisit=null,listTop=0,listAt=null;
+/* on a long trip the days out of sight have only a guessed height, and the list drawn anew has forgotten the real ones: so the height of
+   each day is kept, and the row at the top edge is what the list goes back to, not a number of pixels */
+function listKeep(){const t=panel.getBoundingClientRect().top,D=[...panel.querySelectorAll('.day[data-sec]')].map(e=>[e.dataset.sec,e.getBoundingClientRect(),e]),d=D.find(([,r])=>r.top<=t&&r.bottom>t);
+  listTop=panel.scrollTop;listAt={h:D.map(([k,r])=>[k,r.height]),row:null};
+  if(d){const e=[...d[2].querySelectorAll('li.stop')].find(e=>e.getBoundingClientRect().bottom>t),q=`.day[data-sec="${d[0]}"]`;listAt.row={q:e?`${q} li.stop[data-di="${e.dataset.di}"][data-i="${e.dataset.i}"]`:q,y:(e||d[2]).getBoundingClientRect().top-t};}}
+function listBack(){const K=listAt;if(K)K.h.forEach(([k,h])=>{const e=panel.querySelector(`.day[data-sec="${k}"]`);if(e)e.style.setProperty('--dh',h+'px');});
+  panel.scrollTop=listTop;if(!K||!K.row)return;
+  const go=()=>{const e=!selected&&panel.querySelector(K.row.q);if(!e)return;const o=e.getBoundingClientRect().top-panel.getBoundingClientRect().top-K.row.y;if(Math.abs(o)>=1)panel.scrollTop+=o;};
+  /* once more when the days that came into sight are laid out */
+  go();requestAnimationFrame(go);}
 function openPlace(id,move,visit){
   if(!T.places[id])return;
-  if(!selected)listTop=panel.scrollTop;
+  if(!selected)listKeep();
   /* opened from the map on a day: that day's visit, so the previous and next stops are one tap away */
   if(!visit&&typeof activeDay==='number'&&T.days[activeDay]){const i=T.days[activeDay].stops.findIndex(s=>s.place===id);if(i>=0)visit={di:activeDay,i};}
   curVisit=visit||null;selected=id;renderAll();panel.scrollTop=0;
@@ -7761,7 +7771,7 @@ function insertStop(D,st){
   if(i<n){const pv=D.stops[i-1];noRide(st);st.leg=pv.leg||'';for(const k of ['mode','legCost','legCur','pass'])if(pv[k]!=null)st[k]=pv[k];noRide(pv);}
   D.stops.splice(i,0,st);freshStop={di:T.days.indexOf(D),i};return i;
 }
-function closePlace(){selected=null;curVisit=null;renderAll();panel.scrollTop=listTop;}
+function closePlace(){selected=null;curVisit=null;renderAll();listBack();}
 /* the day after a day: the next date in the same style (5.1 → 5.2, 2026-05-31 → 2026-06-01), the next weekday,
    and, when the day ends where you sleep, a start and an end there so the places added later fall in between */
 function nextDay(last){

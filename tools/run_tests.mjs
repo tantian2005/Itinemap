@@ -144,6 +144,20 @@ const free = Object.keys(T.places).filter(k => k !== id && k !== used)[0], day =
     await pp.evaluate(() => { panel.style.overflowAnchor = ''; T = JSON.parse(window.__keep); renderAll(); setDay(null); setSheet('half'); }); await pp.waitForTimeout(500);
   }
 
+  // a long trip: back from an edited place, the list stands where it was (days out of sight only have a guessed height)
+  {
+    await pp.evaluate(() => { window.__keep = JSON.stringify(T); const D = T.days; T.days = Array.from({ length: 14 }, (_, i) => { const d = JSON.parse(JSON.stringify(D[i % D.length])); d.stops = d.stops.slice(0, 3); d.notes = ''; return d; }); renderAll(); setDay(null); });
+    for (const anchor of ['', 'none']) for (const di of [2, 12]) {
+      await pp.evaluate(a => { panel.style.overflowAnchor = a; setDay(null); setSheet('full'); panel.scrollTop = 0; }, anchor); await pp.waitForTimeout(400);
+      const y = () => pp.evaluate(d => Math.round(panel.querySelector(`li.stop[data-di="${d}"][data-i="1"]`).getBoundingClientRect().top - panel.getBoundingClientRect().top), di);
+      for (let i = 0; i < 6; i++) { const o = await y() - 100; await pp.evaluate(o => { panel.scrollTop += o; }, o); await pp.waitForTimeout(40); }
+      const a = await y(); await pp.evaluate(d => openPlace(T.days[d].stops[1].place, false, { di: d, i: 1 }), di); await pp.waitForTimeout(400);
+      await pp.evaluate(d => { commit(() => { T.days[d].stops[1].note = '改'; }); closePlace(); }, di); await pp.waitForTimeout(400);
+      const b = await y(); check(Math.abs(a - b) <= 40, `long trip, day ${di + 1}: back from a place the list stays`, { anchor, before: a, after: b });
+    }
+    await pp.evaluate(() => { panel.style.overflowAnchor = ''; T = JSON.parse(window.__keep); undoStack.length = 0; renderAll(); setDay(null); setSheet('half'); }); await pp.waitForTimeout(500);
+  }
+
   // the keyboard: every card with a field stays whole above it and comes back. shrink = innerHeight goes down with it (iOS 27.3, Android), else only the visual viewport does
   {
     const size = pp.viewportSize(), up = 380;
