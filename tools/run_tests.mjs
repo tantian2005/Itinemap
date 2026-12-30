@@ -119,6 +119,31 @@ touchBad.push(...await small());
     await pp.evaluate(() => { closePlace(); setDay(null); setSheet('half'); }); await pp.waitForTimeout(500);
   }
 
+  // a lifted row stays under the finger, also with empty days above it, and lands in the box it covers.
+  // Chromium's scroll anchoring would hide a list that grows during the drag; iPhones have none, so it is off here
+  {
+    await pp.evaluate(() => { panel.style.overflowAnchor = 'none'; window.__keep = JSON.stringify(T); const id = T.days[0].stops[0].place, used = T.days[0].stops[1].place;
+const free = Object.keys(T.places).filter(k => k !== id && k !== used)[0], day = T.days[0];
+      T.days = [[], [], [{ place: used, time: '', leg: '' }, { meal: 'lunch', place: '', time: '', here: 1 }, { place: free, time: '', leg: '' }]].map(stops => ({ ...day, stops })); T.backups = []; renderAll(); setDay(null); setSheet('full'); }); await pp.waitForTimeout(800);
+    const mid = sel => pp.evaluate(s => { const e = document.querySelector(s); if (!e) return null; const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, sel);
+    for (const [what, sel] of [['a stop below empty days', '#panel li.stop[data-di="2"][data-i="0"] .grip'], ['a meal eaten at a stop', '#panel li.meal[data-di="2"] .grip'], ['an unplanned place', '#panel [data-drag=place] .grip']]) {
+      await pp.evaluate(s => document.querySelector(s).scrollIntoView({ block: 'center' }), sel); await pp.waitForTimeout(150);
+      const p = await mid(sel); await send('touchStart', [[1, ...p]]); await pp.waitForTimeout(650);
+      const g = () => pp.evaluate(() => { const r = dnd.item.querySelector('.grip').getBoundingClientRect(); return r.top + r.height / 2; });
+      const a = await g(); await send('touchMove', [[1, p[0], p[1] - 60]]); await pp.waitForTimeout(150); const b = await g();
+      check(Math.abs(a - p[1]) < 3 && Math.abs(b - p[1] + 60) < 3, `${what} stays under the finger`, { finger: p[1], lifted: a, moved60: b });
+      await pp.evaluate(() => dndEnd(false)); await send('touchEnd', []); await pp.waitForTimeout(500);
+    }
+    await pp.evaluate(() => { panel.scrollTop += document.querySelector('#panel li.stop[data-di="2"] .grip').getBoundingClientRect().top - 540; }); await pp.waitForTimeout(150);
+    const from = await mid('#panel li.stop[data-di="2"] .grip'), id = await pp.evaluate(() => T.days[2].stops[0].place);
+    await send('touchStart', [[1, ...from]]); await pp.waitForTimeout(650); const box = await mid('#panel ol[data-list="1"]');
+    for (let i = 1; i <= 6; i++) { await send('touchMove', [[1, from[0], from[1] + (box[1] - from[1]) * i / 6]]); await pp.waitForTimeout(16); }
+    if (process.env.SHOT) await pp.screenshot({ path: process.env.SHOT });
+    await send('touchEnd', []); await pp.waitForTimeout(600);
+    v = await pp.evaluate(() => T.days.map(d => d.stops.map(s => s.place))); check(v[1].length === 1 && v[1][0] === id, 'a stop let go over the box of an empty day goes into that day', v);
+    await pp.evaluate(() => { panel.style.overflowAnchor = ''; T = JSON.parse(window.__keep); renderAll(); setDay(null); setSheet('half'); }); await pp.waitForTimeout(500);
+  }
+
   // My trips: a held card opens its menu, a short tap opens the trip, a scroll does neither
   await pp.evaluate(() => { const t = JSON.parse(JSON.stringify(T)); store.trips = ['一', '二', '三', '四', '五', '六'].map((n, i) => ({ id: 'hold' + i, updated: i + 1, trip: { ...t, title: n } })); showHome('gallery'); });
   await pp.waitForTimeout(700);

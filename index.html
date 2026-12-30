@@ -1774,10 +1774,12 @@ li.stop.past:hover,li.stop.past:focus-within{opacity:1}
 .day-add{position:relative;align-items:center}
 .day-add>.ico{position:absolute;transform:translateY(-50%);width:17px;height:17px;color:var(--accent);pointer-events:none;z-index:1}
 button.fi.addstop{appearance:none;cursor:pointer;text-align:left;font:inherit;font-weight:600;width:100%}
-/* an empty day shows no drop box until something is being dragged */
+/* an empty day shows no drop box until something is being dragged; the box then lies over the add row and takes no room of its own,
+   so nothing moves away from under the finger */
 .stops:empty{min-height:0;border:0;margin-top:4px;margin-bottom:0}
 .stops:empty::after{display:none}
-body.dnd-on .stops:empty{min-height:40px;border:1.5px dashed var(--line);margin:12px 0 4px}
+body.dnd-on .stops:empty{box-sizing:border-box;height:40px;min-height:40px;border:1.5px dashed var(--line);top:6px;margin-bottom:-40px}
+body.dnd-on .stops:empty+.day-add{visibility:hidden}
 body.dnd-on .stops:empty::after{display:block}
 .adds{gap:10px;padding-top:18px}
 .imp-dev{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 14px}
@@ -9731,16 +9733,19 @@ let dndHold=null;
 const DND_HOLD=350;
 function dndStart(g,item,x,y,pid){
   const src=item.dataset.drag==='stop'?{di:+item.dataset.di,i:+item.dataset.i}:{place:item.dataset.place};
+  const top0=item.getBoundingClientRect().top;
   document.body.classList.add('dnd-on');
   /* a meal eaten at a stop shows that stop's transport under it; the transport stays with the stop while the meal is lifted */
   const own=src.place==null&&item.querySelector(':scope>.st-leg'),host=own&&item.previousElementSibling;
   if(host)host.append(own);
+  /* whatever that moved, the lifted row stays under the finger */
+  const off=item.getBoundingClientRect().top-top0;
   /* measure once, untransformed and in scroll coordinates: the rows then slide by transforms without feeding back into the hit test */
   const st=panel.scrollTop,lists=[...panel.querySelectorAll('ol[data-list]')].map(ol=>{const r=ol.getBoundingClientRect();
     return {ol,di:+ol.dataset.list,top:r.top+st,bottom:r.bottom+st,rows:[...ol.children].filter(li=>li!==item).map(li=>{const b=li.getBoundingClientRect(),lg=li.querySelector(':scope>.st-leg'),lb=lg&&lg.getBoundingClientRect();return {li,lg,mid:b.top+st+b.height/2,bottom:b.bottom+st,legMid:lb?lb.top+st+lb.height/2:null,s:0};})};});
   item.classList.add('dnd-lift');
   const pl=src.place??T.days[src.di].stops[src.i].place,tag=document.createElement('div');tag.className='dnd-tag';tag.textContent=src.place!=null?(T.places[pl]||{}).name||'':stopName(T.days[src.di].stops[src.i]);document.body.append(tag);
-  dnd={src,item,tag,legBack:host?own:null,h:item.getBoundingClientRect().height,y0:y,st0:st,lists,target:null,x,y,meal:src.place==null&&isMeal(T.days[src.di].stops[src.i])};
+  dnd={src,item,tag,legBack:host?own:null,h:item.getBoundingClientRect().height,y0:y+off,st0:st,lists,target:null,x,y,meal:src.place==null&&isMeal(T.days[src.di].stops[src.i])};
   try{g.setPointerCapture(pid);}catch(_){}
   dndMove(x,y);requestAnimationFrame(dndScroll);
 }
