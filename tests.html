@@ -759,6 +759,7 @@ async function run(W){
     for(const m of I.MODE_KEYS)ok(txt.includes(m),L+'：提到交通方式 '+m);
     ok(ex.days.every(d=>{const S=d.stops.filter(s=>s.place);return S.slice(0,-1).every((s,i)=>I.MODE_KEYS.includes(s.mode)&&s.leg&&s.to===S[i+1].place&&s.km>0);}),L+'：例子里每个还有下一站的地点都写了 to、km、mode 和 leg');
     ok(L==='zh'?/后面还有地点就必须写全/.test(txt)&&/不能写"自动"/.test(txt)&&/不要译成中文/.test(txt)&&/只写你确定的/.test(txt):/required whenever another place follows/.test(txt)&&/never "auto"/.test(txt)&&/do not translate them/.test(txt)&&/only what you are sure of/.test(txt),L+'：每段都要写交通方式，线路和站名不猜、不翻译');
+    ok(L==='zh'?/到达站写两次/.test(txt):/arrival station twice/.test(txt),L+'：夜车的到达站，出发那天和第二天都写');
     /* the kinds of transport the prompt gives as the first word of a part, read back as the right mode */
     for(const [w,m] of L==='zh'?[['步行','walk'],['地铁','subway'],['公交','bus'],['电车','tram'],['火车','train'],['高铁','hsr'],['打车','car'],['船','boat']]:[['walk','walk'],['metro','subway'],['bus','bus'],['tram','tram'],['train','train'],['high-speed train','hsr'],['taxi','car'],['boat','boat']]){ok(txt.includes(w),L+'：提示词里有 '+w);eq(W.kwMode(w+' X→Y'),m,L+'：leg 开头的「'+w+'」读成 '+m);}
     for(const k of I.KINDS)ok(txt.includes(k),L+'：提到类型 '+k);
@@ -774,6 +775,15 @@ async function run(W){
       [day(s('h','walk','步行'),s('a','walk','步行'),s('b','subway','地铁 2 号线'),s('a','subway','地铁 2 号线'),s('x','train','21:30–14:20 Z4171 西安→柳园南')),day(s('y','car','包车'),s('g'))]);
     W.derive();W.computeIssues();const m=I.issues.map(x=>x.msg).join(' | ');
     ok(!/重复|both list/.test(m),'连着两段都写「步行」「地铁 2 号线」不算重复',m);ok(!I.issues.some(x=>/^(start|end):/.test(x.k)),'夜车上过夜：不说没回住处、没从住处出发',m);
+    {/* the arrival station closes the day of the night train and opens the next */
+      const d=I.T.days[0],x=d.stops.at(-1),bad=()=>{W.derive();W.computeIssues();return I.issues.filter(x=>/^(start|end|time):/.test(x.k)).map(x=>x.k.split(':')[0]);};
+      x.end='21:30';d.stops.push({...s('y'),time:'14:20'});I.T.days[1].stops[0].time='14:20';eq(bad(),[],'夜车的到达站也写在出发那天：不提醒住处，也不说时间倒着走');
+      eq(W.liveSeq(d).at(-1).a,1440+14*60+20,'旅行中：到达算第二天的时间');
+      x.leg='Z4171 西安→柳园南';eq(bad(),[],'时刻只写在两站上也一样');x.end='';d.stops.at(-1).time='';I.T.days[1].stops[0].time='';x.leg='火车';x.note='硬卧';eq(bad(),[],'没写时刻、写了硬卧');
+      x.note='';x.end='09:00';d.stops.at(-1).time='13:20';eq(bad(),['end','start'],'白天到的火车：照样提醒住处');
+      x.end='15:00';d.stops.at(-1).time='14:00';ok(bad().includes('time'),'差了 23 小时的多半是写错了，照样提醒');
+      const c=W.dayCenter({title:'',stops:[{place:'x',end:'21:30',mode:'train',leg:'21:30–14:20 Z4171'},{place:'y',time:'14:20'}]},I.T.places);ok(Math.abs(c.lat-34.28)<.01,'坐夜车那天的天气是出发的城市',JSON.stringify(c));
+      d.stops.pop();delete x.end;}
     I.T.days[0].stops.at(-1).leg='';W.computeIssues();ok(I.issues.some(x=>/^end:/.test(x.k)),'没写夜车时照样提醒没回住处');I.T=keep;W.derive();
     const r=W.normalize({places:{a:{name:'A',lat:35.23,lng:139.1},b:{name:'B',lat:34.98,lng:135.76}},days:[{stops:[{place:'a',mode:'hsr',leg:'火车 箱根湯本→小田原；10:07–12:11 Hikari 637 小田原→京都'},{place:'b',mode:'boat',leg:'长江索道 渝中→南岸'},{place:'a'}]}]}).t.days[0].stops;
     eq([r[0].end||'',r[1].time],['','12:11'],'后一段的发车时间不当成离开这一站的时间，到达时间照用');eq(r[1].mode,'cable','索道写成了船：按索道');
@@ -800,7 +810,10 @@ async function run(W){
     {const PL={h:{name:'博舍',lat:30.655,lng:104.08,kind:'hotel'},a:{name:'宽窄巷子',lat:30.666,lng:104.05},s:{name:'成都东站',lat:30.63,lng:104.14,kind:'transport'},w:{name:'重庆西站',lat:29.5,lng:106.43,kind:'transport'}},go=(...D)=>W.normalize({places:PL,days:D.map((stops,i)=>({date:'4.'+(10+i),stops}))}),ids=r=>r.t.days.map(d=>d.stops.map(s=>s.place||s.meal).join(''));
       const r=go([{place:'h',to:'a',mode:'walk'},{place:'a',to:'h',km:5,mode:'subway',leg:'地铁'}],[{place:'h',to:'a',mode:'walk'},{place:'a'},{meal:'dinner'}],[{place:'h',mode:'car',leg:'打车'},{place:'a',to:'s',mode:'car',leg:'打车'}]);
       eq([ids(r),r.W.length],[['hah','hadinnerh','has'],1],'漏写的最后一站按 to 补上，没写的回到第二天出发的住处');ok(!JSON.stringify(r.t).includes('_to'),'to 不留在行程里');
-      eq(ids(go([{place:'h',mode:'car',leg:'打车'},{place:'s',to:'w',mode:'train',leg:'21:30–06:20 K1 成都东→重庆西'}],[{place:'w'}])),['hs','w'],'夜车到第二天才到，不补');
+      eq(ids(go([{place:'h',mode:'car',leg:'打车'},{place:'s',to:'w',mode:'train',leg:'21:30–06:20 K1 成都东→重庆西'}],[{place:'w'}])),['hsw','w'],'夜车：到达站补在出发那天的最后，第二天也从它开始');
+      {const N=go([{place:'h',mode:'car',leg:'打车'},{place:'s',mode:'train',leg:'21:30–06:20 K1 成都东→重庆西'}],[{place:'w',time:'06:20'}]);eq([ids(N),N.t.days[0].stops.at(-1).time],[['hsw','w'],'06:20'],'夜车没写 to 也补上到达站和到达时间');}
+      eq(ids(go([{place:'h',mode:'car',leg:'打车'},{place:'s',to:'w',mode:'train',leg:'21:30–06:20 K1 成都东→重庆西'},{place:'w',time:'06:20'}],[{place:'w'}])),['hsw','w'],'已经写了到达站的不重复补');
+      eq(ids(go([{place:'h',mode:'walk'},{place:'a',to:'s',mode:'car',leg:'打车'}],[{place:'s'}])),['ha','s'],'打车去的地方是第二天的第一站：不是夜车，不补');
       const q=go([{place:'h',mode:'subway',leg:'地铁 18 号线 天府机场→市区'},{place:'s',time:'18:05',end:'19:40',mode:'hsr',leg:'18:05–19:40 G8607 成都东→重庆西'},{place:'w'}]).t.days[0].stops;
       eq([q[0].leg,q[1].time,q[1].end,q[2].time],['地铁 18 号线','','18:05','19:40'],'「市区」不当车站显示；班次的起止时间不当成在车站的时间');
       const e=W.normalize({places:PL,days:[{date:'4.10',title:'x'},{date:'4.10',title:'x',stops:['h','a']},{date:'4.11',stops:[]}]}).t;eq(e.days.length,2,'同一天写了两遍、一遍是空的：去掉空的，单独的空白天留着');}
@@ -2260,11 +2273,19 @@ async function run(W){
     {const A=dev(),B=dev();B.trip.days[0].title='别的';B.updated=500;const p=I.syPlan(A,B.trip,[],500,()=>'备份');eq([st(p),p.rows[0].def],[['d:0 diff'],'mine'],'以前的备份没有标记：问一次，先选较新的一边');}
     {const [A,B]=pair();A.trip.cur='EUR';A.trip.days[0].stops[1].cost='10';B.trip.cur='CNY';B.trip.days[1].stops[1].cost='20';const p=I.syPlan(A,B.trip,I.syRead(B.seen),1,()=>'');const t=p.build(new Map([['f:cur','mine'],['d:1','theirs'],['d:0','mine']]));
       eq([t.cur,t.days[1].stops[1].cur,t.days[0].stops[1].cur],['EUR','CNY',undefined],'拿过来的那天，费用的货币不变');}
+    /* what reads the same is not asked about; what differs says so */
+    {const A=dev(),B=dev();const a=A.trip.days[0].stops[1],b=B.trip.days[0].stops[1];Object.assign(a,{leg:'步行',mode:'walk'});b.mode='walk';A.trip.dateRange='5.1-5.4';B.trip.dateRange='';
+      const plan=()=>I.syPlan(A,B.trip,[],500,()=>'备份');eq(plan().rows.length,0,'交通「步行」和只选了步行、日期文字和每天的日期一样：不问');
+      const leg=()=>{const r=plan().rows;return r.length===1&&r[0].L.map(l=>l.a+' → '+l.b).join('|');},m=W.eval('modeName');
+      b.mode='bus';eq(leg(),`步行 → ${m('bus')}`,'真的换了交通方式：照样列出');
+      Object.assign(a,{leg:'M1 A→B',mode:'subway'});Object.assign(b,{leg:'M1 A→B',mode:'train'});eq(String(leg()).replace(/\s*[（(]/g,'(').replace(/[）)]/g,')'),`M1 A→B(${m('subway')}) → M1 A→B(${m('train')})`,'文字一样、方式不同：写出方式');
+      const long='地铁 1 号线从人民广场站坐到静安寺站，再换乘 2 号线坐到';Object.assign(a,{leg:long+'徐家汇',mode:'subway'});Object.assign(b,{leg:long+'虹桥',mode:'subway'});ok(/徐家汇 → .*虹桥$/.test(leg()),'长文字只有后面不同：写出不同的地方',leg());
+      B.trip.dateRange='6.1-6.4';eq(plan().rows.map(r=>r.k),['f:dateRange','d:0'],'日期文字真的不同：照样问');}
     /* the page: a backup, then the choice */
     {const [A,B]=pair();ed(A,t=>{t.days[1].title='这台的二';t.days[2].title='这台的三';});ed(B,t=>{t.days[1].title='备份的二';});ed(B,()=>{});ed(B,()=>{});const x=bk(B),file=()=>({kind:'itinera-backup',trips:[J(x)]});I.store={trips:[A]};const before=J(A.trip);
       W.restoreAll(file());let b=I.updEl;ok(b&&A.trip.days[1].title==='这台的二','两边都改过：先问，选好前不动行程');
-      eq([...b.querySelectorAll('.sy-i')].map(r=>q('b',r).textContent.trim()+q('[aria-pressed=true]',r).dataset.v+r.classList.contains('two')),['5.2 · 这台的二theirstrue','5.3 · 这台的三minefalse'],'每天列出来，标出两边都改过的');
-      q('[data-sy="d:1"][data-v=mine]',b).click();eq(q('[data-sy="d:1"][data-v=mine]',b).getAttribute('aria-pressed'),'true','可以改选另一边');q('[data-sy="d:1"][data-v=theirs]',b).click();
+      eq([...b.querySelectorAll('.sy-i')].map(r=>q('b',r).textContent.trim()+q('[aria-pressed=true]',r).dataset.v+r.classList.contains('two')),['这台的二theirstrue','这台的三minefalse'],'每天列出来，标出两边都改过的');
+      {const c=q('[data-sy-i="d:1"]',b);eq([[...c.querySelectorAll('.sy-v>span:last-child')].map(x=>x.textContent),c.dataset.pick],[['这台的二','备份的二'],'theirs'],'两边的内容左右对照');q('[data-sy="d:1"][data-v=mine]',b).click();eq(c.dataset.pick,'mine','点一列就选这一边');}eq(q('[data-sy="d:1"][data-v=mine]',b).getAttribute('aria-pressed'),'true','可以改选另一边');q('[data-sy="d:1"][data-v=theirs]',b).click();
       q('[data-sy-go]',b).click();const now=()=>I.store.trips[0].trip.days.map(d=>d.title);eq(now(),['一','备份的二','这台的三','四'],'按选的合并');
       q('#toast .ta').click();eq(I.store.trips[0].trip,before,'恢复备份可以撤销');
       W.restoreAll(file());ok(I.updEl,'撤销后再恢复，还会再问');q('[data-sy-x]',I.updEl).click();eq([I.updEl,now()],[null,['一','这台的二','这台的三','四']],'关掉窗口就什么都不改');W.toastHide();}
@@ -2272,7 +2293,7 @@ async function run(W){
     {const [A,B]=pair();I.store={trips:[A]};const sent=async e=>W.packTrip(e.trip,I.sySend(e));ed(B,t=>{t.days[0].title='B 的一';});await W.receiveTrip('two',await sent(B));
       eq([I.updEl,I.T.days[0].title],[null,'B 的一'],'扫码收到较新的一份：直接更新');
       W.commit(()=>{I.T.days[0].title='A 又改';});ed(B,t=>{t.days[0].title='B 又改';});await W.receiveTrip('two',await sent(B));ok(I.updEl&&I.T.days[0].title==='A 又改','扫码收到，两边都改过：先问');
-      q('[data-sy="d:0"][data-v=mine]',I.updEl).click();q('[data-sy-go]',I.updEl).click();eq(I.T.days[0].title,'A 又改','选了这台的就留这台的');
+      q('[data-sy="*"][data-v=mine]',I.updEl).click();q('[data-sy-go]',I.updEl).click();eq(I.T.days[0].title,'A 又改','选了这台的就留这台的');
       await W.receiveTrip('two',await sent(B));ok(!I.updEl&&/ta-on/.test(q('#toast').className),'再收到同一份：不改，可以点开看区别');q('#toast .ta').click();ok(I.updEl,'看区别会打开对比');q('[data-sy-x]',I.updEl).click();
       eq(W.normalize(JSON.parse(await W.unpackTrip(await sent(B))),true).t.days[0].title,'B 又改','带标记的行程照样能读');W.toastHide();}
     W.showHome();I.T=T0;I.T=keep;I.store=keepStore;W.saveStore();}
@@ -2582,6 +2603,16 @@ async function run(W){
     eq(way('ist',P(41.2608,28.742),TAK,'pt-subway'),'M11 İstanbul Havalimanı→Gayrettepe；M2 Gayrettepe→Taksim','伊斯坦布尔：机场到塔克西姆换一次车');
     eq(way('ist',P(41.015,28.976),P(41.0255,29.015),'pt-train'),'Marmaray Sirkeci→Üsküdar','伊斯坦布尔：坐 Marmaray 过海');
     eq(way('ist',TAK,P(41.0473,29.0268),'pt-subway'),null,'附近没有车站就不画，保持估计线');
+    {/* 上海虹桥站：定位在站房里，步行路线查不到或绕很远 */
+      const HOME=P(31.12467,121.42593),HALL=P(31.194,121.319),kf=W.fetch,B=W.eval('({walkStore,walkFar,ptxPf})'),had=new Set(Object.keys(B.walkStore())),kwait=W.eval('walkLast');
+      const go=async(q,pf,none)=>{W.fetch=async u=>{const [a,b]=String(u).match(/v1\/\w+\/([^?]+)/)[1].split(';').map(x=>x.split(',').map(Number)),at=none(a)||none(b);W.eval('walkLast=0');
+          return {ok:true,json:async()=>at?{code:'NoRoute',routes:[]}:{code:'Ok',routes:[{distance:W.km(P(a[1],a[0]),P(b[1],b[0]))*1000,geometry:{coordinates:[a,b]}}]}};};
+        W.eval('walkLast=0');const r=await W.metroWay(D.sha,HOME,q,pf);return r&&r.parts.filter(x=>x[0]!=='walk').map(x=>x[3]).join(' ')+' '+D.sha.S[W.metroPath(D.sha,HOME,q,pf).ends[1]][2]+' '+r.parts.length;};
+      const said=B.ptxPf({dk:13,long:false,items:['地铁 15 朱梅路→娄山关路','地铁 2 到 虹桥火车站'].map(text=>({text,mode:'subway'}))}),hall=x=>Math.abs(x[1]-31.194)<1e-4&&Math.abs(x[0]-121.319)<1e-4;
+      try{eq(await go(HALL,said,hall),'15 2 虹桥火车站 5','上海：写明到虹桥火车站，站房里查不到步行路线也照样画地铁');
+        B.walkFar.clear();ok(/^15 2 /.test(await go(HALL,'pt-subway',hall)||''),'上海：没写站名，附近的站都查不到步行路线，也照样画地铁');
+        B.walkFar.clear();const far=P(31.2063,121.3265);eq(await go(far,'pt-subway',x=>Math.abs(x[1]-far.lat)<1e-4),null,'查不到步行路线、车站又在 800 米外：不画');}
+      finally{W.fetch=kf;B.walkFar.clear();W.eval('walkLast='+kwait);const st=B.walkStore();Object.keys(st).forEach(x=>{if(!had.has(x))delete st[x];});}}
     eq(way('ist',TAK,LEV,'pt-bus'),null,'坐公交的一段不用地铁线路');
     eq(way('ist',TAK,LEV,'pt-subway-m3'),null,'写明的线路到不了，就不画别的线');
     eq(way('bjs',P(39.9087,116.3975),P(39.999,116.275),'pt-subway'),'1 天安门东→西单；4 西单→北宫门','北京：天安门到颐和园');
@@ -2900,6 +2931,12 @@ ok(!box('.htabs')&&!!box('#lvTabs')&&doc.querySelector('.lv-btns').parentNode===
          hush('min');eq(card.querySelector('.lv-bn').textContent,W.eval("tr('旅行结束','Trip over')"),'一天结束后收成小条：写结束，不写最后一站的名字');hush('mid');
          W.liveFit(true);ok(!doc.body.classList.contains('lv-end'),'今天结束后点全览：全部显示');W.liveFit(false);
          delete d.stops[1].done;delete d.stops[2].done;delete I.T.places.b.approx;W.renderMap();hush('mid');}
+       if(W.eval('lvMo()&&!document.hidden')){/* back to the way: a glide, not a jump */
+         hush('mid');W.liveFit(false);const at=()=>[m.getCenter(),m.getZoom()],[c1,z1]=at(),px=()=>m.project(m.getCenter(),z1).distanceTo(m.project(c1,z1)),away=()=>m.setView([c1.lat+.3,c1.lng-.5],z1,{animate:false}),fly=()=>W.eval('!!lvFly');
+         away();const d0=px();W.liveFit(false,true);await wait(90);const d1=px();ok(fly()&&d1<d0&&d1>2,'回到路线：滑回去，不是一下跳过去',[d0,d1].map(Math.round).join());
+         const t0=performance.now();while(fly()&&performance.now()-t0<2500)await wait(30);ok(!fly()&&px()<3&&Math.abs(m.getZoom()-z1)<.02,'停的地方和直接跳过去一样',[px(),m.getZoom(),z1].join());
+         W.liveFit(false,true);ok(!fly(),'已经在路线上：不动');
+         away();W.liveFit(false,true);await wait(90);doc.querySelector('#map').dispatchEvent(new W.PointerEvent('pointerdown',{bubbles:true}));const d2=px();doc.querySelector('#map').dispatchEvent(new W.PointerEvent('pointerup',{bubbles:true}));await wait(150);ok(!fly()&&d2>2&&Math.abs(px()-d2)<1,'手指按住地图：停在那里',[d2,px()].join());W.liveFit(false);}
        W.liveShow(2);ok(!far('c'),'在列表里点一站：地图上它不再是小点');W.eval('lvPeek=null;activeDay=null');}
      if(W.eval('lvMo()&&!document.hidden')){W.eval('liveTabsIn=false');hush('mid');W.eval('liveFull=true');W.liveRender();ok(W.eval('!!lvStg'),'换高度时滑过去，不直接替换');W.liveRender();ok(W.eval('!!lvStg'),'滑动中来了新定位，不打断');
        const t0=performance.now();while(W.eval('!!lvStg')&&performance.now()-t0<1500)await wait(30);ok(!W.eval('!!lvStg')&&card.classList.contains('full')&&!card.style.height,'滑完停在最高，不留临时样式');}
@@ -3274,6 +3311,14 @@ ok(!box('.htabs')&&!!box('#lvTabs')&&doc.querySelector('.lv-btns').parentNode===
     const m=V('机场巴士 8 分钟；S1 40 分钟；步行 12 分钟到汽车站；大巴 200 分钟'),o=V('大巴 200 分钟');
     ok(!m.querySelector('.leg-chip .leg-dist')&&/\d+ km/.test(m.querySelector('.leg-w.sum').textContent),'几段车时，全程距离单独一行，不写在第一段上');ok(o.querySelector('.leg-chip .leg-dist')&&!o.querySelector('.leg-w'),'只有一段车时距离还在那一段上');
     ok(m.querySelector('.leg-w[data-lm]').title==='步行 12 分钟到汽车站','短写的步行点开能改，原文在提示里');}
+  {/* a leg's clock times are left out where the rows above and below already show them */
+    const V=(x,a,b,meal)=>{const st=[{place:'a',leg:x,...a},...(meal?[meal]:[]),{place:'b',leg:'',...b}],t=I.T=trip({a:P('A',40.08,116.6),b:P('B',40.3,116.2)},[{date:'',weekday:'',title:'',notes:'',stops:st}]),e=doc.createElement('div');e.innerHTML=W.legView(t.days[0],0,0);return e.querySelector('.lp').textContent;},A={time:'00:55',end:'03:00'},B={time:'03:50',end:'03:50'};
+    eq([V('03:00-03:50 自驾',A,B),V('3:00–3:50 自驾',A,B),V('03:00 自驾',A,B),V('06:56-08:00 打车',{time:'',end:'06:56'},{time:'08:00'}),V('06:56-08:00 打车',{time:'06:56'},{time:'08:00'})],['自驾','自驾','自驾','打车','打车'],'交通的时间和前后两站一致时不再写一遍');
+    eq([V('03:10-03:50 自驾',A,B),V('03:00-03:40 自驾',A,B),V('20:45-06:56 火车 Z247',{time:'',end:'20:45'},{time:''}),V('08:00 前出发',{time:'08:00'},B)],['03:10–03:50自驾','03:00–03:40自驾','20:45–06:56火车 Z247','08:00前出发'],'时间不一致、下一站没写时间或去掉后读不通时照常显示');
+    eq([V('20:54–次日06:18 Z27',{time:'',end:'20:54'},{time:'06:18'}),V('20:45-06:56（+1）Z247',{time:'',end:'20:45'},{time:'06:56'})].map(x=>/^20:(54|45)/.test(x)),[true,true],'到达时间前后写着次日时整段照常显示，不留半截');
+    ok(/03:00–03:20/.test(V('03:00-03:20 地铁；03:25-03:50 公交',A,B)),'分几段坐车时每段的时间都留着');
+    ok(/^(汽车|Car)$/.test(V('03:00-03:50',{...A,mode:'car'},B)),'只写了时间的交通改显示方式');
+    eq(I.T.days[0].stops[0].leg,'03:00-03:50','存的交通文字不变');}
   {/* directions carry how you travel */
     const t=I.T=trip({a:P('A',48.86,2.33),b:P('B',48.87,2.34)},[{date:'',weekday:'',title:'',notes:'',stops:[{place:'a',time:'',leg:'步行 5 分钟；地铁 1 号线 10 分钟'},{place:'b',time:'',leg:'骑行 10 分钟'}]}]),f=x=>{const d={stops:[{place:'a',time:'',leg:x},{place:'b',time:'',leg:''}]};return W.legWay(W.legInfo(d,0));};
     eq(['步行 5 分钟；地铁 1 号线 10 分钟','骑行 10 分钟','打车 10 分钟','步行 9 分钟','飞机 LH123'].map(f),['transit','bicycling','driving','walking',''],'导航的交通方式按这一段的主要交通');

@@ -93,6 +93,32 @@ touchBad.push(...await small());
   v = await two('head', -90, 'head', 0); check(v[1].h > v[0].h + 40, 'one finger pulls the sheet again', v);
   await pp.evaluate(() => { setSheet('half'); panel.scrollTop = 0; });
 
+  // a held stop opens its menu, which takes only that visit off the day; a tap, a scroll and the drag handle work as before
+  {
+    const st = () => pp.evaluate(() => ({ n: T.days[0].stops.length, all: T.days.reduce((a, d) => a + d.stops.length, 0), second: T.days[0].stops[1].place, menu: !!menuEl, lift: document.querySelectorAll('.lift').length, open: selected || null, drag: !!dnd, hid: [...panel.querySelectorAll('.st-row')].filter(e => e.style.visibility).length, y: Math.round(panel.scrollTop) }));
+    const pos = sel => pp.evaluate(s => { const r = document.querySelector(s).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, sel);
+    const row = '#panel li.stop[data-di="0"][data-i="1"] ', rm = '.menu [data-m=rm]';
+    // the row goes to the upper part of the list first: lower down, the toast of the last undo can lie over it (depends on the fonts)
+    const aim = () => pp.evaluate(s => { panel.scrollTop += document.querySelector(s).getBoundingClientRect().top - panel.getBoundingClientRect().top - 120; }, row);
+    const hold = async (sel, to, ms = 650) => { await aim(); await pp.waitForTimeout(100); const [x, y] = await pos(sel), y0 = await pp.evaluate(() => panel.scrollTop); await send('touchStart', [[1, x, y]]); await pp.waitForTimeout(ms); const mid = await st();
+      if (to) { const [u, w] = await to(x, y); for (let i = 1; i <= 6; i++) { await send('touchMove', [[1, x + (u - x) * i / 6, y + (w - y) * i / 6]]); await pp.waitForTimeout(16); } }
+      await send('touchEnd', []); await pp.waitForTimeout(500); const s = await st(); return { mid, ...s, y: s.y - Math.round(y0) }; };
+    const tap = async p => { await pp.touchscreen.tap(...p); await pp.waitForTimeout(500); return st(); };
+    await pp.evaluate(() => { setDay(0); setSheet('full'); }); await pp.waitForTimeout(700);
+    const s0 = await st();
+    v = await hold(row + '.place'); check(v.menu && v.lift === 1 && !v.open && v.n === s0.n, 'held stop: its menu stays open after the finger leaves', v);
+    v = await tap([8, 300]); check(!v.menu && !v.lift && !v.hid && !v.open && v.n === s0.n, 'a tap beside the stop menu only closes it', v);
+    await hold(row + '.place'); v = await tap(await pos(rm)); check(v.n === s0.n - 1 && v.all === s0.all - 1 && v.second !== s0.second && !v.menu && !v.lift && !v.open, 'the menu takes the stop off the day', v);
+    await pp.evaluate(() => undo()); await pp.waitForTimeout(300); v = await st(); check(v.n === s0.n && v.second === s0.second, 'undo puts the stop back', v);
+    v = await hold(row + '.place', () => pos(rm)); check(v.n === s0.n - 1 && !v.menu && !v.lift, 'sliding onto 移除 and letting go removes too', v);
+    await pp.evaluate(() => undo()); await pp.waitForTimeout(300);
+    v = await hold(row + '.grip'); check(v.mid.drag && !v.mid.menu && !v.menu && !v.drag && v.n === s0.n, 'the handle still drags and opens no menu', v);
+    v = await hold(row + '.place', (x, y) => [x, y - 80], 60); check(!v.menu && !v.open && v.n === s0.n && v.y > 20, 'a scroll on a stop opens nothing', v);
+    await aim(); await pp.waitForTimeout(300);
+    v = await tap(await pos(row + '.place')); check(v.open === s0.second && !v.menu, 'a tap still opens the place', v);
+    await pp.evaluate(() => { closePlace(); setDay(null); setSheet('half'); }); await pp.waitForTimeout(500);
+  }
+
   // My trips: a held card opens its menu, a short tap opens the trip, a scroll does neither
   await pp.evaluate(() => { const t = JSON.parse(JSON.stringify(T)); store.trips = ['一', '二', '三', '四', '五', '六'].map((n, i) => ({ id: 'hold' + i, updated: i + 1, trip: { ...t, title: n } })); showHome('gallery'); });
   await pp.waitForTimeout(700);
@@ -110,10 +136,25 @@ touchBad.push(...await small());
   await hold(); v = await tap(await item()); check(v.n === 5 && !v.menu && !v.lift && v.home, 'the menu deletes the trip', v);
   v = await hold(item); check(v.n === 4 && !v.menu && !v.lift && v.home, 'sliding onto the item and letting go deletes too', v);
   v = await hold(async () => { const [x, y] = await mid('#trips .trip'); return [x, y - 80]; }, 60); check(!v.menu && v.home && v.y > 20, 'a scroll opens nothing', v);
+  // merging a backup: a page over the whole screen, and what is behind it does not move
+  await pp.evaluate(() => { scrollTo(0, 40); const t = store.trips[0].trip, e = i => ({ id: store.trips[i].id, updated: 1, trip: { ...JSON.parse(JSON.stringify(t)), title: '备份 ' + i, days: t.days.map((d, k) => k ? d : { ...d, title: '改过' }) } }); restoreAll({ trips: [e(0), e(1)] }); scrollTo(0, 40); });
+  await pp.waitForTimeout(500);
+  const merge = () => pp.evaluate(() => { const r = document.querySelector('.cp-back:last-of-type .cp.sy').getBoundingClientRect(); return { full: r.left === 0 && r.top === 0 && r.width === innerWidth && r.height === innerHeight, y: Math.round(scrollY) }; });
+  const y0 = (await merge()).y;
+  v = await pp.evaluate(() => { const x = e => { const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.right)]; }, h = [...document.querySelectorAll('.sy-hd')].map(x);
+    return { h, off: [...document.querySelectorAll('.sy-col')].map(x).filter((c, i) => c.some((n, j) => Math.abs(n - h[i % 2][j]) > 1)), wide: [...document.querySelectorAll('.sy-v')].filter(e => e.scrollWidth > e.clientWidth + 1).length }; });
+  check(v.h.length === 2 && !v.off.length && !v.wide, 'merging a backup: both heads stand over their columns, and no value sticks out', v);
+  for (const sel of ['.cp.sy .cp-h', '.cp.sy .cp-l', '.cp.sy .upd-f']) {
+    const [x, y] = await mid(sel); await send('touchStart', [[1, x, y]]);
+    for (let i = 1; i <= 8; i++) { await send('touchMove', [[1, x, y - 15 * i]]); await pp.waitForTimeout(16); }
+    await send('touchEnd', []); await pp.waitForTimeout(400); v = await merge(); check(v.full && v.y === y0 && y0 > 20, 'merging a backup: full screen, nothing behind it scrolls (' + sel + ')', v);
+  }
+  await pp.evaluate(() => document.querySelector('.cp.sy [data-sy-x]').click()); await pp.waitForTimeout(400);
+  v = await merge(); check(v.full, 'merging a backup: the next trip fills the screen too', v);
+  await pp.evaluate(() => document.querySelector('.cp.sy [data-sy-x]').click()); await pp.waitForTimeout(400);
   await pp.evaluate(() => scrollTo(0, 0)); await pp.waitForTimeout(300);
   v = await tap(await mid('#trips .trip')); check(!v.home && !v.menu, 'a tap opens the trip', v);
 }
-for (const x of twoBad) console.log('FAIL touch gesture, ' + x);
 // rendered text uses only the five sizes (12/14/16/20/24px): catches what lint cannot see, like <small> or em sizes
 const FS_OK = [12, 14, 16, 20, 24];
 const fontBad = async pg => pg.evaluate(ok => {
@@ -139,6 +180,15 @@ await desk.waitForFunction(() => typeof SAMPLES !== 'undefined');
 await desk.evaluate(() => importText(sampleText(SAMPLES[0]), 'demo'));
 await desk.waitForTimeout(1200);
 (await fontBad(desk)).forEach(x => fonts.add(x));
+// right-click on a stop: the same menu at the pointer; a click elsewhere only closes it
+{
+  const st = () => desk.evaluate(() => ({ n: T.days[0].stops.length, menu: !!menuEl, open: selected || null })), row = desk.locator('#panel li.stop[data-di="0"][data-i="1"] .place');
+  const s0 = await st(), check = (ok, name, v) => { if (!ok) twoBad.push(`${name}: ${JSON.stringify(v)}`); };
+  await row.click({ button: 'right' }); let v = await st(); check(v.menu && !v.open && v.n === s0.n, 'right-click on a stop opens its menu', v);
+  await desk.locator('#panel li.stop[data-di="0"][data-i="2"] .place').click(); v = await st(); check(!v.menu && !v.open && v.n === s0.n, 'a click elsewhere only closes the stop menu', v);
+  await row.click({ button: 'right' }); await desk.locator('.menu [data-m=rm]').click(); v = await st(); check(!v.menu && !v.open && v.n === s0.n - 1, 'right-click, 移除: the stop is off the day', v);
+}
+for (const x of twoBad) console.log('FAIL touch gesture, ' + x);
 for (const x of fonts) console.log(`FAIL font size ${x}: use one of --fs-xs/s/m/l/xl (12/14/16/20/24px)`);
 touchBad.push(...[...fonts].map(k => ({ key: 'font ' + k })));
 const newBad = touchBad.filter(x => !TOUCH_KNOWN.has(x.key));
