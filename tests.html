@@ -2440,6 +2440,18 @@ async function run(W){
       let red=false;for(let i=0;i<px.length;i+=4)if(px[i]>200&&px[i+1]<80)red=true;
       ok(red,`z${z}：高德瓦片纠偏后，地点落在 WGS-84 的位置上`);}}
     finally{W.loadImgT=keep;}}
+  group('国内四种底图各不相同');
+  {const keep=W.loadImgT,mode=I.baseMode,src=I.tileSrc,cd=n=>[16,51713+4*n,26908],pa=[16,33195,22545],asked=[];let down=false;
+    W.loadImgT=u=>{asked.push(u);if(down&&/tile\.openstreetmap\.org/.test(u))return Promise.resolve(null);const c=doc.createElement('canvas');c.width=c.height=256;return Promise.resolve(c);};
+    const from=async(m,t)=>{I.baseMode=m;asked.length=0;await I.baseTile(...t);return [...new Set(asked.map(u=>/autonavi/.test(u)?'高德':/tile\.openstreetmap\.org/.test(u)?'osm':/osmfr/.test(u)?'osmfr':/World_Imagery/.test(u)?'sat':/World_Street/.test(u)?'esri':u))].join();};
+    try{I.tileSrc=0;I.cnOsmOff=false;
+      eq(await from('clear',cd(0)),'高德','成都，清晰：高德');eq(await from('detail',cd(0)),'osm','成都，街道：OpenStreetMap');eq(await from('sat',cd(0)),'sat','成都，卫星：Esri');
+      eq(await from('clear',pa),'osmfr','巴黎，清晰不变');eq(await from('detail',pa),'esri','巴黎，街道不变');
+      ok(!/CnOver/.test([...doc.scripts].map(s=>s.textContent).join('')),'离线地图上不再盖高德');
+      down=true;eq(await from('detail',cd(1)),'osm,高德','街道的图块取不到时换成高德');
+      for(let i=0;i<5;i++)await from('detail',cd(1));
+      ok(I.cnOsmOff,'连续 6 块取不到就不再等');eq(await from('detail',cd(2)),'高德','之后直接用高德');}
+    finally{W.loadImgT=keep;I.baseMode=mode;I.tileSrc=src;I.cnOsmOff=false;}}
   group('矢量底图和离线地图');
   {const ns=[...doc.querySelectorAll('#laymenu [data-base] i')].map(i=>W.getComputedStyle(i).animationName);
     ok(ns.length===4&&ns.every(n=>n==='none'),'底图菜单的四个缩略图都没有进入动画（不撞 .detail 等类名）');}
