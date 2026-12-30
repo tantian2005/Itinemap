@@ -4369,7 +4369,7 @@ function commit(fn,msg,quiet){
   /* a step that changes nothing (a field left as it was, a menu choice that was already set) goes into neither the history nor
      storage: otherwise undo seems to do nothing, once for each such step */
   if(JSON.stringify(T)!==before){undoStack.push({s:before,l:histLabel(msg),at:Date.now()});if(undoStack.length>100){undoStack.shift();histCut=true;}redoStack=[];persist();}
-  if(quiet&&!rf){derive();computeIssues();renderHead();renderChips();renderMap();syncUndo();}
+  if(quiet&&!rf){derive();computeIssues();renderTop();renderMap();syncUndo();}
   else if(quiet){const ae=document.activeElement,k=ae&&ae!==document.body&&focusSel(ae);renderAll();if(k){const n=document.querySelector(k);if(n&&n!==document.activeElement)n.focus({preventScroll:true});}}
   else renderAll();
   if(msg)toast(msg,undoStack.length&&undoStack[undoStack.length-1].s===before?undo:null);
@@ -5694,8 +5694,10 @@ addEventListener('keydown',e=>{
   else if(e.key==='Escape'&&selected)closePlace();
 });
 
+/* the part above the list, which is shorter while it is drawn: a list at its end would be pushed up */
+function renderTop(){const y=panel.scrollTop;renderHead();renderChips();if(panel.scrollTop!==y)panel.scrollTop=y;}
 function renderAll(){
-  derive();computeIssues();renderHead();renderChips();
+  derive();computeIssues();renderTop();
   {const k=curId+JSON.stringify(T.days.map(d=>[d.date,d.stops.length]));if(k!==renderAll.wk){renderAll.wk=k;wxNow=wxDays(T);setTimeout(loadWeather,0);}}
   syncUndo();
   if(selected&&T.places[selected])renderDetail(selected);else{selected=null;renderList();}
@@ -7068,9 +7070,9 @@ function insertDay(di,dup){if(!T.days[di])return;let n=0;
   else toast(n?tr(`已插入一天，后面 ${n} 天的日期往后顺延`,`Inserted a day; the ${n} day${n>1?'s':''} after it moved one day later`):tr('已在后面插入一天','Inserted a day after it'),undo);
   if(activeDay!=null&&activeDay>di)activeDay++;renderAll();
   const h=panel.querySelector(`[data-day-menu="${di+1}"]`);if(h)h.scrollIntoView({block:'nearest'});}
-function deleteDay(di){const D=T.days[di];if(!D)return;if(activeDay===di)activeDay=null;
+function deleteDay(di){const D=T.days[di];if(!D)return;const was=activeDay===di;if(was)activeDay=null;
   let n=0;commit(()=>{n=removeDay(T.days,di);});if(activeDay!=null&&activeDay>di)activeDay--;
-  toast(tr(`已删除${D.date?' '+D.date:'这一天'}`,`Deleted ${D.date||'the day'}`)+(n?tr(`，后面 ${n} 天的日期提前一天`,`; the ${n} day${n>1?'s':''} after it moved one day earlier`):''),undo);renderAll();fitView(true);}
+  toast(tr(`已删除${D.date?' '+D.date:'这一天'}`,`Deleted ${D.date||'the day'}`)+(n?tr(`，后面 ${n} 天的日期提前一天`,`; the ${n} day${n>1?'s':''} after it moved one day earlier`):''),undo);renderAll();if(was)panel.scrollTop=0;fitView(true);}
 $('#panel').addEventListener('keydown',e=>{const c=e.target.closest&&e.target.closest('[data-lm]');if(!c||(e.key!=='Enter'&&e.key!==' '))return;e.preventDefault();e.stopPropagation();const [di,i]=c.dataset.lm.split(':').map(Number);legCard(c,di,i,c.dataset.lk?+c.dataset.lk:-1);});
 /* Editing keeps the timeline as it is: the same rows, with the text turned into fields. */
 /* phones get the system time wheel; desktops get a text field that understands 930, 9:30, 9.30 or 21 */
@@ -7464,7 +7466,32 @@ panel.addEventListener('click',e=>{const b=e.target.closest('[data-note]');if(b)
 mob.addEventListener('change',()=>{if(T&&!selected&&!$('#app').hidden)renderList();});
 /* the handle names the stop and where it is, so a screen reader knows what the arrow keys will move */
 const grip=(name,i,n)=>`<button type="button" class="grip" aria-label="${esc(i==null?tr(`${name}：拖到某一天加入行程`,`${name}: drag onto a day to add it`):tr(`${name}，第 ${i+1} 站，共 ${n} 站。拖动或用上下方向键调整顺序`,`${name}, stop ${i+1} of ${n}. Drag, or use the up and down arrow keys, to reorder`))}" title="${tr('拖动调整顺序','Drag to reorder')}"><svg viewBox="0 0 10 16"><circle cx="2.5" cy="3" r="1.4"/><circle cx="7.5" cy="3" r="1.4"/><circle cx="2.5" cy="8" r="1.4"/><circle cx="7.5" cy="8" r="1.4"/><circle cx="2.5" cy="13" r="1.4"/><circle cx="7.5" cy="13" r="1.4"/></svg></button>`;
+/* the list stays where it is through every change. A block drawn anew leaves the list short for a moment and Safari then goes to its top or
+   its end (Chromium does not), and on a long trip the days out of sight have only a guessed height. So the rows in sight are noted
+   before, and afterwards the list is put where the row that moved least stands as it stood; what the change itself moved does not count.
+   A place that opens takes the note with it (listAt) */
+const listView=()=>curId+'|'+activeDay;
+function listRows(){const n={},out=new Map(),add=(k,e)=>{n[k]=(n[k]||0)+1;out.set(k+'|'+n[k],e);};
+  panel.querySelectorAll('li.stop,.bkw,.day').forEach(e=>{if(e.matches('.day'))add('day'+e.dataset.sec,e);else if(e.matches('.bkw'))add('free'+e.dataset.place,e);
+    else{const d=T.days[e.dataset.di],s=d&&d.stops[e.dataset.i];if(s)add('at'+(s.place||s.meal),e);}});
+  return out;}
+function listMark(){const p=panel.getBoundingClientRect();if(!p.height||!panel.querySelector('.adds,.sect,.day'))return null;
+  const K={view:listView(),top:panel.scrollTop,h:{},rows:[]};
+  for(const e of panel.querySelectorAll('.day')){const r=e.getBoundingClientRect();K.h[e.dataset.sec]=r.height;}
+  for(const [k,e] of panel._rows||[]){if(!e.isConnected)continue;const box=e.closest('.day');if(box&&box!==e){const r=box.getBoundingClientRect();if(r.bottom<=p.top||r.top>=p.bottom)continue;}
+    const r=e.getBoundingClientRect();if(r.height&&r.bottom>p.top&&r.top<p.bottom)K.rows.push([k,r.top-p.top]);}
+  return K;}
+function listBack(K,fresh){panel._rows=listRows();if(!K||K.view!==listView())return;
+  fresh.forEach(e=>{if(e.matches('.day')&&K.h[e.dataset.sec])e.style.setProperty('--dh',K.h[e.dataset.sec]+'px');});
+  panel.scrollTop=K.top;let hold=null;
+  const off=([k,y])=>panel._rows.get(k).getBoundingClientRect().top-panel.getBoundingClientRect().top-y,put=o=>{if(Math.abs(o)>=1)panel.scrollTop+=o;};
+  for(const day of [false,true]){if(hold)break;let m=Infinity;for(const x of K.rows)if(x[0].startsWith('day')===day&&panel._rows.has(x[0])){const o=off(x);if(Math.abs(o)<Math.abs(m)){m=o;hold=x;}}if(hold)put(m);}
+  if(!hold)return;
+  /* again over the next frames, as the days that came into sight are laid out, unless something else moved the list meanwhile */
+  let at=panel.scrollTop,n=4;const rows=panel._rows,again=()=>{if(panel._rows!==rows||selected||!rows.get(hold[0]).isConnected||Math.abs(panel.scrollTop-at)>=1)return;put(off(hold));at=panel.scrollTop;if(--n)requestAnimationFrame(again);};
+  requestAnimationFrame(again);}
 function renderList(){
+  const K=panel.querySelector('.detail')?listAt:listMark();listAt=null;
   const h=[];panel.classList.toggle('long',activeDay==null&&T.days.length>=LONG_DAYS);
   if(activeDay==='b')h.push(listSection(tr('备选地点','Backup places'),backupIds(),'backup'));
   else{
@@ -7479,7 +7506,7 @@ function renderList(){
     }
     h.push(`<div class="adds">${activeDay==null?`<button type="button" class="add-pill" id="addDay">${DI.cal}${tr('添加一天','Add a day')}</button>`:''}${Object.keys(T.places).length?`<button type="button" class="add-pill" id="addPlace">${DI.pinAdd}${tr('添加地点','Add a place')}</button>`:''}</div>`);
   }
-  cdHold(()=>grow(patchPanel(h)));markNow();locId=null;
+  let fresh=[];cdHold(()=>grow(fresh=patchPanel(h)));markNow();listBack(K,fresh);locId=null;
   if(freshStop){const li=panel.querySelector(`li.stop[data-di="${freshStop.di}"][data-i="${freshStop.i}"]`);freshStop=null;if(li){li.classList.add('fresh');if(!mob.matches)li.scrollIntoView({block:'nearest',behavior:'smooth'});}}
 }
 /* textareas fit their text; all of them, or only those inside the given nodes. Heights are all read first and then
@@ -7685,6 +7712,7 @@ function renderDetail(id){
     <div class="grp"><textarea class="qi" data-f="desc" rows="1" placeholder="${tr('添加介绍','Add a description')}" aria-label="${tr('介绍','Description')}">${esc(p.desc)}</textarea>
       ${facts}
       <button type="button" class="row addrow" id="addFact">${DI.add}${tr('添加一条','Add a line')}</button></div>`;
+  const y0=panel._did===id&&panel.querySelector('.detail')?panel.scrollTop:0;panel._did=id;
   panel.innerHTML=`<div class="detail" style="--c:${c}"><div class="d-top"><button type="button" class="back" id="back"><svg class="ico" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>${typeof activeDay==='number'?esc(dayName(T.days[activeDay],activeDay)):tr('列表','List')}</button>${cv?`<span class="d-step">${stepB(-1,ICON.up,tr('上一站','Previous stop'))}<span class="d-pos">${cv.i+1}/${CD.stops.length}</span>${stepB(1,ICON.down,tr('下一站','Next stop'))}</span>`:''}</div>
   <div class="d-body">
     <div class="d-hero">
@@ -7717,7 +7745,7 @@ function renderDetail(id){
     </div></details>
     <div class="grp"><button type="button" class="row d-del" id="delPlace">${ICON.trash}${tr('删除地点','Delete place')}</button></div>
   </div></div>`;
-  grow();tixFill(panel);
+  grow();tixFill(panel);if(y0)panel.scrollTop=y0;
 }
 /* Google Maps searched by the place's Chinese, English and local name, near its position, in that language */
 const SCRIPT_HL=[[/[\u3040-\u30ff]/,'ja'],[/[\uac00-\ud7af]/,'ko'],[/[\u0e00-\u0e7f]/,'th'],[/[\u0400-\u04ff]/,'ru'],[/[\u0600-\u06ff]/,'ar'],[/[\u0590-\u05ff]/,'he'],[/[\u0370-\u03ff]/,'el'],[/[\u4e00-\u9fff]/,'zh-CN']];
@@ -7737,20 +7765,10 @@ const navTo=(p,g='')=>inMainland(p.lat,p.lng)?`https://uri.amap.com/navigation?t
   :(x=>`https://www.google.com/maps/dir/?api=1&destination=${x[0].toFixed(6)},${x[1].toFixed(6)}${g?`&travelmode=${g}`:''}`)(wgs2gcj(p.lat,p.lng));
 const safeLink=u=>{u=str(u);if(!u)return '';if(!/^https?:\/\//i.test(u))u='https://'+u;try{const x=new URL(u);return /^https?:$/.test(x.protocol)?x.href:'';}catch(e){return '';}};
 /* the list keeps its scroll position while a place is open; a stop opens with its own visit marked */
-let curVisit=null,listTop=0,listAt=null;
-/* on a long trip the days out of sight have only a guessed height, and the list drawn anew has forgotten the real ones: so the height of
-   each day is kept, and the row at the top edge is what the list goes back to, not a number of pixels */
-function listKeep(){const t=panel.getBoundingClientRect().top,D=[...panel.querySelectorAll('.day[data-sec]')].map(e=>[e.dataset.sec,e.getBoundingClientRect(),e]),d=D.find(([,r])=>r.top<=t&&r.bottom>t);
-  listTop=panel.scrollTop;listAt={h:D.map(([k,r])=>[k,r.height]),row:null};
-  if(d){const e=[...d[2].querySelectorAll('li.stop')].find(e=>e.getBoundingClientRect().bottom>t),q=`.day[data-sec="${d[0]}"]`;listAt.row={q:e?`${q} li.stop[data-di="${e.dataset.di}"][data-i="${e.dataset.i}"]`:q,y:(e||d[2]).getBoundingClientRect().top-t};}}
-function listBack(){const K=listAt;if(K)K.h.forEach(([k,h])=>{const e=panel.querySelector(`.day[data-sec="${k}"]`);if(e)e.style.setProperty('--dh',h+'px');});
-  panel.scrollTop=listTop;if(!K||!K.row)return;
-  const go=()=>{const e=!selected&&panel.querySelector(K.row.q);if(!e)return;const o=e.getBoundingClientRect().top-panel.getBoundingClientRect().top-K.row.y;if(Math.abs(o)>=1)panel.scrollTop+=o;};
-  /* once more when the days that came into sight are laid out */
-  go();requestAnimationFrame(go);}
+let curVisit=null,listAt=null;
 function openPlace(id,move,visit){
   if(!T.places[id])return;
-  if(!selected)listKeep();
+  if(!selected)listAt=listMark();
   /* opened from the map on a day: that day's visit, so the previous and next stops are one tap away */
   if(!visit&&typeof activeDay==='number'&&T.days[activeDay]){const i=T.days[activeDay].stops.findIndex(s=>s.place===id);if(i>=0)visit={di:activeDay,i};}
   curVisit=visit||null;selected=id;renderAll();panel.scrollTop=0;
@@ -7771,7 +7789,7 @@ function insertStop(D,st){
   if(i<n){const pv=D.stops[i-1];noRide(st);st.leg=pv.leg||'';for(const k of ['mode','legCost','legCur','pass'])if(pv[k]!=null)st[k]=pv[k];noRide(pv);}
   D.stops.splice(i,0,st);freshStop={di:T.days.indexOf(D),i};return i;
 }
-function closePlace(){selected=null;curVisit=null;renderAll();listBack();}
+function closePlace(){selected=null;curVisit=null;renderAll();}
 /* the day after a day: the next date in the same style (5.1 → 5.2, 2026-05-31 → 2026-06-01), the next weekday,
    and, when the day ends where you sleep, a start and an end there so the places added later fall in between */
 function nextDay(last){
