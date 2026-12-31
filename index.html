@@ -3044,6 +3044,8 @@ html.iosr .live:not(.wide,body) .lv-sheet{left:var(--ios-gap);right:var(--ios-ga
 .lv-bot.full>.lv-btns{display:none}
 .lv-plus>.lv-note{margin-top:var(--sp-4)}.lv-plus>.lv-row{margin-top:var(--sp-3)}
 .lv-plus{margin-top:var(--sp-3);padding-top:var(--sp-2);border-top:1px solid var(--line)}
+/* room for the now line above the first stop */
+.lv-plus>.lv-tdh{padding-bottom:var(--sp-3)}
 .live:not(.wide,body) .lv-card:not(.full){touch-action:none}
 .stage>.lv-card{user-select:none;-webkit-user-select:none}
 /* on the way between two heights (lvStage): every place and size comes from lvPaint, nothing eases by itself */
@@ -4363,13 +4365,14 @@ function focusSel(el){const a=[...el.attributes].filter(x=>/^data-(sf|vf|vk|vd|v
   if(!a)return null;const li=el.closest('[data-di][data-i]');return (li?`[data-di="${li.dataset.di}"][data-i="${li.dataset.i}"] `:'')+el.tagName.toLowerCase()+a;}
 function commit(fn,msg,quiet){
   if(readOnly){toast(tr('这是别人分享的行程，先存到我的行程再修改','This trip was shared with you. Save it to My trips to edit it.'),null,null,'off');return;}
-  const before=JSON.stringify(T);
+  const before=JSON.stringify(T),T0=T,links=ridesOf(T);
   try{fn();}catch(err){T=JSON.parse(before);throw err;}
+  if(T===T0)rideRelink(links);
   const rf=reflowAll();
   /* a step that changes nothing (a field left as it was, a menu choice that was already set) goes into neither the history nor
      storage: otherwise undo seems to do nothing, once for each such step */
   if(JSON.stringify(T)!==before){undoStack.push({s:before,l:histLabel(msg),at:Date.now()});if(undoStack.length>100){undoStack.shift();histCut=true;}redoStack=[];persist();}
-  if(quiet&&!rf){derive();computeIssues();renderHead();renderChips();renderMap();syncUndo();}
+  if(quiet&&!rf){derive();computeIssues();renderTop();renderMap();syncUndo();}
   else if(quiet){const ae=document.activeElement,k=ae&&ae!==document.body&&focusSel(ae);renderAll();if(k){const n=document.querySelector(k);if(n&&n!==document.activeElement)n.focus({preventScroll:true});}}
   else renderAll();
   if(msg)toast(msg,undoStack.length&&undoStack[undoStack.length-1].s===before?undo:null);
@@ -4734,7 +4737,7 @@ function showErrors(list,pending){
   const box=$('#errs');box.className='errs';box.hidden=false;
   box.innerHTML=`<h3>${pending?tr(`有 ${list.length} 处问题`,`${list.length} problem${list.length>1?'s':''} found`):tr('无法读取','Could not read this')}</h3><ul>${list.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`+
     (pending?`<div class="row"><button type="button" class="btn primary sm" id="skipGo">${tr('跳过这些项目，打开地图','Skip these and open the map')}</button></div>`:'');
-  if(pending)$('#skipGo').onclick=()=>{box.hidden=true;createTrip(pending.t,pending.W);};
+  if(pending)$('#skipGo').onclick=()=>{box.hidden=true;importOpen(pending.t,pending.W,pending.src);};
   box.scrollIntoView({block:'nearest',behavior:'smooth'});
 }
 /* AIs sometimes leave out coordinates. Look those places up by name near the rest of the trip. */
@@ -4786,29 +4789,51 @@ function posHit(p,list){
     /* a street or district that only holds the name says nothing */
     if(!like||soft&&!same)continue;
     /* a pin anywhere on the grounds is right; a single point on the map has no grounds, its box is made up */
-    const b=(x.boundingbox||[]).map(Number),m=.0005,within=x.osm_type!=='node'&&b.length===4&&km({lat:b[0],lng:b[2]},{lat:b[1],lng:b[3]})<=8&&p.lat>=b[0]-m&&p.lat<=b[1]+m&&p.lng>=b[2]-m&&p.lng<=b[3]+m;
-    hits.push({...at,d:within?0:km(p,at),same,soft:air?1.5:soft,off:isStop&&!stop,bus:x.type==='bus_stop'});
+    const b=(x.boundingbox||[]).map(Number),m=.0005,big=b.length===4&&km({lat:b[0],lng:b[2]},{lat:b[1],lng:b[3]})>8,within=x.osm_type!=='node'&&b.length===4&&(!big||c==='boundary')&&p.lat>=b[0]-m&&p.lat<=b[1]+m&&p.lng>=b[2]-m&&p.lng<=b[3]+m;
+    /* the map's name holds all of this place's name and is of its kind: sure as well, when it is the only one */
+    const full=!branch&&(c==='tourism'&&/^(hotel|hostel|guest_house|motel|apartment)$/.test(x.type))===(p.kind==='hotel')&&keys.some(k=>k.length>=3&&names.some(n=>n.includes(k)));
+    hits.push({...at,d:within?0:km(p,at),same,full,area:within&&big,soft:air?1.5:soft,off:isStop&&!stop,bus:x.type==='bus_stop'});
   }
   /* a sight may share its name with the station beside it: that one only counts when nothing else does */
   let g=hits.filter(h=>!h.off);if(!g.length)g=hits;
   if(g.some(h=>!h.bus))g=g.filter(h=>!h.bus);
   /* the very name first; but not a namesake far off when a longer form of the name is right here (太古里 · 成都远洋太古里) */
   const eq=g.filter(h=>h.same);if(eq.length&&!(eq.every(h=>h.d>3)&&g.some(h=>h.d<=3)))g=eq;if(!g.length)return null;
-  g.sort((a,b)=>a.d-b.d);const h=g[0],rest=g.filter(x=>km(x,h)>1);
-  if(h.d<=(h.soft||.12))return {ok:1,exact:h.same};
+  g.sort((a,b)=>a.d-b.d);const h=g[0],rest=g.filter(x=>km(x,h)>1),exact=!h.area&&(h.same||h.full&&!rest.length);/* somewhere in a whole district (南岸): right, but no better known, and its middle is no better */
+  if(h.d<=(h.soft||.12))return {ok:1,exact};
   if(h.d>(!h.same?3:stop?150:20))return null;
   /* another one of the same name nearly as near, or anywhere at all when the move is a long one: leave the pin alone */
   if(rest.some(x=>h.d>5?x.d<150:x.d<h.d*3))return null;
-  return {lat:+h.lat.toFixed(6),lng:+h.lng.toFixed(6),d:h.d,exact:h.same};
+  return {lat:+h.lat.toFixed(6),lng:+h.lng.toFixed(6),d:h.d,exact};
 }
-function posFind(q,p){
+/* the address a guide gives for a place, without the floor and the room */
+function posAddr(p){const v=[...(p.facts||[]).filter(([k])=>/^(地址|address)$/i.test(String(k).trim())).map(([,v])=>v),p.nameLocal&&isAddr(p.nameLocal)?p.nameLocal:''].map(v=>String(v||'').replace(/[（(][^）)]*[）)]/g,' ').replace(/(?:地下|负)?[\dB]+(?:-\d+)?\s*(?:层|楼|樓|階|室|号铺|층|호)|\b(?:\d+\s?\/?\s?F|B\d+F?)\b/g,' ').replace(/\s+/g,' ').trim()).filter(v=>v.length>=5&&/\d/.test(v));return v[0]||'';}
+/* an answer to a search by address counts only down to the house: its number and its street (or quarter) are both in the address */
+function posAddrHit(p,q,list){const f=v=>fzNorm(v).replace(/ /g,''),a=f(q),nums=(q.match(/\d+/g)||[]).map(Number);
+  for(const x of list){const d=x.address||{},no=String(d.house_number||''),at={lat:+x.lat,lng:+x.lon},n=no.match(/\d+/g);
+    if(!n||!n.every(v=>nums.includes(+v))||![d.road,d.pedestrian,d.quarter,d.neighbourhood,d.suburb,d.city_block].some(v=>v&&f(v).length>=2&&a.includes(f(v))))continue;
+    const k=km(p,at);if(k>20)continue;return k<=.05?{ok:1,exact:true}:{lat:+at.lat.toFixed(6),lng:+at.lng.toFixed(6),d:k,exact:true};}
+  return null;}
+/* a place the guide or the AI was not sure of and the map does not know by name: Photon spells more loosely, Wikipedia and Wikidata
+   know Chinese names the map lacks. Their answers in the shape of Nominatim's, for posHit. A source that fails twice is left out. */
+let posWikiBad=0;
+async function posMore(p){
+  const own=posOwn(p).map(v=>v.replace(/[（(][^）)]*[）)]/g,'').trim()).filter(v=>v.length>=2),q=own[0],zh=own.find(v=>/\p{Script=Han}/u.test(v)&&!/[\u3040-\u30ff]/.test(v)),c={lat:p.lat,lng:p.lng};if(!q)return [];
+  const ph=async()=>{if(photonSlow>=2)return [];const l=await Promise.all([...new Set(own)].slice(0,2).map(v=>cachedJson(`https://photon.komoot.io/api/?q=${encodeURIComponent(v)}&limit=8&lat=${c.lat.toFixed(3)}&lon=${c.lng.toFixed(3)}${photonLang()}`,2500).catch(e=>{if(/timeout|abort/i.test(e.name+e.message))photonSlow++;return {};})));
+    return l.flatMap(j=>j.features||[]).map(f=>{const z=f.properties||{},e=z.extent;return {name:z.name||'',lat:f.geometry.coordinates[1],lon:f.geometry.coordinates[0],category:z.osm_key||'',type:z.osm_value||'',osm_type:{N:'node',W:'way',R:'relation'}[z.osm_type]||'node',boundingbox:e?[Math.min(e[1],e[3]),Math.max(e[1],e[3]),e[0],e[2]]:[]};}).filter(x=>x.name);};
+  const wiki=async f=>{if(posWikiBad>=2)return [];try{return (await f()).map(x=>({name:x.name,lat:x.lat,lon:x.lng,category:'wiki',type:'',osm_type:'node',namedetails:{name:x.name,'name:en':x.en||'','name:zh':x.zh||''}}));}catch(e){posWikiBad++;return [];}};
+  return (await Promise.all([ph(),wiki(()=>wikiSearch(q,c,30)),zh?wiki(async()=>(await zhwikiSearch(zh,c,30)).items):[]])).flat();
+}
+const posFindAddr=(q,p)=>posFind(q,p,'&addressdetails=1','und');/* und: streets as they are called there, as in the address */
+function posFind(q,p,more='',lg=NOM_LANG()){
   const run=async()=>{const w=Math.max(0,1100-(Date.now()-lastNom));if(w)await new Promise(r=>setTimeout(r,w));lastNom=Date.now();
-    return cachedJson(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=8&namedetails=1&accept-language=${NOM_LANG()}&viewbox=${(p.lng-.5).toFixed(3)},${(p.lat+.4).toFixed(3)},${(p.lng+.5).toFixed(3)},${(p.lat-.4).toFixed(3)}&q=${encodeURIComponent(q)}`,6000);};
+    return cachedJson(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=8&namedetails=1&accept-language=${lg}&viewbox=${(p.lng-.5).toFixed(3)},${(p.lat+.4).toFixed(3)},${(p.lng+.5).toFixed(3)},${(p.lat-.4).toFixed(3)}${more}&q=${encodeURIComponent(q)}`,6000);};
   const pr=nomQ.then(run,run);nomQ=pr.catch(()=>{});return pr;
 }
-/* the places to check: those their legs wait for (posShy) first, the day on screen before the others, 60 at most */
-function posIds(t,day){const D=t.days.map((d,i)=>[i===day?-1:i,d]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
-  return [...new Set([...D.flatMap(d=>d.stops.map(s=>s.place)),...Object.keys(t.places)])].filter(id=>t.places[id]&&t.places[id].lat!=null).sort((a,b)=>posShy(t.places[b])-posShy(t.places[a])).slice(0,60);}
+/* the places to check: those their legs wait for (posShy) first, the day on screen before the others: every approximate one, and 60 in all.
+   only: just those it is true for */
+function posIds(t,day,only=()=>true){const D=t.days.map((d,i)=>[i===day?-1:i,d]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+  return [...new Set([...D.flatMap(d=>d.stops.map(s=>s.place)),...Object.keys(t.places)])].filter(id=>t.places[id]&&t.places[id].lat!=null&&only(id)).sort((a,b)=>posShy(t.places[b])-posShy(t.places[a])).filter((id,i)=>i<60||t.places[id].approx);}
 /* while a trip's positions are checked, a leg's line is asked for only when both its ends are settled: asked before, it would be
    asked once more after the pin moved, and the lookups a day are few. Any other place counts as settled from the
    start: its pin seldom moves far, and a line is kept when it moves by less than POS_NEAR. */
@@ -4819,8 +4844,8 @@ let posOpen=null;const posNow=()=>posOpen&&posOpen.trip===curId?posOpen:null;
 /* a pin about to move: its line is asked for from where it will be */
 const posAt=(id,p)=>{const w=posNow(),h=w&&w.at[id];return h&&p.lat===h.from.lat&&p.lng===h.from.lng?{...p,lat:h.lat,lng:h.lng}:p;};
 /* {id:{lat,lng,d,exact}|{ok}} for the places it could tell */
-async function posCheck(t,live=()=>true,find=posFind,seen,day){
-  const ids=posIds(t,day),out={};let down=0;
+async function posCheck(t,live=()=>true,find=posFind,seen,day,only,addr=find===posFind?posFindAddr:null,more=find===posFind?posMore:null){
+  const ids=posIds(t,day,only),out={};let down=0;
   for(const id of ids){const p=t.places[id];
     /* an airport the table knows goes to its terminal, without asking */
     {const a=airTerm(p,airTexts(t,id));if(a){const d=km(p,a),h=d<.35?{ok:1,exact:true}:{lat:a.lat,lng:a.lng,d,exact:true};out[id]=h;if(seen)seen(id,h);continue;}}
@@ -4831,29 +4856,35 @@ async function posCheck(t,live=()=>true,find=posFind,seen,day){
     /* 李子坝站 is only 李子坝 on the map: asked for last, when the full name found nothing */
     for(const q of short?[...qs,short]:qs){if(q===short&&hit)break;if(!live()||isOff())return out;let l=null;try{l=await find(q,p);down=0;}catch(e){if(++down>=3)return out;continue;}
       if(Array.isArray(l))all=all.concat(l);hit=posHit(p,all);if(hit&&!(hit.d>3))break;}
+    /* not sure yet: by the address the guide gives, then in the other sources */
+    if(p.approx&&!(hit&&hit.exact)&&live()&&!isOff()){const q=addr&&posAddr(p);let h=null;
+      if(q)try{h=posAddrHit(p,q,await addr(q,p));}catch(e){}
+      if(!h&&more)try{h=posHit(p,all.concat(await more(p)));}catch(e){}
+      if(h&&(h.exact||!hit))hit=h;}
     if(hit&&!hit.ok){const a=airTerm({...p,lat:hit.lat,lng:hit.lng},airTexts(t,id));if(a)hit={...hit,lat:a.lat,lng:a.lng,d:km(p,a)};}
     if(hit)out[id]=hit;if(seen)seen(id,hit);}
   return out;
 }
 /* run it for a trip just imported: pins go where they belong and the ways the guide left open are looked up, side by side, each shown
    as soon as it is known, all in one step that can be undone */
-async function posFix(id,guess=[]){
+async function posFix(id,guess=[],only){
   const e=store.trips.find(x=>x.id===id);if(!e||isOff())return;const t0=JSON.parse(JSON.stringify(e.trip));
-  const here=()=>curId===id&&!!T&&!$('#app').hidden,trip=()=>here()?T:(store.trips.find(x=>x.id===id)||{}).trip,open=legOpen(trip(),guess),far=p=>posShy(p)||inMainland(p.lat,p.lng);
-  const w=posOpen={trip:id,ids:new Set(posIds(t0).filter(k=>far(t0.places[k]))),at:{},legs:new Set(open.map(o=>o.s)),wake:[]};
-  const one=stepOne(here),moved=[],found=[];let pins={},legs=[],tm=0;
+  const here=()=>curId===id&&!!T&&!$('#app').hidden,trip=()=>here()?T:(store.trips.find(x=>x.id===id)||{}).trip,open=only?[]:legOpen(trip(),guess),far=p=>posShy(p)||inMainland(p.lat,p.lng);
+  const w=posOpen={trip:id,ids:new Set(posIds(t0,0,only).filter(k=>far(t0.places[k]))),at:{},legs:new Set(open.map(o=>o.s)),wake:[]};
+  const one=stepOne(here),moved=[],found=[];let sure=0,pins={},legs=[],tm=0;
   /* what came in since the last time goes in together, at most once a second */
-  const put=()=>{clearTimeout(tm);tm=0;const p=pins,l=legs;pins={};legs=[];const n=posMove(trip(),t0,p,here()?one:fn=>{fn();saveStore();},here());moved.push(...n);
+  const put=()=>{clearTimeout(tm);tm=0;const p=pins,l=legs;pins={};legs=[];const n=posMove(trip(),t0,p,here()?one:fn=>{fn();saveStore();},here());moved.push(...n);sure+=n.sure||0;
       const ok=here()&&!readOnly?l.filter(o=>legSame(trip(),o)):[];if(ok.length&&one(()=>ok.forEach(legPut)))found.push(...ok);
       l.forEach(o=>w.legs.delete(o.s));if(posOpen===w&&here())askAgain();},
     soon=()=>{if(!tm)tm=setTimeout(put,moved.length||found.length?1000:300);};
-  try{const ck=posCheck(t0,()=>store.trips.some(x=>x.id===id)&&!one.off,undefined,(k,h)=>{if(h)pins[k]=h;w.ids.delete(k);if(h&&!h.ok)w.at[k]={lat:h.lat,lng:h.lng,from:t0.places[k]};w.wake.splice(0).forEach(f=>f());soon();},here()&&typeof activeDay==='number'?activeDay:0)
+  try{const ck=posCheck(t0,()=>store.trips.some(x=>x.id===id)&&!one.off,undefined,(k,h)=>{if(h)pins[k]=h;w.ids.delete(k);if(h&&!h.ok)w.at[k]={lat:h.lat,lng:h.lng,from:t0.places[k]};w.wake.splice(0).forEach(f=>f());soon();},here()&&typeof activeDay==='number'?activeDay:0,only)
       .catch(()=>{}).then(()=>{w.ids.clear();w.wake.splice(0).forEach(f=>f());});
     await Promise.all([ck,...open.map(o=>legFill(o,w,trip,here,one).then(x=>{if(x)legs.push(x);else w.legs.delete(o.s);soon();}).catch(()=>{w.legs.delete(o.s);}))]);}
   finally{put();if(posOpen===w)posOpen=null;if(here())askAgain();}
-  if(!here()||one.off||!moved.length&&!found.length)return;
-  const m=moved.sort((a,b)=>b.d-a.d),a=found.length,b=m.length;
-  toast(a&&b?tr(`查到 ${a} 段路的实际公共交通，按地图移动了 ${b} 个地点`,`Found the real transit route for ${a} leg${a>1?'s':''} and moved ${b} place${b>1?'s':''} to match the map`)
+  if(!here()||one.off||!moved.length&&!found.length&&!sure)return;
+  const m=moved.filter(x=>!x.sure).sort((a,b)=>b.d-a.d),a=found.length,b=m.length;
+  toast(sure?tr(`${sure} 个不确定的地点查到了准确位置`,`Found the exact position of ${sure} uncertain place${sure>1?'s':''}`)+(b?tr(`，另外移动了 ${b} 个地点`,`, moved ${b} more`):'')+(a?tr(`，查到 ${a} 段路的实际公共交通`,`, found the real transit route for ${a} leg${a>1?'s':''}`):'')
+    :a&&b?tr(`查到 ${a} 段路的实际公共交通，按地图移动了 ${b} 个地点`,`Found the real transit route for ${a} leg${a>1?'s':''} and moved ${b} place${b>1?'s':''} to match the map`)
     :a?tr(`查到了 ${a} 段路的实际公共交通`,`Found the real transit route for ${a} leg${a>1?'s':''}`)
     :tr(`按地图核对了位置，移动了 ${b} 个地点，最远的是「${m[0].name}」（${fmtKm(m[0].d)}）`,`Checked positions on the map and moved ${b} place${b>1?'s':''}, the farthest “${m[0].name}” (${fmtKm(m[0].d)})`),one.top()?undo:null);
 }
@@ -4867,10 +4898,10 @@ function posMove(t,t0,got,step,here){
   if(!t||here&&readOnly)return [];
   /* a pin the user moved meanwhile stays where they put it */
   const same=k=>{const a=t0.places[k],b=t.places[k];return b&&a.lat===b.lat&&a.lng===b.lng;},sure=Object.keys(got).filter(k=>same(k)&&got[k].exact&&t.places[k].approx),mv=Object.keys(got).filter(k=>same(k)&&!got[k].ok);
-  if(!mv.length&&!sure.length)return [];
+  if(!mv.length&&!sure.length)return [];const was=new Set(sure);
   const keep=here?posLines(t,got,mv):[];
   const did=step(()=>{mv.forEach(k=>{t.places[k].lat=got[k].lat;t.places[k].lng=got[k].lng;});sure.forEach(k=>{t.places[k].approx=false;});keep.forEach(([k,v])=>{if(!walkStore()[k])walkPut(k,v);});});
-  return did===false?[]:mv.map(k=>({name:t.places[k].name,d:got[k].d}));
+  if(did===false)return [];const out=mv.map(k=>({name:t.places[k].name,d:got[k].d,sure:was.has(k)}));out.sure=was.size;return out;
 }
 /* transit lines already found (or not) for legs whose pins move only a little stay */
 function posLines(t,got,mv){const out=[],M=new Set(mv),at=id=>M.has(id)?{...t.places[id],lat:got[id].lat,lng:got[id].lng}:t.places[id];
@@ -4935,12 +4966,17 @@ async function importText(text,source){
     if(lost.length&&geocodeMissing.down)r.E.unshift(tr('网络没有回应，坐标没有查完。网络好了再导入一次就行。','The network did not answer, so the lookup stopped early. Import again when the connection is better.'));
     if(found)r.W.unshift(tr(`${found} 个地点没有坐标，已按名称自动查到并标为大致位置，请在地图上核对。`,`${found} place${found>1?'s':''} had no coordinates and ${found>1?'were':'was'} looked up by name. They are marked approximate, so check them on the map.`));
   }
-  if(r.E.length){back();showErrors(r.E,r);return;}
+  if(r.E.length){back();r.src=source;showErrors(r.E,r);return;}
   {const e=source==='demo'||source==='shared'?null:updTarget(raw,r.t);if(e){updOpen(e,r.t,r.W);return;}}
-  const guess=r.t.days.flatMap((d,di)=>d.stops.flatMap((s,i)=>legGuess.has(s)?[[di,i]]:[]));
-  createTrip(r.t,r.W,source==='demo'||source==='shared');
-  if(source==='shared')setReadOnly(true);else if(source!=='demo'&&!own&&!TESTMODE)posFix(curId,guess);
+  if(source==='demo'||own){createTrip(r.t,r.W,source==='demo'||source==='shared');if(source==='shared')setReadOnly(true);return;}
+  importOpen(r.t,r.W,source);
 }
+/* open a trip just imported and look its places and open legs up */
+function importOpen(t,W,source){
+  const guess=t.days.flatMap((d,di)=>d.stops.flatMap((s,i)=>legGuess.has(s)?[[di,i]]:[]));
+  createTrip(t,W);if(source!=='shared'&&source!=='demo'&&!TESTMODE)posFix(curId,guess);}
+/* an AI's update: what it brought or moved, and whatever is still approximate */
+const updFresh=(was,t)=>id=>{const a=was[id],b=t.places[id];return !a||!!b.approx||a.lat!==b.lat||a.lng!==b.lng;};
 let demoEntry=null;
 /* a trip someone shared opens read-only: no editing controls, one bar to save it as your own */
 let readOnly=false;
@@ -5104,9 +5140,9 @@ function updOpen(entry,nw,W){if(updEl)updClose();
   document.body.append(back);cpHold(back);updEl=back;paint();
   back.addEventListener('click',e=>{
     if(e.target===back||e.target.closest('[data-u-x]')){updClose();return;}
-    if(e.target.closest('[data-u-new]')){updClose();createTrip(nw,W);return;}
-    if(e.target.closest('[data-u-go]')){updClose();const ids=new Set(pick),inf=info;openTrip(entry.id);
-      commit(()=>{T=updApply(T,nw,ids,inf);if(typeof activeDay==='number'&&activeDay>=T.days.length)activeDay=null;},tr('已按 AI 的修改更新','Updated with the AI’s changes'));$('#paste').value='';return;}
+    if(e.target.closest('[data-u-new]')){updClose();importOpen(nw,W);return;}
+    if(e.target.closest('[data-u-go]')){updClose();const ids=new Set(pick),inf=info;openTrip(entry.id);const was=JSON.parse(JSON.stringify(T.places));
+      commit(()=>{T=updApply(T,nw,ids,inf);if(typeof activeDay==='number'&&activeDay>=T.days.length)activeDay=null;},tr('已按 AI 的修改更新','Updated with the AI’s changes'));$('#paste').value='';if(!TESTMODE)posFix(entry.id,[],updFresh(was,T));return;}
     const mo=e.target.closest('[data-u-more]');if(mo){const k=mo.dataset.uMore;open.has(k)?open.delete(k):open.add(k);paint();const m2=back.querySelector(`[data-u-more="${k}"]`);if(m2)m2.focus({preventScroll:true});return;}
     const r=e.target.closest('[data-u]');if(!r)return;const k=r.dataset.u;
     if(k==='info')info=!info;else{const i=+k;pick.has(i)?pick.delete(i):pick.add(i);}
@@ -5619,7 +5655,7 @@ function mendTrip(t){
   if(t.ignore!==undefined&&!Array.isArray(t.ignore))delete t.ignore;
   objs(t,'todo');if(t.todo)t.todo.forEach(x=>fix(x,['text'],[]));
   t.days=t.days.filter(obj);
-  t.days.forEach(d=>{fix(d,['date','weekday','title','notes'],[]);objs(d,'passes');
+  t.days.forEach(d=>{fix(d,['date','weekday','title','notes'],[]);objs(d,'passes');if(d.rides!==undefined&&!obj(d.rides))delete d.rides;
     d.stops=(Array.isArray(d.stops)?d.stops:[]).filter(s=>obj(s)&&(own(s.place)||s.meal&&!s.place));
     d.stops.forEach(s=>{fix(s,['time','leg'],['end','note','ref','cost','cur','legCost','legCur']);if(s.mode!==undefined&&!MODE_KEYS.includes(s.mode))delete s.mode;});});
   return t;}
@@ -5694,8 +5730,10 @@ addEventListener('keydown',e=>{
   else if(e.key==='Escape'&&selected)closePlace();
 });
 
+/* the part above the list, which is shorter while it is drawn: a list at its end would be pushed up */
+function renderTop(){const y=panel.scrollTop;renderHead();renderChips();if(panel.scrollTop!==y)panel.scrollTop=y;}
 function renderAll(){
-  derive();computeIssues();renderHead();renderChips();
+  derive();computeIssues();renderTop();
   {const k=curId+JSON.stringify(T.days.map(d=>[d.date,d.stops.length]));if(k!==renderAll.wk){renderAll.wk=k;wxNow=wxDays(T);setTimeout(loadWeather,0);}}
   syncUndo();
   if(selected&&T.places[selected])renderDetail(selected);else{selected=null;renderList();}
@@ -6580,7 +6618,7 @@ const SEG_FARE=/\s*([（(][^（）()]*(?:\d\s*(?:元|块|円|日元|港币|欧�
 /* 公共交通 in the card is one choice: which of these it is follows from the line. A city train (S-Bahn, RER, JR) is one of them, a train between
    cities is not */
 const PUB=['subway','bus','tram','train'],rideName=m=>m==='train'?tr('城铁','Train'):modeName(m);
-const SEG_DUR=/^(?:约|about|~)?\s*[\d.]+\s*(?:分钟|分|小时(?:\s*\d+\s*分钟?)?|min\w*|hours?|h(?:\s*\d+\s*min)?)$/i;
+const SEG_DUR=/^(?:约|about|~)?\s*[\d.]+(?:\s*[-–—~～至到]\s*[\d.]+)?\s*(?:分钟|分|小时(?:\s*\d+\s*分钟?)?|min\w*|hours?|h(?:\s*\d+\s*min)?)$/i;
 const SEG_FREE=['walk','bike','car'];/* no number, no stations to ask for */
 function segParse(x){
   const s={a:'',b:'',word:'',tail:null,line:'',from:'',to:'',sep:' → ',note:'',body:''};let t=String(x||'').trim(),m;
@@ -6588,7 +6626,7 @@ function segParse(x){
   else if(m=t.match(/^(\d{1,2}[:：]\d{2})\s*/)){s.a=normTime(m[1]);t=t.slice(m[0].length);}
   s.body=t;const free=SEG_FREE.includes(kwMode(t));
   if(m=t.match(/^(.*?)\s*(?:(\d{1,2}[:：]\d{2})\s*到达|\barr\.? (\d{1,2}:\d{2}))$/)){s.b=normTime(m[2]||m[3]);t=m[1];}
-  if(m=t.match(/^(.*?)[\s,，]*((?:约\s*|about |~\s*)?\d+(?:\.\d+)?\s*(?:分钟|分|小时(?:\s*\d+\s*分钟?)?|mins?|minutes|hours?|h(?:\s*\d+\s*min)?)(?:\s*[,，]\s*\D.*)?)$/i)){s.note=m[2];t=m[1];}
+  if(m=t.match(/^(.*?)[\s,，]*((?:约\s*|about |~\s*)?\d+(?:\.\d+)?(?:\s*[-–—~～至到]\s*\d+(?:\.\d+)?)?\s*(?:分钟|分|小时(?:\s*\d+\s*分钟?)?|mins?|minutes|hours?|h(?:\s*\d+\s*min)?)(?:\s*[,，]\s*\D.*)?)$/i)){s.note=m[2];t=m[1];}
   /* a fare in brackets is neither a line nor part of a station: 地铁（3元/人）从宝通寺到司门口 */
   t=t.replace(SEG_FARE,(x,_,b)=>{s.note=[x.trim(),s.note].filter(Boolean).join(' ');return /[\u3400-\u9fff]/.test(t[b-1]||'')?'':' ';}).replace(/\s{2,}/g,' ').trim();
   t=t.replace(SEG_TAKE,'');
@@ -7068,9 +7106,9 @@ function insertDay(di,dup){if(!T.days[di])return;let n=0;
   else toast(n?tr(`已插入一天，后面 ${n} 天的日期往后顺延`,`Inserted a day; the ${n} day${n>1?'s':''} after it moved one day later`):tr('已在后面插入一天','Inserted a day after it'),undo);
   if(activeDay!=null&&activeDay>di)activeDay++;renderAll();
   const h=panel.querySelector(`[data-day-menu="${di+1}"]`);if(h)h.scrollIntoView({block:'nearest'});}
-function deleteDay(di){const D=T.days[di];if(!D)return;if(activeDay===di)activeDay=null;
+function deleteDay(di){const D=T.days[di];if(!D)return;const was=activeDay===di;if(was)activeDay=null;
   let n=0;commit(()=>{n=removeDay(T.days,di);});if(activeDay!=null&&activeDay>di)activeDay--;
-  toast(tr(`已删除${D.date?' '+D.date:'这一天'}`,`Deleted ${D.date||'the day'}`)+(n?tr(`，后面 ${n} 天的日期提前一天`,`; the ${n} day${n>1?'s':''} after it moved one day earlier`):''),undo);renderAll();fitView(true);}
+  toast(tr(`已删除${D.date?' '+D.date:'这一天'}`,`Deleted ${D.date||'the day'}`)+(n?tr(`，后面 ${n} 天的日期提前一天`,`; the ${n} day${n>1?'s':''} after it moved one day earlier`):''),undo);renderAll();if(was)panel.scrollTop=0;fitView(true);}
 $('#panel').addEventListener('keydown',e=>{const c=e.target.closest&&e.target.closest('[data-lm]');if(!c||(e.key!=='Enter'&&e.key!==' '))return;e.preventDefault();e.stopPropagation();const [di,i]=c.dataset.lm.split(':').map(Number);legCard(c,di,i,c.dataset.lk?+c.dataset.lk:-1);});
 /* Editing keeps the timeline as it is: the same rows, with the text turned into fields. */
 /* phones get the system time wheel; desktops get a text field that understands 930, 9:30, 9.30 or 21 */
@@ -7450,6 +7488,27 @@ function removeDay(days,di){
 /* the marks of the day it was travelled on (arrived, left, skipped) do not belong to a stop on another day */
 /* a stop whose way on now leads somewhere else: the ride goes, and with it its fare and its pass */
 function noRide(s){s.leg='';delete s.mode;delete s.legCost;delete s.legCur;delete s.pass;return s;}
+/* A ride belongs to the two places it runs between. After any step that changes which stop follows which (drag, add, remove, sort),
+   a ride whose next stop is another one is taken off and kept with its day (d.rides, "from>to"); once the same two places follow each
+   other again it comes back whole: words, means, fare and pass. A place put in between and dragged away again thus loses nothing */
+const RIDE_K=['leg','mode','legCost','legCur','pass'],rideKey=s=>JSON.stringify(RIDE_K.map(k=>s[k]??'')),RIDE_0=rideKey({}),pairKey=(a,b)=>JSON.stringify([a,b]);
+function ridesOf(t){const M=new Map();if(t)(t.days||[]).forEach(d=>(d.stops||[]).forEach((s,i)=>{if(isMeal(s))return;const j=nextReal(d,i),n=j>=0?d.stops[j]:null;
+  M.set(s,{d,n,p:s.place,to:n&&n.place,k:rideKey(s),r:Object.fromEntries(RIDE_K.filter(k=>s[k]!=null).map(k=>[k,s[k]]))});}));return M;}
+function rideRelink(was){
+  const now=[],back=new Set(),pairs=new Map();
+  for(const d of T.days)d.stops.forEach((s,i)=>{if(isMeal(s))return;const j=nextReal(d,i),n=j>=0?d.stops[j]:null,w=was.get(s);now.push({d,s,n,w});
+    if(n){if(!pairs.has(d))pairs.set(d,new Set());pairs.get(d).add(pairKey(s.place,n.place));}});
+  /* the last stop of a day may hold a way that was written before there was a next stop: that one stays */
+  const moved=now.filter(x=>x.w&&x.w.n!==x.n&&x.w.to&&x.w.p===x.s.place&&(!x.n||x.w.to!==x.n.place));
+  if(!moved.length&&[...was.values()].every(w=>!w.n||(pairs.get(w.d)||new Set()).has(pairKey(w.p,w.to))))return;
+  for(const x of moved)if(x.w.k!==RIDE_0&&rideKey(x.s)===x.w.k)noRide(x.s);
+  for(const {d,s,n,w} of now){if(!n||!w||w.n===n||rideKey(s)!==RIDE_0||!d.rides)continue;const k=pairKey(s.place,n.place),r=d.rides[k];
+    if(r&&typeof r==='object'){for(const f of RIDE_K)if(r[f]!=null)s[f]=r[f];back.add(rideKey(s));delete d.rides[k];}}
+  /* what broke in this step is kept, unless it is the ride that has just gone back to where it came from */
+  for(const w of was.values()){if(!w.n||!T.days.includes(w.d))continue;const k=pairKey(w.p,w.to);if((pairs.get(w.d)||new Set()).has(k))continue;
+    if(w.k===RIDE_0||back.has(w.k)){if(w.d.rides)delete w.d.rides[k];}else(w.d.rides||={})[k]=w.r;}
+  for(const d of T.days)if(d.rides&&!Object.keys(d.rides).length)delete d.rides;
+}
 function unmark(s){delete s.done;delete s.left;delete s.skip;return s;}
 function copyDayInto(from,to){to.title=from.title;to.notes=from.notes;to.stops=JSON.parse(JSON.stringify(from.stops)).map(unmark);}
 function swapDays(days,a,b){const keep=['date','weekday','passes','spent'],x=days[a],y=days[b];
@@ -7464,7 +7523,32 @@ panel.addEventListener('click',e=>{const b=e.target.closest('[data-note]');if(b)
 mob.addEventListener('change',()=>{if(T&&!selected&&!$('#app').hidden)renderList();});
 /* the handle names the stop and where it is, so a screen reader knows what the arrow keys will move */
 const grip=(name,i,n)=>`<button type="button" class="grip" aria-label="${esc(i==null?tr(`${name}：拖到某一天加入行程`,`${name}: drag onto a day to add it`):tr(`${name}，第 ${i+1} 站，共 ${n} 站。拖动或用上下方向键调整顺序`,`${name}, stop ${i+1} of ${n}. Drag, or use the up and down arrow keys, to reorder`))}" title="${tr('拖动调整顺序','Drag to reorder')}"><svg viewBox="0 0 10 16"><circle cx="2.5" cy="3" r="1.4"/><circle cx="7.5" cy="3" r="1.4"/><circle cx="2.5" cy="8" r="1.4"/><circle cx="7.5" cy="8" r="1.4"/><circle cx="2.5" cy="13" r="1.4"/><circle cx="7.5" cy="13" r="1.4"/></svg></button>`;
+/* the list stays where it is through every change. A block drawn anew leaves the list short for a moment and Safari then goes to its top or
+   its end (Chromium does not), and on a long trip the days out of sight have only a guessed height. So the rows in sight are noted
+   before, and afterwards the list is put where the row that moved least stands as it stood; what the change itself moved does not count.
+   A place that opens takes the note with it (listAt) */
+const listView=()=>curId+'|'+activeDay;
+function listRows(){const n={},out=new Map(),add=(k,e)=>{n[k]=(n[k]||0)+1;out.set(k+'|'+n[k],e);};
+  panel.querySelectorAll('li.stop,.bkw,.day').forEach(e=>{if(e.matches('.day'))add('day'+e.dataset.sec,e);else if(e.matches('.bkw'))add('free'+e.dataset.place,e);
+    else{const d=T.days[e.dataset.di],s=d&&d.stops[e.dataset.i];if(s)add('at'+(s.place||s.meal),e);}});
+  return out;}
+function listMark(){const p=panel.getBoundingClientRect();if(!p.height||!panel.querySelector('.adds,.sect,.day'))return null;
+  const K={view:listView(),top:panel.scrollTop,h:{},rows:[]};
+  for(const e of panel.querySelectorAll('.day')){const r=e.getBoundingClientRect();K.h[e.dataset.sec]=r.height;}
+  for(const [k,e] of panel._rows||[]){if(!e.isConnected)continue;const box=e.closest('.day');if(box&&box!==e){const r=box.getBoundingClientRect();if(r.bottom<=p.top||r.top>=p.bottom)continue;}
+    const r=e.getBoundingClientRect();if(r.height&&r.bottom>p.top&&r.top<p.bottom)K.rows.push([k,r.top-p.top]);}
+  return K;}
+function listBack(K,fresh){panel._rows=listRows();if(!K||K.view!==listView())return;
+  fresh.forEach(e=>{if(e.matches('.day')&&K.h[e.dataset.sec])e.style.setProperty('--dh',K.h[e.dataset.sec]+'px');});
+  panel.scrollTop=K.top;let hold=null;
+  const off=([k,y])=>panel._rows.get(k).getBoundingClientRect().top-panel.getBoundingClientRect().top-y,put=o=>{if(Math.abs(o)>=1)panel.scrollTop+=o;};
+  for(const day of [false,true]){if(hold)break;let m=Infinity;for(const x of K.rows)if(x[0].startsWith('day')===day&&panel._rows.has(x[0])){const o=off(x);if(Math.abs(o)<Math.abs(m)){m=o;hold=x;}}if(hold)put(m);}
+  if(!hold)return;
+  /* again over the next frames, as the days that came into sight are laid out, unless something else moved the list meanwhile */
+  let at=panel.scrollTop,n=4;const rows=panel._rows,again=()=>{if(panel._rows!==rows||selected||!rows.get(hold[0]).isConnected||Math.abs(panel.scrollTop-at)>=1)return;put(off(hold));at=panel.scrollTop;if(--n)requestAnimationFrame(again);};
+  requestAnimationFrame(again);}
 function renderList(){
+  const K=panel.querySelector('.detail')?listAt:listMark();listAt=null;
   const h=[];panel.classList.toggle('long',activeDay==null&&T.days.length>=LONG_DAYS);
   if(activeDay==='b')h.push(listSection(tr('备选地点','Backup places'),backupIds(),'backup'));
   else{
@@ -7479,7 +7563,7 @@ function renderList(){
     }
     h.push(`<div class="adds">${activeDay==null?`<button type="button" class="add-pill" id="addDay">${DI.cal}${tr('添加一天','Add a day')}</button>`:''}${Object.keys(T.places).length?`<button type="button" class="add-pill" id="addPlace">${DI.pinAdd}${tr('添加地点','Add a place')}</button>`:''}</div>`);
   }
-  cdHold(()=>grow(patchPanel(h)));markNow();locId=null;
+  let fresh=[];cdHold(()=>grow(fresh=patchPanel(h)));markNow();listBack(K,fresh);locId=null;
   if(freshStop){const li=panel.querySelector(`li.stop[data-di="${freshStop.di}"][data-i="${freshStop.i}"]`);freshStop=null;if(li){li.classList.add('fresh');if(!mob.matches)li.scrollIntoView({block:'nearest',behavior:'smooth'});}}
 }
 /* textareas fit their text; all of them, or only those inside the given nodes. Heights are all read first and then
@@ -7645,7 +7729,7 @@ function moveVisit(di,i,v,msg){
   const D=T.days[di],st=D&&D.stops[i];if(!st||!v)return;
   if(v==='rm'){curVisit=null;commit(()=>{D.stops.splice(i,1);},msg||tr(`已从${zr(zl(dayName(D,di)))}移除`,`Removed from ${dayName(D,di)}`));return;}
   const j=+v,E=T.days[j];if(!E)return;
-  commit(()=>{D.stops.splice(i,1);const c=noRide(unmark({...st}));curVisit={di:j,i:insertStop(E,c)};},tr(`已移到${zl(dayName(E,j))}`,`Moved to ${dayName(E,j)}`));
+  commit(()=>{D.stops.splice(i,1);const c=noRide(unmark(st));curVisit={di:j,i:insertStop(E,c)};},tr(`已移到${zl(dayName(E,j))}`,`Moved to ${dayName(E,j)}`));
 }
 function addSelectedTo(v){
   if(!selected||v==null||v==='')return;
@@ -7685,6 +7769,7 @@ function renderDetail(id){
     <div class="grp"><textarea class="qi" data-f="desc" rows="1" placeholder="${tr('添加介绍','Add a description')}" aria-label="${tr('介绍','Description')}">${esc(p.desc)}</textarea>
       ${facts}
       <button type="button" class="row addrow" id="addFact">${DI.add}${tr('添加一条','Add a line')}</button></div>`;
+  const y0=panel._did===id&&panel.querySelector('.detail')?panel.scrollTop:0;panel._did=id;
   panel.innerHTML=`<div class="detail" style="--c:${c}"><div class="d-top"><button type="button" class="back" id="back"><svg class="ico" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>${typeof activeDay==='number'?esc(dayName(T.days[activeDay],activeDay)):tr('列表','List')}</button>${cv?`<span class="d-step">${stepB(-1,ICON.up,tr('上一站','Previous stop'))}<span class="d-pos">${cv.i+1}/${CD.stops.length}</span>${stepB(1,ICON.down,tr('下一站','Next stop'))}</span>`:''}</div>
   <div class="d-body">
     <div class="d-hero">
@@ -7717,7 +7802,7 @@ function renderDetail(id){
     </div></details>
     <div class="grp"><button type="button" class="row d-del" id="delPlace">${ICON.trash}${tr('删除地点','Delete place')}</button></div>
   </div></div>`;
-  grow();tixFill(panel);
+  grow();tixFill(panel);if(y0)panel.scrollTop=y0;
 }
 /* Google Maps searched by the place's Chinese, English and local name, near its position, in that language */
 const SCRIPT_HL=[[/[\u3040-\u30ff]/,'ja'],[/[\uac00-\ud7af]/,'ko'],[/[\u0e00-\u0e7f]/,'th'],[/[\u0400-\u04ff]/,'ru'],[/[\u0600-\u06ff]/,'ar'],[/[\u0590-\u05ff]/,'he'],[/[\u0370-\u03ff]/,'el'],[/[\u4e00-\u9fff]/,'zh-CN']];
@@ -7737,10 +7822,10 @@ const navTo=(p,g='')=>inMainland(p.lat,p.lng)?`https://uri.amap.com/navigation?t
   :(x=>`https://www.google.com/maps/dir/?api=1&destination=${x[0].toFixed(6)},${x[1].toFixed(6)}${g?`&travelmode=${g}`:''}`)(wgs2gcj(p.lat,p.lng));
 const safeLink=u=>{u=str(u);if(!u)return '';if(!/^https?:\/\//i.test(u))u='https://'+u;try{const x=new URL(u);return /^https?:$/.test(x.protocol)?x.href:'';}catch(e){return '';}};
 /* the list keeps its scroll position while a place is open; a stop opens with its own visit marked */
-let curVisit=null,listTop=0;
+let curVisit=null,listAt=null;
 function openPlace(id,move,visit){
   if(!T.places[id])return;
-  if(!selected)listTop=panel.scrollTop;
+  if(!selected)listAt=listMark();
   /* opened from the map on a day: that day's visit, so the previous and next stops are one tap away */
   if(!visit&&typeof activeDay==='number'&&T.days[activeDay]){const i=T.days[activeDay].stops.findIndex(s=>s.place===id);if(i>=0)visit={di:activeDay,i};}
   curVisit=visit||null;selected=id;renderAll();panel.scrollTop=0;
@@ -7761,7 +7846,7 @@ function insertStop(D,st){
   if(i<n){const pv=D.stops[i-1];noRide(st);st.leg=pv.leg||'';for(const k of ['mode','legCost','legCur','pass'])if(pv[k]!=null)st[k]=pv[k];noRide(pv);}
   D.stops.splice(i,0,st);freshStop={di:T.days.indexOf(D),i};return i;
 }
-function closePlace(){selected=null;curVisit=null;renderAll();panel.scrollTop=listTop;}
+function closePlace(){selected=null;curVisit=null;renderAll();}
 /* the day after a day: the next date in the same style (5.1 → 5.2, 2026-05-31 → 2026-06-01), the next weekday,
    and, when the day ends where you sleep, a start and an end there so the places added later fall in between */
 function nextDay(last){
@@ -14899,15 +14984,22 @@ function lvPastTap(b){if(!lvPast)return;const ol0=b.closest('.lv-tline'),R=e=>e.
   const H=rows.reduce((a,x)=>a+x.r.height,0);
   rows.forEach(({e,r})=>{const a=Math.max(0,Math.min(1,(r.top-top)/H)),z=Math.max(a,Math.min(1,(r.bottom-top)/H)),cut='inset(0 0 100% 0)',all='inset(0 0 0% 0)',f=[{clipPath:cut},{clipPath:cut,offset:a},{clipPath:all,offset:z},{clipPath:all}];
     const m=e.animate(open?f:f.map(x=>({clipPath:x.clipPath,...(x.offset!=null?{offset:1-x.offset}:{})})).reverse(),{...o,fill:open?'none':'forwards'});if(!open)m.finished.then(()=>e.remove(),()=>e.remove());});}
-function liveDayHTML(d){const now=liveNowMin(),st=liveState(d,now),unsure=new Set(liveUnsure(d,now));let lineDone=false,lineAt=0;
+/* the row the now line stands before, or -1: the first one still ahead by the clock (the first stop and meals too), never
+   above a stop already visited or left, and never below the next stop, however late it gets */
+function lvLineAt(d,now,st=liveState(d,now)){if(st.phase==='end'||st.phase==='none')return -1;
+  const q=st.q,nx=q[st.phase==='at'?st.k+1:st.k].i,from=q.reduce((m,x)=>x.i<nx&&(liveDone(x)||x.s.left)?x.i:m,-1);let pv=q.reduce((m,x)=>x.i<=from&&x.a!=null?x.a:m,null);
+  for(let i=from+1;i<nx;i++){const s=d.stops[i],x=q.find(y=>y.i===i);let t=x?x.a??x.l:mins(s.time)??mins(s.end);
+    if(!x&&t!=null&&pv!=null)while(t<pv-360)t+=1440;if(x&&t!=null)pv=t;if(t!=null&&t>now)return i;}
+  return nx;}
+function liveDayHTML(d){const now=liveNowMin(),st=liveState(d,now),unsure=new Set(liveUnsure(d,now)),lineAt=lvLineAt(d,now,st);
   const li=d.stops.map((s,i)=>{const meal=isMeal(s),x=st.q.find(y=>y.i===i),k=x?st.q.indexOf(x):-1;
     const a=mins(s.time),cls=meal?'meal':liveSkip(x)?'skip':liveDone(x)?'done':k===st.k&&st.phase!=='end'?'next':unsure.has(i)?'unsure':'';
-    let line='';if(!lineDone&&st.phase!=='end'&&(k===(st.phase==='at'?st.k+1:st.k)||(a!=null&&a>now&&k>(st.phase==='at'?st.k:-1)))){lineDone=true;lineAt=i;line=`<li class="lv-now" aria-label="${tr('现在','Now')}"><span>${liveHM(now)}</span></li>`;}
+    const line=i===lineAt?`<li class="lv-now" aria-label="${tr('现在','Now')}"><span>${liveHM(now)}</span></li>`:'';
     const sub=meal?'':liveSkip(x)?'':liveDone(x)?(s.done===s.time&&!s.left?'':s.done+(s.left?'–'+s.left:'')):k===st.k&&st.phase==='way'&&st.eta!=null&&st.eta>0?tr(`${lvMin(st.eta)}后`,`in ${lvMin(st.eta)}`):'';
     const nm=stopName(s);
     const dot=meal||k<=0?`<i class="lv-dot" aria-hidden="true"></i>`:`<button type="button" class="lv-st" data-lv-mark="${i}" aria-label="${esc(cls==='done'?tr(`${nm}：去过，点按取消`,`${nm}: visited, tap to undo`):cls==='skip'?tr(`${nm}：跳过，点按取消`,`${nm}: skipped, tap to undo`):tr(`把「${nm}」标成去过`,`Mark “${nm}” visited`))}">${cls==='done'?LV_I.ok:''}</button>`;
     return `${line}<li class="lv-ti ${cls}" data-lv-at="${i}"><span class="lv-tt">${esc(s.time||s.end||'')}</span>${dot}<span class="lv-tn"><span class="lv-th"><b>${esc(nm)}</b>${sub?`<small>${esc(sub)}</small>`:''}</span>${s.note&&!meal?`<small>${esc(s.note)}</small>`:''}</span></li>`;});
-  const n=lvPastN(now,lineAt),open=n&&lvPast.open,ask=n&&d.stops.slice(0,n).some((s,i)=>unsure.has(i));
+  const n=lvPastN(now,Math.max(0,lineAt)),open=n&&lvPast.open,ask=n&&d.stops.slice(0,n).some((s,i)=>unsure.has(i));
   const rows=(n?`<li class="lv-past"><button type="button" data-lv-past aria-expanded="${!!open}"><i class="lv-dot${ask?' warn':''}" aria-hidden="true"></i><span>${tr(`前面 ${n} 站`,`${n} earlier stops`)}</span>${SR_CHEV}</button></li>`:'')+li.slice(open?0:n).join('');
   return `<ol class="lv-tline">${rows}</ol>${liveSpentHTML(d)}${d.notes?`<p class="lv-note">${esc(d.notes)}</p>`:''}<div class="lv-row"><button type="button" class="btn" data-lv="plan">${LV_I.pen}${tr('改今天的安排','Edit today')}</button></div>`;}
 /* what was written down today, each with its place and a way to take it out again */

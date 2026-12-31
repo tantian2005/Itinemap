@@ -144,6 +144,42 @@ const free = Object.keys(T.places).filter(k => k !== id && k !== used)[0], day =
     await pp.evaluate(() => { panel.style.overflowAnchor = ''; T = JSON.parse(window.__keep); renderAll(); setDay(null); setSheet('half'); }); await pp.waitForTimeout(500);
   }
 
+  // the list stands where it was after every change. Safari lays the list out as soon as a block is taken off it, and goes to the top
+  // (or the end) of what is left; Chromium does not, so here the layout is forced at that moment
+  {
+    await pp.evaluate(() => { panel.removeChild = n => { Node.prototype.removeChild.call(panel, n); void panel.scrollTop; return n; }; window.__keep = JSON.stringify(T); });
+    const ops = {
+      'add a stop': d => { const s = panel.querySelector(`[data-add-stop="${d}"]`); s.value = [...s.options].find(o => o.value && o.value !== '__new').value; s.dispatchEvent(new Event('change', { bubbles: true })); },
+      'change a time': d => commit(() => { T.days[d].stops[1].time = '19:35'; }),
+      'undo': () => undo(), 'redo': () => redo(),
+      'take a stop off': d => commit(() => { T.days[d].stops.pop(); }),
+      'move a stop': d => moveStop({ di: d, i: T.days[d].stops.length - 1 }, d, 1),
+      'move to another day': d => moveStop({ di: d, i: T.days[d].stops.length - 1 }, d - 1, 1),
+      'transport': d => commit(() => { T.days[d].stops[1].leg = '地铁 2 号线 12 分钟'; T.days[d].stops[1].mode = 'subway'; }, '', true),
+      'costs': d => commit(() => { T.days[d].spent = [{ amt: '3', cur: 'EUR', cat: 'food' }]; }),
+      'a place and back': async d => { openPlace(T.days[d].stops[1].place, false, { di: d, i: 1 }); await new Promise(r => setTimeout(r, 60)); commit(() => { T.days[d].stops[1].note = '改'; }); closePlace(); },
+      'add a place and back': async d => { commit(() => { T.places.zz = { ...T.places[T.days[d].stops[0].place], name: '新' }; curVisit = { di: d, i: insertStop(T.days[d], { place: 'zz', time: '', leg: '' }) }; }); openPlace('zz', true, curVisit); await new Promise(r => setTimeout(r, 60)); closePlace(); },
+    };
+    for (const n of [3, 14]) for (const all of [false, true]) for (const anchor of ['', 'none']) {
+      await pp.evaluate(([n, all, a]) => { const D = JSON.parse(window.__keep).days; T = JSON.parse(window.__keep); T.days = Array.from({ length: n }, (_, i) => { const d = JSON.parse(JSON.stringify(D[i % D.length])); d.stops = d.stops.filter(s => s.place).slice(0, 5); d.notes = ''; return d; });
+        undoStack.length = 0; panel.style.overflowAnchor = a; setDay(all ? null : n - 2); setSheet('half'); }, [n, all, anchor]); await pp.waitForTimeout(400);
+      const got = await pp.evaluate(`(async () => { const ops = {${Object.entries(ops).map(([k, f]) => JSON.stringify(k) + ':' + f).join(',')}}, d = ${n - 2}, out = [], w = t => new Promise(r => setTimeout(r, t));
+        const row = () => panel.querySelector('li.stop[data-di="' + d + '"][data-i="0"]').getBoundingClientRect().top - panel.getBoundingClientRect().top;
+        for (const k of Object.keys(ops)) { for (let i = 0; i < 5; i++) { panel.scrollTop += row() + 60; await w(25); }
+          const a = Math.round(row()); await ops[k](d); await w(60); const b = Math.round(row()); if (Math.abs(a - b) > 1) out.push([k, a, b]); } return out; })()`);
+      check(!got.length, `the list stays after a change (${n} days, ${all ? 'all' : 'one day'}, anchor ${anchor || 'auto'}): op, before, after`, got);
+    }
+    // a real finger: the last stop of a day dragged up by one
+    await pp.evaluate(() => { T = JSON.parse(window.__keep); undoStack.length = 0; setDay(1); setSheet('full'); }); await pp.waitForTimeout(700);
+    const grip = await pp.evaluate(() => { panel.scrollTop = 1e5; const e = [...panel.querySelectorAll('li.stop .grip')].pop(), P = panel.getBoundingClientRect(); panel.scrollTop += e.getBoundingClientRect().top - P.top - P.height * .6; const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+    const y0 = await pp.evaluate(() => panel.scrollTop), order = () => pp.evaluate(() => T.days[1].stops.map(s => s.place || s.meal).join()), o0 = await order();
+    await send('touchStart', [[1, ...grip]]); await pp.waitForTimeout(650);
+    for (let i = 1; i <= 8; i++) { await send('touchMove', [[1, grip[0], grip[1] - 20 * i]]); await pp.waitForTimeout(16); }
+    const y1 = await pp.evaluate(() => panel.scrollTop); await send('touchEnd', []); await pp.waitForTimeout(500);
+    v = { y0, y1, y2: await pp.evaluate(() => panel.scrollTop), moved: await order() !== o0 }; check(v.moved && v.y0 > 60 && Math.abs(v.y2 - v.y1) <= 2, 'the list stays when a dragged stop is let go', v);
+    await pp.evaluate(() => { delete panel.removeChild; panel.style.overflowAnchor = ''; T = JSON.parse(window.__keep); undoStack.length = 0; renderAll(); setDay(null); setSheet('half'); }); await pp.waitForTimeout(500);
+  }
+
   // the keyboard: every card with a field stays whole above it and comes back. shrink = innerHeight goes down with it (iOS 27.3, Android), else only the visual viewport does
   {
     const size = pp.viewportSize(), up = 380;
