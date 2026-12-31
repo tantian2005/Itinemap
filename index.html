@@ -3044,6 +3044,8 @@ html.iosr .live:not(.wide,body) .lv-sheet{left:var(--ios-gap);right:var(--ios-ga
 .lv-bot.full>.lv-btns{display:none}
 .lv-plus>.lv-note{margin-top:var(--sp-4)}.lv-plus>.lv-row{margin-top:var(--sp-3)}
 .lv-plus{margin-top:var(--sp-3);padding-top:var(--sp-2);border-top:1px solid var(--line)}
+/* room for the now line above the first stop */
+.lv-plus>.lv-tdh{padding-bottom:var(--sp-3)}
 .live:not(.wide,body) .lv-card:not(.full){touch-action:none}
 .stage>.lv-card{user-select:none;-webkit-user-select:none}
 /* on the way between two heights (lvStage): every place and size comes from lvPaint, nothing eases by itself */
@@ -14899,15 +14901,22 @@ function lvPastTap(b){if(!lvPast)return;const ol0=b.closest('.lv-tline'),R=e=>e.
   const H=rows.reduce((a,x)=>a+x.r.height,0);
   rows.forEach(({e,r})=>{const a=Math.max(0,Math.min(1,(r.top-top)/H)),z=Math.max(a,Math.min(1,(r.bottom-top)/H)),cut='inset(0 0 100% 0)',all='inset(0 0 0% 0)',f=[{clipPath:cut},{clipPath:cut,offset:a},{clipPath:all,offset:z},{clipPath:all}];
     const m=e.animate(open?f:f.map(x=>({clipPath:x.clipPath,...(x.offset!=null?{offset:1-x.offset}:{})})).reverse(),{...o,fill:open?'none':'forwards'});if(!open)m.finished.then(()=>e.remove(),()=>e.remove());});}
-function liveDayHTML(d){const now=liveNowMin(),st=liveState(d,now),unsure=new Set(liveUnsure(d,now));let lineDone=false,lineAt=0;
+/* the row the now line stands before, or -1: the first one still ahead by the clock (the first stop and meals too), never
+   above a stop already visited or left, and never below the next stop, however late it gets */
+function lvLineAt(d,now,st=liveState(d,now)){if(st.phase==='end'||st.phase==='none')return -1;
+  const q=st.q,nx=q[st.phase==='at'?st.k+1:st.k].i,from=q.reduce((m,x)=>x.i<nx&&(liveDone(x)||x.s.left)?x.i:m,-1);let pv=q.reduce((m,x)=>x.i<=from&&x.a!=null?x.a:m,null);
+  for(let i=from+1;i<nx;i++){const s=d.stops[i],x=q.find(y=>y.i===i);let t=x?x.a??x.l:mins(s.time)??mins(s.end);
+    if(!x&&t!=null&&pv!=null)while(t<pv-360)t+=1440;if(x&&t!=null)pv=t;if(t!=null&&t>now)return i;}
+  return nx;}
+function liveDayHTML(d){const now=liveNowMin(),st=liveState(d,now),unsure=new Set(liveUnsure(d,now)),lineAt=lvLineAt(d,now,st);
   const li=d.stops.map((s,i)=>{const meal=isMeal(s),x=st.q.find(y=>y.i===i),k=x?st.q.indexOf(x):-1;
     const a=mins(s.time),cls=meal?'meal':liveSkip(x)?'skip':liveDone(x)?'done':k===st.k&&st.phase!=='end'?'next':unsure.has(i)?'unsure':'';
-    let line='';if(!lineDone&&st.phase!=='end'&&(k===(st.phase==='at'?st.k+1:st.k)||(a!=null&&a>now&&k>(st.phase==='at'?st.k:-1)))){lineDone=true;lineAt=i;line=`<li class="lv-now" aria-label="${tr('现在','Now')}"><span>${liveHM(now)}</span></li>`;}
+    const line=i===lineAt?`<li class="lv-now" aria-label="${tr('现在','Now')}"><span>${liveHM(now)}</span></li>`:'';
     const sub=meal?'':liveSkip(x)?'':liveDone(x)?(s.done===s.time&&!s.left?'':s.done+(s.left?'–'+s.left:'')):k===st.k&&st.phase==='way'&&st.eta!=null&&st.eta>0?tr(`${lvMin(st.eta)}后`,`in ${lvMin(st.eta)}`):'';
     const nm=stopName(s);
     const dot=meal||k<=0?`<i class="lv-dot" aria-hidden="true"></i>`:`<button type="button" class="lv-st" data-lv-mark="${i}" aria-label="${esc(cls==='done'?tr(`${nm}：去过，点按取消`,`${nm}: visited, tap to undo`):cls==='skip'?tr(`${nm}：跳过，点按取消`,`${nm}: skipped, tap to undo`):tr(`把「${nm}」标成去过`,`Mark “${nm}” visited`))}">${cls==='done'?LV_I.ok:''}</button>`;
     return `${line}<li class="lv-ti ${cls}" data-lv-at="${i}"><span class="lv-tt">${esc(s.time||s.end||'')}</span>${dot}<span class="lv-tn"><span class="lv-th"><b>${esc(nm)}</b>${sub?`<small>${esc(sub)}</small>`:''}</span>${s.note&&!meal?`<small>${esc(s.note)}</small>`:''}</span></li>`;});
-  const n=lvPastN(now,lineAt),open=n&&lvPast.open,ask=n&&d.stops.slice(0,n).some((s,i)=>unsure.has(i));
+  const n=lvPastN(now,Math.max(0,lineAt)),open=n&&lvPast.open,ask=n&&d.stops.slice(0,n).some((s,i)=>unsure.has(i));
   const rows=(n?`<li class="lv-past"><button type="button" data-lv-past aria-expanded="${!!open}"><i class="lv-dot${ask?' warn':''}" aria-hidden="true"></i><span>${tr(`前面 ${n} 站`,`${n} earlier stops`)}</span>${SR_CHEV}</button></li>`:'')+li.slice(open?0:n).join('');
   return `<ol class="lv-tline">${rows}</ol>${liveSpentHTML(d)}${d.notes?`<p class="lv-note">${esc(d.notes)}</p>`:''}<div class="lv-row"><button type="button" class="btn" data-lv="plan">${LV_I.pen}${tr('改今天的安排','Edit today')}</button></div>`;}
 /* what was written down today, each with its place and a way to take it out again */
