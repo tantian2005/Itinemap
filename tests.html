@@ -3462,6 +3462,16 @@ ok(!box('.htabs')&&!!box('#lvTabs')&&doc.querySelector('.lv-btns').parentNode===
     eq([W.lvPastCut(h,2,900),W.lvPastCut(h,0,900)],[0,0],'只过了一两站，或现在的线没画出来时不收');
     W.lvPastN(1100,9);W.eval('lvPast.n=4;lvPast.fit=false');eq([W.lvPastN(1105,10),W.eval('lvPast.fit'),W.lvPastN(1111,10),W.eval('lvPast.fit')],[4,false,0,true],'收几站十分钟内不变，之后重新量');
     W.eval('lvPast=null;liveDi=null');I.T=k;}
+  {/* the now line stands where the clock is */
+    const keep=I.T;I.T={places:Object.fromEntries([...'abcd'].map(k=>[k,{name:k,lat:48,lng:11,kind:'sight'}])),days:[]};
+    const M=(time,x)=>({meal:'x',note:'饭',time,...x}),S=(place,time,x)=>({place,time,...x}),at=(stops,h,mi=0)=>W.lvLineAt({stops},h*60+mi);
+    const day=()=>[S('a','06:14'),M('07:50'),S('b','08:20'),S('c','16:00'),M('18:00'),S('d','21:50')];
+    eq([at(day(),5,10),at(day(),6,30),at(day(),8,0),at(day(),12)],[0,1,2,2],'「现在」的线：还没出发时在第一站上面，之后按时间走；晚了也不越过还没到的下一站');
+    const v=day();v[2].done='08:20';v[2].left='09:00';eq([at(v,12),at(v,18,30)],[3,3],'到过一站以后，线在它下面');
+    const w=day();w[2].done='08:20';w[3].done='16:00';w[3].left='16:30';eq([at(w,17),at(w,18,30)],[4,5],'晚饭还没到时间，线在晚饭上面');
+    const e=day();e[0].left='05:00';eq(at(e,5,10),1,'提前出发：线在出发的那一站下面');
+    const n=[S('a','20:00'),S('b','22:00',{done:'22:00',left:'23:00'}),M('00:30'),S('c','02:00')];eq([at(n,23,30),at(n,24,45)],[2,3],'过了半夜的饭也按顺序算');
+    const f=day();f[2].done=f[3].done=f[5].done='1';eq(at(f,22),-1,'今天结束后没有这条线');I.T=keep;}
   {/* a phone on its side */
     const u=doc.getElementById('upright');ok(u&&u.textContent.trim().length>3&&W.getComputedStyle(u).display==='none','横屏提示有字，竖屏和电脑上看不到');}
   group('设计规范：机器能查的部分');
