@@ -4737,7 +4737,7 @@ function showErrors(list,pending){
   const box=$('#errs');box.className='errs';box.hidden=false;
   box.innerHTML=`<h3>${pending?tr(`有 ${list.length} 处问题`,`${list.length} problem${list.length>1?'s':''} found`):tr('无法读取','Could not read this')}</h3><ul>${list.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`+
     (pending?`<div class="row"><button type="button" class="btn primary sm" id="skipGo">${tr('跳过这些项目，打开地图','Skip these and open the map')}</button></div>`:'');
-  if(pending)$('#skipGo').onclick=()=>{box.hidden=true;createTrip(pending.t,pending.W);};
+  if(pending)$('#skipGo').onclick=()=>{box.hidden=true;importOpen(pending.t,pending.W,pending.src);};
   box.scrollIntoView({block:'nearest',behavior:'smooth'});
 }
 /* AIs sometimes leave out coordinates. Look those places up by name near the rest of the trip. */
@@ -4789,29 +4789,51 @@ function posHit(p,list){
     /* a street or district that only holds the name says nothing */
     if(!like||soft&&!same)continue;
     /* a pin anywhere on the grounds is right; a single point on the map has no grounds, its box is made up */
-    const b=(x.boundingbox||[]).map(Number),m=.0005,within=x.osm_type!=='node'&&b.length===4&&km({lat:b[0],lng:b[2]},{lat:b[1],lng:b[3]})<=8&&p.lat>=b[0]-m&&p.lat<=b[1]+m&&p.lng>=b[2]-m&&p.lng<=b[3]+m;
-    hits.push({...at,d:within?0:km(p,at),same,soft:air?1.5:soft,off:isStop&&!stop,bus:x.type==='bus_stop'});
+    const b=(x.boundingbox||[]).map(Number),m=.0005,big=b.length===4&&km({lat:b[0],lng:b[2]},{lat:b[1],lng:b[3]})>8,within=x.osm_type!=='node'&&b.length===4&&(!big||c==='boundary')&&p.lat>=b[0]-m&&p.lat<=b[1]+m&&p.lng>=b[2]-m&&p.lng<=b[3]+m;
+    /* the map's name holds all of this place's name and is of its kind: sure as well, when it is the only one */
+    const full=!branch&&(c==='tourism'&&/^(hotel|hostel|guest_house|motel|apartment)$/.test(x.type))===(p.kind==='hotel')&&keys.some(k=>k.length>=3&&names.some(n=>n.includes(k)));
+    hits.push({...at,d:within?0:km(p,at),same,full,area:within&&big,soft:air?1.5:soft,off:isStop&&!stop,bus:x.type==='bus_stop'});
   }
   /* a sight may share its name with the station beside it: that one only counts when nothing else does */
   let g=hits.filter(h=>!h.off);if(!g.length)g=hits;
   if(g.some(h=>!h.bus))g=g.filter(h=>!h.bus);
   /* the very name first; but not a namesake far off when a longer form of the name is right here (太古里 · 成都远洋太古里) */
   const eq=g.filter(h=>h.same);if(eq.length&&!(eq.every(h=>h.d>3)&&g.some(h=>h.d<=3)))g=eq;if(!g.length)return null;
-  g.sort((a,b)=>a.d-b.d);const h=g[0],rest=g.filter(x=>km(x,h)>1);
-  if(h.d<=(h.soft||.12))return {ok:1,exact:h.same};
+  g.sort((a,b)=>a.d-b.d);const h=g[0],rest=g.filter(x=>km(x,h)>1),exact=!h.area&&(h.same||h.full&&!rest.length);/* somewhere in a whole district (南岸): right, but no better known, and its middle is no better */
+  if(h.d<=(h.soft||.12))return {ok:1,exact};
   if(h.d>(!h.same?3:stop?150:20))return null;
   /* another one of the same name nearly as near, or anywhere at all when the move is a long one: leave the pin alone */
   if(rest.some(x=>h.d>5?x.d<150:x.d<h.d*3))return null;
-  return {lat:+h.lat.toFixed(6),lng:+h.lng.toFixed(6),d:h.d,exact:h.same};
+  return {lat:+h.lat.toFixed(6),lng:+h.lng.toFixed(6),d:h.d,exact};
 }
-function posFind(q,p){
+/* the address a guide gives for a place, without the floor and the room */
+function posAddr(p){const v=[...(p.facts||[]).filter(([k])=>/^(地址|address)$/i.test(String(k).trim())).map(([,v])=>v),p.nameLocal&&isAddr(p.nameLocal)?p.nameLocal:''].map(v=>String(v||'').replace(/[（(][^）)]*[）)]/g,' ').replace(/(?:地下|负)?[\dB]+(?:-\d+)?\s*(?:层|楼|樓|階|室|号铺|층|호)|\b(?:\d+\s?\/?\s?F|B\d+F?)\b/g,' ').replace(/\s+/g,' ').trim()).filter(v=>v.length>=5&&/\d/.test(v));return v[0]||'';}
+/* an answer to a search by address counts only down to the house: its number and its street (or quarter) are both in the address */
+function posAddrHit(p,q,list){const f=v=>fzNorm(v).replace(/ /g,''),a=f(q),nums=(q.match(/\d+/g)||[]).map(Number);
+  for(const x of list){const d=x.address||{},no=String(d.house_number||''),at={lat:+x.lat,lng:+x.lon},n=no.match(/\d+/g);
+    if(!n||!n.every(v=>nums.includes(+v))||![d.road,d.pedestrian,d.quarter,d.neighbourhood,d.suburb,d.city_block].some(v=>v&&f(v).length>=2&&a.includes(f(v))))continue;
+    const k=km(p,at);if(k>20)continue;return k<=.05?{ok:1,exact:true}:{lat:+at.lat.toFixed(6),lng:+at.lng.toFixed(6),d:k,exact:true};}
+  return null;}
+/* a place the guide or the AI was not sure of and the map does not know by name: Photon spells more loosely, Wikipedia and Wikidata
+   know Chinese names the map lacks. Their answers in the shape of Nominatim's, for posHit. A source that fails twice is left out. */
+let posWikiBad=0;
+async function posMore(p){
+  const own=posOwn(p).map(v=>v.replace(/[（(][^）)]*[）)]/g,'').trim()).filter(v=>v.length>=2),q=own[0],zh=own.find(v=>/\p{Script=Han}/u.test(v)&&!/[\u3040-\u30ff]/.test(v)),c={lat:p.lat,lng:p.lng};if(!q)return [];
+  const ph=async()=>{if(photonSlow>=2)return [];const l=await Promise.all([...new Set(own)].slice(0,2).map(v=>cachedJson(`https://photon.komoot.io/api/?q=${encodeURIComponent(v)}&limit=8&lat=${c.lat.toFixed(3)}&lon=${c.lng.toFixed(3)}${photonLang()}`,2500).catch(e=>{if(/timeout|abort/i.test(e.name+e.message))photonSlow++;return {};})));
+    return l.flatMap(j=>j.features||[]).map(f=>{const z=f.properties||{},e=z.extent;return {name:z.name||'',lat:f.geometry.coordinates[1],lon:f.geometry.coordinates[0],category:z.osm_key||'',type:z.osm_value||'',osm_type:{N:'node',W:'way',R:'relation'}[z.osm_type]||'node',boundingbox:e?[Math.min(e[1],e[3]),Math.max(e[1],e[3]),e[0],e[2]]:[]};}).filter(x=>x.name);};
+  const wiki=async f=>{if(posWikiBad>=2)return [];try{return (await f()).map(x=>({name:x.name,lat:x.lat,lon:x.lng,category:'wiki',type:'',osm_type:'node',namedetails:{name:x.name,'name:en':x.en||'','name:zh':x.zh||''}}));}catch(e){posWikiBad++;return [];}};
+  return (await Promise.all([ph(),wiki(()=>wikiSearch(q,c,30)),zh?wiki(async()=>(await zhwikiSearch(zh,c,30)).items):[]])).flat();
+}
+const posFindAddr=(q,p)=>posFind(q,p,'&addressdetails=1','und');/* und: streets as they are called there, as in the address */
+function posFind(q,p,more='',lg=NOM_LANG()){
   const run=async()=>{const w=Math.max(0,1100-(Date.now()-lastNom));if(w)await new Promise(r=>setTimeout(r,w));lastNom=Date.now();
-    return cachedJson(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=8&namedetails=1&accept-language=${NOM_LANG()}&viewbox=${(p.lng-.5).toFixed(3)},${(p.lat+.4).toFixed(3)},${(p.lng+.5).toFixed(3)},${(p.lat-.4).toFixed(3)}&q=${encodeURIComponent(q)}`,6000);};
+    return cachedJson(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=8&namedetails=1&accept-language=${lg}&viewbox=${(p.lng-.5).toFixed(3)},${(p.lat+.4).toFixed(3)},${(p.lng+.5).toFixed(3)},${(p.lat-.4).toFixed(3)}${more}&q=${encodeURIComponent(q)}`,6000);};
   const pr=nomQ.then(run,run);nomQ=pr.catch(()=>{});return pr;
 }
-/* the places to check: those their legs wait for (posShy) first, the day on screen before the others, 60 at most */
-function posIds(t,day){const D=t.days.map((d,i)=>[i===day?-1:i,d]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
-  return [...new Set([...D.flatMap(d=>d.stops.map(s=>s.place)),...Object.keys(t.places)])].filter(id=>t.places[id]&&t.places[id].lat!=null).sort((a,b)=>posShy(t.places[b])-posShy(t.places[a])).slice(0,60);}
+/* the places to check: those their legs wait for (posShy) first, the day on screen before the others: every approximate one, and 60 in all.
+   only: just those it is true for */
+function posIds(t,day,only=()=>true){const D=t.days.map((d,i)=>[i===day?-1:i,d]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+  return [...new Set([...D.flatMap(d=>d.stops.map(s=>s.place)),...Object.keys(t.places)])].filter(id=>t.places[id]&&t.places[id].lat!=null&&only(id)).sort((a,b)=>posShy(t.places[b])-posShy(t.places[a])).filter((id,i)=>i<60||t.places[id].approx);}
 /* while a trip's positions are checked, a leg's line is asked for only when both its ends are settled: asked before, it would be
    asked once more after the pin moved, and the lookups a day are few. Any other place counts as settled from the
    start: its pin seldom moves far, and a line is kept when it moves by less than POS_NEAR. */
@@ -4822,8 +4844,8 @@ let posOpen=null;const posNow=()=>posOpen&&posOpen.trip===curId?posOpen:null;
 /* a pin about to move: its line is asked for from where it will be */
 const posAt=(id,p)=>{const w=posNow(),h=w&&w.at[id];return h&&p.lat===h.from.lat&&p.lng===h.from.lng?{...p,lat:h.lat,lng:h.lng}:p;};
 /* {id:{lat,lng,d,exact}|{ok}} for the places it could tell */
-async function posCheck(t,live=()=>true,find=posFind,seen,day){
-  const ids=posIds(t,day),out={};let down=0;
+async function posCheck(t,live=()=>true,find=posFind,seen,day,only,addr=find===posFind?posFindAddr:null,more=find===posFind?posMore:null){
+  const ids=posIds(t,day,only),out={};let down=0;
   for(const id of ids){const p=t.places[id];
     /* an airport the table knows goes to its terminal, without asking */
     {const a=airTerm(p,airTexts(t,id));if(a){const d=km(p,a),h=d<.35?{ok:1,exact:true}:{lat:a.lat,lng:a.lng,d,exact:true};out[id]=h;if(seen)seen(id,h);continue;}}
@@ -4834,29 +4856,35 @@ async function posCheck(t,live=()=>true,find=posFind,seen,day){
     /* 李子坝站 is only 李子坝 on the map: asked for last, when the full name found nothing */
     for(const q of short?[...qs,short]:qs){if(q===short&&hit)break;if(!live()||isOff())return out;let l=null;try{l=await find(q,p);down=0;}catch(e){if(++down>=3)return out;continue;}
       if(Array.isArray(l))all=all.concat(l);hit=posHit(p,all);if(hit&&!(hit.d>3))break;}
+    /* not sure yet: by the address the guide gives, then in the other sources */
+    if(p.approx&&!(hit&&hit.exact)&&live()&&!isOff()){const q=addr&&posAddr(p);let h=null;
+      if(q)try{h=posAddrHit(p,q,await addr(q,p));}catch(e){}
+      if(!h&&more)try{h=posHit(p,all.concat(await more(p)));}catch(e){}
+      if(h&&(h.exact||!hit))hit=h;}
     if(hit&&!hit.ok){const a=airTerm({...p,lat:hit.lat,lng:hit.lng},airTexts(t,id));if(a)hit={...hit,lat:a.lat,lng:a.lng,d:km(p,a)};}
     if(hit)out[id]=hit;if(seen)seen(id,hit);}
   return out;
 }
 /* run it for a trip just imported: pins go where they belong and the ways the guide left open are looked up, side by side, each shown
    as soon as it is known, all in one step that can be undone */
-async function posFix(id,guess=[]){
+async function posFix(id,guess=[],only){
   const e=store.trips.find(x=>x.id===id);if(!e||isOff())return;const t0=JSON.parse(JSON.stringify(e.trip));
-  const here=()=>curId===id&&!!T&&!$('#app').hidden,trip=()=>here()?T:(store.trips.find(x=>x.id===id)||{}).trip,open=legOpen(trip(),guess),far=p=>posShy(p)||inMainland(p.lat,p.lng);
-  const w=posOpen={trip:id,ids:new Set(posIds(t0).filter(k=>far(t0.places[k]))),at:{},legs:new Set(open.map(o=>o.s)),wake:[]};
-  const one=stepOne(here),moved=[],found=[];let pins={},legs=[],tm=0;
+  const here=()=>curId===id&&!!T&&!$('#app').hidden,trip=()=>here()?T:(store.trips.find(x=>x.id===id)||{}).trip,open=only?[]:legOpen(trip(),guess),far=p=>posShy(p)||inMainland(p.lat,p.lng);
+  const w=posOpen={trip:id,ids:new Set(posIds(t0,0,only).filter(k=>far(t0.places[k]))),at:{},legs:new Set(open.map(o=>o.s)),wake:[]};
+  const one=stepOne(here),moved=[],found=[];let sure=0,pins={},legs=[],tm=0;
   /* what came in since the last time goes in together, at most once a second */
-  const put=()=>{clearTimeout(tm);tm=0;const p=pins,l=legs;pins={};legs=[];const n=posMove(trip(),t0,p,here()?one:fn=>{fn();saveStore();},here());moved.push(...n);
+  const put=()=>{clearTimeout(tm);tm=0;const p=pins,l=legs;pins={};legs=[];const n=posMove(trip(),t0,p,here()?one:fn=>{fn();saveStore();},here());moved.push(...n);sure+=n.sure||0;
       const ok=here()&&!readOnly?l.filter(o=>legSame(trip(),o)):[];if(ok.length&&one(()=>ok.forEach(legPut)))found.push(...ok);
       l.forEach(o=>w.legs.delete(o.s));if(posOpen===w&&here())askAgain();},
     soon=()=>{if(!tm)tm=setTimeout(put,moved.length||found.length?1000:300);};
-  try{const ck=posCheck(t0,()=>store.trips.some(x=>x.id===id)&&!one.off,undefined,(k,h)=>{if(h)pins[k]=h;w.ids.delete(k);if(h&&!h.ok)w.at[k]={lat:h.lat,lng:h.lng,from:t0.places[k]};w.wake.splice(0).forEach(f=>f());soon();},here()&&typeof activeDay==='number'?activeDay:0)
+  try{const ck=posCheck(t0,()=>store.trips.some(x=>x.id===id)&&!one.off,undefined,(k,h)=>{if(h)pins[k]=h;w.ids.delete(k);if(h&&!h.ok)w.at[k]={lat:h.lat,lng:h.lng,from:t0.places[k]};w.wake.splice(0).forEach(f=>f());soon();},here()&&typeof activeDay==='number'?activeDay:0,only)
       .catch(()=>{}).then(()=>{w.ids.clear();w.wake.splice(0).forEach(f=>f());});
     await Promise.all([ck,...open.map(o=>legFill(o,w,trip,here,one).then(x=>{if(x)legs.push(x);else w.legs.delete(o.s);soon();}).catch(()=>{w.legs.delete(o.s);}))]);}
   finally{put();if(posOpen===w)posOpen=null;if(here())askAgain();}
-  if(!here()||one.off||!moved.length&&!found.length)return;
-  const m=moved.sort((a,b)=>b.d-a.d),a=found.length,b=m.length;
-  toast(a&&b?tr(`查到 ${a} 段路的实际公共交通，按地图移动了 ${b} 个地点`,`Found the real transit route for ${a} leg${a>1?'s':''} and moved ${b} place${b>1?'s':''} to match the map`)
+  if(!here()||one.off||!moved.length&&!found.length&&!sure)return;
+  const m=moved.filter(x=>!x.sure).sort((a,b)=>b.d-a.d),a=found.length,b=m.length;
+  toast(sure?tr(`${sure} 个不确定的地点查到了准确位置`,`Found the exact position of ${sure} uncertain place${sure>1?'s':''}`)+(b?tr(`，另外移动了 ${b} 个地点`,`, moved ${b} more`):'')+(a?tr(`，查到 ${a} 段路的实际公共交通`,`, found the real transit route for ${a} leg${a>1?'s':''}`):'')
+    :a&&b?tr(`查到 ${a} 段路的实际公共交通，按地图移动了 ${b} 个地点`,`Found the real transit route for ${a} leg${a>1?'s':''} and moved ${b} place${b>1?'s':''} to match the map`)
     :a?tr(`查到了 ${a} 段路的实际公共交通`,`Found the real transit route for ${a} leg${a>1?'s':''}`)
     :tr(`按地图核对了位置，移动了 ${b} 个地点，最远的是「${m[0].name}」（${fmtKm(m[0].d)}）`,`Checked positions on the map and moved ${b} place${b>1?'s':''}, the farthest “${m[0].name}” (${fmtKm(m[0].d)})`),one.top()?undo:null);
 }
@@ -4870,10 +4898,10 @@ function posMove(t,t0,got,step,here){
   if(!t||here&&readOnly)return [];
   /* a pin the user moved meanwhile stays where they put it */
   const same=k=>{const a=t0.places[k],b=t.places[k];return b&&a.lat===b.lat&&a.lng===b.lng;},sure=Object.keys(got).filter(k=>same(k)&&got[k].exact&&t.places[k].approx),mv=Object.keys(got).filter(k=>same(k)&&!got[k].ok);
-  if(!mv.length&&!sure.length)return [];
+  if(!mv.length&&!sure.length)return [];const was=new Set(sure);
   const keep=here?posLines(t,got,mv):[];
   const did=step(()=>{mv.forEach(k=>{t.places[k].lat=got[k].lat;t.places[k].lng=got[k].lng;});sure.forEach(k=>{t.places[k].approx=false;});keep.forEach(([k,v])=>{if(!walkStore()[k])walkPut(k,v);});});
-  return did===false?[]:mv.map(k=>({name:t.places[k].name,d:got[k].d}));
+  if(did===false)return [];const out=mv.map(k=>({name:t.places[k].name,d:got[k].d,sure:was.has(k)}));out.sure=was.size;return out;
 }
 /* transit lines already found (or not) for legs whose pins move only a little stay */
 function posLines(t,got,mv){const out=[],M=new Set(mv),at=id=>M.has(id)?{...t.places[id],lat:got[id].lat,lng:got[id].lng}:t.places[id];
@@ -4938,12 +4966,17 @@ async function importText(text,source){
     if(lost.length&&geocodeMissing.down)r.E.unshift(tr('网络没有回应，坐标没有查完。网络好了再导入一次就行。','The network did not answer, so the lookup stopped early. Import again when the connection is better.'));
     if(found)r.W.unshift(tr(`${found} 个地点没有坐标，已按名称自动查到并标为大致位置，请在地图上核对。`,`${found} place${found>1?'s':''} had no coordinates and ${found>1?'were':'was'} looked up by name. They are marked approximate, so check them on the map.`));
   }
-  if(r.E.length){back();showErrors(r.E,r);return;}
+  if(r.E.length){back();r.src=source;showErrors(r.E,r);return;}
   {const e=source==='demo'||source==='shared'?null:updTarget(raw,r.t);if(e){updOpen(e,r.t,r.W);return;}}
-  const guess=r.t.days.flatMap((d,di)=>d.stops.flatMap((s,i)=>legGuess.has(s)?[[di,i]]:[]));
-  createTrip(r.t,r.W,source==='demo'||source==='shared');
-  if(source==='shared')setReadOnly(true);else if(source!=='demo'&&!own&&!TESTMODE)posFix(curId,guess);
+  if(source==='demo'||own){createTrip(r.t,r.W,source==='demo'||source==='shared');if(source==='shared')setReadOnly(true);return;}
+  importOpen(r.t,r.W,source);
 }
+/* open a trip just imported and look its places and open legs up */
+function importOpen(t,W,source){
+  const guess=t.days.flatMap((d,di)=>d.stops.flatMap((s,i)=>legGuess.has(s)?[[di,i]]:[]));
+  createTrip(t,W);if(source!=='shared'&&source!=='demo'&&!TESTMODE)posFix(curId,guess);}
+/* an AI's update: what it brought or moved, and whatever is still approximate */
+const updFresh=(was,t)=>id=>{const a=was[id],b=t.places[id];return !a||!!b.approx||a.lat!==b.lat||a.lng!==b.lng;};
 let demoEntry=null;
 /* a trip someone shared opens read-only: no editing controls, one bar to save it as your own */
 let readOnly=false;
@@ -5107,9 +5140,9 @@ function updOpen(entry,nw,W){if(updEl)updClose();
   document.body.append(back);cpHold(back);updEl=back;paint();
   back.addEventListener('click',e=>{
     if(e.target===back||e.target.closest('[data-u-x]')){updClose();return;}
-    if(e.target.closest('[data-u-new]')){updClose();createTrip(nw,W);return;}
-    if(e.target.closest('[data-u-go]')){updClose();const ids=new Set(pick),inf=info;openTrip(entry.id);
-      commit(()=>{T=updApply(T,nw,ids,inf);if(typeof activeDay==='number'&&activeDay>=T.days.length)activeDay=null;},tr('已按 AI 的修改更新','Updated with the AI’s changes'));$('#paste').value='';return;}
+    if(e.target.closest('[data-u-new]')){updClose();importOpen(nw,W);return;}
+    if(e.target.closest('[data-u-go]')){updClose();const ids=new Set(pick),inf=info;openTrip(entry.id);const was=JSON.parse(JSON.stringify(T.places));
+      commit(()=>{T=updApply(T,nw,ids,inf);if(typeof activeDay==='number'&&activeDay>=T.days.length)activeDay=null;},tr('已按 AI 的修改更新','Updated with the AI’s changes'));$('#paste').value='';if(!TESTMODE)posFix(entry.id,[],updFresh(was,T));return;}
     const mo=e.target.closest('[data-u-more]');if(mo){const k=mo.dataset.uMore;open.has(k)?open.delete(k):open.add(k);paint();const m2=back.querySelector(`[data-u-more="${k}"]`);if(m2)m2.focus({preventScroll:true});return;}
     const r=e.target.closest('[data-u]');if(!r)return;const k=r.dataset.u;
     if(k==='info')info=!info;else{const i=+k;pick.has(i)?pick.delete(i):pick.add(i);}

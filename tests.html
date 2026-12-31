@@ -861,6 +861,18 @@ async function run(W){
       const TT=W.eval('airTL');ok(TT.length>300&&TT.every(a=>/^[A-Z]{3}$/.test(a.k)&&a.t.length&&a.t.every(x=>/^[A-Z\d-]$/.test(x.n)&&Math.abs(x.lat)<72&&Math.abs(x.lng)<=180&&W.km(x,a.t[0])<8)),'航站楼表格式正确');
       eq(TT.map(a=>a.k).filter((k,i,l)=>l.indexOf(k)!==i),[],'每个机场只写一次');}
     let n=0;await W.posCheck(t,()=>true,async()=>{n++;throw new Error('x');});eq(n,3,'网络不通时三次就停');
+    /* the places nobody was sure of: by name, then by the address in the guide, then in the other sources */
+    {const go=async(pl,find,addr,more)=>{const t={places:{a:p('某小馆',48.87,2.33,'food',pl)},days:[{stops:[{place:'a'}]}]};return (await W.posCheck(t,()=>true,find||(async()=>[]),null,0,undefined,addr,more)).a;},
+      H=(no,road,lat,lng)=>({name:'',lat:String(lat),lon:String(lng),category:'place',type:'house',osm_type:'node',address:{house_number:no,road}}),A={approx:true,facts:[['地址','10 Rue de Richelieu, 75001 Paris, 2F']]};
+      let q='';const r=await go(A,null,async v=>{q=v;return [H('10','Rue de Richelieu',48.8642,2.3362)];});eq([at(r),r.exact,/2F/.test(q)],[[48.8642,2.3362],true,false],'不确定的地点按攻略写的地址查到门牌');
+      eq(await go(A,null,async()=>[H('12','Rue de Richelieu',48.8642,2.3362),H('10','Rue Saint-Honoré',48.8642,2.3362),{...H('','Rue de Richelieu',48.8642,2.3362)}]),undefined,'门牌或街道对不上的不算');
+      let n=0;await go({...A,approx:false},null,async()=>{n++;return [];},async()=>{n++;return [];});eq(n,0,'确定的地点不多查');
+      const m=await go({approx:true},null,null,async()=>[O('某小馆',48.8642,2.3362,'amenity','restaurant')]);eq([at(m),m.exact],[[48.8642,2.3362],true],'OpenStreetMap 按名字查不到时用别的来源');
+      eq(h(p('太古里',30.6562,104.082),O('成都远洋太古里',30.655,104.081)).exact,true,'地图上的全称包含这个名字、又只有一处：算准确');
+      eq(h(p('宽窄巷子酒店',30.6562,104.082,'hotel'),O('宽窄巷子',30.655,104.081)).exact,false,'酒店挨着同名景点：不算准确');
+      const d=h(p('南岸',29.5588,106.6),O('南岸区',29.5029,106.6425,'boundary','administrative',{osm_type:'relation',boundingbox:['29.4','29.7','106.5','106.9'],namedetails:{name:'南岸区',alt_name:'南岸'}}));eq([d.ok,d.exact],[1,false],'只写了区名：不挪到区的中心，仍是大致位置');
+      const many={places:Object.fromEntries([...Array(70)].map((_,i)=>['k'+i,p('x'+i,1,1,'sight',i>64?{approx:true}:{})])),days:[]};many.places.z=p('z',1,1);eq([W.posIds(many,0).length,W.posIds({places:Object.fromEntries([...Array(70)].map((_,i)=>['k'+i,p('x',1,1,'sight',{approx:true})])),days:[]},0).length],[60,70],'不确定的地点全都查');
+      const f=W.eval('updFresh')({a:p('a',1,1),b:p('b',1,1),c:p('c',1,1,'sight',{approx:true})},{places:{a:p('a',1,1),b:p('b',1,2),c:p('c',1,1,'sight',{approx:true}),n:p('n',1,1)}});eq(['a','b','c','n'].filter(f).join(''),'bcn','用 AI 的修改更新后：只查新来的、挪过的和不确定的');}
     /* the whole step on a trip in the list: moved, sure ones no longer approximate, one undo */
     const keepF=W.fetch,id=I.uid?I.uid():'poscheck',tr0=W.normalize({title:'核对',places:{a:{name:'重庆西站',lat:29.536,lng:106.417,kind:'transport'},b:{name:'B塔',lat:29.6,lng:106.5,approx:true}},days:[{stops:[{place:'a',mode:'car',leg:'打车',cost:'50*2'},{place:'b'}]}]}).t;
     eq(tr0.days[0].stops[0].cost,'100','导入时算式算成总价');
